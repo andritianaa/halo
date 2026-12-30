@@ -31,9 +31,16 @@ Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und zi
 
 ## Die Symbole oben auswählen
 
-Die Leiste der Notch zeigt höchstens zehn Symbole. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern.
+Die Leiste der Notch zeigt so viele Symbole, wie Sie möchten: Sie wird breiter. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern.
 
-Die Musik bleibt immer da. Wenn Sie zehn Symbole haben, schalten Sie eines aus, um ein anderes hinzuzufügen.
+Die Musik bleibt immer da.
+
+## Wählen, was die Notch zeigt
+
+Alles steht unter „Notch“ und dann „Aussehen“.
+
+- **Geöffnet**: zwei Elemente Ihrer Wahl, etwa der Player, die Uhr oder die Aufgaben. Ist der Player nicht das erste, erscheint er, sobald etwas läuft: anstelle des ersten Elements oder als drittes.
+- **Geschlossen**: eine Angabe links, eine in der Mitte, eine rechts. Uhrzeit, Datum, Wetter, Prozessor, Speicher, Akku, Aufgaben, Erinnerung und mehr.
 
 ## Das Aussehen ändern
 

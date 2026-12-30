@@ -8,6 +8,12 @@ Abra o notch para ver a capa, o título e a barra de reprodução. Clique na bar
 
 Não é preciso conectar nada: se o Windows mostra a faixa no painel de volume dele, o Halo também a vê.
 
+## Ouvir seus arquivos
+
+Abra Notch, depois Playlists. Adicione uma pasta de música, crie uma playlist e adicione faixas. O Halo toca arquivos MP3, FLAC, WAV, OGG e M4A. Eles ficam onde estão.
+
+Para iniciar suas playlists pelo notch, ative o ícone Playlists em Aparência, “Abas de navegação”.
+
 ## Mostrar as letras
 
 Abra Aplicativo, depois “Letras e legendas”, e ative as letras. Elas acompanham a música quando existem para aquela faixa.

@@ -5,6 +5,27 @@ download: Diese Version herunterladen
 
 ## 1.0.2
 
+### Die Notch
+
+- Sie wählen die zwei Elemente der Startseite. Wenn etwas läuft, ersetzt der Player das erste oder kommt als drittes dazu.
+- Geschlossen zeigt die Notch bis zu drei Angaben Ihrer Wahl: Uhrzeit, Datum, Wetter, Prozessor, Speicher, Akku, Download, Aufgaben, Erinnerung, Lautstärke, Headset, KI-Nutzung…
+- So viele Symbole, wie Sie möchten, in der oberen Leiste. Die Notch wird breiter.
+
+### Playlists
+
+- Eine Playlist-Seite spielt die Musik auf Ihrem PC (MP3, FLAC, WAV, OGG, M4A), mit Zufallswiedergabe und Wiederholung.
+- Ein Playlist-Symbol lässt sich zur Notch hinzufügen. Am Anfang ist es aus.
+
+### KI
+
+- Eine einzige Seite für Ihre KI und Ihren Schlüssel: OpenRouter, OpenAI, Anthropic, DeepSeek, Gemini, Mistral, Groq, xAI und andere, oder ein eigener Server.
+- Die Liste der Modelle wird einmal am Tag aktualisiert.
+- Halo notes nutzt dieselbe Einstellung: Text verbessern, korrigieren, kürzen, zusammenfassen oder übersetzen. Vor Ihrem Klick wird nichts gesendet.
+
+### Einstellungen
+
+- Das Einstellungsfenster lässt sich vergrößern und merkt sich seine Größe.
+
 ### Installation
 
 - Das Update brach ab, wenn Halo oder Halo notes sich nicht schloss. Es fragt nun beide erneut und schließt dann das Programm, das hängt.

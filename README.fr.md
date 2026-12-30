@@ -12,7 +12,7 @@ Pas de compte, pas de publicité, pas de télémétrie.
 
 ## Ce que fait Halo
 
-**L'encoche.** Elle reste petite tant que vous ne passez pas la souris dessus. Elle peut occuper douze places, le long de tous les bords de l'écran, et montre jusqu'à dix icônes de votre choix. Vous pouvez aussi la désactiver et garder seulement les outils et leurs raccourcis.
+**L'encoche.** Elle reste petite tant que vous ne passez pas la souris dessus. Elle peut occuper douze places, le long de tous les bords de l'écran, et montre autant d'icônes que vous voulez. Vous pouvez aussi la désactiver et garder seulement les outils et leurs raccourcis.
 
 **Musique.** La pochette, les commandes, les paroles et un volume pour chaque application. Halo suit Spotify, les navigateurs et tous les lecteurs que Windows reconnaît.
 

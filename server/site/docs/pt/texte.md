@@ -12,7 +12,7 @@ lead: Uma barra para encontrar tudo, e ajuda em qualquer lugar onde você escrev
 | [[Tab]] | Fazer a pergunta a uma IA |
 | [[Esc]] | Fechar |
 
-A IA precisa da sua própria chave, que você informa em Texto e pesquisa, depois Spotlight. Sem a chave, o resto funciona normalmente.
+A IA precisa da sua própria chave. Informe-a uma só vez em Texto e pesquisa, depois IA: o Halo notes também a usa. Ali você escolhe o provedor e o modelo, e um botão testa a chave. Sem a chave, o resto funciona normalmente.
 
 ![As configurações da pesquisa](/static/img/app-n-spotlight.webp)
 

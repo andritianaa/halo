@@ -5,6 +5,27 @@ download: Télécharger cette version
 
 ## 1.0.2
 
+### L’encoche
+
+- Vous choisissez les deux éléments de la page d’accueil. Quand un son est lu, le lecteur remplace le premier ou s’ajoute en troisième.
+- Encoche fermée, jusqu’à trois informations au choix : heure, date, météo, processeur, mémoire, batterie, débit, tâches, rappel, volume, casque, usage de l’IA…
+- Autant d’icônes que vous voulez dans la barre du haut. L’encoche s’élargit.
+
+### Les playlists
+
+- Une page Playlists lit la musique de votre PC (MP3, FLAC, WAV, OGG, M4A), avec lecture au hasard et répétition.
+- Une icône Playlists peut s’ajouter dans l’encoche. Elle est éteinte au départ.
+
+### L’IA
+
+- Une seule page pour choisir votre IA et votre clé : OpenRouter, OpenAI, Anthropic, DeepSeek, Gemini, Mistral, Groq, xAI et d’autres, ou un serveur chez vous.
+- La liste des modèles se met à jour une fois par jour.
+- Halo notes utilise le même réglage : améliorer, corriger, raccourcir, résumer ou traduire un texte. Rien n’est envoyé avant votre clic.
+
+### Les réglages
+
+- La fenêtre des réglages s’agrandit, et garde sa taille.
+
 ### L’installation
 
 - La mise à jour s’arrêtait quand Halo ou Halo notes ne se fermait pas. Elle redemande maintenant aux deux de se fermer, puis ferme elle-même celui qui est bloqué.

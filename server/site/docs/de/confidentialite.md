@@ -25,7 +25,8 @@ Wie bei jeder Webseite sieht der abgefragte Dienst Ihre IP-Adresse.
 | Untertitel | Ein | Die Kennung des Videos | YouTube |
 | Hintergrundvideos | Ein | Titel, Interpret und der Link des Lieds | Spotify, Musixmatch, canvasdownloader.com |
 | Wetter | Aus | Ihre IP-Adresse oder die Stadt, die Sie eingeben | ipwho.is, Open-Meteo |
-| KI in der Suche | Mit Ihrem Schlüssel | Ihre Nachricht, das Gespräch und der Schlüssel | OpenAI, Google, Anthropic oder DeepSeek, je nach Ihrer Wahl |
+| KI in der Suche und in Halo notes | Mit Ihrem Schlüssel | Ihre Nachricht und das Gespräch oder der Text der Notiz, und der Schlüssel | Der Anbieter Ihrer Wahl |
+| Listen der KI-Modelle | Mit Ihrem Schlüssel | Der Schlüssel, einmal am Tag | Derselbe Anbieter |
 | Währungsumrechnung | Auf Anfrage | Die beiden Währungen, nicht der Betrag | frankfurter.dev |
 | Übersetzungsmodelle | Auf Anfrage | Eine Downloadanfrage, nie Ihr Text | Hugging Face, NuGet |
 
@@ -33,7 +34,7 @@ Die vollständige Liste, Dienst für Dienst, liegt [beim Code](https://github.co
 
 ## Halo notes
 
-Halo notes funktioniert ohne Verbindung und ohne Konto. Es geht online, wenn eine Notiz ein Bild aus dem Web zeigt, wenn Sie eine Schriftart zum Herunterladen wählen oder wenn Sie einen Link öffnen.
+Halo notes funktioniert ohne Verbindung und ohne Konto. Es geht online, wenn eine Notiz ein Bild aus dem Web zeigt, wenn Sie eine Schriftart zum Herunterladen wählen, wenn Sie einen Link öffnen oder wenn Sie die KI etwas fragen.
 
 ## Diese Website
 

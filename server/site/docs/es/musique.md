@@ -8,6 +8,12 @@ Abre el notch para ver la carátula, el título y la barra de reproducción. Haz
 
 No hay nada que conectar: si Windows muestra la canción en su propio panel de volumen, Halo también la ve.
 
+## Escuchar tus archivos
+
+Abre Muesca y después la página de listas. Añade una carpeta de música, crea una lista y añádele canciones. Halo reproduce archivos MP3, FLAC, WAV, OGG y M4A. Se quedan donde están.
+
+Para iniciar tus listas desde el notch, activa su icono en Apariencia, «Pestañas de navegación».
+
 ## Mostrar las letras
 
 Abre Aplicación, después «Letras y subtítulos», y activa las letras. Avanzan con la música cuando existen para esa canción.

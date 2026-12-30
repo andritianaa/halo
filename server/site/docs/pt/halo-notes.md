@@ -24,6 +24,12 @@ Selecione um texto para deixá-lo em negrito, dar uma cor a ele ou transformá-l
 
 ![O menu que se abre ao digitar /](/static/img/note-slash.webp)
 
+## Pedir à IA
+
+Selecione um texto, clique com o botão direito, depois “AI”. O Halo notes pode melhorar, corrigir, encurtar, resumir, traduzir ou fazer o que você pedir. Sem seleção, ele pega a nota inteira.
+
+Você lê a resposta primeiro e depois escolhe: substituir, inserir abaixo ou copiar. É preciso sua chave, informada no Halo, na página IA.
+
 ## Organizar
 
 A barra lateral mostra suas pastas e suas notas. Arraste uma nota para movê-la. Você também pode colocar uma nota dentro de outra e fixar as que abre com frequência.

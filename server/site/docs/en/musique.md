@@ -8,6 +8,12 @@ Open the notch to see the cover, the title and the progress bar. Click in the ba
 
 There is nothing to connect: if Windows shows the song in its own volume panel, Halo sees it too.
 
+## Playing your own files
+
+Open Notch, then Playlists. Add a music folder, create a playlist and add tracks to it. Halo plays MP3, FLAC, WAV, OGG and M4A files. They stay where they are.
+
+To start your playlists from the notch, turn on the Playlists icon in Appearance, “Navigation Tabs”.
+
 ## Showing the lyrics
 
 Open Application, then “Lyrics & subtitles”, and turn on the lyrics. They scroll with the music when they exist for that song.

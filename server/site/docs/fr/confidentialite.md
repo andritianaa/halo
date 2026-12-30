@@ -25,7 +25,8 @@ Comme pour toute page web, le service interrogé voit votre adresse IP.
 | Sous-titres | Allumé | L’identifiant de la vidéo | YouTube |
 | Vidéos d’ambiance | Allumé | Le titre, l’artiste et le lien du morceau | Spotify, Musixmatch, canvasdownloader.com |
 | Météo | Éteint | Votre adresse IP ou la ville que vous tapez | ipwho.is, Open-Meteo |
-| IA de la recherche | Avec votre clé | Votre message, la conversation et la clé | OpenAI, Google, Anthropic ou DeepSeek, selon votre choix |
+| IA de la recherche et de Halo notes | Avec votre clé | Votre message et la conversation, ou le texte de la note, et la clé | Le fournisseur que vous avez choisi |
+| Listes de modèles IA | Avec votre clé | La clé, une fois par jour | Le même fournisseur |
 | Conversion de monnaies | À la demande | Les deux monnaies, pas la somme | frankfurter.dev |
 | Modèles de traduction | À la demande | Une demande de téléchargement, jamais votre texte | Hugging Face, NuGet |
 
@@ -33,7 +34,7 @@ La liste complète, service par service, est [avec le code](https://github.com/a
 
 ## Halo notes
 
-Halo notes marche sans connexion et sans compte. Il va en ligne si une note montre une image du web, si vous choisissez une police à télécharger ou si vous ouvrez un lien.
+Halo notes marche sans connexion et sans compte. Il va en ligne si une note montre une image du web, si vous choisissez une police à télécharger, si vous ouvrez un lien ou si vous demandez quelque chose à l’IA.
 
 ## Ce site
 

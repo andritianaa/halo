@@ -24,6 +24,12 @@ Markieren Sie Text, um ihn fett oder farbig zu machen oder in einen Link zu verw
 
 ![Das Menü, das sich beim Tippen von / öffnet](/static/img/note-slash.webp)
 
+## Die KI fragen
+
+Markieren Sie Text, klicken Sie mit der rechten Maustaste und dann auf „AI“. Halo notes kann ihn verbessern, korrigieren, kürzen, zusammenfassen, übersetzen oder Ihrer Bitte folgen. Ohne Markierung nimmt es die ganze Notiz.
+
+Sie lesen zuerst die Antwort und wählen dann: ersetzen, darunter einfügen oder kopieren. Dafür braucht es Ihren Schlüssel, einzutragen in Halo auf der Seite „KI“.
+
 ## Ordnen
 
 Die linke Leiste zeigt Ihre Ordner und Ihre Notizen. Ziehen Sie eine Notiz, um sie zu verschieben. Sie können eine Notiz auch in eine andere legen und die Notizen anheften, die Sie oft öffnen.

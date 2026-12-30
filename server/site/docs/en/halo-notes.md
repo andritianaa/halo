@@ -24,6 +24,12 @@ Select text to make it bold, give it a color or turn it into a link.
 
 ![The menu that opens when you type /](/static/img/note-slash.webp)
 
+## Asking the AI
+
+Select some text, right-click, then “AI”. Halo notes can improve it, correct it, shorten it, summarise it, translate it, or do what you ask. With nothing selected, it takes the whole note.
+
+You read the answer first, then choose: replace, insert below or copy. It needs your key, which you enter in Halo, on the AI page.
+
 ## Organizing
 
 The left sidebar shows your folders and your notes. Drag a note to move it. You can also put one note inside another, and pin the ones you open often.

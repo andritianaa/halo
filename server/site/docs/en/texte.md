@@ -12,7 +12,7 @@ lead: One bar to find everything, and help wherever you write.
 | [[Tab]] | Ask an AI the question |
 | [[Esc]] | Close |
 
-The AI needs your own key, which you enter in Text & search, then Spotlight. Without a key, everything else works normally.
+The AI needs your own key. Enter it once in Text & search, then AI: Halo notes uses it too. You choose the provider and the model there, and a button tests the key. Without a key, everything else works normally.
 
 ![The search settings](/static/img/app-n-spotlight.webp)
 

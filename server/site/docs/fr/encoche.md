@@ -31,9 +31,16 @@ Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis
 
 ## Choisir les icônes du haut
 
-La barre de l’encoche montre dix icônes au plus. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
+La barre de l’encoche montre autant d’icônes que vous voulez : elle s’élargit. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
 
-La musique reste toujours. Une fois à dix, éteignez une icône pour en ajouter une autre.
+La musique reste toujours.
+
+## Choisir ce que l’encoche affiche
+
+Tout se règle dans Encoche, puis Apparence.
+
+- **Ouverte** : deux éléments au choix, comme le lecteur, l’horloge ou les tâches. Si le lecteur n’est pas le premier, il arrive dès qu’un son est lu : à la place du premier élément, ou en troisième.
+- **Fermée** : une information à gauche, une au centre, une à droite. Heure, date, météo, processeur, mémoire, batterie, tâches, rappel et d’autres.
 
 ## Changer son apparence
 

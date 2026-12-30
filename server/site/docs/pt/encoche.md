@@ -31,9 +31,16 @@ Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vaz
 
 ## Escolher os ícones do topo
 
-A barra do notch mostra no máximo dez ícones. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
+A barra do notch mostra quantos ícones você quiser: ela fica mais larga. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
 
-A música fica sempre. Quando chegar a dez, desative um ícone para adicionar outro.
+A música fica sempre.
+
+## Escolher o que o notch mostra
+
+Tudo fica em Notch, depois Aparência.
+
+- **Aberto**: dois elementos à sua escolha, como o player, o relógio ou as tarefas. Se o player não for o primeiro, ele aparece quando algo toca: no lugar do primeiro elemento, ou como terceiro.
+- **Fechado**: uma informação à esquerda, uma no centro, uma à direita. Hora, data, tempo, processador, memória, bateria, tarefas, lembrete e mais.
 
 ## Mudar a aparência
 

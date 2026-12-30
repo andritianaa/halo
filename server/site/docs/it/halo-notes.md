@@ -24,6 +24,12 @@ Seleziona del testo per metterlo in grassetto, colorarlo o farne un link.
 
 ![Il menu che si apre quando si digita /](/static/img/note-slash.webp)
 
+## Chiedere all’IA
+
+Seleziona un testo, fai clic destro, poi «AI». Halo notes può migliorarlo, correggerlo, accorciarlo, riassumerlo, tradurlo o fare ciò che chiedi. Senza selezione, prende tutta la nota.
+
+Prima leggi la risposta, poi scegli: sostituire, inserire sotto o copiare. Serve la tua chiave, da inserire in Halo, nella pagina IA.
+
 ## Ordinare
 
 La barra di sinistra mostra le tue cartelle e le tue note. Trascina una nota per spostarla. Puoi anche mettere una nota dentro un’altra e fissare quelle che apri spesso.

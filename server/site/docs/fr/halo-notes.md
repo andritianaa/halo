@@ -24,6 +24,12 @@ Choisissez du texte pour le mettre en gras, en couleur ou en faire un lien.
 
 ![Le menu qui s’ouvre quand on tape /](/static/img/note-slash.webp)
 
+## Demander à l’IA
+
+Sélectionnez un texte, faites un clic droit, puis « IA ». Halo notes peut l’améliorer, le corriger, le raccourcir, le résumer, le traduire, ou suivre votre demande. Sans sélection, il prend toute la note.
+
+Vous lisez la réponse d’abord, puis vous choisissez : remplacer, insérer en dessous ou copier. Il faut votre clé, à donner dans Halo, page IA.
+
 ## Ranger
 
 La barre de gauche montre vos dossiers et vos notes. Tirez une note pour la déplacer. Vous pouvez aussi mettre une note dans une autre, et épingler celles que vous ouvrez souvent.

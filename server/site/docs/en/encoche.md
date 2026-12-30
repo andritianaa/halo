@@ -31,9 +31,16 @@ Turn on “Drag to move the notch” in Behavior, then drag an empty area of the
 
 ## Choosing the icons at the top
 
-The notch bar shows ten icons at most. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order.
+The notch bar shows as many icons as you want: it gets wider. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order.
 
-Music always stays. Once you have ten, turn one icon off to add another.
+Music always stays.
+
+## Choosing what the notch shows
+
+Everything is in Notch, then Appearance.
+
+- **Open**: two elements you choose, such as the player, the clock or your tasks. If the player is not the first one, it comes when something plays: in place of the first element, or as a third.
+- **Closed**: one item on the left, one in the center, one on the right. Time, date, weather, processor, memory, battery, tasks, reminder and more.
 
 ## Changing its look
 

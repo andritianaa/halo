@@ -8,6 +8,12 @@ lead: Halo zeigt, was auf Ihrem PC läuft: Spotify, ein Browser, ein Musik- oder
 
 Sie müssen nichts verbinden: Wenn Windows den Titel in seinem eigenen Lautstärkebereich anzeigt, sieht Halo ihn auch.
 
+## Eigene Dateien abspielen
+
+Öffnen Sie „Notch“ und dann „Playlists“. Fügen Sie einen Musikordner hinzu, erstellen Sie eine Playlist und fügen Sie Titel hinzu. Halo spielt MP3, FLAC, WAV, OGG und M4A. Die Dateien bleiben, wo sie sind.
+
+Um Playlists aus der Notch zu starten, aktivieren Sie das Playlist-Symbol unter „Aussehen“, „Navigations-Tabs“.
+
 ## Liedtexte anzeigen
 
 Öffnen Sie „Anwendung“ und dann „Liedtexte & Untertitel“ und schalten Sie die Liedtexte ein. Sie laufen mit der Musik mit, sofern es sie für diesen Titel gibt.

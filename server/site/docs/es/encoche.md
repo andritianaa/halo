@@ -31,9 +31,16 @@ Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra 
 
 ## Elegir los iconos de arriba
 
-La barra del notch muestra diez iconos como máximo. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden.
+La barra del notch muestra tantos iconos como quieras: se ensancha. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden.
 
-La música siempre se queda. Cuando llegues a diez, desactiva un icono para añadir otro.
+La música siempre se queda.
+
+## Elegir lo que muestra el notch
+
+Todo está en Muesca y después Apariencia.
+
+- **Abierto**: dos elementos a tu elección, como el reproductor, el reloj o las tareas. Si el reproductor no es el primero, aparece cuando suena algo: en lugar del primer elemento o como tercero.
+- **Cerrado**: un dato a la izquierda, uno en el centro y uno a la derecha. Hora, fecha, tiempo, procesador, memoria, batería, tareas, recordatorio y más.
 
 ## Cambiar su apariencia
 

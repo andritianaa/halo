@@ -5,6 +5,27 @@ download: Download this version
 
 ## 1.0.2
 
+### The notch
+
+- You choose the two elements of the home page. When something plays, the player replaces the first one or comes as a third.
+- Closed, the notch shows up to three items you choose: time, date, weather, processor, memory, battery, download speed, tasks, reminder, volume, headset, AI usage…
+- As many icons as you want in the top bar. The notch gets wider.
+
+### Playlists
+
+- A Playlists page plays the music on your PC (MP3, FLAC, WAV, OGG, M4A), with shuffle and repeat.
+- A Playlists icon can be added to the notch. It is off at first.
+
+### AI
+
+- One page to choose your AI and enter your key: OpenRouter, OpenAI, Anthropic, DeepSeek, Gemini, Mistral, Groq, xAI and others, or a server of your own.
+- The list of models is updated once a day.
+- Halo notes uses the same setup: improve, correct, shorten, summarise or translate a text. Nothing is sent before you click.
+
+### Settings
+
+- The settings window can be resized, and remembers its size.
+
 ### Setup
 
 - The update stopped when Halo or Halo notes did not close. It now asks both again, then closes the one that is stuck.

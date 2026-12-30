@@ -31,9 +31,16 @@ Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’ar
 
 ## Scegliere le icone in alto
 
-La barra del notch mostra al massimo dieci icone. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
+La barra del notch mostra tutte le icone che vuoi: si allarga. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
 
-La musica resta sempre. Quando sono dieci, spegni un’icona per aggiungerne un’altra.
+La musica resta sempre.
+
+## Scegliere cosa mostra il notch
+
+Tutto è in Notch, poi Aspetto.
+
+- **Aperto**: due elementi a scelta, come il lettore, l’orologio o le attività. Se il lettore non è il primo, arriva quando c’è un suono: al posto del primo elemento, o come terzo.
+- **Chiuso**: un’informazione a sinistra, una al centro, una a destra. Ora, data, meteo, processore, memoria, batteria, attività, promemoria e altro.
 
 ## Cambiare aspetto
 

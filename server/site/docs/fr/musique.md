@@ -8,6 +8,12 @@ Ouvrez l’encoche pour voir la pochette, le titre et la barre de lecture. Cliqu
 
 Rien à connecter : si Windows affiche le morceau dans son propre panneau de volume, Halo le voit aussi.
 
+## Écouter vos fichiers
+
+Ouvrez Encoche, puis Playlists. Ajoutez un dossier de musique, créez une playlist et ajoutez-y des titres. Halo lit les fichiers MP3, FLAC, WAV, OGG et M4A. Ils restent où ils sont.
+
+Pour lancer vos playlists depuis l’encoche, activez l’icône Playlists dans Apparence, « Onglets de navigation ».
+
 ## Afficher les paroles
 
 Ouvrez Application, puis « Paroles et sous-titres », et activez les paroles. Elles défilent avec la musique quand elles existent pour ce titre.

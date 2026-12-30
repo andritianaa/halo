@@ -8,6 +8,12 @@ Apri il notch per vedere la copertina, il titolo e la barra di riproduzione. Fai
 
 Non c’è niente da collegare: se Windows mostra il brano nel suo pannello del volume, lo vede anche Halo.
 
+## Ascoltare i tuoi file
+
+Apri Notch, poi Playlist. Aggiungi una cartella di musica, crea una playlist e aggiungi dei brani. Halo legge i file MP3, FLAC, WAV, OGG e M4A. Restano dove sono.
+
+Per avviare le playlist dal notch, attiva la loro icona in Aspetto, «Schede di navigazione».
+
 ## Mostrare i testi
 
 Apri Applicazione, poi «Testi e sottotitoli», e attiva i testi. Scorrono insieme alla musica, quando esistono per quel brano.

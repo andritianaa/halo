@@ -25,7 +25,8 @@ Come per ogni pagina web, il servizio interrogato vede il tuo indirizzo IP.
 | Sottotitoli | Acceso | L’identificativo del video | YouTube |
 | Video di sfondo | Acceso | Titolo, artista e link del brano | Spotify, Musixmatch, canvasdownloader.com |
 | Meteo | Spento | Il tuo indirizzo IP o la città che scrivi | ipwho.is, Open-Meteo |
-| IA nella ricerca | Con la tua chiave | Il tuo messaggio, la conversazione e la chiave | OpenAI, Google, Anthropic o DeepSeek, a tua scelta |
+| IA nella ricerca e in Halo notes | Con la tua chiave | Il tuo messaggio e la conversazione, o il testo della nota, e la chiave | Il fornitore che hai scelto |
+| Elenchi dei modelli IA | Con la tua chiave | La chiave, una volta al giorno | Lo stesso fornitore |
 | Conversione di valute | Su richiesta | Le due valute, non l’importo | frankfurter.dev |
 | Modelli di traduzione | Su richiesta | Una richiesta di download, mai il tuo testo | Hugging Face, NuGet |
 
@@ -33,7 +34,7 @@ L’elenco completo, servizio per servizio, è [insieme al codice](https://githu
 
 ## Halo notes
 
-Halo notes funziona senza connessione e senza account. Va online se una nota mostra un’immagine del web, se scegli un carattere da scaricare o se apri un link.
+Halo notes funziona senza connessione e senza account. Va online se una nota mostra un’immagine del web, se scegli un carattere da scaricare, se apri un link o se chiedi qualcosa all’IA.
 
 ## Questo sito
 

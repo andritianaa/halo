@@ -12,7 +12,7 @@ lead: Eine Leiste, die alles findet, und Hilfen überall dort, wo Sie schreiben.
 | [[Tab]] | Die Frage einer KI stellen |
 | [[Esc]] | Schließen |
 
-Für die KI brauchen Sie einen eigenen Schlüssel. Tragen Sie ihn unter „Text & Suche“ und dann „Spotlight“ ein. Ohne Schlüssel funktioniert alles andere ganz normal.
+Für die KI brauchen Sie einen eigenen Schlüssel. Tragen Sie ihn einmal unter „Text & Suche“ und dann „KI“ ein: Halo notes nutzt ihn auch. Dort wählen Sie Anbieter und Modell, und eine Schaltfläche testet den Schlüssel. Ohne Schlüssel funktioniert alles andere ganz normal.
 
 ![Die Einstellungen der Suche](/static/img/app-n-spotlight.webp)
 

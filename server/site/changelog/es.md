@@ -5,6 +5,27 @@ download: Descargar esta versión
 
 ## 1.0.2
 
+### El notch
+
+- Tú eliges los dos elementos de la página de inicio. Cuando suena algo, el reproductor sustituye al primero o se añade como tercero.
+- Cerrado, el notch muestra hasta tres datos a tu elección: hora, fecha, tiempo, procesador, memoria, batería, descarga, tareas, recordatorio, volumen, auriculares, uso de la IA…
+- Tantos iconos como quieras en la barra de arriba. El notch se ensancha.
+
+### Las listas
+
+- Una página de listas reproduce la música de tu PC (MP3, FLAC, WAV, OGG, M4A), con modo aleatorio y repetición.
+- Puedes añadir un icono de listas al notch. Al principio está apagado.
+
+### La IA
+
+- Una sola página para elegir tu IA y poner tu clave: OpenRouter, OpenAI, Anthropic, DeepSeek, Gemini, Mistral, Groq, xAI y otros, o un servidor propio.
+- La lista de modelos se actualiza una vez al día.
+- Halo notes usa el mismo ajuste: mejorar, corregir, acortar, resumir o traducir un texto. No se envía nada antes de tu clic.
+
+### Los ajustes
+
+- La ventana de ajustes se puede ampliar y recuerda su tamaño.
+
 ### Instalación
 
 - La actualización se detenía cuando Halo o Halo notes no se cerraba. Ahora se lo pide de nuevo a los dos y luego cierra el que está bloqueado.

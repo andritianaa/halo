@@ -25,7 +25,8 @@ As with any web page, the service that is asked sees your IP address.
 | Subtitles | On | The video’s ID | YouTube |
 | Background videos | On | Title, artist and the song’s link | Spotify, Musixmatch, canvasdownloader.com |
 | Weather | Off | Your IP address or the city you type | ipwho.is, Open-Meteo |
-| AI in the search | With your key | Your message, the conversation and the key | OpenAI, Google, Anthropic or DeepSeek, as you choose |
+| AI in the search and in Halo notes | With your key | Your message and the conversation, or the text of the note, and the key | The provider you chose |
+| Lists of AI models | With your key | The key, once a day | The same provider |
 | Currency conversion | On request | The two currencies, not the amount | frankfurter.dev |
 | Translation models | On request | A download request, never your text | Hugging Face, NuGet |
 
@@ -33,7 +34,7 @@ The complete list, service by service, is [with the code](https://github.com/and
 
 ## Halo notes
 
-Halo notes works without a connection and without an account. It goes online if a note shows an image from the web, if you choose a font to download or if you open a link.
+Halo notes works without a connection and without an account. It goes online if a note shows an image from the web, if you choose a font to download, if you open a link or if you ask the AI something.
 
 ## This site
 

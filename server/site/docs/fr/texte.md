@@ -12,7 +12,7 @@ lead: Une barre pour tout trouver, et des aides partout où vous écrivez.
 | [[Tab]] | Poser la question à une IA |
 | [[Échap]] | Fermer |
 
-L’IA demande votre propre clé, à donner dans Texte et recherche, puis Spotlight. Sans clé, le reste marche normalement.
+L’IA demande votre propre clé. Donnez-la une seule fois dans Texte et recherche, puis IA : Halo notes s’en sert aussi. Vous y choisissez le fournisseur et le modèle, et un bouton teste la clé. Sans clé, le reste marche normalement.
 
 ![Les réglages de la recherche](/static/img/app-n-spotlight.webp)
 

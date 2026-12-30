@@ -12,7 +12,7 @@ lead: Una barra per trovare tutto, e un aiuto ovunque tu scriva.
 | [[Tab]] | Fare la domanda a un’IA |
 | [[Esc]] | Chiudere |
 
-Per l’IA serve una tua chiave, da inserire in Testo e ricerca, poi Spotlight. Senza chiave, il resto funziona normalmente.
+Per l’IA serve una tua chiave. Inseriscila una sola volta in Testo e ricerca, poi IA: la usa anche Halo notes. Lì scegli il fornitore e il modello, e un pulsante prova la chiave. Senza chiave, il resto funziona normalmente.
 
 ![Le impostazioni della ricerca](/static/img/app-n-spotlight.webp)
 
