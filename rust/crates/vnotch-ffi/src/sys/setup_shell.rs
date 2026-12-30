@@ -5,10 +5,11 @@ use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
 use std::ptr::null;
+use std::time::{Duration, Instant};
 
 use vnotch_core::VnCoreError;
 use vnotch_core::security::paths::{SafeDeleteMode, safe_delete_path};
-use vnotch_core::setup::{APP_EXE_NAME, APP_NAME, NOTES_EXE_NAME};
+use vnotch_core::setup::{APP_EXE_NAME, APP_NAME, MANIFEST_FILE_NAME, NOTES_EXE_NAME};
 use windows_sys::Win32::Foundation::{
     CloseHandle, ERROR_INVALID_PARAMETER, GetLastError, HANDLE, INVALID_HANDLE_VALUE, LPARAM,
     WAIT_FAILED, WAIT_OBJECT_0, WPARAM,
@@ -19,10 +20,11 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_sys::Win32::System::Threading::{
     CREATE_NO_WINDOW, CreateProcessW, DETACHED_PROCESS, GetCurrentProcessId, OpenProcess,
-    PROCESS_INFORMATION, PROCESS_SYNCHRONIZE, STARTUPINFOW, WaitForSingleObject,
+    PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    QueryFullProcessImageNameW, STARTUPINFOW, TerminateProcess, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
+    EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE,
 };
 use windows_sys::core::BOOL;
 
@@ -42,30 +44,98 @@ impl Drop for OwnedHandle {
     }
 }
 
-/// Enumerates other `Halo.exe` processes, posts `WM_CLOSE`, and waits up to `timeout_ms`.
+/// How often a program that is still there is asked again: Halo notes ignores the request while
+/// it saves or moves files.
+const ASK_AGAIN: Duration = Duration::from_secs(2);
+const TERMINATE_TIMEOUT_MS: u32 = 3_000;
+
+/// Asks the running Halo and Halo notes to close, for up to `timeout_ms`, then ends those that
+/// hang. Halo notes is never ended while it shows a window, which may hold unsaved changes.
 ///
 /// # Errors
-/// Returns [`VnCoreError::Failure`] if snapshot fails or any instance remains running after `timeout_ms`.
+/// Returns [`VnCoreError::Failure`] if the snapshot fails or a program could not be closed.
 pub fn stop_running_vnotch_instances(timeout_ms: u32) -> Result<(), VnCoreError> {
-    let pids = find_other_vnotch_pids()?;
-    let mut still_running = Vec::new();
-    for pid in pids {
-        post_wm_close_to_pid(pid);
-        match wait_for_process_exit(pid, timeout_ms) {
-            Ok(true) => {}
-            Ok(false) | Err(_) => still_running.push(pid.to_string()),
+    let mut running = find_other_vnotch_pids()?;
+    let deadline = Instant::now() + Duration::from_millis(u64::from(timeout_ms));
+    while !running.is_empty() {
+        for (pid, _) in &running {
+            post_wm_close_to_pid(*pid);
+        }
+        let round = deadline.min(Instant::now() + ASK_AGAIN);
+        running.retain(|(pid, _)| {
+            let left = round.saturating_duration_since(Instant::now()).as_millis();
+            !matches!(
+                wait_for_process_exit(*pid, u32::try_from(left).unwrap_or(0)),
+                Ok(true)
+            )
+        });
+        if Instant::now() >= deadline {
+            break;
         }
     }
-    if !still_running.is_empty() {
-        return Err(VnCoreError::Failure(format!(
-            "{APP_EXE_NAME} or {NOTES_EXE_NAME} is still running (PID {}).",
-            still_running.join(", ")
-        )));
+    let notes = |name: &str| name.eq_ignore_ascii_case(NOTES_EXE_NAME);
+    running.retain(|(pid, name)| (notes(name) && shows_window(*pid)) || !terminate_installed(*pid));
+    match running.first() {
+        None => Ok(()),
+        Some((_, name)) => {
+            let program = if notes(name) { "Halo notes" } else { APP_NAME };
+            Err(VnCoreError::Failure(format!(
+                "{program} is still open. Quit it from its icon next to the clock, then try again."
+            )))
+        }
     }
-    Ok(())
 }
 
-fn find_other_vnotch_pids() -> Result<Vec<u32>, VnCoreError> {
+/// Ends a process if its program is in a folder that this setup installed.
+fn terminate_installed(pid: u32) -> bool {
+    let access = PROCESS_SYNCHRONIZE | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION;
+    // SAFETY: Opens a process by its identifier; a failure gives a null handle.
+    let raw = unsafe { OpenProcess(access, 0, pid) };
+    if raw.is_null() {
+        // It may have closed meanwhile.
+        return matches!(wait_for_process_exit(pid, 0), Ok(true));
+    }
+    let process = OwnedHandle(raw);
+    let mut path = [0_u16; 1024];
+    let mut length = 1024_u32;
+    // SAFETY: `path` has room for `length` units and the handle may query the process.
+    if unsafe { QueryFullProcessImageNameW(process.0, 0, path.as_mut_ptr(), &raw mut length) } == 0
+    {
+        return false;
+    }
+    let path = String::from_utf16_lossy(&path[..length as usize]);
+    let installed = Path::new(&path)
+        .parent()
+        .is_some_and(|folder| folder.join(MANIFEST_FILE_NAME).is_file());
+    // SAFETY: The handle may end the process and wait for it.
+    installed
+        && unsafe {
+            TerminateProcess(process.0, 1);
+            WaitForSingleObject(process.0, TERMINATE_TIMEOUT_MS) == WAIT_OBJECT_0
+        }
+}
+
+fn shows_window(pid: u32) -> bool {
+    unsafe extern "system" fn visible(
+        hwnd: windows_sys::Win32::Foundation::HWND,
+        found: LPARAM,
+    ) -> BOOL {
+        // SAFETY: `found` is the pair below, alive during `EnumWindows`.
+        let (wanted, shown) = unsafe { &mut *(found as *mut (u32, bool)) };
+        let mut owner = 0_u32;
+        // SAFETY: `hwnd` comes from `EnumWindows` and `owner` is writable.
+        unsafe { GetWindowThreadProcessId(hwnd, &raw mut owner) };
+        // SAFETY: As above.
+        *shown |= owner == *wanted && unsafe { IsWindowVisible(hwnd) } != 0;
+        i32::from(!*shown)
+    }
+    let mut state = (pid, false);
+    // SAFETY: `state` outlives the enumeration, which runs on this thread.
+    unsafe { EnumWindows(Some(visible), &raw mut state as LPARAM) };
+    state.1
+}
+
+fn find_other_vnotch_pids() -> Result<Vec<(u32, String)>, VnCoreError> {
     // SAFETY: `GetCurrentProcessId` has no preconditions.
     let current_pid = unsafe { GetCurrentProcessId() };
     // SAFETY: Takes a system-wide process snapshot.
@@ -85,9 +155,9 @@ fn find_other_vnotch_pids() -> Result<Vec<u32>, VnCoreError> {
         loop {
             if entry.th32ProcessID != 0
                 && entry.th32ProcessID != current_pid
-                && exe_name_matches(&entry.szExeFile)
+                && let Some(name) = matching_exe_name(&entry.szExeFile)
             {
-                pids.push(entry.th32ProcessID);
+                pids.push((entry.th32ProcessID, name));
             }
             // SAFETY: Advances the Toolhelp32 enumeration.
             if unsafe { Process32NextW(snap.0, &raw mut entry) } == 0 {
@@ -98,13 +168,14 @@ fn find_other_vnotch_pids() -> Result<Vec<u32>, VnCoreError> {
     Ok(pids)
 }
 
-fn exe_name_matches(sz_exe: &[u16]) -> bool {
+fn matching_exe_name(sz_exe: &[u16]) -> Option<String> {
     let end = sz_exe.iter().position(|&c| c == 0).unwrap_or(sz_exe.len());
     let name = String::from_utf16_lossy(&sz_exe[..end]);
     // Both are replaced or removed together, and Windows locks a running program's file.
     [APP_EXE_NAME, NOTES_EXE_NAME]
         .iter()
         .any(|exe| name.eq_ignore_ascii_case(exe))
+        .then_some(name)
 }
 
 fn post_wm_close_to_pid(target_pid: u32) {

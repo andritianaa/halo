@@ -3,6 +3,13 @@ title: Toutes les versions de Halo
 lead: Ce qui change dans Halo, version après version.
 download: Télécharger cette version
 
+## 1.0.2
+
+### L’installation
+
+- La mise à jour s’arrêtait quand Halo ou Halo notes ne se fermait pas. Elle redemande maintenant aux deux de se fermer, puis ferme elle-même celui qui est bloqué.
+- Si Halo notes a encore une fenêtre ouverte qui n’a pas pu enregistrer, elle n’y touche pas et vous demande de la fermer.
+
 ## 1.0.1
 
 ### L’encoche transparente

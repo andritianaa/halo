@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## [1.0.2] - 2026-12-30
+
+### Setup
+
+- The update stopped when Halo or Halo notes did not close. It now asks both again, then closes the one that is stuck.
+- If a window of Halo notes stays open because it could not save, setup leaves it alone and asks you to close it.
+
 ## [1.0.1] - 2026-12-30
 
 ### The transparent notch
