@@ -24,7 +24,8 @@ Any service reached over the Internet sees your IP address, as with any web page
 | Subtitles | On | The identifier of the YouTube video | YouTube |
 | Background videos (Spotify Canvas) | On | Title and artist, then the Spotify link of the track | Spotify, Musixmatch, `canvasdownloader.com` |
 | Weather | Off | Your IP address to find the city, or the city you type, then its coordinates | `ipwho.is`, Open-Meteo |
-| AI in the search bar | Needs your own key | Your message, the recent conversation and your key | The provider you chose: OpenAI, Google Gemini, Anthropic or DeepSeek |
+| AI in the search bar | Needs your own key | Your message, the recent conversation and your key | The provider you chose |
+| List of AI models, key test | When a key is set, then once a day; the test when you click | Your key, and one word for the test | The provider of that key |
 | AI subscriptions | Off | A request made by your own Codex program | OpenAI |
 | Currency conversion | When you ask for one | The two currency codes, not the amount | `api.frankfurter.dev` |
 | Translation models | When you download one | An ordinary download request, never your text | Hugging Face, and NuGet for graphics card support |
@@ -38,7 +39,7 @@ Any service reached over the Internet sees your IP address, as with any web page
 
 **Updates.** Halo reads `https://halo.araylab.com/updates/releases.json` from time to time. At first it also downloads and installs new versions by itself, while you are away from the PC. It installs a file only if its signature, size and hash are right. Both switches are in Application, then Updates.
 
-**AI.** Opening the search bar or typing sends nothing. Only a message you send leaves the PC, straight to the provider, without going through a server of ours. What the provider keeps depends on its own rules and on your account.
+**AI.** Opening the search bar or typing sends nothing. A message leaves the PC only when you send it, straight to the provider, without going through a server of ours. Each key goes only to its own provider: OpenRouter, OpenAI, Anthropic, DeepSeek, Google Gemini, Mistral, Groq, xAI, Together, Fireworks, Perplexity or Cohere. You can also use Ollama or LM Studio, which run on your PC, or a server at an address you type. For the providers you have set up, Halo asks for the list of models once a day, or when you click. What the provider keeps depends on its own rules and on your account.
 
 ## What stays on your PC
 
@@ -61,7 +62,7 @@ Any service reached over the Internet sees your IP address, as with any web page
 | --- | --- |
 | `%LOCALAPPDATA%\HaloNotch` | Settings of the notch, clipboard tray, AI conversations, translation models |
 | `%APPDATA%\HaloNotch` | Diagnostic and crash logs, in `logs` |
-| `%APPDATA%\Halo` | Settings of the tools, tasks, activity, clipboard history, network rules, vaults |
+| `%APPDATA%\Halo` | Settings of the tools, AI keys (`ai.json`, also read by Halo notes) and lists of models (`ai-models.json`), tasks, activity, clipboard history, network rules, vaults |
 | `Documents\Halo notes` | Your notes, unless you chose another folder |
 | `%LOCALAPPDATA%\halo-note` | Settings, downloaded fonts and logs of Halo notes |
 
@@ -83,9 +84,10 @@ It goes online in these cases:
 
 - **Images from the web.** A note that shows an image from a site loads it from that site. You can turn this off in its settings, under Network & Privacy.
 - **Fonts.** Choosing some fonts, or writing Chinese, Japanese or Korean on a board, downloads a font from `halo.araylab.com`.
+- **AI.** It uses the provider and the key set up in Halo. When you click an action or send a request in the AI panel, the selected text, or the whole note if nothing is selected, goes straight to that provider with your request. The panel names the provider. Pictures, files and their paths are left out. Nothing is sent before that.
 - **Links, embeds and imports.** Opening a link, showing an embedded page or importing from an online service contacts that site.
 
-Strict Local-Only Mode covers Halo, not Halo notes.
+Strict Local-Only Mode covers Halo and the AI of Halo notes, not the rest of Halo notes.
 
 ## The website
 
