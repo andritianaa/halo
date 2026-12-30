@@ -1099,6 +1099,7 @@
   "settings.group.network": "网络",
   "settings.group.computer": "电脑",
   "nav.halo": "Halo",
+  "nav.playlists": "播放列表",
   "aiUsage.openSettings": "打开设置",
   "aiUsage.preview": "刘海视图预览",
   "aiUsage.claudeNotConnected": "在设置中连接 Claude Code 以跟踪限额。",

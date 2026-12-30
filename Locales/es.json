@@ -1099,6 +1099,7 @@
   "settings.group.network": "Red",
   "settings.group.computer": "Equipo",
   "nav.halo": "Halo",
+  "nav.playlists": "Listas de reproducción",
   "aiUsage.openSettings": "Abrir ajustes",
   "aiUsage.preview": "Vista previa en el notch",
   "aiUsage.claudeNotConnected": "Conecta Claude Code en ajustes para seguir los límites.",

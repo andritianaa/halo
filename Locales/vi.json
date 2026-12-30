@@ -1099,6 +1099,7 @@
   "settings.group.network": "Mạng",
   "settings.group.computer": "Máy tính",
   "nav.halo": "Halo",
+  "nav.playlists": "Danh sách phát",
   "aiUsage.openSettings": "Mở cài đặt",
   "aiUsage.preview": "Hạn mức",
   "aiUsage.claudeNotConnected": "Kết nối Claude Code trong cài đặt để xem hạn mức.",

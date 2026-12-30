@@ -1099,6 +1099,7 @@
   "settings.group.network": "네트워크",
   "settings.group.computer": "컴퓨터",
   "nav.halo": "Halo",
+  "nav.playlists": "재생목록",
   "aiUsage.openSettings": "설정 열기",
   "aiUsage.preview": "노치 보기 미리보기",
   "aiUsage.claudeNotConnected": "사용 한도를 보려면 설정에서 Claude Code를 연결하세요.",

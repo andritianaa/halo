@@ -1099,6 +1099,7 @@
   "settings.group.network": "ネットワーク",
   "settings.group.computer": "コンピューター",
   "nav.halo": "Halo",
+  "nav.playlists": "プレイリスト",
   "aiUsage.openSettings": "設定を開く",
   "aiUsage.preview": "ノッチ表示のプレビュー",
   "aiUsage.claudeNotConnected": "設定で Claude Code を接続すると利用上限が表示されます。",

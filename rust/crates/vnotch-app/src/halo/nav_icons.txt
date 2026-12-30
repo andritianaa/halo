@@ -25,3 +25,4 @@ GroupNetwork
 GroupComputer
 GroupApp
 Keyboard
+Playlists
