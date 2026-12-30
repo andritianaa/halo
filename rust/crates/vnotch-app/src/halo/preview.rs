@@ -715,7 +715,7 @@ fn playlist_pictures() -> Result<()> {
     data.track = Some((tracks[0].title.clone(), tracks[0].artist.clone()));
     (data.list, data.playing, data.no_sound) = (Some(first), true, false);
     data.shuffle = true;
-    let quiet = super::playlists::Music {
+    let idle = super::playlists::Music {
         track: None,
         list: None,
         playing: false,
@@ -739,7 +739,7 @@ fn playlist_pictures() -> Result<()> {
     view.navigate(vnotch_core::platform::NotchView::Playlists, 2000.0);
     for (name, music) in [
         ("notch-1-playing", data.clone()),
-        ("notch-2-idle", quiet),
+        ("notch-2-idle", idle),
         ("notch-3-many", many),
         ("notch-4-none", super::playlists::Music::default()),
     ] {
