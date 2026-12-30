@@ -2078,6 +2078,9 @@ pub struct MainView {
     pub mixer: Mixer,
     pub halo: crate::halo::page::Page,
     pub lists: crate::halo::playlists::Page,
+    pub idle: crate::halo::idle::Data,
+    /// The length the readings of the closed notch ask for.
+    rest_width: f64,
     pub tray: Tray,
     pub camera: super::camera::Camera,
     completion: Option<f64>,
@@ -2152,6 +2155,8 @@ impl MainView {
             mixer: Mixer::default(),
             halo: crate::halo::page::Page::default(),
             lists: crate::halo::playlists::Page::default(),
+            idle: crate::halo::idle::Data::default(),
+            rest_width: 0.0,
             tray: Tray::default(),
             camera: super::camera::Camera::default(),
             completion: None,
@@ -2305,6 +2310,7 @@ impl MainView {
         self.sync_home(self.last_now.unwrap_or(0.0));
         (self.compact.width, self.compact.height, self.compact.radius) =
             Frame::initial_bounds(self.island, settings);
+        self.compact.width = self.compact.width.max(self.rest_width);
         self.apply_live_settings_motion(
             (&old_settings, settings),
             (prev_island, prev_rest),
@@ -2320,6 +2326,37 @@ impl MainView {
     fn hold_media_width(&mut self, width: f64) {
         self.from.widget = width >= DEFAULT_EXPANDED_WIDTH;
         self.from.home.extra = (width - DEFAULT_EXPANDED_WIDTH).max(0.0);
+    }
+
+    /// The width set by the user for the closed notch.
+    pub fn closed_width(&self) -> f64 {
+        Frame::initial_bounds(self.island, &self.settings).0
+    }
+
+    /// The closed notch grows for its readings and comes back without them, in a short glide.
+    pub fn sync_rest_width(&mut self, needed: f64) -> bool {
+        if self.running() {
+            return false;
+        }
+        self.rest_width = needed;
+        let width = self.closed_width().max(needed);
+        if (width - self.compact.width).abs() <= 0.5 {
+            return false;
+        }
+        let from = self.live_compact_bounds();
+        self.compact.width = width;
+        if self.target() == NotchView::Compact {
+            self.from = self.compact;
+            self.compact_resize =
+                self.last_now
+                    .filter(|_| !self.reduced())
+                    .map(|started| CompactResize {
+                        started,
+                        from,
+                        to: (width, self.compact.height, self.compact.radius),
+                    });
+        }
+        true
     }
 
     fn live_compact_bounds(&self) -> (f64, f64, f64) {

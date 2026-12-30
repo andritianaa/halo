@@ -883,10 +883,10 @@ fn dropdown_editor(
     let (section, kind) = if phase == "language" {
         (Section::System, Choice::Language)
     } else {
-        (Section::Appearance, Choice::Idle)
+        (Section::Appearance, Choice::Idle(0))
     };
     let mut editor = Editor::new(&data, section);
-    if kind == Choice::Idle {
+    if kind == Choice::Idle(0) {
         editor.scroll = 1728.0;
     }
     ui.draw(&editor)?;

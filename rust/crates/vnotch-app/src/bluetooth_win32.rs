@@ -149,6 +149,8 @@ pub(super) struct Session {
     popup: Option<Popup>,
     worker: Option<Worker>,
     strip: Option<Menu>,
+    /// The list in `strip` was read since it is shown.
+    answered: bool,
 }
 
 impl Session {
@@ -161,6 +163,7 @@ impl Session {
         if visible && self.worker.is_none() {
             self.worker = Some(Worker::start(hwnd as isize)?);
         }
+        self.answered = false;
         self.strip = visible.then(|| Menu {
             wireless: true,
             ..Menu::default()
@@ -177,6 +180,15 @@ impl Session {
         if self.popup.is_none() && self.strip.is_none() {
             self.worker = None;
         }
+    }
+
+    /// The first connected headset, once the list was read.
+    pub(super) fn headset(&self) -> Option<Option<&crate::bluetooth::Device>> {
+        let strip = self.strip.as_ref().filter(|_| self.answered)?;
+        let headset = |device: &&crate::bluetooth::Device| {
+            device.kind == vnotch_core::power::BluetoothDeviceType::Headphones
+        };
+        Some(strip.devices.iter().find(headset))
     }
 
     fn wireless_menu(&self, probe: bool) -> Menu {
@@ -241,7 +253,8 @@ impl Session {
         };
         let Some(popup) = self.popup.as_mut().filter(|p| p.closing.is_none()) else {
             let mut discarded = Menu::default();
-            worker.receive(self.strip.as_mut().unwrap_or(&mut discarded));
+            let strip = self.strip.as_mut().unwrap_or(&mut discarded);
+            self.answered |= worker.receive_status(strip).0;
             return false;
         };
         let old_count = popup.menu.devices.len();

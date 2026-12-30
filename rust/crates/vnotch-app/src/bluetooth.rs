@@ -106,6 +106,16 @@ impl From<WirelessBattery> for Device {
     }
 }
 
+/// Both WPF wireless menus use the active culture's P0 pattern.
+pub fn percent(locale: &LocaleService, p: u8) -> String {
+    match locale.current_culture().as_str() {
+        "ar-SA" => format!("{p}٪\u{061c}"),
+        "ru-RU" | "de-DE" | "fr-FR" | "es-ES" => format!("{p} %"),
+        "tr-TR" => format!("%{p}"),
+        _ => format!("{p}%"),
+    }
+}
+
 impl Device {
     pub fn same_source(&self, other: &Self) -> bool {
         self.kind == other.kind && self.name == other.name && self.controller == other.controller
@@ -138,13 +148,7 @@ impl Device {
 
     pub fn value_cow(&self, locale: &LocaleService, wireless: bool) -> SharedText {
         if let Some(p) = self.percent {
-            // Both WPF wireless menus use the active culture's P0 pattern.
-            return Cow::Owned(match locale.current_culture().as_str() {
-                "ar-SA" => format!("{p}٪\u{061c}"),
-                "ru-RU" | "de-DE" | "fr-FR" | "es-ES" => format!("{p} %"),
-                "tr-TR" => format!("%{p}"),
-                _ => format!("{p}%"),
-            });
+            return Cow::Owned(percent(locale, p));
         }
         let key = match self.level {
             Some(Level::Empty) => "battery.wireless.level.empty",

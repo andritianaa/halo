@@ -785,7 +785,7 @@ impl Index {
                 add_options(&mut title, Choice::Skin, editor, locale);
             }
             Control::Select(choice) => {
-                if choice == Choice::Currency {
+                if matches!(choice, Choice::Currency | Choice::Idle(_)) {
                     add_options(&mut description, choice, editor, locale);
                 } else {
                     add_options(&mut title, choice, editor, locale);
@@ -1017,7 +1017,7 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
             ("settings.cornerRadius", Range(Slider::Radius)),
             ("settings.opacity", Range(Slider::Opacity)),
             ("settings.navTabs", Control::Tabs),
-            ("settings.idleWidget", Select(Choice::Idle)),
+            ("settings.idleWidget", Select(Choice::Idle(0))),
             ("settings.homeFirst", Select(Choice::HomeFirst)),
             ("settings.expandedWidget", Select(Choice::Expanded)),
             ("settings.homePlaying", Select(Choice::HomePlaying)),
@@ -1263,8 +1263,8 @@ impl Ui<'_> {
                     ui.usage_choices(item.key, field, labels, 254.0, 12.0)
                 })?,
                 Control::UsagePalette => self.measure_group(width, |ui| ui.usage_palette(12.0))?,
-                Control::Select(Choice::Idle) => {
-                    114.0 + hint + self.measure_group(width, |ui| ui.idle_options(0.0))?
+                Control::Select(Choice::Idle(_)) => {
+                    134.0 + hint + self.measure_group(width, |ui| ui.idle_options(0.0))?
                 }
                 Control::Select(Choice::Model) => {
                     self.measure_group(width, |ui| ui.translation_model(-183.0))? + 12.0
@@ -1420,9 +1420,11 @@ impl Ui<'_> {
                 } else {
                     54.0
                 };
-                self.combo([254.0, y + pad + h, width, 44.0], choice)?;
-                if choice == Choice::Idle {
-                    self.idle_options(y + pad + h + 44.0)?;
+                if let Choice::Idle(_) = choice {
+                    let places = self.idle_places(y + pad + h)?;
+                    self.idle_options(y + pad + h + places)?;
+                } else {
+                    self.combo([254.0, y + pad + h, width, 44.0], choice)?;
                 }
             }
             Control::Range(slider) => {

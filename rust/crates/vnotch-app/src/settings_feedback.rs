@@ -1671,7 +1671,7 @@ impl Feedback {
         use Section as S;
         let d = &editor.data;
         let idle = d.notch_appearance();
-        let show_idle = idle.show_time || idle.show_weather;
+        let show_idle = idle.show_idle_options;
         let glass = d.notch_style.eq_ignore_ascii_case("liquidglass");
         for (key, sec, open) in [
             (K::NotchBorder, S::Appearance, d.enable_notch_border),

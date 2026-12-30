@@ -1818,7 +1818,7 @@ mod tests {
                 r[3] > 0.0
                     && matches!(
                         a,
-                        Action::Dropdown(Choice::Idle) | Action::Slider(Slider::IdleOpacity)
+                        Action::Dropdown(Choice::Idle(0)) | Action::Slider(Slider::IdleOpacity)
                     )
             };
             if view.hits.iter().filter(|hit| shown(hit)).count() == 2 {
@@ -1828,7 +1828,7 @@ mod tests {
         let idx = view
             .hits
             .iter()
-            .position(|(_, a)| matches!(a, Action::Dropdown(Choice::Idle)))
+            .position(|(_, a)| matches!(a, Action::Dropdown(Choice::Idle(0))))
             .ok_or("missing idle combo")?;
         let combo = view.hits[idx].0;
         let toggles: Vec<f64> = view.hits[idx + 1..]

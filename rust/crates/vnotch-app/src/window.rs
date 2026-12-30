@@ -255,7 +255,10 @@ fn route_wheel_input(
 }
 
 fn should_run_system_monitor(view: &MainView, hidden: bool) -> bool {
-    !hidden && view.shows("sysmon")
+    use vnotch_core::settings::RestItem;
+    !hidden
+        && (view.idle_shows(&[RestItem::Cpu, RestItem::Memory, RestItem::Network])
+            || view.shows("sysmon"))
 }
 
 fn sync_system_worker<T, F>(
@@ -5570,13 +5573,17 @@ impl Preview {
         if !self.view.settings.show_bluetooth_indicator {
             self.close_bluetooth();
         }
-        let wireless = self.view.settings.show_bluetooth_indicator
-            && (!self.probe || self.trace_active())
-            && !self.visibility.hidden()
+        let strip = self.view.settings.show_bluetooth_indicator
             && !matches!(
                 self.view.target(),
                 NotchView::Compact | NotchView::Secondary
             );
+        let headset = self
+            .view
+            .idle_shows(&[vnotch_core::settings::RestItem::Headset]);
+        let wireless =
+            (strip || headset) && (!self.probe || self.trace_active()) && !self.visibility.hidden();
+        self.watch_reminder();
         self.bluetooth.sync(self.hwnd, wireless)?;
         self.sync_network()?;
         sync_system_worker(
@@ -5591,10 +5598,8 @@ impl Preview {
     fn widget_time(&mut self, frame: &Frame) -> SYSTEMTIME {
         let mut time = SYSTEMTIME::default();
         let data = &self.view.settings;
-        let clock = frame.idle_alpha > 0.0
-            && matches!(data.idle_widget.as_str(), "time" | "both")
-            && (!data.idle_hover_only || self.view.hovered)
-            && data.idle_opacity > 0.0;
+        let (minutes, seconds) = self.view.idle_clock();
+        let clock = frame.idle_alpha > 0.0 && minutes;
         let widgets = frame.widget || frame.home.first > 0.0;
         if clock || frame.timer_alpha > 0.0 || (widgets && frame.widget_alpha > 0.0) {
             // SAFETY: GetLocalTime fills this stack-local structure synchronously.
@@ -5606,7 +5611,7 @@ impl Preview {
                 .iter()
                 .any(|id| self.view.shows(id));
         self.workers.clock_due = ((clock || text_clock) && !self.view.running())
-            .then(|| self.frame_start + widgets::delay(&time, clock && data.idle_show_seconds));
+            .then(|| self.frame_start + widgets::delay(&time, clock && seconds));
 
         time
     }
@@ -5963,8 +5968,64 @@ impl Preview {
         if !greeting && self.present_quotas(now)? {
             frame = self.view.frame(now);
         }
+        if !greeting && self.fit_idle(&frame)? {
+            frame = self.view.frame(now);
+        }
         self.apply_frame_overlays(&mut frame, now);
         Ok(frame)
+    }
+
+    /// Gives the closed notch the length its readings need. Returns whether it changed.
+    fn fit_idle(&mut self, frame: &Frame) -> Result<bool> {
+        if self.view.running() {
+            return Ok(false);
+        }
+        let mut time = SYSTEMTIME::default();
+        // SAFETY: GetLocalTime fills this stack-local structure synchronously.
+        unsafe { GetLocalTime(&raw mut time) };
+        let needed = self
+            .surface
+            .renderer
+            .idle_length(frame, &time, &self.view)?;
+        Ok(self.view.sync_rest_width(needed))
+    }
+
+    /// Halo looks for the next reminder only while the closed notch shows it.
+    fn watch_reminder(&mut self) {
+        let watch = !self.visibility.hidden()
+            && self
+                .view
+                .idle_shows(&[vnotch_core::settings::RestItem::Reminder]);
+        if watch != self.view.idle.watching
+            && let Some(halo) = &self.workers.halo
+        {
+            halo.watch_reminder(watch);
+            self.view.idle.watching = watch;
+        }
+    }
+
+    /// Reads what the closed notch shows. Returns whether a value it shows changed.
+    fn poll_idle(&mut self) -> bool {
+        if self.view.idle_pace().is_none() || self.visibility.hidden() {
+            return false;
+        }
+        if let Some(runtime) = &self.workers.halo {
+            self.view.halo.update(runtime.snapshot());
+        }
+        if let Some(headset) = self.bluetooth.headset() {
+            let locale = &self.surface.renderer.locale;
+            self.view.idle.headset = headset.map(|device| {
+                let value = device.value(locale, false);
+                (device.title(locale), (!value.is_empty()).then_some(value))
+            });
+        }
+        self.view.idle.usage = crate::usage_view::headline(&self.view);
+        self.view
+            .idle_changed(&self.surface.renderer.locale)
+            .unwrap_or_else(|error| {
+                crate::media::report(format_args!("Closed notch: {error}"));
+                false
+            })
     }
 
     fn advance_spectrum(&mut self, frame: &Frame, now: f64) -> bool {
@@ -6338,6 +6399,8 @@ impl Preview {
             Duration::from_millis(50)
         } else if self.timer_polling() {
             Duration::from_millis(100)
+        } else if let Some(pace) = self.view.idle_pace() {
+            pace
         } else if self.workers.system.is_some() || self.view.target() != NotchView::Compact {
             Duration::from_millis(250)
         } else if self.usage_visible()
@@ -6823,10 +6886,14 @@ impl Preview {
             .as_ref()
             .and_then(crate::system_monitor::Worker::receive)
         {
-            self.view
-                .system
-                .apply_sample(reading, now, self.reduced_motion);
-            changed = true;
+            // The closed notch shows plain numbers and repaints only when one changes.
+            let closed = self.view.target() == NotchView::Compact;
+            if !(closed && reading.is_first()) {
+                self.view
+                    .system
+                    .apply_sample(reading, now, self.reduced_motion || closed);
+            }
+            changed |= !closed;
         }
         changed | self.usage_minute_tick(now)
     }
@@ -6943,13 +7010,14 @@ impl Preview {
     }
 
     fn tick_halo(&mut self) -> bool {
+        if self.view.target() == NotchView::Compact {
+            return self.poll_idle();
+        }
         // The recording tools of the top bar follow the runtime on every page.
-        self.view.target() != NotchView::Compact
-            && self
-                .workers
-                .halo
-                .as_ref()
-                .is_some_and(|runtime| self.view.halo.update(runtime.snapshot()))
+        self.workers
+            .halo
+            .as_ref()
+            .is_some_and(|runtime| self.view.halo.update(runtime.snapshot()))
     }
 
     fn repaint_due(&self) -> bool {
@@ -8785,7 +8853,10 @@ impl Preview {
             .and_then(crate::battery::Worker::receive)
         {
             battery = self.view.target() != NotchView::Compact
-                && self.view.settings.show_battery_indicator;
+                && self.view.settings.show_battery_indicator
+                || self
+                    .view
+                    .idle_shows(&[vnotch_core::settings::RestItem::Battery]);
             let charge = self.view.battery.update(value, now);
             battery |= self.refresh_motion();
             if let Some(charge) = charge

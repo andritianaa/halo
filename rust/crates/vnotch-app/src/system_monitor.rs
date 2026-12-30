@@ -104,6 +104,17 @@ pub struct Reading {
     memory: String,
     down: String,
     up: String,
+    down_bytes: f64,
+    /// The first reading of a worker has nothing to compare the load with.
+    first: bool,
+}
+
+/// The last values as plain numbers.
+#[derive(Clone, Copy, Debug)]
+pub struct Load {
+    pub cpu: f64,
+    pub memory: f64,
+    pub down: f64,
 }
 
 fn rate(bytes: f64) -> String {
@@ -145,6 +156,7 @@ fn sample(state: &mut SystemMonitorState, installed: &mut u64) -> Reading {
     match sysmon_sample_network(state) {
         Ok((down, up)) => {
             reading.down = rate(down);
+            reading.down_bytes = down;
             reading.up = rate(up);
         }
         Err(err) => crate::media::report(format_args!("Throughput sample: {err}")),
@@ -168,8 +180,11 @@ impl Worker {
                 let mut state = SystemMonitorState::default();
                 let mut installed = 0;
                 let mut delay = Duration::from_millis(250);
+                let mut first = true;
                 loop {
-                    if send.send(sample(&mut state, &mut installed)).is_err() {
+                    let mut reading = sample(&mut state, &mut installed);
+                    reading.first = std::mem::replace(&mut first, false);
+                    if send.send(reading).is_err() {
                         break;
                     }
                     // Dropping the UI receiver or the lifetime sender interrupts the worker.
@@ -218,6 +233,30 @@ impl Reading {
         self.memory = next.memory;
         self.down = next.down;
         self.up = next.up;
+        self.down_bytes = next.down_bytes;
+    }
+
+    #[cfg(test)]
+    pub fn sample(cpu: f64, ram: f64, down: f64) -> Self {
+        Self {
+            cpu,
+            ram,
+            down_bytes: down,
+            ..Self::default()
+        }
+    }
+
+    pub fn is_first(&self) -> bool {
+        self.first
+    }
+
+    /// `None` until something was measured.
+    pub fn load(&self) -> Option<Load> {
+        self.sampled.then_some(Load {
+            cpu: self.cpu,
+            memory: self.ram,
+            down: self.down_bytes,
+        })
     }
 
     pub fn bar_values(&self, now: f64) -> (f64, f64) {

@@ -8,9 +8,9 @@ use std::time::Duration;
 use vnotch_core::foundation::numberflow::{
     NumberFlowKind, number_flow_destination, number_flow_split,
 };
+use vnotch_core::power::WeatherActiveFlags;
 #[cfg(test)]
 use vnotch_core::power::WeatherForecast;
-use vnotch_core::power::{WeatherActiveFlags, weather_icon};
 use vnotch_core::settings::NotchSettings;
 use windows_sys::Win32::Foundation::SYSTEMTIME;
 
@@ -1543,7 +1543,7 @@ pub fn delay(t: &SYSTEMTIME, seconds: bool) -> Duration {
     })
 }
 
-fn time_text(t: &SYSTEMTIME, (seconds, date): (bool, bool)) -> Result<String> {
+pub(crate) fn time_text(t: &SYSTEMTIME, (seconds, date): (bool, bool)) -> Result<String> {
     use std::fmt::Write;
     use std::ptr::null;
     use windows_sys::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx};
@@ -1594,23 +1594,14 @@ pub enum ClockSlot {
     Media(f64, f64),
 }
 
-#[derive(Default)]
-struct Run {
-    text: String,
-    icon: bool,
-    flow: Option<usize>,
-    advance: f64,
-    gap: f64,
-}
-
 pub struct Widgets {
-    font: Font,
-    icons: Font,
-    scale: f64,
+    pub(crate) font: Font,
+    pub(crate) icons: Font,
+    pub(crate) scale: f64,
     pub weather_loading: bool,
     pub weather_motion: WeatherMotion,
     pub hover: WidgetHover,
-    idle_flows: [NumberFlow; 2],
+    pub(crate) idle_flows: [NumberFlow; 2],
     usage_flows: crate::usage_view::CompactFlows,
     clock_flows: Vec<NumberFlow>,
     temp_flow: NumberFlow,
@@ -1668,133 +1659,6 @@ impl Widgets {
             || self.clock_flows.iter().any(|f| f.animating(now))
             || self.temp_flow.animating(now)
             || self.limits_flow.animating(now)
-    }
-
-    fn push_weather_runs(
-        &mut self,
-        runs: &mut Vec<Run>,
-        content: &Content<'_>,
-        (now, show_time): (f64, bool),
-    ) {
-        let view = content.view;
-        if !weather_enabled(&view.settings, false) {
-            return;
-        }
-        let Some(f) = view.forecast.as_ref() else {
-            return;
-        };
-        runs.push(Run {
-            text: weather_icon(f.weather_code, f.is_day).to_owned(),
-            gap: if show_time { 14.0 } else { 0.0 },
-            icon: true,
-            flow: None,
-            advance: 0.0,
-        });
-        let text = format!("{}°", f.temperature);
-        self.idle_flows[1].sync(&text, '.', (now, view.reduced()));
-        runs.push(Run {
-            text,
-            gap: 4.0,
-            icon: false,
-            flow: Some(1),
-            advance: 0.0,
-        });
-    }
-
-    pub fn compact(
-        &mut self,
-        mut target: Target<'_>,
-        frame: &crate::motion::Frame,
-        content: &Content<'_>,
-    ) -> Result<()> {
-        let view = content.view;
-        let a = view.settings.notch_appearance();
-        if (a.hover_only && !view.hovered) || a.widget_opacity <= 0.0 {
-            return Ok(());
-        }
-        let color = if a.dark_ink { [34, 37, 45] } else { WHITE };
-        let mut runs = Vec::with_capacity(3);
-        if a.show_time {
-            let text = time_text(content.time, (a.show_seconds, a.show_date))?;
-            self.idle_flows[0].sync(&text, '.', (frame.now, view.reduced()));
-            runs.push(Run {
-                text,
-                flow: Some(0),
-                ..Default::default()
-            });
-        }
-        if a.show_weather {
-            self.push_weather_runs(&mut runs, content, (frame.now, a.show_time));
-        }
-        target.opacity *= a.widget_opacity;
-        self.draw_runs(target, frame, (runs, color))
-    }
-
-    fn draw_run(
-        &mut self,
-        target: &mut Target<'_>,
-        run: &Run,
-        (center, size, color, now): (f64, f32, crate::canvas::Color, f64),
-    ) -> Result<()> {
-        let font = if run.icon {
-            &mut self.icons
-        } else {
-            &mut self.font
-        };
-        if let Some(index) = run.flow
-            && self.idle_flows[index].animating(now)
-        {
-            let mut canvas = Canvas {
-                target: Target {
-                    clip: target.clip,
-                    image: &mut *target.image,
-                    origin: target.origin,
-                    scale: target.scale,
-                    opacity: target.opacity,
-                },
-                font,
-            };
-            self.idle_flows[index].draw(&mut canvas, (center, 0.0, size, color), (now, 0))?;
-        } else {
-            target.draw_label(font.label(&run.text, size)?, (center, 0.0), color)?;
-        }
-        Ok(())
-    }
-
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "The em size in DIPs is bounded by the 13 DIP title style"
-    )]
-    fn draw_runs(
-        &mut self,
-        mut target: Target<'_>,
-        frame: &crate::motion::Frame,
-        (mut runs, color): (Vec<Run>, crate::canvas::Color),
-    ) -> Result<()> {
-        let mut width = 0.0;
-        for run in &mut runs {
-            let font = if run.icon {
-                &mut self.icons
-            } else {
-                &mut self.font
-            };
-            run.advance = font.label(&run.text, 13.0)?.advance / self.scale;
-            width += run.advance + run.gap;
-        }
-        if width <= 0.0 {
-            return Ok(());
-        }
-        let margins = if frame.privacy.is_some() { 48.0 } else { 16.0 };
-        let zoom = ((frame.width - margins) / width).clamp(0.0, 1.0) * frame.idle_scale;
-        let size = (13.0 * zoom) as f32;
-        let mut left = -width / 2.0;
-        for run in &runs {
-            left += run.gap;
-            let center = (left + run.advance / 2.0) * zoom;
-            self.draw_run(&mut target, run, (center, size, color, frame.now))?;
-            left += run.advance;
-        }
-        Ok(())
     }
 
     #[allow(

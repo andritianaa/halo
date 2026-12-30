@@ -12,6 +12,8 @@ pub struct Docked {
     /// The welcome message needs the notch lying flat.
     pub flat: bool,
     pub image: RgbaImage,
+    /// What the closed notch shows at rest, already upright.
+    pub upright: Option<RgbaImage>,
     scratch: Vec<[u8; 4]>,
     used: usize,
 }
@@ -23,6 +25,7 @@ impl Default for Docked {
             closed: 0.0,
             flat: false,
             image: RgbaImage::new(0, 0),
+            upright: None,
             scratch: Vec::new(),
             used: 0,
         }
@@ -74,6 +77,21 @@ fn lay(out: &mut [u8; 4], content: [u8; 4], fill: [u8; 3], weight: f64) {
         let change = (f64::from(content[i]) - f64::from(fill[i])) * weight;
         out[i] = super::byte(f64::from(out[i]) + change);
     }
+}
+
+/// A pixel of `sheet`, from its middle.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "Negative places are refused first"
+)]
+fn centered(sheet: &RgbaImage, x: f64, y: f64) -> Option<[u8; 4]> {
+    let x = (x + f64::from(sheet.width()) * 0.5).floor();
+    let y = (y + f64::from(sheet.height()) * 0.5).floor();
+    (x >= 0.0 && y >= 0.0)
+        .then(|| sheet.get_pixel_checked(x as u32, y as u32))
+        .flatten()
+        .map(|pixel| pixel.0)
 }
 
 /// The finished picture of the flat notch, read back in pixels.
@@ -282,6 +300,7 @@ impl Renderer {
         let from_column = pixel(center - shape.width * 0.5 * scale, stride);
         let to_column = pixel(center + shape.width * 0.5 * scale, stride);
         let stand = body + shape.height * 0.5 * scale;
+        let upright = self.docked.upright.as_ref();
         pixels[from_row * stride..to_row * stride]
             .par_chunks_mut(stride)
             .enumerate()
@@ -299,6 +318,12 @@ impl Renderer {
                     }
                     if standing > 0.0
                         && let Some(content) = source.standing(x - center, y - stand)
+                    {
+                        lay(out, content, fill, standing);
+                    }
+                    if standing > 0.0
+                        && let Some(content) =
+                            upright.and_then(|sheet| centered(sheet, x - center, y - stand))
                     {
                         lay(out, content, fill, standing);
                     }

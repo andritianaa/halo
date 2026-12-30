@@ -2061,6 +2061,41 @@ fn draw_refresh_icon(canvas: &mut Canvas<'_>, center: (f64, f64), scale: f64, an
     pen.fill_rounded_polygon(&[tip, outer, inner], 0.35, WHITE);
 }
 
+/// One figure for the closed notch: the first subscription that has one, in the user's order,
+/// as its place in the icons and its percentage.
+pub fn headline(view: &crate::motion::MainView) -> Option<(u32, f64)> {
+    let data = &view.settings;
+    let snapshot = view.usage.as_deref()?.snapshot();
+    headline_of(
+        data,
+        (snapshot.codex.as_ref(), snapshot.claude.as_ref()),
+        snapshot.claude_bridge,
+    )
+}
+
+fn headline_of(
+    data: &NotchSettings,
+    (codex, claude): (Option<&AiAccountUsage>, Option<&AiAccountUsage>),
+    bridge: ClaudeBridgeSetupStatus,
+) -> Option<(u32, f64)> {
+    let mut accounts = [(0, codex), (1, claude)];
+    if data.ai_usage_claude_first {
+        accounts.reverse();
+    }
+    accounts.into_iter().find_map(|(index, account)| {
+        let state = provider_state(data, index, account);
+        if !should_show_account(data, index, state, bridge)
+            || effective_state(index, state, bridge) != AiUsageState::Ready
+        {
+            return None;
+        }
+        let account = account?;
+        let used = data.ai_usage_show_used_percent;
+        let [short, long] = compact_values(account, compact_windows(account), used).ok()?;
+        Some((index, short.or(long)?))
+    })
+}
+
 pub fn compact(
     canvas: &mut Canvas<'_>,
     (view, frame): (&crate::motion::MainView, &Frame),
