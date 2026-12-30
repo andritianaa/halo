@@ -50,7 +50,7 @@ Pas de compte, pas de publicité, pas de télémétrie.
 
 Il vous faut Windows 11, ou Windows 10 version 2004 ou plus récente, sur un PC 64 bits (x64).
 
-Téléchargez `Halo-Setup.exe` sur [halo.araylab.com](https://halo.araylab.com). Halo se met ensuite à jour tout seul. Windows affichera peut-être un avertissement, car le projet n'a pas de certificat payant. Le [guide d'installation](https://halo.araylab.com/docs/installer) explique comment vérifier le fichier.
+Téléchargez l'installateur sur [halo.araylab.com](https://halo.araylab.com). Halo se met ensuite à jour tout seul. Windows affichera peut-être un avertissement, car le projet n'a pas de certificat payant. Le [guide d'installation](https://halo.araylab.com/docs/installer) explique comment vérifier le fichier.
 
 ### Et aussi
 

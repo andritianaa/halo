@@ -50,7 +50,7 @@ There is no account, no advertising and no telemetry.
 
 You need Windows 11, or Windows 10 version 2004 or later, on a 64-bit PC (x64).
 
-Download `Halo-Setup.exe` from [halo.araylab.com](https://halo.araylab.com). Halo then updates itself. Windows may show a warning, because the project has no paid certificate. The [installation guide](https://halo.araylab.com/en/docs/install) explains how to check the file.
+Download the installer from [halo.araylab.com](https://halo.araylab.com). Halo then updates itself. Windows may show a warning, because the project has no paid certificate. The [installation guide](https://halo.araylab.com/en/docs/install) explains how to check the file.
 
 ### What else is in it
 

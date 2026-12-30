@@ -102,6 +102,10 @@ def main():
     folder = options.web / "download" / f"v{version}"
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / NAME, installer)
+    # The site offers the same file under a name that says its version; updates keep the plain name.
+    named = folder / f"Halo-Setup-{version}.exe"
+    named.unlink(missing_ok=True)
+    named.symlink_to(NAME)
     write(folder / f"{NAME}.manifest.json", manifest)
     write(folder / f"{NAME}.manifest.sig", signature)
     if not options.prerelease:

@@ -2,7 +2,7 @@
 """Builds halo.araylab.com: build.py <output folder>.
 
 home.html and halo-notes.html are written by hand and take their words from i18n/<language>.json; docs/<language>/*.md use
-the small Markdown below. French is the original: every link in the sources is a French address, and
+the small Markdown below, and changelog/<language>.md too: a version shows there once it is published. French is the original: every link in the sources is a French address, and
 is turned into the page's own language here. Only the site's own files are replaced: the updates/
 and download/ folders of the output belong to server/release/publish.py.
 """
@@ -37,12 +37,32 @@ ENGLISH = {
 }
 
 
+MONTHS = {
+    "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+    "en": "January February March April May June July August September October November December",
+    "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
+    "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember",
+    "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre",
+    "pt": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",
+}
+DATES = {"en": "{month} {day}, {year}", "de": "{day}. {month} {year}", "es": "{day} de {month} de {year}", "pt": "{day} de {month} de {year}"}
+
+
+def date(stamp, lang):
+    year, month, day = (int(part) for part in stamp[:10].split("-"))
+    return DATES.get(lang, "{day} {month} {year}").format(day=day, month=MONTHS[lang].split()[month - 1], year=year)
+
+
 def home(lang):
     return "/" if lang == "fr" else f"/{lang}/"
 
 
 def notes(lang):
     return home(lang) + "halo-notes"
+
+
+def changelog(lang):
+    return home(lang) + "changelog"
 
 
 def link(lang, name):
@@ -133,11 +153,49 @@ def document(path):
     return meta, body
 
 
+def installer(out):
+    """The newest installer's name and address. Its name carries the version, for the visitor's own folder."""
+    feed = out / "updates/releases.json"
+    releases = json.loads(feed.read_text("utf-8")) if feed.exists() else []
+    newest = next((release["tag_name"] for release in releases if not release["prerelease"]), None)
+    if not newest:
+        return "Halo-Setup.exe", "/download/latest/Halo-Setup.exe"
+    name = f"Halo-Setup-{newest[1:]}.exe"
+    if not (out / "download" / newest / name).exists():
+        sys.exit(f"{name} is not in download/{newest}/")
+    return name, f"/download/{newest}/{name}"
+
+
+def versions(out, lang, words):
+    """The changelog: the published versions, newest first, each with its date and its installer."""
+    meta, source = document(HERE / f"changelog/{lang}.md")
+    texts = {part.split("\n", 1)[0].strip(): part.split("\n", 1)[1] for part in re.split(r"^## ", source, flags=re.M)[1:]}
+    feed = out / "updates/releases.json"
+    published = [each for each in json.loads(feed.read_text("utf-8")) if not each["prerelease"]] if feed.exists() else []
+    menu, body = "", ""
+    for release in published:
+        version = release["tag_name"][1:]
+        if version not in texts:
+            sys.exit(f"changelog/{lang}.md does not have {version}")
+        address = f"/download/v{version}/Halo-Setup-{version}.exe"
+        menu += f'<a href="#{slug(version)}">{version}</a>'
+        body += (
+            f'<h2 id="{slug(version)}">{version}</h2><p><time datetime="{release["published_at"][:10]}">{date(release["published_at"], lang)}</time>. '
+            f'<a href="{address}">{meta["download"]}</a></p>' + re.sub(r'<h3 id="[^"]*">', "<h3>", markdown(texts[version], words)[0])
+        )
+    page = (
+        f'<div class="doc"><nav class="doc-side" aria-label="{meta["menu"]}">{menu}</nav>'
+        f'<article><h1>{meta["title"]}</h1><p class="lead">{meta["lead"]}</p>{body}</article></div>'
+    )
+    return meta, page
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
     layout = (HERE / "layout.html").read_text("utf-8")
+    setup, download = installer(out)
     for folder in ("static", "docs"):
         shutil.rmtree(out / folder, ignore_errors=True)
     shutil.copytree(HERE / "static", out / "static")
@@ -173,6 +231,10 @@ def main():
             if len(titles[lang][name]) != len(titles["fr"][name]):
                 sys.exit(f"docs/{lang}/{name}.md does not have the headings of the French page")
 
+    history = {lang: versions(out, lang, words[lang]) for lang in LANGUAGES}
+    for lang in LANGUAGES:
+        words[lang]["changelog"] = history[lang][0]["menu"]
+
     def localize(page, lang):
         """French addresses to this language's, and the pictures in French or in English."""
 
@@ -184,7 +246,7 @@ def main():
             return f'href="{link(lang, name)}{"#" + anchor if anchor else ""}"'
 
         page = re.sub(r'href="/docs/([\w-]*)(?:#([\w-]+))?"', address, page)
-        page = page.replace('href="/halo-notes"', f'href="{notes(lang)}"')
+        page = page.replace('href="/halo-notes"', f'href="{notes(lang)}"').replace('href="/changelog"', f'href="{changelog(lang)}"')
         page = re.sub(r'href="/(#[\w-]+)?"', lambda match: f'href="{home(lang)}{match[1] or ""}"', page)
         return re.sub(r"/static/img/((?:app-|notch-|note)[\w-]*\.webp)", rf"/static/img/{words[lang]['shots']}/\1", page)
 
@@ -207,6 +269,7 @@ def main():
             "description": html.escape(description),
             "url": SITE + address,
             "kind": kind,
+            "download": download,
             "languages": "" if kind == "plain" else languages,
             "alternates": alternates,
             "desk": json.dumps(
@@ -232,10 +295,12 @@ def main():
         texts = words[lang]
         write(home, texts["title"], texts["description"], (HERE / "home.html").read_text("utf-8"), "home", lang)
         write(notes, texts["h_title"], texts["h_description"], (HERE / "halo-notes.html").read_text("utf-8"), "notes", lang)
+        meta, news = history[lang]
+        write(changelog, texts["docs_title"].replace("{title}", meta["menu"]), meta["lead"], news, "docs", lang)
         write(home, texts["lost_title"], texts["lost_heading"], (HERE / "404.html").read_text("utf-8"), "plain", lang)
         for at, name in enumerate(ORDER):
             meta, source = pages[lang][name]
-            body, here = markdown(source, texts)
+            body, here = markdown(source.replace("Halo-Setup.exe", setup), texts)
             menu = "".join(
                 f"<div><p>{texts[group]}</p><ul>"
                 + "".join(
@@ -269,7 +334,7 @@ def main():
     )
     # Every address the site links to must exist.
     broken = set()
-    for page in [*out.glob("*.html"), *(page for folder in ("docs", "halo-notes", *LANGUAGES) for page in (out / folder).rglob("*.html"))]:
+    for page in [*out.glob("*.html"), *(page for folder in ("docs", "halo-notes", "changelog", *LANGUAGES) for page in (out / folder).rglob("*.html"))]:
         text = page.read_text("utf-8")
         for address in re.findall(r'(?:href|src)="(/[^"]*)"', text):
             address, _, anchor = address.partition("#")
