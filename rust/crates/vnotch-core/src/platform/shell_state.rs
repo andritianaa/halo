@@ -40,6 +40,8 @@ pub enum NotchView {
     AiUsage = 6,
     /// Halo dashboard and tools view.
     Halo = 7,
+    /// Local music playlists view.
+    Playlists = 8,
 }
 
 impl NotchView {
@@ -55,6 +57,7 @@ impl NotchView {
             5 => Some(Self::Camera),
             6 => Some(Self::AiUsage),
             7 => Some(Self::Halo),
+            8 => Some(Self::Playlists),
             _ => None,
         }
     }

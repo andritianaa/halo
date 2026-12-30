@@ -2287,17 +2287,20 @@ pub(super) fn decode_character(pending: &mut Option<u16>, value: usize) -> Optio
 }
 
 impl Preview {
-    pub(super) fn clipboard_shortcut(&mut self, now: f64, ms: i64) -> crate::Result<bool> {
+    /// Opens a page of the notch. Without the notch, Settings has a page like it.
+    pub(super) fn page_shortcut(
+        &mut self,
+        (page, settings): (NotchView, crate::halo::tools::Section),
+        (now, ms): (f64, i64),
+    ) -> crate::Result<bool> {
         if self.panels.spotlight_owns_notch {
             return Ok(false);
         }
         if self.visibility.manually_hidden() {
-            // The history opens inside the notch. Without it, Settings has Halo's own.
-            use crate::{halo::tools, settings_editor::Section};
-            self.open_settings(Section::from_tool(tools::Section::Clipboard), now)?;
+            self.open_settings(crate::settings_editor::Section::from_tool(settings), now)?;
             return Ok(true);
         }
-        if !self.view.toggle_clipboard(now) {
+        if !self.view.toggle_page(page, now) {
             return Ok(false);
         }
         self.hover_due = None;

@@ -2,7 +2,9 @@
 //! reads a snapshot, so a slow module can never stall an animation.
 use super::{
     keys::{self, Keys},
+    now_playing::NowPlaying,
     overlays::{Outcome, Overlays, Purpose, Words},
+    playlists::{self, Music},
     tools::{Frame, Input, Section, Tools},
 };
 use crate::Result;
@@ -70,6 +72,7 @@ pub enum Command {
     FullVideo,
     /// Starts the whole app again with administrator rights.
     Elevate,
+    Music(playlists::Press),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,6 +101,7 @@ pub struct Snapshot {
     pub pending: usize,
     pub video: Option<u64>,
     pub audio: Option<u64>,
+    pub music: Music,
 }
 
 enum Message {
@@ -336,6 +340,7 @@ struct Engine {
     hidden: Option<Instant>,
     section: Section,
     distraction: Option<(String, Instant)>,
+    playing: NowPlaying,
 }
 
 impl Engine {
@@ -354,6 +359,7 @@ impl Engine {
             hidden: None,
             section: Section::Productivity,
             distraction: None,
+            playing: NowPlaying::default(),
         }
     }
 
@@ -376,6 +382,7 @@ impl Engine {
                     self.remind();
                     self.watch_distractions();
                 }
+                self.playing.follow(&self.core.modules.music);
                 self.publish();
             }
             self.float();
@@ -628,6 +635,7 @@ impl Engine {
                 }
             }
             Command::Tools(section) => self.open_tools(section),
+            Command::Music(press) => playlists::press(&mut self.core, press),
             Command::Elevate => {
                 if halo_platform::relaunch_elevated("--restart") {
                     // The new process waits for this one to release the profile.
@@ -855,6 +863,7 @@ impl Engine {
                 .collect(),
             video: video.recording.then_some(video.elapsed.as_secs()),
             audio: audio.recording.then_some(audio.elapsed.as_secs()),
+            music: Music::read(&self.core.modules.music),
         };
         let recorded = (next.video, next.audio);
         let last = std::mem::replace(&mut *self.shared.lock(), next);

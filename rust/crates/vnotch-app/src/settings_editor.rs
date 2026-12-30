@@ -1533,11 +1533,12 @@ pub enum Section {
     Accent,
     MouseSpotlight,
     Shortcuts,
+    Playlists,
 }
 
 /// Every page with the name shown in the menu. The notch's names are in `Locales`, those of
 /// Halo's pages in `halo-core`; `Section::title` reads the right one.
-pub const SECTIONS: [(Section, &str); 28] = [
+pub const SECTIONS: [(Section, &str); 29] = [
     (Section::Appearance, "settings.nav.appearance"),
     (Section::ControlCenter, "settings.nav.controlCenter"),
     (Section::Skins, "settings.nav.skins"),
@@ -1566,6 +1567,7 @@ pub const SECTIONS: [(Section, &str); 28] = [
     (Section::Accent, "module.accent"),
     (Section::MouseSpotlight, "module.spotlight"),
     (Section::Shortcuts, "keys.title"),
+    (Section::Playlists, "music.playlists"),
 ];
 /// The pages that the notch draws itself.
 pub const NATIVE: usize = SECTIONS.len() - crate::halo::tools::SECTIONS.len();
@@ -1581,6 +1583,7 @@ pub const GROUPS: [(&str, u32, &[Section]); 8] = [
             Section::Skins,
             Section::ControlCenter,
             Section::Behavior,
+            Section::Playlists,
             Section::FileTray,
         ],
     ),
@@ -1674,6 +1677,7 @@ impl Section {
             Tool::Accent => 16,
             Tool::Spotlight => 7,
             Tool::Shortcuts => 26,
+            Tool::Playlists => 27,
         })
     }
 

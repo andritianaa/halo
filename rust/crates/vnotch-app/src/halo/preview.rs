@@ -587,3 +587,173 @@ fn pictures() -> Result<()> {
     core.close();
     Ok(())
 }
+
+/// The playlists in Settings, over the audio files of `HALO_PREVIEW_MUSIC`, then in the notch.
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn playlist_pictures() -> Result<()> {
+    use super::tools::Section as Page;
+    let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
+    let folder = Path::new(&folder);
+    let sounds = std::env::var("HALO_PREVIEW_MUSIC")?;
+    let mut core = Core::open();
+    core.config.lang = lang();
+    let settings = vnotch_core::settings::NotchSettings {
+        has_seen_cpp26_notice: true,
+        language: say("fr", "en").into(),
+        ..Default::default()
+    };
+    let mut editor = crate::settings_editor::Editor::new(&settings, Section::Behavior);
+    editor.section = Section::from_tool(Page::Playlists);
+    let mut window = crate::settings_view::SettingsView::new(dpi())?;
+    window.reduced_motion = true;
+    window.draw(&editor)?;
+    let look = Look {
+        window: 0,
+        scale: window.scale,
+        top: crate::settings_view::CONTENT_TOP,
+        accent: settings.accent_color.clone(),
+        reduced: true,
+        mirrored: false,
+    };
+    let mut tools = Tools::new()?;
+    tools.handle(Input::Open(Page::Playlists, look), &mut core)?;
+    let mut save = |tools: &mut Tools, core: &mut Core, name: &str| -> Result<()> {
+        tools.refresh();
+        tools.tick(core)?;
+        std::thread::sleep(Duration::from_millis(250));
+        tools.refresh();
+        window.tool = tools.tick(core)?;
+        window.draw(&editor)?;
+        window.image.save(folder.join(name))?;
+        Ok(())
+    };
+    save(&mut tools, &mut core, "playlists-1-empty.png")?;
+
+    let music = core.modules.music.clone();
+    super::playlists_page::add_folder(&mut core, Path::new(&sounds));
+    save(&mut tools, &mut core, "playlists-2-reading.png")?;
+    let (started, mut slowest) = (std::time::Instant::now(), Duration::ZERO);
+    while music.scanning().running {
+        std::thread::sleep(Duration::from_millis(20));
+        let asked = std::time::Instant::now();
+        music.library("a", 200);
+        slowest = slowest.max(asked.elapsed());
+    }
+    println!(
+        "read in {:?}, slowest answer {slowest:?}",
+        started.elapsed()
+    );
+    let (tracks, all) = music.library("", 100);
+    for track in &tracks {
+        println!(
+            "{} | {} | {:.0} s",
+            track.title, track.artist, track.duration_s
+        );
+    }
+    println!("{all} tracks");
+    let files: Vec<_> = tracks.iter().map(|track| track.path.clone()).collect();
+    for (name, count) in [
+        (say("Pour travailler", "For work"), files.len()),
+        (say("Dimanche matin", "Sunday morning"), 4),
+        (say("Route", "Road"), 1),
+    ] {
+        let id = music.create_playlist(name).ok_or("playlist")?;
+        music.add_to_playlist(id, &files[..count.min(files.len())]);
+    }
+    music.add_to_playlist(
+        music.playlists()[0].id,
+        &[Path::new(&sounds).join("parti.mp3")],
+    );
+    save(&mut tools, &mut core, "playlists-3-list.png")?;
+    let first = music.playlists()[0].id;
+    music.play_playlist(first);
+    std::thread::sleep(Duration::from_millis(1500));
+    let now = music.playing();
+    println!(
+        "playing {} at {:.1} s, no sound: {}",
+        now.playing, now.position_s, now.no_sound
+    );
+    let mut windows = super::now_playing::NowPlaying::default();
+    for step in 0..3 {
+        windows.follow(&music);
+        let now = music.playing();
+        let title = now.track.map(|track| track.title);
+        println!(
+            "step {step}: {title:?} at {:.1} s, in Windows: {}",
+            now.position_s,
+            windows.shown()
+        );
+        music.next();
+        std::thread::sleep(Duration::from_millis(700));
+    }
+    // Every format plays, and goes to the second asked for.
+    for track in tracks.iter().take(12) {
+        music.play_tracks(vec![track.clone()], 0, None);
+        std::thread::sleep(Duration::from_millis(400));
+        music.seek(60.0);
+        std::thread::sleep(Duration::from_millis(900));
+        windows.follow(&music);
+        let now = music.playing();
+        println!(
+            "{:?}: {} at {:.1} s",
+            track.path.file_name(),
+            now.playing,
+            now.position_s
+        );
+    }
+    music.play_playlist(first);
+    std::thread::sleep(Duration::from_millis(500));
+    save(&mut tools, &mut core, "playlists-4-started.png")?;
+    tools.state.music.show(Some(first));
+    save(&mut tools, &mut core, "playlists-5-open.png")?;
+    tools.handle(Input::Wheel(-1200), &mut core)?;
+    save(&mut tools, &mut core, "playlists-6-add.png")?;
+    tools.handle(Input::Close, &mut core)?;
+
+    let mut data = super::playlists::Music::read(&music);
+    data.track = Some((tracks[0].title.clone(), tracks[0].artist.clone()));
+    (data.list, data.playing, data.no_sound) = (Some(first), true, false);
+    data.shuffle = true;
+    let quiet = super::playlists::Music {
+        track: None,
+        list: None,
+        playing: false,
+        shuffle: false,
+        ..data.clone()
+    };
+    let mut many = data.clone();
+    let lists = data.lists.iter().cycle().take(9).cloned();
+    many.lists = std::sync::Arc::new(lists.collect());
+    (many.repeat, many.playing) = (halo_modules::music::Repeat::One, false);
+    let long = tracks.iter().max_by_key(|track| track.title.len());
+    many.track = long.map(|track| (track.title.clone(), track.artist.clone()));
+    let mut view = playing()?;
+    let icons = "Media,Playlists,Halo,Notes,Screenshot,Color";
+    view.load_settings(&vnotch_core::settings::NotchSettings {
+        nav_tab_order: icons.into(),
+        visible_nav_tabs: icons.into(),
+        ..site_settings()
+    });
+    let mut notch = crate::render::Renderer::new(192, false)?;
+    view.navigate(vnotch_core::platform::NotchView::Playlists, 2000.0);
+    for (name, music) in [
+        ("notch-1-playing", data.clone()),
+        ("notch-2-idle", quiet),
+        ("notch-3-many", many),
+        ("notch-4-none", super::playlists::Music::default()),
+    ] {
+        view.halo.data.music = music;
+        // Over the second playlist, or the first arrow of a long list.
+        view.lists
+            .set_hover(&view.halo.data.music, Some((100.0, 140.0)));
+        let mut frame = view.frame(2100.0);
+        for step in 1..30 {
+            frame = view.frame(100.0f64.mul_add(f64::from(step), 2100.0));
+        }
+        notch.draw(&frame, &TIME, &view)?;
+        notch.surface.save(folder.join(format!("{name}.png")))?;
+    }
+    core.close();
+    Ok(())
+}

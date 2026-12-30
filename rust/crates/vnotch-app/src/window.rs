@@ -186,6 +186,7 @@ enum FocusItem {
 enum PageButton {
     Camera,
     Halo(crate::halo::runtime::Command),
+    Lists(crate::halo::playlists::Control),
     Usage(usize, crate::usage_view::Action),
     Settings,
 }
@@ -7056,6 +7057,10 @@ impl Preview {
         match frame.page {
             NotchView::Camera if camera_hit(point) => Some(PageButton::Camera),
             NotchView::Halo => self.view.halo.hit(point).map(PageButton::Halo),
+            NotchView::Playlists => {
+                let music = &self.view.halo.data.music;
+                self.view.lists.hit(music, point).map(PageButton::Lists)
+            }
             NotchView::Media if self.view.resting() => {
                 crate::halo::rest::hit(media_local_point(frame, &self.view, point))
                     .map(PageButton::Halo)
@@ -7092,6 +7097,7 @@ impl Preview {
     }
 
     fn activate_page_button(&mut self, button: PageButton, now: f64) -> Result<()> {
+        use crate::halo::playlists::Control;
         match button {
             PageButton::Settings => {
                 self.dismiss_status_menus(now);
@@ -7110,6 +7116,13 @@ impl Preview {
                 if let Some(runtime) = &self.workers.halo {
                     runtime.send(command);
                 }
+            }
+            PageButton::Lists(Control::Run(command)) => {
+                self.activate_page_button(PageButton::Halo(command), now)?;
+            }
+            PageButton::Lists(Control::Turn(down)) => {
+                self.play_cue(vnotch_core::audio::InteractionCue::Click);
+                self.view.lists.turn(down, &self.view.halo.data.music);
             }
             PageButton::Usage(slot, action) => {
                 self.play_cue(vnotch_core::audio::InteractionCue::Click);
@@ -7564,6 +7577,10 @@ impl Preview {
             NotchView::Timer => timer_button_count(self.view.timer.state().is_running),
             NotchView::AiUsage => self.surface.renderer.usage_buttons().len(),
             NotchView::Halo => self.view.halo.controls().len(),
+            NotchView::Playlists => {
+                let music = &self.view.halo.data.music;
+                self.view.lists.controls(music).len()
+            }
             _ => 0,
         };
         items.extend((0..count).map(|index| FocusItem::PageAction(frame.page, index)));
@@ -7666,6 +7683,12 @@ impl Preview {
                 rect[0] += center - crate::halo::page::WIDTH / 2.0;
                 (rect, 12.0)
             }
+            NotchView::Playlists => {
+                let music = &self.view.halo.data.music;
+                let (mut rect, _) = *self.view.lists.controls(music).get(slot)?;
+                rect[0] += center - crate::halo::playlists::WIDTH / 2.0;
+                (rect, rect[3].min(36.0) / 2.0)
+            }
             _ => return None,
         };
         Some(crate::motion::FocusRing { rect, radius })
@@ -7752,6 +7775,13 @@ impl Preview {
                     return Ok(false);
                 };
                 self.activate_page_button(PageButton::Halo(command), now)?;
+            }
+            NotchView::Playlists => {
+                let controls = self.view.lists.controls(&self.view.halo.data.music);
+                let Some(&(_, control)) = controls.get(slot) else {
+                    return Ok(false);
+                };
+                self.activate_page_button(PageButton::Lists(control), now)?;
             }
             _ => return Ok(false),
         }
@@ -7900,7 +7930,10 @@ impl Preview {
 
     /// A shortcut that Halo's own thread received for the notch, or a change in them.
     fn shortcut(&mut self, value: usize, now: f64, ms: i64) -> Result<bool> {
-        use crate::halo::keys::{self, Notch};
+        use crate::halo::{
+            keys::{self, Notch},
+            tools::Section,
+        };
         match Notch::from_message(value) {
             Some(Notch::Changed) => {
                 if let Some(host) = &mut self.panels.spotlight {
@@ -7917,7 +7950,12 @@ impl Preview {
                 }
                 self.spotlight_events(now)
             }
-            Some(Notch::Clipboard) => self.clipboard_shortcut(now, ms),
+            Some(Notch::Clipboard) => {
+                self.page_shortcut((NotchView::Secondary, Section::Clipboard), (now, ms))
+            }
+            Some(Notch::Playlists) => {
+                self.page_shortcut((NotchView::Playlists, Section::Playlists), (now, ms))
+            }
             Some(Notch::Invisible) => {
                 if self.system_menu_open() {
                     self.dismiss_system_menu(now);
@@ -8030,6 +8068,13 @@ impl Preview {
             WheelScrollOwner::None
         };
         let delta = wheel_delta(msg.wParam);
+        if frame.page == NotchView::Playlists {
+            let local = self.wheel_point(msg.lParam, now);
+            let music = &self.view.halo.data.music;
+            if self.view.lists.scrolls(music, local) {
+                return Some(self.view.lists.step((delta < 0, 2), music));
+            }
+        }
         let allow_page_flip = allow_wheel_page_flip(&self.view, point, owner, (delta, now));
         let (result, flipped) = route_wheel_input(
             &mut self.view,
@@ -8386,6 +8431,11 @@ impl Preview {
                 CURSOR_FLAG_HAND
             }
             NotchView::Halo if self.view.halo.hit(pt).is_some() => CURSOR_FLAG_HAND,
+            NotchView::Playlists
+                if (self.view.lists.hit(&self.view.halo.data.music, pt)).is_some() =>
+            {
+                CURSOR_FLAG_HAND
+            }
             NotchView::Secondary => {
                 use crate::tray::Hit;
                 match self.tray_hit(pt) {
@@ -8436,6 +8486,9 @@ impl Preview {
             let halo_pt = point.filter(|_| target == NotchView::Halo);
             changed |= self.view.halo.set_hover(halo_pt);
         }
+        let lists_pt = point.filter(|_| target == NotchView::Playlists);
+        let music = &self.view.halo.data.music;
+        changed |= self.view.lists.set_hover(music, lists_pt);
         let usage_slot = point
             .filter(|_| target == NotchView::AiUsage)
             .and_then(|pt| self.surface.renderer.usage_hit_index(pt).map(|(i, _)| i));
@@ -8444,8 +8497,15 @@ impl Preview {
         changed
     }
 
-    fn activate_media_source(&self) {
-        if !self.probe
+    fn activate_media_source(&mut self, now: f64) {
+        let shown = &self.view.playback.snapshot;
+        let own = self.view.halo.data.music.track.as_ref();
+        if self.view.playback.active()
+            && own.is_some_and(|(title, artist)| (title, artist) == (&shown.track, &shown.artist))
+        {
+            // Halo itself plays: its playlists are what there is to show.
+            self.view.navigate(NotchView::Playlists, now);
+        } else if !self.probe
             && self.view.playback.active()
             && let Some(player) = &self.workers.player
         {
@@ -8487,7 +8547,7 @@ impl Preview {
             self.promote_for_interaction(desktop_layer::millis_i64(now));
         } else {
             self.dismiss_status_menus(now);
-            self.activate_media_source();
+            self.activate_media_source(now);
         }
         true
     }
@@ -8508,7 +8568,7 @@ impl Preview {
             (self.view.island, point),
         ) {
             self.dismiss_status_menus(now);
-            self.activate_media_source();
+            self.activate_media_source(now);
             return true;
         }
         if !crate::media::thumbnail_hit(&frame, self.view.island, point) {

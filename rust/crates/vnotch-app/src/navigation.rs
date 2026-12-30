@@ -19,7 +19,7 @@ fn pitch(icons: usize) -> f64 {
 }
 pub const TABS: usize = SUPPORTED_NAV_TAB_KEYS.len();
 /// The tabs that open a page. The others, after them, are Halo's tools.
-pub const PAGES: [NotchView; 7] = [
+pub const PAGES: [NotchView; 8] = [
     NotchView::Media,
     NotchView::Secondary,
     NotchView::Timer,
@@ -27,6 +27,7 @@ pub const PAGES: [NotchView; 7] = [
     NotchView::Camera,
     NotchView::AiUsage,
     NotchView::Halo,
+    NotchView::Playlists,
 ];
 
 #[cfg(test)]

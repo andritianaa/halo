@@ -7,8 +7,11 @@ pub mod dock;
 pub mod keys;
 mod layer;
 pub mod notes;
+mod now_playing;
 mod overlays;
 pub mod page;
+pub mod playlists;
+mod playlists_page;
 #[cfg(test)]
 mod preview;
 pub mod recording;

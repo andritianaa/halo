@@ -36,6 +36,7 @@ pub enum Notch {
     Search,
     Clipboard,
     Invisible,
+    Playlists,
 }
 
 impl Notch {
@@ -45,6 +46,7 @@ impl Notch {
             Self::Search,
             Self::Clipboard,
             Self::Invisible,
+            Self::Playlists,
         ]
         .into_iter()
         .find(|&item| item as usize == value)
@@ -86,7 +88,7 @@ pub const SEARCH: usize = 0;
 pub const CLIPBOARD: usize = 1;
 const INVISIBLE: usize = 2;
 
-pub const KEYS: [Key; 22] = [
+pub const KEYS: [Key; 23] = [
     key(
         "Search",
         "keys.search",
@@ -129,6 +131,12 @@ pub const KEYS: [Key; 22] = [
     tool(14, ""),
     tool(15, ""),
     tool(16, ""),
+    key(
+        "Playlists",
+        "keys.playlists",
+        Run::Notch(Notch::Playlists),
+        "",
+    ),
 ];
 
 /// A key and what is held with it.

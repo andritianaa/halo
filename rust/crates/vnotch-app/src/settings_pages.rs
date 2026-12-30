@@ -3089,6 +3089,7 @@ impl Ui<'_> {
             "nav.camera",
             "nav.aiUsage",
             "nav.halo",
+            "nav.playlists",
         ];
         let Some(i) = SUPPORTED_NAV_TAB_KEYS
             .iter()
@@ -3139,6 +3140,9 @@ impl Ui<'_> {
                 ui.canvas
                     .rounded_ring([339.0, ry - 5.5, 11.0, 11.0], 5.5, (1.5, WHITE));
                 ui.canvas.fill([342.8, ry - 1.7, 3.4, 3.4], 1.7, WHITE);
+            } else if key.eq_ignore_ascii_case("Playlists") {
+                let icons = crate::halo::shortcuts::icons()?;
+                ui.canvas.icon((icons, 27), (344.5, ry), (0.89, 0.0, WHITE));
             } else {
                 ui.canvas.icon(
                     (ui.icons, 20 + u32::try_from(i)?),
