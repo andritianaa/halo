@@ -1,6 +1,6 @@
 //! `SettingsWindow.Navigation`, `ContentReveal` and the vertical `ChangelogBlurWave`.
 use super::entrance::{Sample, Slide, lerp};
-use super::{CONTENT_END, Canvas, Clip, Editor, Result, Section, SettingsView, Target, Ui};
+use super::{Canvas, Clip, Editor, Result, Section, SettingsView, Target, Ui};
 use crate::motion::{progress, spline};
 use image::{RgbaImage, imageops};
 use vnotch_core::platform::{
@@ -411,7 +411,8 @@ mod tests {
 
 const WAVE_MS: f64 = 350.0;
 const TITLE_MS: f64 = 280.0;
-const VIEWPORT_END: f64 = CONTENT_END + 14.0;
+/// The pane goes on a little below the cards.
+const BELOW: f64 = 14.0;
 const MAX_STEPS: usize = 32;
 
 struct Component {
@@ -565,14 +566,24 @@ impl PageTurn {
         }
     }
 
-    pub(super) fn clip_content(&mut self, target: &mut Target<'_>, top: f64, enabled: bool) {
+    /// The window has another size, for which the captured page is not right.
+    pub(super) fn drop_wave(&mut self) {
+        self.wave = None;
+    }
+
+    pub(super) fn clip_content(
+        &mut self,
+        target: &mut Target<'_>,
+        std::ops::Range { start: top, end }: std::ops::Range<f64>,
+        enabled: bool,
+    ) {
         let Some(wave) = &self.wave else { return };
         if !enabled || (wave.top - top).abs() > 0.001 {
             self.wave = None;
             return;
         }
         // Only clip drawing. Layout and hit testing still cover the live page.
-        let height = VIEWPORT_END - top;
+        let height = end - top;
         let band = wave.band();
         let exposed = (self.sweep() * (height + band) - 0.02 * band).clamp(0.0, height);
         let y = top + target.origin.1;
@@ -621,7 +632,8 @@ impl Ui<'_> {
             return draw(self);
         };
         let opacity = self.canvas.target.opacity;
-        let visible = top <= VIEWPORT_END && top + height >= self.top && height > 0.0;
+        let end = self.layout.content_end() + BELOW;
+        let visible = top <= end && top + height >= self.top && height > 0.0;
         let pose = turn.next(visible.then_some(slide), opacity);
         let y = self.canvas.target.origin.1;
         self.canvas.target.opacity *= pose.opacity;
@@ -642,6 +654,7 @@ impl Ui<'_> {
 // budget. Keep the soft sample small and interpolate only inside the band.
 struct Wave {
     top: f64,
+    size: (f64, f64),
     sharp: RgbaImage,
     soft: RgbaImage,
     columns: Vec<(Sample, Sample)>,
@@ -719,13 +732,13 @@ pub(super) fn draw_scaled(target: &mut Target<'_>, source: &RgbaImage, rect: [f6
 
 impl Wave {
     const LEFT: f64 = 209.0;
-    const WIDTH: f64 = 652.0;
 
     fn capture(view: &mut SettingsView, editor: &Editor) -> Result<Self> {
         let top = crate::settings_view::CONTENT_TOP;
-        let height = VIEWPORT_END - top;
-        let ratio = view.scale.min((262_144.0 / (Self::WIDTH * height)).sqrt());
-        let width_px = pixel((Self::WIDTH * ratio).ceil(), 1.0);
+        let height = view.layout.content_end() + BELOW - top;
+        let width = view.layout.right(652.0);
+        let ratio = view.scale.min((262_144.0 / (width * height)).sqrt());
+        let width_px = pixel((width * ratio).ceil(), 1.0);
         let height_px = pixel((height * ratio).ceil(), 1.0);
         let mut sharp = RgbaImage::from_pixel(width_px, height_px, image::Rgba([9, 9, 10, 255]));
         let target = Target {
@@ -743,11 +756,12 @@ impl Wave {
         Self::draw_pane(view, editor, target)?;
         let soft = imageops::thumbnail(
             &sharp,
-            pixel((Self::WIDTH / 7.0).ceil(), 1.0),
+            pixel((width / 7.0).ceil(), 1.0),
             pixel((height / 7.0).ceil(), 1.0),
         );
         Ok(Self {
             top,
+            size: (width, height),
             sharp,
             soft,
             columns: Vec::new(),
@@ -758,7 +772,7 @@ impl Wave {
     // editor resets its scroll offset. An interrupted wave is part of the pane.
     fn draw_pane(view: &mut SettingsView, editor: &Editor, mut target: Target<'_>) -> Result<()> {
         if view.history.is_some() {
-            let rect = [0.0, 0.0, SettingsView::WIDTH, SettingsView::HEIGHT];
+            let rect = [0.0, 0.0, view.layout.width, view.layout.height];
             draw_scaled(&mut target, &view.image, rect);
             return Ok(());
         }
@@ -768,7 +782,8 @@ impl Wave {
         feedback.begin(editor.input.keyboard_focus, view.reduced_motion);
         let mut ui = Ui {
             feedback: &mut feedback,
-            control_right: 805.2,
+            control_right: view.layout.wide(805.2),
+            layout: view.layout,
             // #F0080808 composited on the wave's opaque backdrop.
             card_fill: [9; 3],
             card_height: view.card_height,
@@ -794,15 +809,16 @@ impl Wave {
     }
 
     fn band(&self) -> f64 {
-        let length = VIEWPORT_END - self.top;
+        let length = self.size.1;
         (length * 0.30).clamp(64.0, 168.0).min(length)
     }
 
     fn prepare_columns(&mut self, start: f64, scale: f64, range: std::ops::Range<u32>) {
+        let width = self.size.0;
         if self.columns.len() != range.len() {
             self.columns = range
                 .map(|x| {
-                    let at = |samples| coordinate(x, start * scale, Self::WIDTH * scale, samples);
+                    let at = |samples| coordinate(x, start * scale, width * scale, samples);
                     (at(self.sharp.width()), at(self.soft.width()))
                 })
                 .collect();
@@ -812,10 +828,10 @@ impl Wave {
     fn paint(&mut self, target: &mut Target<'_>, forward: bool, progress: f64) {
         let scale = target.scale;
         let origin = (Self::LEFT + target.origin.0, self.top + target.origin.1);
-        let length = VIEWPORT_END - self.top;
+        let (width, length) = self.size;
         // Round the clip only. DIPs map to fractional sample positions.
         let left = pixel(origin.0, scale);
-        let right = pixel(origin.0 + Self::WIDTH, scale).min(target.image.width());
+        let right = pixel(origin.0 + width, scale).min(target.image.width());
         let top = pixel(origin.1, scale);
         let bottom = pixel(origin.1 + length, scale).min(target.image.height());
         self.prepare_columns(origin.0, scale, left..right);

@@ -106,6 +106,9 @@ impl Prompt {
 impl SettingsView {
     pub(super) fn draw_prompts(&mut self, editor: &Editor) -> Result<()> {
         let (accent, strong) = self.current_accent(editor);
+        let shift = self.layout.shift();
+        let first = self.hits.len();
+        self.feedback.shift = shift;
         let mut ui = Ui {
             feedback: &mut self.feedback,
             canvas: crate::dialogs::canvas(&mut self.image, &mut self.font, self.scale),
@@ -117,7 +120,8 @@ impl SettingsView {
             hits: &mut self.hits,
             accent,
             strong,
-            control_right: 805.2,
+            control_right: self.layout.wide(805.2),
+            layout: self.layout,
             card_fill: [8; 3],
             top: 0.0,
             card_height: self.card_height,
@@ -125,12 +129,17 @@ impl SettingsView {
             caret_visible: self.caret_visible,
             main_thumb_state: super::dropdown::ThumbState::Idle,
         };
-        let mut bottom = super::CONTENT_END - 4.0;
+        ui.canvas.target.origin.0 += shift;
+        let mut bottom = self.layout.content_end() - 4.0;
         if self.restart.visible() {
             bottom -= ui.restart_prompt(&self.restart)?;
         }
         if self.announcement.visible() {
             ui.announcement_prompt(&self.announcement, bottom)?;
+        }
+        self.feedback.shift = 0.0;
+        for (rect, _) in &mut self.hits[first..] {
+            rect[0] += shift;
         }
         Ok(())
     }
@@ -206,7 +215,7 @@ impl Ui<'_> {
             false,
         )?;
         self.draw_button(
-            [827.75 - details, center - 17.0, details, 34.0],
+            [self.wide(827.75) - details, center - 17.0, details, 34.0],
             "settings.announcement.details",
             Action::Announcement(true),
             true,
@@ -230,7 +239,7 @@ impl Ui<'_> {
         };
         let dismiss = self.button_width("settings.announcement.dismiss", 68.0, 18.0)?;
         let details = self.button_width("settings.announcement.details", 110.0, 18.0)?;
-        let x = 827.75 - details - 8.0 - dismiss;
+        let x = self.wide(827.75) - details - 8.0 - dismiss;
         let width = x - 14.0 - 290.25;
         let lines = self.summary_lines(&item.summary, width, bottom)?;
         let text_height = 18.11 + 13.723 * f64::from(u32::try_from(lines.len())?);
@@ -240,26 +249,34 @@ impl Ui<'_> {
         let opacity = prompt.animation.opacity();
         self.prompt_shadow(y, height, opacity);
         self.canvas
-            .fill([225.0, y, 620.0, height], 16.0, [13, 84, 157]);
-        self.canvas
-            .fill([226.25, y + 1.25, 617.5, height - 2.5], 14.75, [16, 22, 32]);
+            .fill([225.0, y, self.wide(620.0), height], 16.0, [13, 84, 157]);
+        self.canvas.fill(
+            [226.25, y + 1.25, self.wide(617.5), height - 2.5],
+            14.75,
+            [16, 22, 32],
+        );
         self.discussion_icon(center);
         let title_y = center - text_height / 2.0 + 8.05;
         self.announcement_title(&item.title, (index, items.len()), (title_y, width))?;
         self.draw_lines(&lines, (290.25, title_y + 16.92), 11.5, 13.723)?;
-        self.hits
-            .push(([225.0, y, 620.0, height], Action::PromptBackground));
+        self.hits.push((
+            [225.0, y, self.wide(620.0), height],
+            Action::PromptBackground,
+        ));
         self.announcement_actions(prompt, center, (x, dismiss, details))?;
         Ok(())
     }
 
     fn restart_background(&mut self, prompt: &Prompt, (y, height): (f64, f64), center: f64) {
-        let rect = [225.0, y, 620.0, height];
+        let rect = [225.0, y, self.wide(620.0), height];
         self.hits.push((rect, Action::PromptBackground));
         self.prompt_shadow(y, height, prompt.animation.opacity());
         self.canvas.fill(rect, 16.0, [154, 98, 12]);
-        self.canvas
-            .fill([226.25, y + 1.25, 617.5, height - 2.5], 14.75, [24, 20, 14]);
+        self.canvas.fill(
+            [226.25, y + 1.25, self.wide(617.5), height - 2.5],
+            14.75,
+            [24, 20, 14],
+        );
         icon::paint(
             &mut self.canvas.target,
             &self.update_icons.restart,
@@ -282,7 +299,7 @@ impl Ui<'_> {
             false,
         )?;
         self.draw_button(
-            [827.75 - now, center - 17.0, now, 34.0],
+            [self.wide(827.75) - now, center - 17.0, now, 34.0],
             "settings.restartBanner.restartNow",
             Action::RestartNow,
             true,
@@ -296,7 +313,7 @@ impl Ui<'_> {
     fn restart_prompt(&mut self, prompt: &Prompt) -> Result<f64> {
         let later = self.button_width("settings.restartBanner.later", 68.0, 18.0)?;
         let now = self.button_width("settings.restartBanner.restartNow", 110.0, 18.0)?;
-        let actions_x = 827.75 - now - 8.0 - later;
+        let actions_x = self.wide(827.75) - now - 8.0 - later;
         let width = actions_x - 14.0 - 290.25;
         let lines = self.wrap_lines(
             &self.locale.get("settings.restartBanner.message"),
@@ -305,7 +322,7 @@ impl Ui<'_> {
         )?;
         let text_height = 18.11 + 13.723 * f64::from(u32::try_from(lines.len())?);
         let height = 26.5 + text_height.max(34.0);
-        let y = super::CONTENT_END + 4.0 - height + prompt.offset();
+        let y = self.layout.content_end() + 4.0 - height + prompt.offset();
         let center = y + height / 2.0;
         self.restart_background(prompt, (y, height), center);
         let text_top = center - text_height / 2.0;
@@ -330,7 +347,7 @@ impl Ui<'_> {
                     [
                         225.0 - spread,
                         y + 4.0 - spread,
-                        620.0 + spread * 2.0,
+                        self.wide(620.0) + spread * 2.0,
                         height + spread * 2.0,
                     ],
                     16.0 + spread,

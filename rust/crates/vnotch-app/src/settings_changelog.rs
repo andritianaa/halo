@@ -1,5 +1,5 @@
 //! `ChangelogPage` occupies the Settings viewport, leaving its header, notice and footer live.
-use super::{CONTENT_END, Editor, Rect, Result, SettingsView, contains};
+use super::{Editor, Rect, Result, SettingsView, contains};
 use crate::changelog::{History, HistoryView, Hit};
 use crate::dialogs::pixels;
 use image::{RgbaImage, imageops};
@@ -73,7 +73,12 @@ impl SettingsView {
     // its own 20,8,14,16 margin inside the same grid row.
     fn history_bounds(&self) -> Rect {
         let top = crate::settings_view::CONTENT_TOP - 2.0;
-        [229.0, top, 618.0, CONTENT_END - 2.0 - top]
+        [
+            229.0 + self.layout.shift(),
+            top,
+            self.layout.wide(618.0),
+            self.layout.content_end() - 2.0 - top,
+        ]
     }
 
     fn history_view(&self, bounds: Rect) -> Result<HistoryView> {
@@ -281,8 +286,7 @@ impl SettingsView {
 
     fn history_resize(&self, pane: &Pane) -> (Rect, bool) {
         let bounds = self.history_bounds();
-        let resized = (pane.bounds[1] - bounds[1]).abs() > f64::EPSILON
-            || (pane.scale - self.scale).abs() > f64::EPSILON;
+        let resized = pane.bounds != bounds || (pane.scale - self.scale).abs() > f64::EPSILON;
         (bounds, resized)
     }
 

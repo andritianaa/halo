@@ -311,11 +311,18 @@ pub(super) struct Surface {
 }
 
 impl Surface {
+    #[cfg(test)]
+    fn new(anchor: Rect, popup: Dropdown, scale: f64, from_keyboard: bool) -> Result<Self> {
+        Self::within(super::layout::MIN.1, anchor, popup, scale, from_keyboard)
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "Initialize the backing surface and both WPF springs together"
     )]
-    pub(super) fn new(
+    /// In a settings window this high. The menu opens above its control when there is no room below.
+    pub(super) fn within(
+        window: f64,
         anchor: Rect,
         popup: Dropdown,
         scale: f64,
@@ -323,7 +330,7 @@ impl Surface {
     ) -> Result<Self> {
         let [x, y, w, h] = anchor;
         let height = popup.viewport() + 2.0 * INSET;
-        let top = if y + h + height <= super::SettingsView::HEIGHT - 19.0 {
+        let top = if y + h + height <= window - 19.0 {
             y + h
         } else {
             y - height
@@ -457,9 +464,15 @@ impl Surface {
         popup.offset.clamp(0.0, self.effective_max_scroll(popup))
     }
 
-    pub(super) fn reposition(&mut self, anchor: Rect, state: Dropdown, scale: f64) -> Result<()> {
+    pub(super) fn reposition(
+        &mut self,
+        window: f64,
+        anchor: Rect,
+        state: Dropdown,
+        scale: f64,
+    ) -> Result<()> {
         // The spring and selection offsets are in DIPs. Only the backing pixels change.
-        let next = Self::new(anchor, state, scale, !self.opening)?;
+        let next = Self::within(window, anchor, state, scale, !self.opening)?;
         self.image = next.image;
         self.bounds = next.bounds;
         self.clip = next.clip;

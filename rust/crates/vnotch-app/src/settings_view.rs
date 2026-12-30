@@ -57,6 +57,11 @@ pub(crate) fn paint_update_notification(
         (2.0 * half, 512.0, WHITE, icon::FillRule::EvenOdd),
     );
 }
+#[path = "settings_layout.rs"]
+pub mod layout;
+#[cfg(test)]
+#[path = "settings_layout_tests.rs"]
+mod layout_tests;
 #[path = "settings_notice.rs"]
 mod notice;
 #[path = "settings_page_turn.rs"]
@@ -73,6 +78,7 @@ use super::render::byte;
 use super::settings_editor::{Action, Dropdown, Editor, GROUPS, SECTIONS, SWATCHES, Section};
 use super::text::{Font, Weight};
 use image::{GrayImage, Rgba, RgbaImage};
+use layout::Layout;
 use vnotch_core::i18n::LocaleService;
 use vnotch_core::platform::round_to_i32_ties_even;
 
@@ -82,6 +88,7 @@ const INK: Color = [34, 37, 45];
 const GITHUB_URL: &str = "https://github.com/andritianaa/halo";
 /// Where the pane starts, under the header.
 pub(crate) const CONTENT_TOP: f64 = 100.0;
+/// Where it ends in the smallest window; `Layout::content_end` is for the current one.
 const CONTENT_END: f64 = 610.4;
 
 pub fn contains([x, y, w, h]: Rect, point: (f64, f64)) -> bool {
@@ -535,11 +542,8 @@ mod tests {
                 .iter()
                 .filter(|(rect, _)| rect[0] >= 225.0)
                 .filter_map(|&(rect, action)| {
-                    matches!(
-                        action,
-                        Action::Announcement(true) | Action::RestartNow
-                    )
-                    .then_some(rect)
+                    matches!(action, Action::Announcement(true) | Action::RestartNow)
+                        .then_some(rect)
                 })
                 .collect::<Vec<_>>();
             assert_eq!(positions.len(), 2);
@@ -666,7 +670,9 @@ mod tests {
                             continue;
                         }
                         let center = (x + w * 0.5, y + h * 0.5);
-                        assert!(center.1 < CONTENT_END && center.1 > crate::settings_view::CONTENT_TOP);
+                        assert!(
+                            center.1 < CONTENT_END && center.1 > crate::settings_view::CONTENT_TOP
+                        );
                         assert_eq!(view.hit(center).map(|hit| hit.0), Some([x, y, w, h]));
                         reachable += 1;
                     }
@@ -1481,6 +1487,7 @@ mod tests {
             hits: &mut view.hits,
             accent: swatch(editor).1,
             strong: swatch(editor).2,
+            layout: Layout::default(),
             control_right: 805.2,
             card_fill: [8; 3],
             top: 0.0,
@@ -1720,7 +1727,7 @@ mod tests {
             matches!(a, Action::Focus(crate::settings_editor::Entry::City))
         })?;
         let rtl = view.ime_caret_point(&editor)?.ok_or("missing rtl caret")?;
-        assert!(view.rtl && (ltr.0 + rtl.0 - SettingsView::WIDTH).abs() < 1.0);
+        assert!(view.rtl && (ltr.0 + rtl.0 - layout::MIN.0).abs() < 1.0);
         Ok(())
     }
 
@@ -1926,14 +1933,22 @@ impl SettingsView {
             if popup.surface.scale.to_bits() != self.scale.to_bits()
                 || popup.anchor.map(f64::to_bits) != anchor.map(f64::to_bits)
             {
-                popup.surface.reposition(anchor, state, self.scale)?;
+                popup
+                    .surface
+                    .reposition(self.layout.height, anchor, state, self.scale)?;
                 popup.anchor = anchor;
             }
             popup.surface.set_rows(rows, state);
             popup.items = items;
         } else {
             let from_keyboard = std::mem::take(&mut self.dropdowns.from_keyboard);
-            let mut surface = dropdown::Surface::new(anchor, state, self.scale, from_keyboard)?;
+            let mut surface = dropdown::Surface::within(
+                self.layout.height,
+                anchor,
+                state,
+                self.scale,
+                from_keyboard,
+            )?;
             surface.set_rows(rows, state);
             self.dropdowns.active = Some(Popup {
                 state,
@@ -2071,14 +2086,16 @@ impl SettingsView {
     }
 
     pub fn main_scrollbar_page(&self, point: (f64, f64)) -> Option<f64> {
-        if self.max_scroll <= 0.0 || point.0 < 843.0 || point.0 > 862.0 {
+        if self.max_scroll <= 0.0
+            || !(self.layout.right(843.0)..=self.layout.right(862.0)).contains(&point.0)
+        {
             return None;
         }
         let top = crate::settings_view::CONTENT_TOP;
-        if point.1 < top || point.1 > CONTENT_END + 14.0 {
+        if point.1 < top || point.1 > self.layout.content_end() + 14.0 {
             return None;
         }
-        let viewport = CONTENT_END - top;
+        let viewport = self.layout.content_end() - top;
         let thumb = self
             .hits
             .iter()
@@ -2103,7 +2120,7 @@ impl SettingsView {
             return Some(key);
         }
         if self.dropdowns.active.is_some()
-            || !(crate::settings_view::CONTENT_TOP..=CONTENT_END).contains(&point.1)
+            || !(crate::settings_view::CONTENT_TOP..=self.layout.content_end()).contains(&point.1)
         {
             return None;
         }
@@ -2118,6 +2135,7 @@ impl SettingsView {
     }
 }
 
+#[derive(Clone, Copy)]
 struct ShadowPixel {
     index: u32,
     bare: u8,
@@ -2178,7 +2196,9 @@ pub struct SettingsView {
     pub caret_visible: bool,
     pub rtl: bool,
     pub scale: f64,
+    pub layout: Layout,
     pub max_scroll: f64,
+    page_height: f64,
     card_height: f64,
     pub locale: LocaleService,
     font: Font,
@@ -2190,20 +2210,33 @@ pub struct SettingsView {
 }
 
 impl SettingsView {
-    pub const WIDTH: f64 = 880.0;
-    pub const HEIGHT: f64 = 710.4;
-
-    fn image_size(scale: f64) -> Result<(u32, u32)> {
-        let w = u32::try_from(round_to_i32_ties_even(Self::WIDTH * scale))?;
-        let h = u32::try_from(round_to_i32_ties_even(Self::HEIGHT * scale))?;
-        Ok((w, h))
+    /// A window of the smallest size.
+    #[cfg(any(test, feature = "frame-compare"))]
+    pub fn new(dpi: u32) -> Result<Self> {
+        Self::sized(dpi, Layout::default())
     }
 
-    pub fn new(dpi: u32) -> Result<Self> {
+    pub fn sized(dpi: u32, layout: Layout) -> Result<Self> {
         let scale = f64::from(dpi) / 96.0;
-        let (w, h) = Self::image_size(scale)?;
-        let (background, shadow) = shell_background(w, h, scale);
-        Self::from_shell(dpi, scale, (background, shadow))
+        let mut view = Self::from_shell(dpi, scale, shell_background(layout, scale)?)?;
+        view.layout = layout;
+        Ok(view)
+    }
+
+    /// Gives the window another size. The next `draw` fills it.
+    pub fn resize(&mut self, layout: Layout) -> Result<()> {
+        let (background, shadow) = shell_background(layout, self.scale)?;
+        self.layout = layout;
+        if self.image.dimensions() != background.dimensions() {
+            self.image = RgbaImage::new(background.width(), background.height());
+        }
+        (self.background, self.shadow) = (background, shadow);
+        // The new frame has its whole shadow; drawing brings it back to where it was.
+        self.shadow_opacity = 1.0;
+        if let Some(turn) = &mut self.turn {
+            turn.drop_wave();
+        }
+        Ok(())
     }
     fn from_shell(
         dpi: u32,
@@ -2234,7 +2267,9 @@ impl SettingsView {
             rtl: false,
             scale,
             max_scroll: 0.0,
+            page_height: 0.0,
             card_height: CONTENT_END,
+            layout: Layout::default(),
             locale: LocaleService::new(&[]),
             font: Font::display(dpi, Weight::Bold)?,
             icons: LazySettingsIcons,
@@ -2541,12 +2576,12 @@ impl SettingsView {
         if let Some(&[_, y, _, h]) = index
             .checked_sub(self.content_hits.0)
             .and_then(|i| self.content_hits.1.get(i))
-            && (y < top || y + h > CONTENT_END)
+            && (y < top || y + h > self.layout.content_end())
         {
             let delta = if y < top {
                 y - top - 8.0
             } else {
-                y + h - CONTENT_END + 8.0
+                y + h - self.layout.content_end() + 8.0
             };
             editor.stop_scroll();
             editor.scroll = (editor.scroll + delta).clamp(0.0, self.max_scroll);
@@ -2657,7 +2692,7 @@ impl SettingsView {
     }
 
     pub fn viewport_height(&self) -> f64 {
-        CONTENT_END - crate::settings_view::CONTENT_TOP
+        self.layout.content_end() - crate::settings_view::CONTENT_TOP
     }
 
     pub fn draw(&mut self, editor: &Editor) -> Result<()> {
@@ -2678,12 +2713,13 @@ impl SettingsView {
                 | Section::ControlCenter
                 | Section::AiUsage
                 | Section::FileTray
+                | Section::Performance
                 | Section::Updates
         ) && !editor.searching()
             && !self.history_open()
         {
             // Conditional fields and localized descriptions change the card's measured extent.
-            let measured = self.max_scroll + self.viewport_height();
+            let measured = self.page_height;
             if (measured - self.card_height).abs() > 0.01 {
                 // Only the rounded bottom changes. Include one device pixel for antialiasing.
                 let trailing = pages::bottom_space(editor.section);
@@ -2886,7 +2922,8 @@ impl SettingsView {
         );
         let mut ui = Ui {
             feedback: &mut self.feedback,
-            control_right: 805.2,
+            control_right: self.layout.wide(805.2),
+            layout: self.layout,
             card_fill: [8; 3],
             canvas,
             icons,
@@ -2907,14 +2944,15 @@ impl SettingsView {
         ui.turn = self.turn.as_mut();
         if !showing_history {
             self.content_hits.0 = ui.hits.len();
-            self.max_scroll = ui.content(self.search_index.as_ref())?;
+            self.page_height = ui.content(self.search_index.as_ref())?;
+            self.max_scroll = (self.page_height - (self.layout.content_end() - top)).max(0.0);
             // Keep the original tab stops for keyboard navigation. Pointer hits stay clipped.
             for (rect, action) in &mut ui.hits[self.content_hits.0..] {
                 if matches!(action, Action::ScrollThumb(_)) {
                     break;
                 }
                 self.content_hits.1.push(*rect);
-                let bottom = (rect[1] + rect[3]).min(CONTENT_END);
+                let bottom = (rect[1] + rect[3]).min(self.layout.content_end());
                 rect[1] = rect[1].max(top);
                 rect[3] = (bottom - rect[1]).max(0.0);
             }
@@ -2932,7 +2970,7 @@ impl SettingsView {
 }
 
 /// Copies a Halo page, or blends it while the pane is moving or being resized.
-fn draw_tool(target: &mut Target<'_>, frame: &crate::halo::tools::Frame) {
+fn draw_tool(target: &mut Target<'_>, frame: &crate::halo::tools::Frame, layout: Layout) {
     let (width, height) = frame.image.dimensions();
     let shift = target.origin.1 * target.scale;
     let still = target.opacity >= 1.0
@@ -2940,6 +2978,9 @@ fn draw_tool(target: &mut Target<'_>, frame: &crate::halo::tools::Frame) {
         && shift == 0.0
         && target.scale.to_bits() == frame.scale.to_bits();
     let (left, top) = frame.origin;
+    // A picture made for a wider window must not cover the edge of this one.
+    let edge = crate::canvas::pixel_bound((layout.right(861.0) * target.scale).round());
+    target.clip.right = target.clip.right.min(edge);
     if !still {
         let dip = |value: u32| f64::from(value) / frame.scale;
         let rect = [dip(left), dip(top), dip(width), dip(height)];
@@ -2982,28 +3023,43 @@ pub fn dialog_palette(name: &str) -> [Color; 3] {
 pub(crate) const SWITCH_ON: Color = [48, 209, 88];
 
 /// The settings window's frame and shadow, for other windows of the same size.
-pub(crate) fn window_shell(w: u32, h: u32, scale: f64) -> RgbaImage {
-    shell_background(w, h, scale).0
+pub(crate) fn window_shell(layout: Layout, scale: f64) -> Result<RgbaImage> {
+    Ok(shell_background(layout, scale)?.0)
 }
 
-fn shell_background(w: u32, h: u32, scale: f64) -> (RgbaImage, Vec<ShadowPixel>) {
-    let mut shadow = Vec::new();
-    let background = RgbaImage::from_fn(w, h, |x, y| {
-        let (color, bare) = shell(
-            (f64::from(x) + 0.5) / scale,
-            (f64::from(y) + 0.5) / scale,
-            scale,
-        );
-        if bare != color[3] {
-            shadow.push(ShadowPixel {
-                index: y * w + x,
-                bare,
-                full: color[3],
-            });
+fn shell_background(layout: Layout, scale: f64) -> Result<(RgbaImage, Vec<ShadowPixel>)> {
+    use rayon::prelude::*;
+    let w = u32::try_from(round_to_i32_ties_even(layout.width * scale))?;
+    let h = u32::try_from(round_to_i32_ties_even(layout.height * scale))?;
+    let mut background = RgbaImage::new(w, h);
+    // All of it is computed again for each step of a resize.
+    let rows = background.par_chunks_exact_mut(w as usize * 4).zip(0..h);
+    let shadow = rows.map(|(row, y)| {
+        let mut shadow = Vec::new();
+        let y_dip = (f64::from(y) + 0.5) / scale;
+        let middle = (22.0..layout.height - 22.0).contains(&y_dip);
+        for (pixel, x) in row.chunks_exact_mut(4).zip(0..w) {
+            let x_dip = (f64::from(x) + 0.5) / scale;
+            if middle && x_dip > 44.0 && x_dip < layout.width - 44.0 {
+                // Far from the edges, which is nearly every pixel, only the glow is left.
+                let value = byte(glow(x_dip, y_dip, layout));
+                pixel.copy_from_slice(&[value, value, value, 255]);
+                continue;
+            }
+            let (color, bare) = shell(x_dip, y_dip, (scale, layout));
+            if bare != color[3] {
+                shadow.push(ShadowPixel {
+                    index: y * w + x,
+                    bare,
+                    full: color[3],
+                });
+            }
+            pixel.copy_from_slice(&color.0);
         }
-        color
+        shadow
     });
-    (background, shadow)
+    let shadow = shadow.collect::<Vec<_>>().concat();
+    Ok((background, shadow))
 }
 
 static SETTINGS_ICONS: std::sync::OnceLock<GrayImage> = std::sync::OnceLock::new();
@@ -3076,28 +3132,36 @@ fn settings_icons() -> Result<&'static GrayImage> {
     Ok(SETTINGS_ICONS.get_or_init(|| decoded))
 }
 
-fn shell(x: f64, y: f64, scale: f64) -> (Rgba<u8>, u8) {
-    let dx = (x - 440.0).abs() - 398.0;
-    let dy = (y - 355.2).abs() - 313.2;
+/// How light the inside of the window is, before its border and shadow.
+fn glow(x: f64, y: f64, layout: Layout) -> f64 {
+    // WindowGlow runs along the physical diagonal of the inset shell.
+    let width = layout.width - 36.0;
+    let height = layout.height - 36.0;
+    let t = ((x - 18.0) * width + (y - 18.0) * height) / (width * width + height * height);
+    let base = if t < 0.55 {
+        9.0 - 6.0 * t / 0.55
+    } else {
+        3.0 * (1.0 - t) / 0.45
+    };
+    if x < 209.0 && y < layout.bottom(624.4) {
+        base + 4.0
+    } else {
+        base
+    }
+}
+
+fn shell(x: f64, y: f64, (scale, layout): (f64, Layout)) -> (Rgba<u8>, u8) {
+    let middle = (layout.width / 2.0, layout.height / 2.0);
+    let dx = (x - middle.0).abs() - (middle.0 - 42.0);
+    let dy = (y - middle.1).abs() - (middle.1 - 42.0);
     let edge = if dx > 0.0 && dy > 0.0 {
         (dx * dx + dy * dy).sqrt()
     } else {
         dx.max(dy)
     } - 24.0;
+    let base = glow(x, y, layout);
     let alpha = (0.5 - edge * scale).clamp(0.0, 1.0);
     let shadow = 0.207 * (-0.08 * edge.max(0.0) - 0.0039 * edge.max(0.0).powi(2)).exp();
-    // WindowGlow runs along the physical diagonal of the inset shell.
-    let width = SettingsView::WIDTH - 36.0;
-    let height = SettingsView::HEIGHT - 36.0;
-    let t = ((x - 18.0) * width + (y - 18.0) * height) / (width * width + height * height);
-    let mut base = if t < 0.55 {
-        9.0 - 6.0 * t / 0.55
-    } else {
-        3.0 * (1.0 - t) / 0.45
-    };
-    if x < 209.0 && y < 624.4 {
-        base += 4.0;
-    }
     let border = (0.5 + (edge + 1.0) * scale).clamp(0.0, 1.0);
     // Without the back layer only the #18FFFFFF rim covers the outermost DIP.
     let inside = (0.5 - (edge + 1.0) * scale).clamp(0.0, 1.0);
@@ -3113,7 +3177,6 @@ fn shell(x: f64, y: f64, scale: f64) -> (Rgba<u8>, u8) {
         rim_alpha,
     )
 }
-
 
 // DirectWrite clusters use UTF-16 offsets. Map each one back to the original
 // UTF-8 string even when the displayed run contains only password bullets.
@@ -3388,6 +3451,7 @@ impl<'a> SearchLine<'a> {
 
 struct Ui<'a> {
     feedback: &'a mut feedback::Feedback,
+    layout: Layout,
     control_right: f64,
     card_fill: Color,
     card_height: f64,
@@ -3412,6 +3476,11 @@ struct Ui<'a> {
     reason = "Direct layout primitives list WPF geometry, typography and control actions together"
 )]
 impl Ui<'_> {
+    /// A width or a right-hand position on the cards of the smallest window, in this one.
+    fn wide(&self, value: f64) -> f64 {
+        self.layout.wide(value)
+    }
+
     fn text(
         &mut self,
         key: &str,
@@ -3652,11 +3721,12 @@ impl Ui<'_> {
 
     fn draw_close_button(&mut self) -> Result<()> {
         use crate::canvas::tint;
-        let close = [806.0, 37.0, 34.0, 34.0];
-        let center = (823.0, 54.0 + self.canvas.target.origin.1);
+        let x = self.layout.right(823.0);
+        let close = [x - 17.0, 37.0, 34.0, 34.0];
+        let center = (x, 54.0 + self.canvas.target.origin.1);
         let (hover, press, focused) = self.feedback.button("settings.close", center, false);
         let size = 34.0 * (1.0 - press * 0.014);
-        let bounds = [823.0 - size * 0.5, 54.0 - size * 0.5, size, size];
+        let bounds = [x - size * 0.5, 54.0 - size * 0.5, size, size];
         let base = if focused { [62; 3] } else { [46; 3] };
         let opacity = self.canvas.target.opacity;
         self.canvas.glass_pill(bounds, size * 0.5, (base, 0.65));
@@ -3666,7 +3736,7 @@ impl Ui<'_> {
             self.canvas.target.opacity = opacity;
         }
         let ink = tint([170; 3], WHITE, hover.max(f64::from(focused)));
-        self.canvas.label("×", (823.0, 54.0), (18.0, ink))?;
+        self.canvas.label("×", (x, 54.0), (18.0, ink))?;
         self.hits.push((close, Action::Close));
         Ok(())
     }
@@ -3677,8 +3747,11 @@ impl Ui<'_> {
         header: &icon::HeaderIcon,
     ) -> Result<()> {
         use crate::canvas::tint;
-        self.canvas.fill([208.0, 19.0, 1.0, 605.4], 0.0, [23; 3]);
-        self.canvas.fill([19.0, 89.0, 842.0, 1.0], 0.0, [20; 3]);
+        let layout = self.layout;
+        let across = layout.right(842.0);
+        self.canvas
+            .fill([208.0, 19.0, 1.0, layout.bottom(605.4)], 0.0, [23; 3]);
+        self.canvas.fill([19.0, 89.0, across, 1.0], 0.0, [20; 3]);
         let search = [29.0, 35.0, 172.0, 38.0];
         let (s_hover, s_focus) = self.feedback.input_box(
             "settings.search",
@@ -3740,35 +3813,38 @@ impl Ui<'_> {
             self.canvas
                 .icon((glyphs, cell), (262.0, y), (1.3, 0.0, WHITE));
             let title = page.title(self.locale);
-            self.canvas.left(&title, (289.0, y, 500.0), (24.0, TEXT))?;
+            self.canvas
+                .left(&title, (289.0, y, layout.right(500.0)), (24.0, TEXT))?;
         } else {
             let title = section.map_or("settings.searching", |page| SECTIONS[page as usize].1);
-            self.text(title, 289.0, y, 500.0, 24.0, TEXT)?;
+            self.text(title, 289.0, y, layout.right(500.0), 24.0, TEXT)?;
         }
         self.canvas.target.opacity = 1.0;
         self.draw_close_button()?;
         self.navigation()?;
-        self.canvas.fill([19.0, 624.4, 842.0, 1.0], 0.0, [18; 3]);
+        self.canvas
+            .fill([19.0, layout.bottom(624.4), across, 1.0], 0.0, [18; 3]);
+        let footer = layout.bottom(639.4);
         let reset = self.button_width("settings.btn.reset", 80.0, 12.0)?;
         let apply = self.button_width("settings.btn.apply", 96.0, 18.0)?;
         let save = self.button_width("settings.btn.save", 96.0, 18.0)?;
         // Halo's pages save each change at once and have nothing to reset here.
         if section.is_none_or(|page| page.tool().is_none()) {
             self.button(
-                [41.0, 639.4, reset, 36.0],
+                [41.0, footer, reset, 36.0],
                 "settings.btn.reset",
                 Action::Reset,
                 false,
             )?;
         }
         self.button(
-            [829.0 - save - apply, 639.4, apply, 36.0],
+            [layout.right(829.0) - save - apply, footer, apply, 36.0],
             "settings.btn.apply",
             Action::Save(false),
             false,
         )?;
         self.button(
-            [841.0 - save, 639.4, save, 36.0],
+            [layout.right(841.0) - save, footer, save, 36.0],
             "settings.btn.save",
             Action::Save(true),
             true,
@@ -3786,8 +3862,9 @@ impl Ui<'_> {
                 }
             }
         }
-        self.canvas.fill([39.0, 580.4, 154.0, 1.0], 0.0, [26; 3]);
-        let center = 602.4;
+        let line = self.layout.bottom(580.4);
+        self.canvas.fill([39.0, line, 154.0, 1.0], 0.0, [26; 3]);
+        let center = self.layout.bottom(602.4);
         let (hover, press, focused) = self
             .feedback
             .compact_button(GITHUB_URL, (116.0, center + self.canvas.target.origin.1));
@@ -3802,23 +3879,25 @@ impl Ui<'_> {
         self.canvas
             .label("GitHub", (116.0 + 12.0, center), (13.0, ink))?;
         self.hits
-            .push(([39.0, 587.4, 154.0, 30.0], Action::Link(GITHUB_URL)));
+            .push(([39.0, center - 15.0, 154.0, 30.0], Action::Link(GITHUB_URL)));
         Ok(())
     }
 
+    /// Returns the height of the page.
     fn content(&mut self, index: Option<&pages::search::Index>) -> Result<f64> {
+        let end = self.layout.content_end();
         let scale = self.canvas.target.scale;
         let clip = self.canvas.target.clip;
         let offset = self.canvas.target.origin.1;
         self.canvas.target.clip.top =
             u32::try_from(round_to_i32_ties_even((self.top + offset) * scale))?;
         self.canvas.target.clip.bottom =
-            u32::try_from(round_to_i32_ties_even((CONTENT_END + offset) * scale))?;
+            u32::try_from(round_to_i32_ties_even((end + offset) * scale))?;
         if let Some(turn) = &mut self.turn {
             turn.begin_frame();
             turn.clip_content(
                 &mut self.canvas.target,
-                self.top,
+                self.top..end + 14.0,
                 self.editor.data.enable_blur_effects,
             );
         }
@@ -3827,6 +3906,12 @@ impl Ui<'_> {
         let saved_origin_y = self.canvas.target.origin.1;
         self.canvas.target.opacity *= loc_alpha;
         self.canvas.target.origin.1 += loc_y;
+        // The Halo pages come already in the middle of a wide window.
+        let tool = !self.editor.searching() && self.editor.section.tool().is_some();
+        let shift = if tool { 0.0 } else { self.layout.shift() };
+        let saved_origin_x = self.canvas.target.origin.0;
+        self.canvas.target.origin.0 += shift;
+        self.feedback.shift = shift;
         let first_hit = self.hits.len();
         let start = self.top - self.editor.scroll;
         let is_glass = self
@@ -3869,10 +3954,10 @@ impl Ui<'_> {
         };
         let height = custom.unwrap_or_else(|| self.page_height());
         if custom.is_none() {
-            let width = if height <= CONTENT_END - self.top {
-                618.0
+            let width = if height <= end - self.top {
+                self.wide(618.0)
             } else {
-                601.2
+                self.wide(601.2)
             };
             self.canvas
                 .fill([229.0, start, width, height], 18.0, [22; 3]);
@@ -3884,19 +3969,21 @@ impl Ui<'_> {
             self.page(start)?;
         }
         self.canvas.target.opacity = saved_opacity;
-        self.canvas.target.origin.1 = saved_origin_y;
+        self.canvas.target.origin = (saved_origin_x, saved_origin_y);
+        self.feedback.shift = 0.0;
         for (rect, _) in &mut self.hits[first_hit..] {
+            rect[0] += shift;
             rect[1] += loc_y;
         }
         self.canvas.target.clip = clip;
-        let viewport = CONTENT_END - self.top;
+        let viewport = end - self.top;
         let max_scroll = (height - viewport).max(0.0);
         if max_scroll > 0.0 {
             // The scrollbar spans the viewport plus the 14 DIP bottom padding.
             let track = viewport + 14.0 - 16.0;
             let thumb = track * viewport / height;
             let y = self.top + 8.0 + (track - thumb) * self.editor.scroll / max_scroll;
-            let bounds = [845.2, y, 14.8, thumb];
+            let bounds = [self.layout.right(845.2), y, 14.8, thumb];
             let thumb_ink = match self.main_thumb_state {
                 dropdown::ThumbState::Idle => [90; 3],
                 dropdown::ThumbState::Hover => [122; 3],
@@ -3910,21 +3997,24 @@ impl Ui<'_> {
         if let Some(turn) = &mut self.turn {
             turn.paint_wave(&mut self.canvas.target);
         }
-        Ok(max_scroll)
+        Ok(height)
     }
 
     /// A page drawn by the Halo thread. It scrolls by itself, so it always fits the pane.
     fn tool_page(&mut self, tool: crate::halo::tools::Section) -> Result<f64> {
-        let viewport = CONTENT_END - self.top;
+        let end = self.layout.content_end();
+        let viewport = end - self.top;
         if self.turn.is_none() {
             // The scrollbar and its fade reach below the cards, as on the other pages.
-            let bottom = CONTENT_END + 14.0 + self.canvas.target.origin.1;
+            let bottom = end + 14.0 + self.canvas.target.origin.1;
             self.canvas.target.clip.bottom =
                 u32::try_from(round_to_i32_ties_even(bottom * self.canvas.target.scale))?;
         }
         if let Some(frame) = self.tool.filter(|frame| frame.section == tool) {
             self.component(self.top, viewport, |ui| {
-                draw_tool(&mut ui.canvas.target, frame);
+                let clip = ui.canvas.target.clip;
+                draw_tool(&mut ui.canvas.target, frame, ui.layout);
+                ui.canvas.target.clip = clip;
                 Ok(())
             })?;
         }
@@ -3933,9 +4023,14 @@ impl Ui<'_> {
 
     fn viewport_fades(&mut self, max_scroll: f64) {
         let offset = self.editor.scroll;
+        let width = self.layout.right(652.0);
         for (top, height, distance) in [
             (self.top, 8, offset),
-            (CONTENT_END + 14.0 - 24.0, 24, max_scroll - offset),
+            (
+                self.layout.content_end() + 14.0 - 24.0,
+                24,
+                max_scroll - offset,
+            ),
         ] {
             let opacity = (distance / 24.0).clamp(0.0, 1.0);
             if opacity == 0.0 {
@@ -3945,7 +4040,7 @@ impl Ui<'_> {
                 let t = (f64::from(i) + 0.5) / f64::from(height);
                 self.canvas.target.opacity = opacity * if height == 8 { 1.0 - t } else { t };
                 self.canvas
-                    .fill([209.0, top + f64::from(i), 652.0, 1.0], 0.0, [0; 3]);
+                    .fill([209.0, top + f64::from(i), width, 1.0], 0.0, [0; 3]);
             }
         }
         self.canvas.target.opacity = 1.0;
