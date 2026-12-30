@@ -1,0 +1,21 @@
+[package]
+name = "halo-ai"
+description = "The user's own AI keys, shared by Halo and Halo notes: providers, files, requests and answers."
+version = "0.1.0"
+publish = false
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+
+# Halo notes builds this crate from its own workspace, so nothing here comes from this one.
+[dependencies]
+base64 = "0.23"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[features]
+# A small server on this PC that answers like a provider, for tests only.
+mock = []
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

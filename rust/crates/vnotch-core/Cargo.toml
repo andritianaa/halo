@@ -8,6 +8,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+halo-ai.workspace = true
 thiserror.workspace = true
 aho-corasick.workspace = true
 memchr.workspace = true

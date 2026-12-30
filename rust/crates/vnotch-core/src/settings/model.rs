@@ -653,6 +653,10 @@ pub struct NotchSettings {
     /// Transient dirty tracking flag (not serialized).
     #[serde(skip)]
     pub is_dirty: bool,
+    /// The user's AI keys, kept in their own file (`halo_ai`). `None` until it has been read:
+    /// the four providers above then come from this one.
+    #[serde(skip)]
+    pub ai: Option<std::sync::Arc<halo_ai::Setup>>,
 }
 
 impl Default for NotchSettings {
@@ -841,6 +845,7 @@ impl Default for NotchSettings {
             ai_usage_claude_color: DEFAULT_CLAUDE_COLOR.to_owned(),
             extension_data: BTreeMap::new(),
             is_dirty: false,
+            ai: None,
         }
     }
 }

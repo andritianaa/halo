@@ -49,6 +49,9 @@ pub struct AiChatRequestDto {
     /// Optional URL override (used by local HTTP integration tests).
     #[serde(default)]
     pub endpoint_override: Option<String>,
+    /// The user's own address, for a program on their PC or network.
+    #[serde(default)]
+    pub address: String,
     /// Optional idle timeout override in milliseconds (testing helper).
     #[serde(default)]
     pub idle_timeout_ms: Option<u64>,
@@ -221,6 +224,7 @@ fn prepare_request(req_json: &str, streaming: bool) -> Result<PreparedAiRequest,
         model: &dto.model,
         history: &pruned,
         streaming,
+        address: &dto.address,
     })?;
     let mut headers = HeaderMap::new();
     for (name, val) in spec.headers {
@@ -436,7 +440,14 @@ async fn run_stream_task(ctx: StreamCtx, mut cancel_rx: watch::Receiver<bool>) {
     };
     let status = resp.status().as_u16();
     if !(200..300).contains(&status) {
-        let (key, diag) = resolve_provider_error(i32::from(status), true);
+        let (mut key, diag) = resolve_provider_error(i32::from(status), true);
+        // Some providers only say in the text that the key or the credit is the problem.
+        let body = super::ai_models::error_text(resp).await;
+        match halo_ai::problem(status, &body) {
+            halo_ai::Problem::WrongKey => key = "spotlight.ai.authError",
+            halo_ai::Problem::NoCredit => key = "spotlight.ai.billingError",
+            _ => {}
+        }
         emit_stream_error(&ctx.queue, ctx.request_id, key.to_owned(), diag).await;
         return;
     }

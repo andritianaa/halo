@@ -27,6 +27,7 @@ cdylib-exports = ["ffi-exports"]
 test-hooks = ["cdylib-exports"]
 
 [dependencies]
+halo-ai.workspace = true
 base64 = { workspace = true, optional = true }
 vnotch-core = { path = "../vnotch-core" }
 crossbeam-channel.workspace = true
@@ -44,6 +45,7 @@ windows-sys.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+halo-ai = { workspace = true, features = ["mock"] }
 p256.workspace = true
 
 [target.'cfg(windows)'.dependencies]
