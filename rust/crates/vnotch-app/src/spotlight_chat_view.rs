@@ -2066,7 +2066,8 @@ pub fn brand(
         Some(AiProvider::Gemini) => 1,
         Some(AiProvider::Claude) => 2,
         Some(AiProvider::DeepSeek) => 3,
-        None => 4,
+        // The others have no drawing here, only their name.
+        _ => 4,
     };
     surface.icon((icons, index), center, (size / 20., 0., [255; 3]));
     Ok(())
@@ -2114,7 +2115,12 @@ impl ProviderMenu {
     }
 
     fn bounds(&self) -> [f64; 4] {
-        self.project([67., 123., 280., 186.])
+        self.project([
+            67.,
+            123.,
+            280.,
+            10. + layout_count(self.choices.len()) * 44.,
+        ])
     }
 
     fn row(&self, index: usize) -> [f64; 4] {
@@ -2157,7 +2163,11 @@ impl ProviderMenu {
         accent: Color,
     ) -> Result<()> {
         surface.fill(self.bounds(), 10., [0x45, 0x49, 0x52]);
-        surface.fill(self.project([68., 124., 278., 184.]), 9., SURFACE);
+        surface.fill(
+            self.project([68., 124., 278., 8. + layout_count(self.choices.len()) * 44.]),
+            9.,
+            SURFACE,
+        );
         draw_rim(surface, self.bounds(), 10., ([255; 3], 0.35));
         let missing = frame.loc.get("spotlight.ai.providerNotConfigured");
         let highlight = tint(SURFACE, accent, 30. / 255.);
@@ -2174,14 +2184,16 @@ impl ProviderMenu {
             if model.is_none() {
                 surface.target.opacity *= 0.45;
             }
-            let label = |cy| (x + 46. * sx, y + cy * sy, 182. * sx);
-            brand(
-                surface,
-                Some(*provider),
-                (x + 23.5 * sx, y + 22. * sy),
-                18. * sx,
-            )?;
-            surface.left(provider.as_str(), label(14.), (12., PRIMARY))?;
+            let label = |cy| (x + 14. * sx, y + cy * sy, 214. * sx);
+            let custom;
+            let name = if *provider == AiProvider::Custom {
+                let lang = crate::settings_editor::halo_lang(frame.loc);
+                custom = halo_core::i18n::t(lang, "ai.custom");
+                &*custom
+            } else {
+                provider.as_str()
+            };
+            surface.left(name, label(14.), (12., PRIMARY))?;
             let sub = model.as_deref().unwrap_or(&missing);
             private_line(surface, sub, label(30.), (11., SECONDARY))?;
             if selected {

@@ -1399,6 +1399,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "halo-ai"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "halo-capture"
 version = "0.2.0"
 dependencies = [
@@ -4284,6 +4293,7 @@ version = "1.0.2"
 dependencies = [
  "chrono",
  "crossbeam-channel",
+ "halo-ai",
  "halo-capture",
  "halo-core",
  "halo-modules",
@@ -4329,6 +4339,7 @@ dependencies = [
  "crossbeam-channel",
  "flate2",
  "getrandom 0.4.3",
+ "halo-ai",
  "hmac",
  "image",
  "memchr",
@@ -4357,6 +4368,7 @@ version = "1.0.2"
 dependencies = [
  "base64",
  "crossbeam-channel",
+ "halo-ai",
  "hidapi",
  "libsqlite3-sys",
  "p256",

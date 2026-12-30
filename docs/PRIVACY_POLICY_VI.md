@@ -24,7 +24,8 @@ Mọi dịch vụ được truy cập qua Internet đều thấy địa chỉ IP
 | Phụ đề | Bật | Mã của video YouTube | YouTube |
 | Video nền (Spotify Canvas) | Bật | Tên bài và nghệ sĩ, sau đó là liên kết Spotify của bài | Spotify, Musixmatch, `canvasdownloader.com` |
 | Thời tiết | Tắt | Địa chỉ IP để tìm thành phố, hoặc thành phố bạn nhập, sau đó là tọa độ | `ipwho.is`, Open-Meteo |
-| AI trong thanh tìm kiếm | Cần khóa của bạn | Tin nhắn, đoạn hội thoại gần đây và khóa của bạn | Nhà cung cấp bạn chọn: OpenAI, Google Gemini, Anthropic hoặc DeepSeek |
+| AI trong thanh tìm kiếm | Cần khóa của bạn | Tin nhắn, đoạn hội thoại gần đây và khóa của bạn | Nhà cung cấp bạn chọn |
+| Danh sách mô hình AI, thử khóa | Khi đã có khóa, sau đó mỗi ngày một lần; phép thử khi bạn bấm | Khóa của bạn, và một từ khi thử | Nhà cung cấp của khóa đó |
 | Gói thuê bao AI | Tắt | Yêu cầu do chương trình Codex của bạn thực hiện | OpenAI |
 | Đổi tiền tệ | Khi bạn yêu cầu | Hai mã tiền tệ, không gửi số tiền | `api.frankfurter.dev` |
 | Mô hình dịch | Khi bạn tải về | Yêu cầu tải thông thường, không bao giờ gửi văn bản của bạn | Hugging Face, và NuGet cho card đồ họa |
@@ -38,7 +39,7 @@ Mọi dịch vụ được truy cập qua Internet đều thấy địa chỉ IP
 
 **Cập nhật.** Thỉnh thoảng Halo đọc `https://halo.araylab.com/updates/releases.json`. Ban đầu, Halo cũng tự tải và cài phiên bản mới khi bạn không dùng máy. Halo chỉ cài tệp có chữ ký, kích thước và mã băm đúng. Cả hai công tắc nằm trong Ứng dụng, mục Cập nhật.
 
-**AI.** Mở thanh tìm kiếm hoặc gõ chữ không gửi gì cả. Chỉ tin nhắn bạn gửi mới rời khỏi máy, đi thẳng tới nhà cung cấp, không qua máy chủ nào của chúng tôi. Dữ liệu mà nhà cung cấp giữ lại phụ thuộc vào quy định của họ và tài khoản của bạn.
+**AI.** Mở thanh tìm kiếm hoặc gõ chữ không gửi gì cả. Tin nhắn chỉ rời khỏi máy khi bạn gửi, đi thẳng tới nhà cung cấp, không qua máy chủ nào của chúng tôi. Mỗi khóa chỉ được gửi tới đúng nhà cung cấp của nó: OpenRouter, OpenAI, Anthropic, DeepSeek, Google Gemini, Mistral, Groq, xAI, Together, Fireworks, Perplexity hoặc Cohere. Bạn cũng có thể dùng Ollama hoặc LM Studio chạy trên máy của bạn, hoặc một máy chủ ở địa chỉ bạn nhập. Với các nhà cung cấp bạn đã thiết lập, Halo hỏi danh sách mô hình mỗi ngày một lần, hoặc khi bạn bấm. Dữ liệu mà nhà cung cấp giữ lại phụ thuộc vào quy định của họ và tài khoản của bạn.
 
 ## Dữ liệu ở lại trên máy
 
@@ -61,7 +62,7 @@ Mọi dịch vụ được truy cập qua Internet đều thấy địa chỉ IP
 | --- | --- |
 | `%LOCALAPPDATA%\HaloNotch` | Cài đặt của notch, khay clipboard, hội thoại AI, mô hình dịch |
 | `%APPDATA%\HaloNotch` | Nhật ký chẩn đoán và sự cố, trong `logs` |
-| `%APPDATA%\Halo` | Cài đặt công cụ, công việc, hoạt động, lịch sử clipboard, quy tắc mạng, két an toàn |
+| `%APPDATA%\Halo` | Cài đặt công cụ, khóa AI (`ai.json`, Halo notes cũng đọc) và danh sách mô hình (`ai-models.json`), công việc, hoạt động, lịch sử clipboard, quy tắc mạng, két an toàn |
 | `Documents\Halo notes` | Ghi chú của bạn, trừ khi bạn chọn thư mục khác |
 | `%LOCALAPPDATA%\halo-note` | Cài đặt, phông chữ đã tải và nhật ký của Halo notes |
 
@@ -83,9 +84,10 @@ Halo notes kết nối mạng trong các trường hợp sau:
 
 - **Ảnh từ web.** Ghi chú hiển thị ảnh của một trang sẽ tải ảnh từ trang đó. Bạn có thể tắt trong cài đặt của Halo notes, mục mạng và quyền riêng tư.
 - **Phông chữ.** Chọn một số phông, hoặc viết tiếng Trung, Nhật, Hàn trên bảng vẽ, sẽ tải phông từ `halo.araylab.com`.
+- **AI.** Halo notes dùng nhà cung cấp và khóa đã thiết lập trong Halo. Khi bạn bấm một thao tác hoặc gửi yêu cầu trong bảng AI, văn bản đã chọn, hoặc toàn bộ ghi chú nếu không chọn gì, đi thẳng tới nhà cung cấp đó cùng yêu cầu của bạn. Bảng AI ghi tên nhà cung cấp. Hình ảnh, tệp và đường dẫn của chúng không được gửi. Trước đó không có gì được gửi.
 - **Liên kết, nội dung nhúng và nhập dữ liệu.** Mở liên kết, hiển thị trang nhúng hoặc nhập từ dịch vụ trực tuyến sẽ kết nối tới trang đó.
 
-Chế độ hoàn toàn ngoại tuyến áp dụng cho Halo, không áp dụng cho Halo notes.
+Chế độ hoàn toàn ngoại tuyến áp dụng cho Halo và AI của Halo notes, không áp dụng cho phần còn lại của Halo notes.
 
 ## Trang web
 

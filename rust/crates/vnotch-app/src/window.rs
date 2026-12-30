@@ -152,7 +152,8 @@ const QUOTA_PREVIEW: u32 = WM_APP + 15;
 const RESUME: u32 = WM_APP + 17;
 const SESSION_CHANGE: u32 = WM_APP + 18;
 const DEFERRED_STARTUP: u32 = WM_APP + 24;
-/// Sent by a second Halo before it leaves, and at the start when the notch is off.
+/// Sent by a second Halo before it leaves, and at the start when the notch is off. 1 opens the
+/// AI page.
 const OPEN_SETTINGS: u32 = WM_APP + 28;
 const OFFICIAL_RELEASES_URL: &str = "https://github.com/andritianaa/halo/releases";
 const POWER_CHANGED: u32 = WM_APP + 7;
@@ -3442,7 +3443,7 @@ fn startup_locale() -> vnotch_core::i18n::LocaleService {
 }
 
 /// Shows the settings of the Halo already running, for the one started after it.
-pub fn show_running() {
+pub fn show_running(ai: bool) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         ASFW_ANY, AllowSetForegroundWindow, FindWindowW,
     };
@@ -3451,7 +3452,7 @@ pub fn show_running() {
     let shown = unsafe {
         let hwnd = FindWindowW(w!("VNotchNativePreview"), w!("Halo"));
         AllowSetForegroundWindow(ASFW_ANY);
-        !hwnd.is_null() && PostMessageW(hwnd, OPEN_SETTINGS, 0, 0) != 0
+        !hwnd.is_null() && PostMessageW(hwnd, OPEN_SETTINGS, usize::from(ai), 0) != 0
     };
     if !shown {
         already_running();
@@ -3945,6 +3946,12 @@ pub fn run(layout: Layout) -> Result<()> {
     }
     let (preferences, settings) = super::settings::Preferences::open()?;
     let mut settings = settings;
+    if std::env::var_os("VNOTCH_MAINVIEW_PROBE").is_none()
+        && crate::ai_setup::start(&settings)
+        && crate::ai_setup::drop_old(&mut settings)
+    {
+        preferences.drop_old_ai_keys()?;
+    }
     settings.enable_dynamic_island_mode |= layout.island;
     if !layout.widget {
         "none".clone_into(&mut settings.expanded_widget);
@@ -3971,11 +3978,9 @@ pub fn run(layout: Layout) -> Result<()> {
         // All backend workers, preference writes and hotkeys are released on
         // return from message_loop, before the replacement reads the profile.
         std::process::Command::new(std::env::current_exe()?)
-            .args(
-                std::env::args_os()
-                    .skip(1)
-                    .filter(|arg| arg != "--restart" && !crate::sign_in_arg(arg)),
-            )
+            .args(std::env::args_os().skip(1).filter(|arg| {
+                arg != "--restart" && arg != crate::ai_setup::PAGE_ARG && !crate::sign_in_arg(arg)
+            }))
             .arg("--restart")
             .spawn()?;
     }
@@ -4664,9 +4669,10 @@ impl Preview {
         self.post_startup_trim_at = Some(Instant::now() + Duration::from_secs(4));
         self.compact_trimmed = true;
         let by_hand = !std::env::args_os().any(|arg| crate::sign_in_arg(&arg));
-        if by_hand && self.visibility.manually_hidden() {
+        let ai = std::env::args_os().any(|arg| arg == crate::ai_setup::PAGE_ARG);
+        if ai || by_hand && self.visibility.manually_hidden() {
             // SAFETY: Posting to this thread's own window. The settings open after the last stage.
-            unsafe { PostMessageW(self.hwnd, OPEN_SETTINGS, 0, 0) };
+            unsafe { PostMessageW(self.hwnd, OPEN_SETTINGS, usize::from(ai), 0) };
         }
     }
 
@@ -4709,6 +4715,9 @@ impl Preview {
         self.desktop_layer.start_watchdog(self.hwnd);
         self.clicks.start(self.hwnd as isize);
         self.configure_translation(settings);
+        if !self.probe {
+            crate::ai_setup::follow(settings);
+        }
         self.configure_spotlight(settings);
         self.configure_updates(self.panels.last_now, true)?;
         self.sync_inspector();
@@ -8797,6 +8806,11 @@ impl Preview {
                 return Ok(false);
             }
             RESUME => self.handle_resume()?,
+            crate::halo::runtime::AI_CHANGED => {
+                let settings = self.view.settings.clone();
+                self.configure_spotlight(&settings);
+                return Ok(false);
+            }
             crate::halo::runtime::RECORDING => return Ok(self.follow_recording(now)),
             crate::halo::runtime::OPEN_PAGE | OPEN_SETTINGS => self.open_requested(msg, now)?,
             REPOSITION => self.reposition(msg.wParam == 0)?,
@@ -8809,6 +8823,9 @@ impl Preview {
     }
 
     fn open_requested(&mut self, msg: &MSG, now: f64) -> Result<()> {
+        if msg.message == OPEN_SETTINGS && msg.wParam == 1 {
+            return self.open_settings(crate::settings_editor::Section::Ai, now);
+        }
         if msg.message == OPEN_SETTINGS {
             return self.open_settings_home(now);
         }

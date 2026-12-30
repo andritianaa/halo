@@ -1,6 +1,7 @@
 //! Owns every Halo module on one background thread. The notch only sends commands and
 //! reads a snapshot, so a slow module can never stall an animation.
 use super::{
+    ai::Ai,
     keys::{self, Keys},
     now_playing::NowPlaying,
     overlays::{Outcome, Overlays, Purpose, Words},
@@ -47,9 +48,13 @@ pub const PAGE_DRAWN: u32 = WM_APP + 26;
 pub const OPEN_PAGE: u32 = WM_APP + 27;
 /// Posted to the notch window when a recording starts, goes on for one more second, or ends.
 pub const RECORDING: u32 = WM_APP + 31;
+/// Tells the notch that the AI setup changed.
+pub const AI_CHANGED: u32 = WM_APP + 61;
 /// How long Windows needs to take the settings window off the screen before a capture.
 const HIDE: Duration = Duration::from_millis(250);
 const REMINDERS: Duration = Duration::from_secs(2);
+/// How often to look for a list of models that is a day old.
+const OLD_LISTS: Duration = Duration::from_secs(60 * 60);
 const DISTRACTION_COOLDOWN: Duration = Duration::from_secs(90);
 /// The notch already shows media and notifications, and follows its own start-up setting.
 const REPLACED_BY_NOTCH: [&str; 3] = ["media", "notifications", "autostart"];
@@ -73,6 +78,8 @@ pub enum Command {
     /// Starts the whole app again with administrator rights.
     Elevate,
     Music(playlists::Press),
+    /// The search follows a change of the AI setup.
+    AiChanged,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -250,6 +257,7 @@ pub struct Core {
     pub capture: halo_capture::Handles,
     pub secure: halo_secure::Handles,
     pub keys: Keys,
+    pub ai: Ai,
 }
 
 impl Core {
@@ -272,6 +280,7 @@ impl Core {
             capture,
             secure,
             keys: Keys::default(),
+            ai: Ai::load(),
         };
         core.apply();
         core.sync_focus_lengths();
@@ -392,6 +401,7 @@ impl Engine {
         }
         self.core.keys.start(self.owner, &self.core.config);
         let mut reminders = Instant::now();
+        let mut lists: Option<Instant> = None;
         let mut slow: Option<Instant> = None;
         while self.receive(inbox) {
             if slow.is_none_or(|last| last.elapsed() >= TICK) {
@@ -405,6 +415,10 @@ impl Engine {
                     self.watch_distractions();
                 }
                 self.playing.follow(&self.core.modules.music);
+                if lists.is_none_or(|last| last.elapsed() >= OLD_LISTS) {
+                    lists = Some(Instant::now());
+                    self.core.ai.refresh_old();
+                }
                 self.publish();
             }
             self.float();
@@ -463,6 +477,8 @@ impl Engine {
             if *section == Section::Shortcuts {
                 // Another app may have closed and left its keys free.
                 self.core.keys.register(&self.core.config);
+            } else if *section == Section::Ai {
+                self.core.ai.refresh_old();
             }
             // A picture nobody took belongs to a window that is gone.
             *self.frame.lock() = None;
@@ -663,6 +679,10 @@ impl Engine {
             }
             Command::Tools(section) => self.open_tools(section),
             Command::Music(press) => playlists::press(&mut self.core, press),
+            Command::AiChanged => {
+                // SAFETY: Posting to a window that is gone only fails.
+                unsafe { PostMessageW(self.owner as *mut _, AI_CHANGED, 0, 0) };
+            }
             Command::Elevate => {
                 if halo_platform::relaunch_elevated("--restart") {
                     // The new process waits for this one to release the profile.

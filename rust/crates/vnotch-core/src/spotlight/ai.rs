@@ -14,53 +14,7 @@ pub const MAX_STREAM_RESPONSE_CHARS: usize = 1024 * 1024;
 /// Maximum emitted assistant text length (`200,000` UTF-16/char units -> `spotlight.ai.tooLong`).
 pub const MAX_EMITTED_DELTA_CHARS: usize = 200_000;
 
-/// Supported Spotlight AI providers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AiProvider {
-    /// `OpenAI` Chat Completions API.
-    OpenAi,
-    /// Google Gemini `generateContent` / `streamGenerateContent`.
-    Gemini,
-    /// Anthropic Claude Messages API.
-    Claude,
-    /// `DeepSeek` Chat Completions API.
-    DeepSeek,
-}
-
-impl AiProvider {
-    /// Parses a provider name (`"OpenAI"`, `"Gemini"`, `"Claude"`, `"DeepSeek"`).
-    #[must_use]
-    pub fn parse(name: &str) -> Option<Self> {
-        match name.trim() {
-            "OpenAI" => Some(Self::OpenAi),
-            "Gemini" => Some(Self::Gemini),
-            "Claude" => Some(Self::Claude),
-            "DeepSeek" => Some(Self::DeepSeek),
-            _ => None,
-        }
-    }
-
-    /// Returns canonical provider name string.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::OpenAi => "OpenAI",
-            Self::Gemini => "Gemini",
-            Self::Claude => "Claude",
-            Self::DeepSeek => "DeepSeek",
-        }
-    }
-
-    /// Maps legacy integer `providerKind` (`0 = OpenAI/DeepSeek, 1 = Gemini, 2 = Claude`).
-    #[must_use]
-    pub const fn from_kind_i32(kind: i32) -> Self {
-        match kind {
-            1 => Self::Gemini,
-            2 => Self::Claude,
-            _ => Self::OpenAi,
-        }
-    }
-}
+pub use halo_ai::Provider as AiProvider;
 
 /// Token and rate-limit usage snapshot (`AiUsageSnapshot.cs`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -165,7 +119,7 @@ impl AiUsageSnapshot {
                         json_non_neg_i64(claude, "cache_creation_input_tokens"),
                     ])
                 }),
-            AiProvider::OpenAi | AiProvider::DeepSeek => {
+            _ => {
                 if let Some(usage) = root.get("usage")
                     && let Some(t) = json_non_neg_i64(usage, "total_tokens")
                     && self.tokens != Some(t)
@@ -455,7 +409,7 @@ pub fn extract_response_text(json: &str, provider: AiProvider) -> Option<String>
     let text = match provider {
         AiProvider::Gemini => extract_gemini_response(map)?,
         AiProvider::Claude => extract_claude_response(map)?,
-        AiProvider::OpenAi | AiProvider::DeepSeek => extract_openai_response(map)?,
+        _ => extract_openai_response(map)?,
     };
     if text.trim().is_empty() {
         None
@@ -632,6 +586,8 @@ pub struct SseStreamDecoder {
     event_data: String,
     response_chars: usize,
     emitted_chars: usize,
+    /// The model said it had finished; some servers then close without `[DONE]`.
+    stopped: bool,
     /// Whether any non-empty delta was emitted.
     pub received_delta: bool,
     /// Whether completion sentinel was observed.
@@ -649,6 +605,7 @@ impl SseStreamDecoder {
             event_data: String::with_capacity(1024),
             response_chars: 0,
             emitted_chars: 0,
+            stopped: false,
             received_delta: false,
             completed: false,
         }
@@ -694,6 +651,10 @@ impl SseStreamDecoder {
         }
         if !self.completed && !self.event_data.is_empty() {
             self.flush_event_payload(out)?;
+        }
+        if self.stopped && !self.completed {
+            self.completed = true;
+            out.push(SseDecodedEvent::Completed);
         }
         Ok(())
     }
@@ -779,13 +740,12 @@ impl SseStreamDecoder {
             self.usage.tokens = Some(total);
             out.push(SseDecodedEvent::Usage(self.usage.clone()));
         }
-        if let Some(content) = chunk
-            .choices
-            .into_iter()
-            .next()
-            .and_then(|c| c.delta)
-            .and_then(|d| d.content)
-        {
+        let choice = chunk.choices.into_iter().next();
+        self.stopped |= choice
+            .as_ref()
+            .and_then(|c| c.finish_reason.as_ref())
+            .is_some_and(|reason| !reason.is_empty());
+        if let Some(content) = choice.and_then(|c| c.delta).and_then(|d| d.content) {
             self.emit_delta_str(content, out)?;
         }
         Ok(true)
@@ -833,11 +793,9 @@ impl SseStreamDecoder {
             return Ok(());
         }
         let handled = match self.provider {
-            AiProvider::OpenAi | AiProvider::DeepSeek => {
-                self.try_process_openai_chunk(payload, out)?
-            }
             AiProvider::Claude => self.try_process_claude_chunk(payload, out)?,
             AiProvider::Gemini => false,
+            _ => self.try_process_openai_chunk(payload, out)?,
         };
         if handled {
             return Ok(());
@@ -935,6 +893,8 @@ struct OpenAiSseChunk {
 struct OpenAiSseChoice {
     #[serde(default)]
     delta: Option<OpenAiSseDelta>,
+    #[serde(default)]
+    finish_reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1024,6 +984,18 @@ pub fn parse_stream_error_value(error: &Value) -> (&'static str, String) {
     resolve_stream_error(label, code)
 }
 
+/// Text, or a list of pieces as Mistral sends them; what the model thinks is left out.
+fn read_content(content: &Value) -> String {
+    let Some(pieces) = content.as_array() else {
+        return content.as_str().unwrap_or_default().to_owned();
+    };
+    pieces
+        .iter()
+        .filter(|piece| piece.get("type").and_then(Value::as_str) == Some("text"))
+        .filter_map(|piece| piece.get("text").and_then(Value::as_str))
+        .collect()
+}
+
 fn read_sse_delta(root: &Value, provider: AiProvider) -> String {
     match provider {
         AiProvider::Gemini => root
@@ -1041,15 +1013,14 @@ fn read_sse_delta(root: &Value, provider: AiProvider) -> String {
             })
             .unwrap_or("")
             .to_owned(),
-        AiProvider::OpenAi | AiProvider::DeepSeek => root
+        _ => root
             .get("choices")
             .and_then(Value::as_array)
             .and_then(|c| c.first())
             .and_then(|c| c.get("delta"))
             .and_then(|d| d.get("content"))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned(),
+            .map(read_content)
+            .unwrap_or_default(),
     }
 }
 
@@ -1077,6 +1048,8 @@ pub struct AiRequestParams<'a> {
     pub history: &'a [super::chat::SpotlightAiMessage],
     /// Whether SSE streaming is requested.
     pub streaming: bool,
+    /// The user's own address, for a program on their PC or network.
+    pub address: &'a str,
 }
 
 /// Builds the HTTP request URL, auth headers, and JSON body (`SpotlightAiService.CreateRequest`).
@@ -1088,10 +1061,11 @@ pub fn build_ai_request_spec(
 ) -> Result<AiHttpRequestSpec, VnCoreError> {
     let key = params.api_key.trim();
     let model = params.model.trim();
-    if key.is_empty() || model.is_empty() {
+    let own = params.provider.own_address();
+    if (key.is_empty() && !own) || model.is_empty() {
         return Err(VnCoreError::InvalidArg("spotlight.ai.configure"));
     }
-    if !validate_api_key(key) {
+    if !(key.is_empty() || validate_api_key(key)) {
         return Err(VnCoreError::Unauthorized("spotlight.ai.authError"));
     }
     if params.provider == AiProvider::Gemini {
@@ -1102,44 +1076,44 @@ pub fn build_ai_request_spec(
             params.streaming,
         ));
     }
-    Ok(build_chat_completion_spec(params, key, model))
+    let base = halo_ai::address(params.provider, params.address)
+        .map_err(|_| VnCoreError::InvalidArg("spotlight.ai.configure"))?;
+    Ok(build_chat_completion_spec(params, key, (model, &base)))
 }
 
 fn build_chat_completion_spec(
     params: AiRequestParams<'_>,
     key: &str,
-    model: &str,
+    (model, base): (&str, &str),
 ) -> AiHttpRequestSpec {
     let messages: Vec<Value> = params
         .history
         .iter()
         .map(|m| serde_json::json!({ "role": m.role, "content": m.content }))
         .collect();
-    let url = match params.provider {
-        AiProvider::Claude => "https://api.anthropic.com/v1/messages",
-        AiProvider::DeepSeek => "https://api.deepseek.com/chat/completions",
-        AiProvider::OpenAi | AiProvider::Gemini => "https://api.openai.com/v1/chat/completions",
+    let url = if params.provider == AiProvider::Claude {
+        format!("{base}/messages")
+    } else {
+        format!("{base}/chat/completions")
     };
     let body = if params.provider == AiProvider::Claude {
         serde_json::json!({ "model": model, "max_tokens": 4096, "messages": messages, "stream": params.streaming })
-    } else if params.streaming {
+    } else if params.streaming && params.provider.counts_tokens() {
         serde_json::json!({ "model": model, "messages": messages, "stream": true, "stream_options": { "include_usage": true } })
     } else {
-        serde_json::json!({ "model": model, "messages": messages, "stream": false })
+        serde_json::json!({ "model": model, "messages": messages, "stream": params.streaming })
     };
     let headers = if params.provider == AiProvider::Claude {
         vec![
             ("x-api-key", key.to_owned()),
             ("anthropic-version", "2023-06-01".to_owned()),
         ]
+    } else if key.is_empty() {
+        Vec::new()
     } else {
         vec![("authorization", format!("Bearer {key}"))]
     };
-    AiHttpRequestSpec {
-        url: url.to_owned(),
-        headers,
-        body,
-    }
+    AiHttpRequestSpec { url, headers, body }
 }
 
 fn build_gemini_request_spec(
@@ -1246,6 +1220,69 @@ mod tests {
         )
         .unwrap();
         assert_eq!(bal, "12.50 USD / 100.00 CNY");
+    }
+
+    #[test]
+    fn every_provider_gets_its_own_address_and_only_known_options() {
+        let history = [super::super::chat::SpotlightAiMessage::new("user", "hi")];
+        for (provider, url, counts) in [
+            (
+                AiProvider::OpenAi,
+                "https://api.openai.com/v1/chat/completions",
+                true,
+            ),
+            (
+                AiProvider::DeepSeek,
+                "https://api.deepseek.com/chat/completions",
+                true,
+            ),
+            (
+                AiProvider::Claude,
+                "https://api.anthropic.com/v1/messages",
+                false,
+            ),
+            (
+                AiProvider::Mistral,
+                "https://api.mistral.ai/v1/chat/completions",
+                false,
+            ),
+            (
+                AiProvider::Custom,
+                "http://nas:8080/v1/chat/completions",
+                false,
+            ),
+        ] {
+            let spec = build_ai_request_spec(AiRequestParams {
+                provider,
+                api_key: "k",
+                model: "m",
+                history: &history,
+                streaming: true,
+                address: "http://nas:8080/v1/",
+            })
+            .unwrap();
+            assert_eq!(spec.url, url);
+            assert_eq!(spec.body.get("stream_options").is_some(), counts);
+        }
+    }
+
+    #[test]
+    fn sse_decoder_reads_pieces_and_an_end_without_done() {
+        let sse = "data: {\"choices\":[{\"delta\":{\"content\":[{\"type\":\"text\",\"text\":\"Hi\"}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"!\"},\"finish_reason\":\"stop\"}]}\n\n";
+        let mut dec = SseStreamDecoder::new(AiProvider::Mistral, AiUsageSnapshot::default());
+        let mut events = Vec::new();
+        dec.feed_bytes(sse.as_bytes(), &mut events).unwrap();
+        assert!(!dec.completed);
+        dec.finish(&mut events).unwrap();
+        assert!(dec.completed);
+        let text: String = events
+            .iter()
+            .filter_map(|event| match event {
+                SseDecodedEvent::Delta(text) => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(text, "Hi!");
     }
 
     #[test]

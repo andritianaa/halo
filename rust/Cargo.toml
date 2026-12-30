@@ -12,6 +12,7 @@ members = [
     "crates/halo-modules",
     "crates/halo-capture",
     "crates/halo-secure",
+    "crates/halo-ai",
 ]
 
 [workspace.package]
@@ -183,6 +184,7 @@ halo-platform = { path = "crates/halo-platform" }
 halo-modules = { path = "crates/halo-modules" }
 halo-capture = { path = "crates/halo-capture" }
 halo-secure = { path = "crates/halo-secure" }
+halo-ai = { path = "crates/halo-ai" }
 anyhow = "1"
 log = "0.4"
 env_logger = "0.11"

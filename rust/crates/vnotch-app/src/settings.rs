@@ -931,6 +931,8 @@ enum Change {
     Placement(Option<crate::devices::Placement>),
     Invisible(bool),
     Notch(bool),
+    /// The keys of 1.0.1 are in the AI setup now.
+    AiKeysMoved,
 }
 
 impl Change {
@@ -947,6 +949,9 @@ impl Change {
             Self::Invisible(enabled) => data.invisible_mode = enabled,
             Self::Notch(enabled) => data.notch_enabled = enabled,
             Self::Inspector(position, close) => apply_inspector(&mut data, position, close),
+            Self::AiKeysMoved => {
+                crate::ai_setup::drop_old(&mut data);
+            }
         }
         store.save(&data, false, &context())?;
         Ok(())
@@ -1496,6 +1501,10 @@ impl Preferences {
             data.last_run_version = env!("CARGO_PKG_VERSION").into();
         }
         Ok(())
+    }
+
+    pub fn drop_old_ai_keys(&self) -> Result<()> {
+        self.change(Change::AiKeysMoved)
     }
 
     pub fn save_placement(&self, position: Option<crate::devices::Placement>) -> Result<()> {

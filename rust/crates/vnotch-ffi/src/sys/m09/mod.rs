@@ -1,6 +1,7 @@
 //! Windows OS integration seams for M09 Spotlight (`HWND_MESSAGE` Everything IPC, OLE DB Search, Shell launcher, directory watch/walk, search engine, AI HTTP/SSE client, and encrypted chat actor).
 
 pub mod ai_client;
+pub mod ai_models;
 pub mod chat_repo;
 pub mod dir_walk;
 pub mod engine;

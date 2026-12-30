@@ -1068,9 +1068,7 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
         ]),
         Section::Spotlight => items.extend([
             ("settings.spotlight.defaultMode", Select(Choice::Opening)),
-            ("settings.spotlightAi.provider", Select(Choice::Provider)),
-            ("settings.spotlightAi.model", Input(Entry::AiModel)),
-            ("settings.spotlightAi.key", Input(Entry::AiKey)),
+            ("settings.spotlightAi.open", Command(Action::Page(Section::Ai))),
             ("settings.spotlightAi.speed", Range(Slider::AiSpeed)),
         ]),
         Section::Translation => items.extend([
