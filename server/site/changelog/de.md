@@ -3,6 +3,13 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.2
+
+### Installation
+
+- Das Update brach ab, wenn Halo oder Halo notes sich nicht schloss. Es fragt nun beide erneut und schließt dann das Programm, das hängt.
+- Bleibt ein Fenster von Halo notes offen, weil es nicht speichern konnte, lässt das Setup es in Ruhe und bittet Sie, es zu schließen.
+
 ## 1.0.1
 
 ### Die transparente Notch

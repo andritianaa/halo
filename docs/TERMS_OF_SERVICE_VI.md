@@ -1,6 +1,6 @@
 # Halo - Điều khoản sử dụng
 
-**Áp dụng cho:** Halo 1.0.1 và Halo notes, ứng dụng ghi chú được cài cùng
+**Áp dụng cho:** Halo 1.0.2 và Halo notes, ứng dụng ghi chú được cài cùng
 **Dự án:** https://github.com/andritianaa/halo
 
 > **Tóm tắt:** Halo miễn phí và mã nguồn mở. Phần mềm không kèm bảo hành. Bạn tự chịu trách nhiệm về cách dùng Halo và các dịch vụ mà Halo có thể kết nối.
