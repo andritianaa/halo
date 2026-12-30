@@ -14,6 +14,7 @@ where
 }
 
 use super::base64::{protect_string, unprotect_string};
+use super::rest::RestItem;
 use crate::clipboard::model::DEFAULT_RETENTION_DAYS;
 use crate::error::VnCoreError;
 use crate::seam::SecretProtector;
@@ -272,6 +273,16 @@ pub struct NotchSettings {
     /// Compact content when the pill has no active presentation.
     #[serde(deserialize_with = "deserialize_null_default")]
     pub idle_widget: String,
+    /// Left place of the closed notch at rest. While all three places are empty,
+    /// `idle_widget` decides (see `rest_items`).
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub idle_left: String,
+    /// Middle place of the closed notch at rest.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub idle_center: String,
+    /// Right place of the closed notch at rest.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub idle_right: String,
     /// Include seconds in the compact clock.
     pub idle_show_seconds: bool,
     /// Include the local date beside the compact clock.
@@ -669,6 +680,9 @@ impl Default for NotchSettings {
             last_run_version: String::new(),
             accent_color: "default".to_owned(),
             idle_widget: "none".to_owned(),
+            idle_left: String::new(),
+            idle_center: String::new(),
+            idle_right: String::new(),
             idle_show_seconds: false,
             idle_show_date: false,
             idle_hover_only: false,
@@ -858,7 +872,8 @@ pub struct NotchAppearance {
     pub show_time: bool,
     /// Show the last permitted weather reading.
     pub show_weather: bool,
-    show_idle_options: bool,
+    /// Something is chosen for the closed notch.
+    pub show_idle_options: bool,
     /// Update on second boundaries instead of minutes.
     pub show_seconds: bool,
     /// Append the system short date.
@@ -907,16 +922,18 @@ impl NotchSettings {
             active = active.map(|channel| channel - channel.div_ceil(16));
         }
         let [ar, ag, ab] = active;
-        let show_time = matches!(mode, "time" | "both");
+        let rest = self.rest_items();
+        let rests = self.rests();
+        let show_time = rest.contains(&RestItem::Time);
         NotchAppearance {
             idle_widget: mode,
             show_time,
-            show_idle_options: mode != "none",
+            show_idle_options: rests,
             show_seconds: show_time && self.idle_show_seconds,
             show_date: show_time && self.idle_show_date,
-            hover_only: mode != "none" && self.idle_hover_only,
+            hover_only: rests && self.idle_hover_only,
             widget_opacity: self.idle_opacity.clamp(0.0, 100.0) / 100.0,
-            show_weather: matches!(mode, "weather" | "both"),
+            show_weather: rest.contains(&RestItem::Weather),
             valid_fill: fill.eq_ignore_ascii_case(self.notch_fill_color.trim()),
             valid_border: border.eq_ignore_ascii_case(self.notch_border_color.trim()),
             dark_ink: active != [r, g, b] && !self.notch_style.eq_ignore_ascii_case("liquidglass"),
@@ -1235,6 +1252,9 @@ impl NotchSettings {
         str_bytes_eq(&self.last_run_version, &o.last_run_version)
             && str_bytes_eq(&self.accent_color, &o.accent_color)
             && str_bytes_eq(&self.idle_widget, &o.idle_widget)
+            && str_bytes_eq(&self.idle_left, &o.idle_left)
+            && str_bytes_eq(&self.idle_center, &o.idle_center)
+            && str_bytes_eq(&self.idle_right, &o.idle_right)
             && str_bytes_eq(&self.notch_fill_color, &o.notch_fill_color)
             && str_bytes_eq(&self.notch_border_color, &o.notch_border_color)
             && str_bytes_eq(&self.monitor_device_id, &o.monitor_device_id)

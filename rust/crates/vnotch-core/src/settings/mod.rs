@@ -4,6 +4,7 @@ pub mod base64;
 pub mod migrator;
 pub mod model;
 pub mod normalize;
+pub mod rest;
 pub mod search;
 pub mod store;
 pub mod unicode_tables;
@@ -26,6 +27,7 @@ pub use normalize::{
     is_generated_backup_name, is_language_valid, network_privacy_allows, normalize_liquid_glass,
     normalize_process_priority, normalize_settings, round_to_even,
 };
+pub use rest::RestItem;
 pub use search::{
     DefaultUnicodeNormalizer, MAX_BATCH_MATCHES, NormalizedRow, SearchBatchOutcome,
     SearchMatchResult, SearchRowSpan, evaluate_batch, get_normalized_score, is_match, normalize,
