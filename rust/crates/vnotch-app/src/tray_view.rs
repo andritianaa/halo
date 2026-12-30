@@ -2677,8 +2677,16 @@ impl Panel<'_> {
         // The shared settings button leaves the header stack during a tab switch.
         let leaving = frame.page != vnotch_core::platform::NotchView::Secondary;
         let right = self.tray.width + if leaving { 32.0 } else { 0.0 };
+        // A long bar of icons pushes the search aside.
+        let icons = frame
+            .icons
+            .iter()
+            .filter(|icon| icon.visible)
+            .map(|icon| icon.offset + 50.0)
+            .fold(0.0, f64::max);
         let available = (right - 332.0).clamp(36.0, 360.0);
-        let x = (right - available) / 2.0 + 14.0;
+        let x = ((right - available) / 2.0 + 14.0).max(icons);
+        let available = available.min((right - 160.0 - x).max(36.0));
         let opacity = self.canvas.target.opacity;
         self.canvas.target.opacity = opacity * layers.search.0;
         self.search(x, frame.nav_y + layers.search.1, available)?;

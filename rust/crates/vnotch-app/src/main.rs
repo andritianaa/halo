@@ -77,6 +77,7 @@ mod frame_batch;
 mod glass;
 mod greeting;
 mod halo;
+mod home;
 mod lyrics;
 mod lyrics_view;
 mod media;

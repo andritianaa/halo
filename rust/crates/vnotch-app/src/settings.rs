@@ -605,8 +605,8 @@ mod tests {
         let mut editor = Editor::new(&initial, Section::System);
         editor.data.width = initial.width + 12;
         for widget in ["calendar", "aiusage", "wordclock"] {
-            store.save_widget(widget)?;
-            editor.external_widget(widget);
+            store.save_widget(1, widget)?;
+            editor.external_widget(1, widget);
             assert_eq!(editor.data.width, initial.width + 12);
         }
         let reverted = editor.cancel();
@@ -911,9 +911,20 @@ pub fn apply_inspector(data: &mut NotchSettings, position: Option<(f64, f64)>, c
     }
 }
 
+/// Puts an element in a place of the home page: 0 is the first.
+pub fn set_widget(data: &mut NotchSettings, slot: usize, widget: &str) {
+    let place = if slot == 0 {
+        &mut data.home_first
+    } else {
+        &mut data.expanded_widget
+    };
+    widget.clone_into(place);
+}
+
 enum Change {
     Version,
-    Widget(&'static str),
+    /// A place of the home page and its new element.
+    Widget(usize, &'static str),
     Inspector(Option<(f64, f64)>, bool),
     Order(ChromeOrder),
     Languages(TranslationLanguages),
@@ -927,7 +938,7 @@ impl Change {
         let mut data = store.load(&context()).settings;
         match self {
             Self::Version => data.last_run_version = env!("CARGO_PKG_VERSION").into(),
-            Self::Widget(widget) => widget.clone_into(&mut data.expanded_widget),
+            Self::Widget(slot, widget) => set_widget(&mut data, slot, widget),
             Self::Order(order) => order.apply(&mut data),
             Self::Languages(languages) => languages.apply(&mut data),
             Self::Placement(position) => {
@@ -1491,8 +1502,8 @@ impl Preferences {
         self.change(Change::Placement(position))
     }
 
-    pub fn save_widget(&self, widget: &'static str) -> Result<()> {
-        self.change(Change::Widget(widget))
+    pub fn save_widget(&self, slot: usize, widget: &'static str) -> Result<()> {
+        self.change(Change::Widget(slot, widget))
     }
 
     pub fn save_languages(&self, languages: TranslationLanguages) -> Result<()> {

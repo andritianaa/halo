@@ -4,19 +4,16 @@ use super::motion::{Curve, ValueTween, mix, progress};
 use vnotch_core::platform::{
     NotchView,
     nav_tabs::{
-        MAX_NAV_TABS, SUPPORTED_NAV_TAB_KEYS, calculate_neighbor_offset,
-        calculate_target_slot_hysteresis, parse_unique_tokens, resolve_full_nav_tab_order,
+        SUPPORTED_NAV_TAB_KEYS, calculate_neighbor_offset, calculate_target_slot_hysteresis,
+        parse_unique_tokens, resolve_full_nav_tab_order,
     },
 };
 use vnotch_core::settings::NotchSettings;
 
 const PITCH: f64 = 26.0;
-/// More icons than this stand closer together, to stay clear of the status icons.
-const ROOMY: usize = 8;
-
-fn pitch(icons: usize) -> f64 {
-    PITCH - 1.5 * super::canvas::layout_count(icons.saturating_sub(ROOMY))
-}
+/// From the left of the notch to the middle of the first icon.
+const START: f64 = 25.0;
+const HALF: f64 = PITCH / 2.0;
 pub const TABS: usize = SUPPORTED_NAV_TAB_KEYS.len();
 /// The tabs that open a page. The others, after them, are Halo's tools.
 pub const PAGES: [NotchView; 7] = [
@@ -44,7 +41,10 @@ mod tests {
         let mut tabs = Navigation::new(&settings);
         assert_eq!(tabs.hit((25.0, 14.0)), Some(Tab::Page(NotchView::Timer)));
         assert_eq!(tabs.hit((51.0, 14.0)), Some(Tab::Page(NotchView::Media)));
-        assert_eq!(tabs.hit((77.0, 14.0)), Some(Tab::Page(NotchView::AudioMixer)));
+        assert_eq!(
+            tabs.hit((77.0, 14.0)),
+            Some(Tab::Page(NotchView::AudioMixer))
+        );
         assert_eq!(tabs.hit((103.0, 14.0)), None);
         assert!(tabs.press((25.0, 14.0), 100.0));
         tabs.move_to(30.0, 120.0).unwrap();
@@ -162,7 +162,10 @@ mod tests {
             assert_eq!(tabs.hit((x, 32.0 - nav_y)), None);
             assert_eq!(tabs.hit((x, 31.5)), None);
             assert!(tabs.press((x, 31.5 - nav_y), 100.0));
-            assert_eq!(tabs.release(140.0, true), Release::Click(Tab::Page(expected)));
+            assert_eq!(
+                tabs.release(140.0, true),
+                Release::Click(Tab::Page(expected))
+            );
         }
     }
 
@@ -240,32 +243,67 @@ mod tests {
         assert_eq!(tabs.tab_center(Tab::Tool(5), 0.0), None);
     }
 
-    #[test]
-    fn the_bar_never_holds_more_than_its_maximum_and_keeps_media() {
-        let settings = NotchSettings {
-            nav_tab_order: SUPPORTED_NAV_TAB_KEYS
-                .iter()
-                .rev()
-                .copied()
-                .collect::<Vec<_>>()
-                .join(","),
+    fn all_icons() -> NotchSettings {
+        NotchSettings {
             visible_nav_tabs: SUPPORTED_NAV_TAB_KEYS.join(","),
             ..Default::default()
-        };
-        let shown = shown(&settings);
-        assert_eq!(shown.iter().filter(|&&on| on).count(), MAX_NAV_TABS);
-        assert!(shown[0]);
-        let first = super::shown(&NotchSettings::default());
-        assert_eq!(first.iter().filter(|&&on| on).count(), 8);
-        // The status icons begin at 480 - 238 with a battery level and an update to show.
-        let mut tabs = Navigation::new(&settings);
+        }
+    }
+
+    #[test]
+    fn every_icon_can_show_and_answers_to_a_click() {
+        let mut tabs = Navigation::new(&all_icons());
+        assert_eq!(tabs.tabs().len(), TABS);
+        assert_eq!(Navigation::new(&NotchSettings::default()).tabs().len(), 8);
+        for tab in tabs.tabs() {
+            let center = tabs.tab_center(tab, 0.0).unwrap();
+            assert!(center.0 < tabs.length());
+            assert!(tabs.press(center, 0.0));
+            assert_eq!(tabs.release(10.0, true), Release::Click(tab));
+        }
+        assert_eq!(tabs.wheel((100.0, 14.0), -120.0, 0.0), None);
+    }
+
+    #[test]
+    fn icons_that_do_not_fit_scroll_and_the_current_one_comes_into_view() {
+        let mut tabs = Navigation::new(&all_icons());
+        tabs.reduced = true;
+        tabs.fit(300.0);
         let last = *tabs.tabs().last().unwrap();
+        assert_eq!(tabs.tab_center(last, 0.0), None);
+        assert_eq!(tabs.hit((310.0, 14.0)), None);
+        assert_eq!(tabs.wheel((100.0, 60.0), -120.0, 0.0), None);
+        assert_eq!(tabs.wheel((100.0, 14.0), 120.0, 0.0), Some(false));
+        assert_eq!(tabs.wheel((100.0, 14.0), -120.0, 0.0), Some(true));
+        assert_eq!(tabs.hit((25.0, 14.0)), Some(Tab::Page(PAGES[2])));
+        tabs.show(last, 0.0);
+        let center = tabs.tab_center(last, 0.0).unwrap();
+        assert!(center.0 < 300.0);
+        assert_eq!(tabs.hit(center), Some(last));
+        tabs.set_active(NotchView::Media, 0.0, true);
+        assert_eq!(
+            tabs.tab_center(Tab::Page(NotchView::Media), 0.0),
+            Some((25.0, 14.0))
+        );
+        tabs.fit(1000.0);
+        assert!(tabs.icons(0.0).iter().all(|icon| icon.visible));
+    }
+
+    #[test]
+    fn a_scrolled_icon_can_be_moved() -> crate::Result<()> {
+        let mut tabs = Navigation::new(&all_icons());
+        tabs.reduced = true;
+        tabs.fit(300.0);
+        let last = *tabs.tabs().last().unwrap();
+        tabs.show(last, 0.0);
         let (x, y) = tabs.tab_center(last, 0.0).unwrap();
-        assert!(x < 236.0, "{x}");
-        assert_eq!(tabs.hit((x, y)), Some(last));
-        assert_eq!(tabs.hit((x + 12.0, y)), None);
         assert!(tabs.press((x, y), 0.0));
-        assert_eq!(tabs.release(10.0, true), Release::Click(last));
+        tabs.move_to(x - 6.0, 10.0)?;
+        tabs.move_to(x - 6.0 - PITCH, 20.0)?;
+        assert!(matches!(tabs.release(30.0, true), Release::Reordered(_)));
+        assert_eq!(tabs.tabs()[TABS - 2], last);
+        assert_eq!(tabs.hit((x - PITCH, y)), Some(last));
+        Ok(())
     }
 }
 
@@ -306,22 +344,14 @@ fn order(settings: &NotchSettings) -> Vec<usize> {
         .collect()
 }
 
-/// The icons on show. The media page always is, and no more than `MAX_NAV_TABS` fit.
+/// The icons on show. The media page always is.
 pub fn shown(settings: &NotchSettings) -> [bool; TABS] {
     let keys = parse_unique_tokens(&settings.visible_nav_tabs);
-    let mut shown = SUPPORTED_NAV_TAB_KEYS.map(|key| match key {
+    SUPPORTED_NAV_TAB_KEYS.map(|key| match key {
         "Media" => true,
         "Camera" => !settings.hide_camera,
         _ => keys.iter().any(|token| token.eq_ignore_ascii_case(key)),
-    });
-    let mut room = MAX_NAV_TABS - 1;
-    for index in order(settings) {
-        if index > 0 && shown[index] {
-            shown[index] = room > 0;
-            room = room.saturating_sub(1);
-        }
-    }
-    shown
+    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -366,6 +396,9 @@ pub struct Navigation {
     opacities: [ValueTween; TABS],
     changed: f64,
     settling: bool,
+    /// Room for the middles of the icons, from the first to the last one in view.
+    span: f64,
+    scroll: ValueTween,
 }
 
 impl Navigation {
@@ -385,6 +418,8 @@ impl Navigation {
             }),
             changed: 0.0,
             settling: false,
+            span: f64::INFINITY,
+            scroll: ValueTween::snap(0.0, Curve::AppleOut),
         };
         tabs.positions = tabs.resting();
         tabs.from = tabs.positions;
@@ -406,10 +441,9 @@ impl Navigation {
 
     fn resting(&self) -> [Icon; TABS] {
         let mut icons = [Icon::default(); TABS];
-        let pitch = self.pitch();
         for (slot, index) in (0..).zip(self.slots()) {
             icons[index] = Icon {
-                offset: f64::from(slot) * pitch,
+                offset: f64::from(slot) * PITCH,
                 visible: true,
                 recording: false,
                 lift: 0.0,
@@ -425,18 +459,80 @@ impl Navigation {
         icons
     }
 
-    fn pitch(&self) -> f64 {
-        pitch(self.slots().count())
+    /// From the middle of the first icon to the middle of the last one.
+    fn reach(&self) -> f64 {
+        PITCH * super::canvas::layout_count(self.slots().count().saturating_sub(1))
+    }
+
+    /// The room the whole bar takes from the left of the notch.
+    pub fn length(&self) -> f64 {
+        START + self.reach() + HALF
+    }
+
+    fn overflow(&self) -> f64 {
+        (self.reach() - self.span).max(0.0)
+    }
+
+    /// Gives the bar the first `length` of the notch. Icons that do not fit there scroll.
+    pub fn fit(&mut self, length: f64) {
+        let span = (length - START - HALF).max(PITCH);
+        if (self.span - span).abs() < 0.5 {
+            return;
+        }
+        self.span = span;
+        let limit = self.overflow();
+        self.scroll = ValueTween::snap(self.scroll.target().min(limit), Curve::AppleOut);
+        if let Some(active) = self.active {
+            self.bring(active, 0.0, true);
+        }
+    }
+
+    /// Scrolls until the icon and its neighbours show.
+    fn bring(&mut self, index: usize, now: f64, reduced: bool) {
+        let Some(slot) = self.slots().position(|item| item == index) else {
+            return;
+        };
+        let offset = PITCH * super::canvas::layout_count(slot);
+        let (low, high) = (offset + PITCH - self.span, offset - PITCH);
+        let target = self.scroll.target().max(low).min(high);
+        self.scroll_to(target, now, reduced);
+    }
+
+    pub fn show(&mut self, tab: Tab, now: f64) {
+        if let Some(index) = tab.index() {
+            self.bring(index, now, self.reduced);
+        }
+    }
+
+    fn scroll_to(&mut self, target: f64, now: f64, reduced: bool) -> bool {
+        let target = target.clamp(0.0, self.overflow());
+        let duration = if reduced { 0.0 } else { 220.0 };
+        self.scroll.set(target, now, duration)
+    }
+
+    /// The wheel over the bar. `None` when every icon already shows or the pointer is elsewhere.
+    pub fn wheel(&mut self, (x, y): (f64, f64), delta: f64, now: f64) -> Option<bool> {
+        if self.overflow() <= 0.0
+            || !(1.0..27.0).contains(&y)
+            || !(START - HALF..START + self.span + HALF).contains(&x)
+        {
+            return None;
+        }
+        let target = (-delta / 120.0).mul_add(2.0 * PITCH, self.scroll.target());
+        Some(self.scroll_to(target, now, self.reduced))
     }
 
     fn slot(&self, (x, y): (f64, f64)) -> Option<usize> {
-        if !(1.0..27.0).contains(&y) {
+        if !(1.0..27.0).contains(&y)
+            || self.overflow() > 0.0 && !(START - HALF..START + self.span + HALF).contains(&x)
+        {
             return None;
         }
-        let pitch = self.pitch();
+        // Where the icons come to rest.
+        let x = x + self.scroll.target();
         (0..TABS).position(|slot| {
-            let center = super::canvas::layout_count(slot).mul_add(pitch, 25.0);
-            (center - pitch / 2.0..center + pitch / 2.0).contains(&x)
+            let center = super::canvas::layout_count(slot).mul_add(PITCH, START);
+            (center - HALF..center + HALF).contains(&x)
         })
     }
 
@@ -450,7 +546,7 @@ impl Navigation {
 
     pub fn tab_center(&self, tab: Tab, now: f64) -> Option<(f64, f64)> {
         let icon = self.icons(now)[tab.index()?];
-        icon.visible.then_some((25.0 + icon.offset, 14.0))
+        icon.visible.then_some((START + icon.offset, 14.0))
     }
 
     fn sync_opacities(&mut self, now: f64, reduced: bool) -> bool {
@@ -469,11 +565,17 @@ impl Navigation {
 
     pub fn set_active(&mut self, page: NotchView, now: f64, reduced: bool) {
         self.active = PAGES.iter().position(|&item| item == page);
+        if let Some(active) = self.active {
+            self.bring(active, now, reduced);
+        }
         self.sync_opacities(now, reduced);
     }
 
     pub fn snap_active(&mut self, page: NotchView) {
         self.active = PAGES.iter().position(|&item| item == page);
+        if let Some(active) = self.active {
+            self.bring(active, 0.0, true);
+        }
         for (index, tween) in self.opacities.iter_mut().enumerate() {
             let target = if self.active == Some(index) || self.hovered == Some(index) {
                 1.0
@@ -494,9 +596,7 @@ impl Navigation {
         } else {
             index + 1
         };
-        self.pages()
-            .nth(next % count)
-            .unwrap_or(NotchView::Media)
+        self.pages().nth(next % count).unwrap_or(NotchView::Media)
     }
 
     pub fn wheel_tab(&self, current: NotchView, delta: i32) -> Option<NotchView> {
@@ -539,7 +639,7 @@ impl Navigation {
         if self.drag.is_none() {
             return false;
         }
-        let icons = self.icons(now);
+        let icons = self.poses(now);
         self.drag = None;
         self.from = icons;
         self.positions = self.resting();
@@ -557,6 +657,7 @@ impl Navigation {
                     .and_then(|d| d.lifted)
                     .is_some_and(|start| now - start < 200.0));
         drag_motion
+            || self.scroll.animating(now)
             || self.hover_fades.iter().any(|fade| fade.animating(now))
             || self.opacities.iter().any(|fade| fade.animating(now))
     }
@@ -592,8 +693,14 @@ impl Navigation {
             drag.anchor = x;
         }
         drag.delta = x - drag.anchor;
+        if self.overflow() > 0.0 {
+            // A lifted icon stays among those in view.
+            let rest = PITCH * super::canvas::layout_count(drag.initial);
+            let low = self.scroll.target() - rest;
+            drag.delta = drag.delta.clamp(low, low + self.span);
+        }
         let initial = i32::try_from(drag.initial)?;
-        let pitch = self.pitch();
+        let pitch = PITCH;
         let target = calculate_target_slot_hysteresis(
             i32::try_from(drag.target)?,
             f64::from(initial) * pitch + drag.delta,
@@ -601,7 +708,7 @@ impl Navigation {
             i32::try_from(self.slots().count())?,
         )?;
         if usize::try_from(target)? != drag.target {
-            self.from = self.icons(now);
+            self.from = self.poses(now);
             self.changed = now;
             self.settling = false;
             drag.target = usize::try_from(target)?;
@@ -615,7 +722,30 @@ impl Navigation {
         Ok(())
     }
 
+    /// The icons as they show: scrolled, and fading out where more of them follow.
     pub fn icons(&self, now: f64) -> [Icon; TABS] {
+        let mut icons = self.poses(now);
+        let overflow = self.overflow();
+        if overflow <= 0.0 {
+            return icons;
+        }
+        let scroll = self.scroll.value(now);
+        // The fade starts one icon before the edge, but only when icons are left on that side.
+        let fade = |outside: f64, left: f64| {
+            let inside = left.clamp(0.0, PITCH);
+            1.0 - ((outside + inside) / (inside + HALF)).clamp(0.0, 1.0)
+        };
+        for icon in icons.iter_mut().filter(|icon| icon.visible) {
+            icon.offset -= scroll;
+            let shown =
+                fade(-icon.offset, scroll).min(fade(icon.offset - self.span, overflow - scroll));
+            icon.opacity *= mix(shown, 1.0, icon.lift);
+            icon.visible = icon.opacity > 0.001;
+        }
+        icons
+    }
+
+    fn poses(&self, now: f64) -> [Icon; TABS] {
         let ease = |t| super::motion::spline(t, (0.32, 0.72), (0.0, 1.0));
         let mut icons = self.positions;
         let duration = if self.settling { 220.0 } else { 240.0 };
@@ -646,7 +776,7 @@ impl Navigation {
     }
 
     pub fn release(&mut self, now: f64, clicked: bool) -> Release {
-        let icons = self.icons(now);
+        let icons = self.poses(now);
         let Some(drag) = self.drag.take() else {
             return Release::Cancel;
         };

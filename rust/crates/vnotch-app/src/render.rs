@@ -51,6 +51,8 @@ impl StaticScene {
         (frame.page == NotchView::Timer && view.settings.clock_page_style != "analog")
             || (frame.page == NotchView::Media
                 && (view.settings.expanded_widget != "clock"
+                    || crate::home::first(&view.settings).is_some()
+                    || frame.home.width > 0.0
                     || view.playback.lyrics.active()
                     || frame.lyrics_blend > 0.0
                     || view.widget_motion.animating()
@@ -394,6 +396,8 @@ pub struct Renderer {
     halo: Option<crate::halo::page::PageView>,
     pub tray: Option<super::tray_view::TrayView>,
     widgets: Option<crate::widgets::Widgets>,
+    /// Those of the first element of the home page, with their own motion.
+    first_widgets: Option<crate::widgets::Widgets>,
     media_font: Option<Font>,
     lyrics: Option<crate::lyrics_view::View>,
     copied_font: Option<Font>,
@@ -2283,6 +2287,7 @@ impl Renderer {
             halo: None,
             tray: None,
             widgets: None,
+            first_widgets: None,
             notice: None,
             quota: None,
             device_panel: None,
@@ -2511,10 +2516,13 @@ impl Renderer {
     }
 
     fn widgets_active(&self, now: f64) -> bool {
-        self.widgets.as_ref().is_some_and(|w| {
-            let pose = w.hover.pose(now);
-            w.animating(now) || (pose.scale - 1.0).abs() > 1e-6 || pose.offset_y.abs() > 1e-6
-        })
+        [&self.widgets, &self.first_widgets]
+            .into_iter()
+            .flatten()
+            .any(|w| {
+                let pose = w.hover.pose(now);
+                w.animating(now) || (pose.scale - 1.0).abs() > 1e-6 || pose.offset_y.abs() > 1e-6
+            })
     }
 
     fn island_t(&self, frame: &Frame) -> f64 {
@@ -2855,8 +2863,15 @@ impl Renderer {
         self.widgets.as_mut()
     }
 
+    pub(super) fn first_widgets_mut(&mut self) -> Option<&mut crate::widgets::Widgets> {
+        self.first_widgets.as_mut()
+    }
+
     pub(super) fn widgets_animating(&self, now: f64) -> bool {
-        self.widgets.as_ref().is_some_and(|w| w.animating(now))
+        [&self.widgets, &self.first_widgets]
+            .into_iter()
+            .flatten()
+            .any(|w| w.animating(now))
             || self.timer.as_ref().is_some_and(|page| page.animating(now))
             || self.usage.as_ref().is_some_and(|page| page.animating(now))
     }
@@ -4289,7 +4304,12 @@ impl Renderer {
         ((left, y), (scale, opacity)): ((f64, f64), (f64, f64)),
         (time, view): (&SYSTEMTIME, &MainView),
     ) -> super::Result<()> {
-        let (motion, mode) = (&view.widget_motion, view.visible_widget());
+        let mode = view.drawn_widget(frame);
+        let motion = if frame.home.drawing_first {
+            &view.first_motion
+        } else {
+            &view.widget_motion
+        };
         let x = |offset: f64| left + 395.925 + (offset - 395.925) * scale + motion.offset;
         let opacity = opacity * motion.opacity;
         if mode == "clock" {
@@ -4404,10 +4424,14 @@ impl Renderer {
         &mut self,
         (left, y): (f64, f64),
         (scale, opacity): (f64, f64),
-        view: &MainView,
+        (frame, view): (&Frame, &MainView),
     ) -> super::Result<()> {
-        let mode = view.visible_widget();
-        let motion = &view.widget_motion;
+        let mode = view.drawn_widget(frame);
+        let motion = if frame.home.drawing_first {
+            &view.first_motion
+        } else {
+            &view.widget_motion
+        };
         let alpha = opacity * motion.opacity * (153.0 / 255.0);
         if !matches!(mode, "calendar" | "digitalclock") || alpha <= 0.001 {
             return Ok(());
@@ -4466,7 +4490,8 @@ impl Renderer {
     ) -> super::Result<()> {
         let (_, view) = inputs;
         // Scale MediaRightColumn around its center, including the offset of each child.
-        let left = (f64::from(WIDTH) - media_content_width(frame, view)) / 2.0 + frame.media_x;
+        let page = (f64::from(WIDTH) - media_content_width(frame, view)) / 2.0 + frame.media_x;
+        let left = page + frame.home.shift[usize::from(!frame.home.drawing_first)];
         let hover = self
             .widgets
             .as_ref()
@@ -4475,8 +4500,12 @@ impl Renderer {
         let base_y =
             top + frame.content_y + if self.island { 3.5 } else { 0.0 } + frame.widget_y + 80.5;
         let opacity = frame.content_alpha * frame.widget_alpha;
-        let widget_opacity = opacity * view.playback.lyrics.widget_reveal_alpha(frame.now);
-        if widget_opacity > 0.001 && view.has_widget() {
+        let covered = 1.0 - view.playback.lyrics.widget_reveal_alpha(frame.now);
+        let mut widget_opacity = opacity * (1.0 - covered * (1.0 - frame.home.hidden));
+        if frame.home.drawing_first {
+            widget_opacity *= frame.home.first;
+        }
+        if widget_opacity > 0.001 && (frame.home.drawing_first || view.has_widget()) {
             let widget_pose = (
                 (left, base_y + hover.offset_y),
                 (base_scale * hover.scale, widget_opacity),
@@ -4485,10 +4514,37 @@ impl Renderer {
             self.draw_widget_greeting(
                 (left, base_y + 33.0 * base_scale),
                 (base_scale, widget_opacity * hover.greeting_opacity),
-                view,
+                (frame, view),
             )?;
         }
-        self.draw_right_lyrics((frame, view), (left, base_y), (base_scale, opacity))
+        if frame.home.drawing_first {
+            return Ok(());
+        }
+        let opacity = opacity * (1.0 - frame.home.hidden);
+        self.draw_right_lyrics((frame, view), (page, base_y), (base_scale, opacity))
+    }
+
+    fn home_widgets(
+        &mut self,
+        frame: &Frame,
+        top: f64,
+        inputs: (&SYSTEMTIME, &MainView),
+    ) -> super::Result<()> {
+        if frame.widget_alpha <= 0.0 {
+            return Ok(());
+        }
+        if frame.home.first > 0.0 {
+            let mut first = *frame;
+            first.home.drawing_first = true;
+            std::mem::swap(&mut self.widgets, &mut self.first_widgets);
+            let result = self.calendar(&first, top, inputs);
+            std::mem::swap(&mut self.widgets, &mut self.first_widgets);
+            result?;
+        }
+        if frame.widget {
+            self.calendar(frame, top, inputs)?;
+        }
+        Ok(())
     }
 
     fn media_clock(
@@ -4532,12 +4588,9 @@ impl Renderer {
         if layer.lyrics_blend > 0.001 {
             self.lyrics_background(&layer, (top, clip), view);
         }
-        let result = self.media(&layer, top, (view, time.wHour)).and_then(|()| {
-            if layer.widget && layer.widget_alpha > 0.0 {
-                self.calendar(&layer, top, (time, view))?;
-            }
-            Ok(())
-        });
+        let result = self
+            .media(&layer, top, (view, time.wHour))
+            .and_then(|()| self.home_widgets(&layer, top, (time, view)));
         self.scale = original;
         result
     }
@@ -4561,7 +4614,7 @@ impl Renderer {
     }
 
     fn lyrics_background(&mut self, frame: &Frame, (top, clip): (f64, Clip), view: &MainView) {
-        let blend = frame.lyrics_blend.clamp(0.0, 1.0);
+        let blend = frame.lyrics_blend.clamp(0.0, 1.0) * (1.0 - frame.home.hidden);
         let reduced = view.playback.lyrics.reduced;
         let area = (top, clip, media_content_width(frame, view));
         if let Some(image) = view.playback.video.visible_frame(frame.now, reduced) {
@@ -4684,7 +4737,8 @@ impl Renderer {
     fn backdrop_masks(&self, frame: &Frame, top: f64, content_width: f64) -> [BackdropMask; 2] {
         let left = (f64::from(WIDTH) - content_width) * 0.5 + frame.media_x + 8.0;
         let middle = top + frame.content_y + if self.island { 82.0 } else { 78.5 };
-        let width = frame.width.max(480.0) * (2.0 / 3.0);
+        // A bar of many icons can make the notch wider than its content.
+        let width = frame.width.min(content_width).max(480.0) * (2.0 / 3.0);
         let height = (frame.height * 1.24).clamp(140.0, 220.0);
         // The two radial masks use different bounds, origins and opacity stops.
         [
@@ -4708,7 +4762,7 @@ impl Renderer {
         let Some((image, opacity)) = artwork.backdrop(&view.settings) else {
             return;
         };
-        if self.glass_enabled() {
+        if self.glass_enabled() || frame.home.hidden >= 1.0 {
             return;
         }
         let outgoing = artwork
@@ -4721,7 +4775,7 @@ impl Renderer {
             current: (image, opacity, artwork.backdrop_gain(&view.settings)),
             outgoing: outgoing.filter(|_| fade < 1.0),
             fade,
-            alpha: frame.content_alpha * bg_w,
+            alpha: frame.content_alpha * bg_w * (1.0 - frame.home.hidden),
         };
         let content_width = media_content_width(frame, view);
         for mask in self.backdrop_masks(frame, top, content_width) {
@@ -4838,7 +4892,9 @@ impl Renderer {
         let [x, mid, w, h] = mask.rect;
         let image = layers.current.0;
         let y = mid - h * 0.5;
-        let mut clip = self.clip(x, y, (w, h));
+        // The light fades out left of the picture, where the notch can go on.
+        let before = w * 0.25;
+        let mut clip = self.clip(x - before, y, (w + before, h));
         clip.left = clip.left.max(layers.clip.left);
         clip.right = clip.right.min(layers.clip.right);
         clip.top = clip.top.max(layers.clip.top);
@@ -4852,8 +4908,10 @@ impl Renderer {
         for col in clip.left..clip.right {
             let sample_x = ((f64::from(col) + 0.5) / scale - x) / w;
             let dx = (sample_x - mask.center.0) / mask.radius;
-            self.artwork_columns
-                .push((dx * dx, ArtworkSample::new(sample_x, image.width())));
+            self.artwork_columns.push((
+                dx * dx,
+                ArtworkSample::new(sample_x.max(0.0), image.width()),
+            ));
         }
         let stride = self.surface.width() as usize;
         let (left, right) = (clip.left as usize, clip.right as usize);
@@ -4871,6 +4929,9 @@ impl Renderer {
         top: f64,
         (view, hour): (&MainView, u16),
     ) -> super::Result<()> {
+        if frame.home.hidden >= 1.0 {
+            return Ok(());
+        }
         let player = &view.playback;
         let blur = view.settings.enable_blur_effects;
         // ExpandedContent tracks the live width tween when settled and stays at its rest width during morphs.
@@ -7050,12 +7111,8 @@ fn cached_bold_font(slot: &mut Option<(u32, Font)>, dpi: u32) -> super::Result<&
 }
 
 pub(crate) fn media_content_width(frame: &Frame, view: &MainView) -> f64 {
-    if !view.running()
-        && frame.page == NotchView::Media
-        && frame.shell_bounce_delta.abs() <= 1e-6
-        && frame.width > 0.0
-    {
-        frame.width
+    if !view.running() && frame.page == NotchView::Media && frame.shell_bounce_delta.abs() <= 1e-6 {
+        frame.media_width()
     } else {
         frame.expanded_width()
     }
@@ -7924,7 +7981,7 @@ mod text_strip_tests {
         assert!((media_content_width(&morph, &view) - morph.expanded_width()).abs() < 1e-6);
         let mut settled = view.frame(1000.0);
         assert!(!view.running());
-        settled.width = 412.0;
+        settled.home.width = 412.0;
         assert!((media_content_width(&settled, &view) - 412.0).abs() < 1e-6);
         Ok(())
     }
@@ -8147,7 +8204,7 @@ mod text_strip_tests {
         let mut reference = RgbaImage::new(ui.surface.width(), ui.surface.height());
         let [x, mid, w, h] = mask.rect;
         let y = mid - h * 0.5;
-        let clip = ui.clip(x, y, (w, h));
+        let clip = ui.clip(x - w * 0.25, y, (w * 1.25, h));
         let stride = reference.width() as usize;
         let ref_px = reference.as_mut().as_chunks_mut::<4>().0;
         for row in clip.top..clip.bottom {

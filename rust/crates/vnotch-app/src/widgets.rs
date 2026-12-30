@@ -22,9 +22,11 @@ mod tests {
 
     #[test]
     fn widget_switch_wraps_and_preserves_the_visible_pose_on_reversal() {
-        assert_eq!(next_widget("calendar", false), "aiusage");
-        assert_eq!(next_widget("aiusage", true), "calendar");
-        assert_eq!(next_widget("Clock", true), "wordclock");
+        assert_eq!(next_widget("calendar", "player", false), "tasks");
+        assert_eq!(next_widget("tasks", "player", true), "calendar");
+        assert_eq!(next_widget("Clock", "player", true), "wordclock");
+        assert_eq!(next_widget("clock", "wordclock", true), "digitalclock");
+        assert_eq!(next_widget("calendar", "tasks", false), "aiusage");
         let mut motion = WidgetMotion::default();
         motion.drag(-15.);
         assert!((motion.offset + 6.3).abs() < 0.001);
@@ -1401,15 +1403,22 @@ pub fn draw_weather_skeleton(canvas: &mut Canvas<'_>, pulse_alpha: f64) {
     canvas.target.opacity = saved;
 }
 
-pub fn next_widget(current: &str, forward: bool) -> &'static str {
+/// The widget a swipe brings, past the one `other` already shows beside it.
+pub fn next_widget(current: &str, other: &str, forward: bool) -> &'static str {
     use crate::settings_editor::EXPANDED;
     // "none" is a Settings choice. A hidden widget cannot receive another swipe.
     let count = EXPANDED.len() - 1;
+    let step = if forward { 1 } else { count - 1 };
     let index = EXPANDED[..count]
         .iter()
         .position(|id| id.eq_ignore_ascii_case(current))
         .unwrap_or(0);
-    EXPANDED[(index + if forward { 1 } else { count - 1 }) % count]
+    let next = EXPANDED[(index + step) % count];
+    if next.eq_ignore_ascii_case(other) {
+        EXPANDED[(index + 2 * step) % count]
+    } else {
+        next
+    }
 }
 
 enum WidgetTransition {
@@ -1868,20 +1877,22 @@ impl Widgets {
             .now_override
             .unwrap_or_else(|| system_time_ms(content.time));
         let timing = (now, view.reduced());
-        if view.visible_widget() == "weather" {
+        let mode = view.drawn_widget(frame);
+        if mode == "weather" {
             return self.draw_expanded_weather(target, content, timing);
         }
         let mut canvas = Canvas {
             target,
             font: &mut self.font,
         };
-        match view.visible_widget() {
+        match mode {
             "wordclock" | "digitalclock" => content.text_clock_flow(
                 &mut canvas,
                 (ClockSlot::Media(scale, month_shift), &mut self.clock_flows),
                 timing,
             ),
             "calendar" => content.calendar(&mut canvas),
+            "tasks" => crate::home::tasks(&mut canvas, &view.halo.data),
             "aiusage" => crate::usage_view::compact(
                 &mut canvas,
                 (view, frame),
@@ -1974,7 +1985,7 @@ impl Content<'_> {
                 self.frame.timer.extra.unfold.clock_scale,
             ),
             ClockSlot::Media(s, shift) => {
-                let word = self.view.visible_widget() == "wordclock";
+                let word = self.view.drawn_widget(self.frame) == "wordclock";
                 let shift = shift.clamp(0.0, 24.0);
                 let (bound, center_x) = if word {
                     ((94.0 - shift).max(70.0), (89.0 + shift * 0.5) * s)

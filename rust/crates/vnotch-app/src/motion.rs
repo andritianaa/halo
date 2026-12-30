@@ -1583,6 +1583,7 @@ pub struct Frame {
     pub aux_collapse_delta: f64,
     pub aux_collapse_y: f64,
     pub handoff: Option<(f64, f64)>,
+    pub home: crate::home::Pose,
     pub focus_ring: Option<FocusRing>,
     pub idle_shimmer: Option<f64>,
     pub pip_alpha: f64,
@@ -1590,16 +1591,39 @@ pub struct Frame {
 }
 
 impl Frame {
-    pub fn right_column(&self, (x, y): (f64, f64)) -> bool {
-        self.widget && (320.0..472.0).contains(&x) && (30.0..140.0).contains(&y)
+    /// The widget of the home page at a point of the notch: 0 is the first element.
+    pub fn widget_at(&self, (x, y): (f64, f64)) -> Option<usize> {
+        let x = x - (self.width - self.media_width()) * 0.5;
+        let shown = [self.home.first > 0.5, self.widget && !self.home.no_second];
+        (0..2).find(|&slot| {
+            shown[slot]
+                && (320.0..472.0).contains(&(x - self.home.shift[slot]))
+                && (30.0..140.0).contains(&y)
+        })
     }
 
     pub fn expanded_width(&self) -> f64 {
-        if self.widget {
-            DEFAULT_EXPANDED_WIDTH
+        self.home.extra
+            + if self.widget {
+                DEFAULT_EXPANDED_WIDTH
+            } else {
+                COMPACT_NO_WIDGET_EXPANDED_WIDTH
+            }
+    }
+
+    /// The width of the home page now, which the notch exceeds when its bar needs more.
+    pub fn media_width(&self) -> f64 {
+        if self.home.width > 0.0 {
+            self.home.width
         } else {
-            COMPACT_NO_WIDGET_EXPANDED_WIDTH
+            self.expanded_width()
         }
+    }
+
+    /// A point of the notch, from the left of a page narrower than the bar above it.
+    pub fn page_point(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        let width = page_width(self.page).unwrap_or(self.width);
+        (x - ((self.width - width) * 0.5).max(0.0), y)
     }
 
     pub fn initial_bounds(island: bool, settings: &NotchSettings) -> (f64, f64, f64) {
@@ -1642,6 +1666,18 @@ impl Frame {
             settings_angle: 20.0,
             ..Default::default()
         }
+    }
+}
+
+/// The width of the pages that keep theirs whatever the notch's own.
+fn page_width(page: NotchView) -> Option<f64> {
+    match page {
+        NotchView::Camera => Some(520.0),
+        NotchView::AiUsage => Some(480.0),
+        NotchView::Timer => Some(600.0),
+        NotchView::AudioMixer => Some(720.0),
+        NotchView::Halo => Some(crate::halo::page::WIDTH),
+        _ => None,
     }
 }
 
@@ -1931,6 +1967,10 @@ impl ValueTween {
         true
     }
 
+    pub fn target(self) -> f64 {
+        self.to
+    }
+
     pub fn value(self, now: f64) -> f64 {
         if self.duration <= 0.0 || now >= self.start + self.duration {
             return self.to;
@@ -2001,6 +2041,10 @@ pub struct MainView {
     pub system: crate::system_monitor::Reading,
     pub calendar: crate::widgets::Calendar,
     pub widget_motion: crate::widgets::WidgetMotion,
+    pub first_motion: crate::widgets::WidgetMotion,
+    pub home: crate::home::Home,
+    /// The room the bar of icons asks for.
+    bar: ValueTween,
     pub hovered: bool,
     compact_hover: CompactHover,
     shell_bounce: Option<ShellBounce>,
@@ -2072,6 +2116,9 @@ impl MainView {
             system: crate::system_monitor::Reading::default(),
             calendar: crate::widgets::Calendar::default(),
             widget_motion: crate::widgets::WidgetMotion::default(),
+            first_motion: crate::widgets::WidgetMotion::default(),
+            home: crate::home::Home::default(),
+            bar: ValueTween::default(),
             hovered: false,
             compact_hover: CompactHover::default(),
             shell_bounce: None,
@@ -2120,15 +2167,125 @@ impl MainView {
         self.compact.widget
     }
 
+    /// What a place of the home page holds: 0 is the first.
+    pub fn widget(&self, slot: usize) -> &str {
+        if slot == 0 {
+            self.first_motion
+                .mode(crate::home::first(&self.settings).unwrap_or(crate::home::PLAYER))
+        } else {
+            self.visible_widget()
+        }
+    }
+
+    pub fn widget_motion(&mut self, slot: usize) -> &mut crate::widgets::WidgetMotion {
+        if slot == 0 {
+            &mut self.first_motion
+        } else {
+            &mut self.widget_motion
+        }
+    }
+
+    /// The widget a frame is drawing.
+    pub fn drawn_widget(&self, frame: &Frame) -> &str {
+        self.widget(usize::from(!frame.home.drawing_first))
+    }
+
+    /// Whether the home page shows this element now.
+    pub fn shows(&self, id: &str) -> bool {
+        self.target() == NotchView::Media
+            && !self.lyrics_shown()
+            && (self.visible_widget().eq_ignore_ascii_case(id)
+                || self.first_shown() && self.widget(0) == id)
+    }
+
+    /// How far the calendar is from its usual place, the right of a page of 480.
+    pub fn calendar_shift(&self, now: f64) -> Option<f64> {
+        if !self.shows("calendar") {
+            return None;
+        }
+        let slot = usize::from(self.visible_widget() == "calendar");
+        let middle = (self.from.expanded_width() - DEFAULT_EXPANDED_WIDTH) * 0.5;
+        Some(self.home.pose(&self.settings, now).shift[slot] - middle)
+    }
+
+    fn first_shown(&self) -> bool {
+        crate::home::first(&self.settings).is_some()
+            && (!self.home.player_shown() || self.settings.home_playing.eq_ignore_ascii_case("add"))
+    }
+
+    pub fn player_shown(&self) -> bool {
+        self.home.player_shown()
+    }
+
+    pub fn player_deadline(&self) -> Option<f64> {
+        (self.target() == NotchView::Media)
+            .then(|| {
+                self.home
+                    .deadline(&self.settings, self.playback.snapshot.is_playing)
+            })
+            .flatten()
+    }
+
+    pub fn lyrics_shown(&self) -> bool {
+        self.playback.lyrics.active() && self.player_shown()
+    }
+
+    fn sync_home(&mut self, now: f64) {
+        let live = self.target() == NotchView::Media && !self.running() && !self.reduced();
+        self.home.sync(
+            &self.settings,
+            (self.playback.snapshot.is_playing, self.playback.active()),
+            (now, live),
+        );
+        let length = self.navigation.length();
+        let duration = if self.target() == NotchView::Compact || self.reduced() {
+            0.0
+        } else {
+            300.0
+        };
+        self.bar.set(length, now, duration);
+    }
+
+    /// The width the home page settles at.
+    fn media_rest(&self) -> f64 {
+        let lyrics = self.player_shown() && self.playback.lyrics.display().active();
+        self.home
+            .width(&self.settings, (self.compact.widget, lyrics))
+    }
+
+    /// Room kept beside the icons of the bar: the status icons, or the clipboard's search.
+    fn beside_bar(&self) -> f64 {
+        match self.target() {
+            NotchView::Secondary => 284.0,
+            _ if self.from.widget => 238.0,
+            _ => 48.0,
+        }
+    }
+
+    /// A page's width, or what its bar of icons needs, as far as the screen allows.
+    fn fit(&self, width: f64) -> f64 {
+        let mut beside = self.beside_bar();
+        if width < DEFAULT_EXPANDED_WIDTH && self.from.widget {
+            // The status icons come with the room that opens.
+            let room = (width - COMPACT_NO_WIDGET_EXPANDED_WIDTH) / 152.0;
+            beside = mix(48.0, beside, room.clamp(0.0, 1.0));
+        }
+        let bar = self.bar.value(self.last_now.unwrap_or(0.0)) + beside;
+        width.max(bar.min(self.tray.width))
+    }
+
     pub fn load_settings(&mut self, settings: &NotchSettings) {
         let old_settings = self.settings.clone_clean();
         let prev_island = self.island;
-        let prev_widget = self.effective_media_widget();
+        let prev_rest = self.media_rest();
         let prev_bounds = self.live_compact_bounds();
-        let prev_media_w = self.live_media_width(prev_widget);
+        let prev_media_w = self.live_media_width(prev_rest);
         self.prev_compact_bounds = prev_bounds;
         if settings.expanded_widget != self.settings.expanded_widget {
             self.widget_motion = crate::widgets::WidgetMotion::default();
+        }
+        if settings.home_first != self.settings.home_first {
+            self.first_motion = crate::widgets::WidgetMotion::default();
         }
         if settings.camera_device_id != self.settings.camera_device_id || settings.hide_camera {
             self.camera.reset();
@@ -2138,22 +2295,24 @@ impl MainView {
         self.mixer.configure(&self.settings);
         self.compact.widget = !settings.expanded_widget.eq_ignore_ascii_case("none");
         self.sync_navigation_after_settings(settings);
+        self.sync_home(self.last_now.unwrap_or(0.0));
         (self.compact.width, self.compact.height, self.compact.radius) =
             Frame::initial_bounds(self.island, settings);
         self.apply_live_settings_motion(
             (&old_settings, settings),
-            (prev_island, prev_widget),
+            (prev_island, prev_rest),
             (prev_bounds, prev_media_w),
         );
         if !self.running() && self.target() == NotchView::Compact {
             self.from = self.compact;
         } else {
-            self.from.widget = self.effective_media_widget();
+            self.hold_media_width(self.media_rest());
         }
     }
 
-    fn effective_media_widget(&self) -> bool {
-        self.compact.widget || self.playback.lyrics.display().active()
+    fn hold_media_width(&mut self, width: f64) {
+        self.from.widget = width >= DEFAULT_EXPANDED_WIDTH;
+        self.from.home.extra = (width - DEFAULT_EXPANDED_WIDTH).max(0.0);
     }
 
     fn live_compact_bounds(&self) -> (f64, f64, f64) {
@@ -2163,12 +2322,7 @@ impl MainView {
             .unwrap_or(rest)
     }
 
-    fn live_media_width(&self, prev_widget: bool) -> f64 {
-        let rest = if prev_widget {
-            DEFAULT_EXPANDED_WIDTH
-        } else {
-            COMPACT_NO_WIDGET_EXPANDED_WIDTH
-        };
+    fn live_media_width(&self, rest: f64) -> f64 {
         self.last_now
             .and_then(|t| self.media_width_tween.and_then(|m| m.sample(t)))
             .unwrap_or(rest)
@@ -2193,7 +2347,7 @@ impl MainView {
     fn apply_live_settings_motion(
         &mut self,
         (old, next): (&NotchSettings, &NotchSettings),
-        (prev_island, prev_widget): (bool, bool),
+        (prev_island, prev_rest): (bool, f64),
         (prev_bounds, prev_media_w): ((f64, f64, f64), f64),
     ) {
         let expanded = self.target() != NotchView::Compact && !self.running();
@@ -2210,21 +2364,22 @@ impl MainView {
         if let Some(now) = self.last_now
             && expanded
             && self.target() == NotchView::Media
-            && next.expanded_widget.eq_ignore_ascii_case("aiusage")
+            && (next.expanded_widget.eq_ignore_ascii_case("aiusage")
+                || crate::home::first(next) == Some("aiusage"))
         {
             self.usage_motion
                 .sync_compact_settings((old, next), (now, self.reduced()));
         }
-        self.sync_live_bounds_motion((prev_island, prev_widget), (prev_bounds, prev_media_w));
+        self.sync_live_bounds_motion((prev_island, prev_rest), (prev_bounds, prev_media_w));
     }
 
     fn sync_live_bounds_motion(
         &mut self,
-        (prev_island, prev_widget): (bool, bool),
+        (prev_island, prev_rest): (bool, f64),
         (prev_bounds, prev_media_w): ((f64, f64, f64), f64),
     ) {
         self.sync_compact_resize(prev_island, prev_bounds);
-        self.sync_media_width_tween(prev_widget, prev_media_w);
+        self.sync_media_width_tween(prev_rest, prev_media_w);
     }
 
     fn sync_compact_resize(&mut self, prev_island: bool, prev_bounds: (f64, f64, f64)) {
@@ -2251,28 +2406,23 @@ impl MainView {
         }
     }
 
-    fn sync_media_width_tween(&mut self, prev_widget: bool, prev_media_w: f64) {
-        let next_widget = self.effective_media_widget();
+    fn sync_media_width_tween(&mut self, prev_rest: f64, prev_media_w: f64) {
+        let next = self.media_rest();
         if let Some(now) = self.last_now
-            && next_widget != prev_widget
+            && (next - prev_rest).abs() > 0.5
             && !self.running()
         {
-            self.start_media_width_tween(now, prev_media_w, next_widget);
+            self.start_media_width_tween(now, prev_media_w, next);
         } else if self.reduced() || self.target() != NotchView::Media {
             self.media_width_tween = None;
         }
     }
 
-    fn start_media_width_tween(&mut self, now: f64, from: f64, widget: bool) {
+    fn start_media_width_tween(&mut self, now: f64, from: f64, to: f64) {
         if self.reduced() || self.target() != NotchView::Media {
             self.media_width_tween = None;
             return;
         }
-        let to = if widget {
-            DEFAULT_EXPANDED_WIDTH
-        } else {
-            COMPACT_NO_WIDGET_EXPANDED_WIDTH
-        };
         self.media_width_tween = Some(MediaWidthTween {
             started: now,
             from,
@@ -2364,7 +2514,7 @@ impl MainView {
 
     /// Nothing plays: the media page greets and offers tools (`halo::rest`).
     pub fn resting(&self) -> bool {
-        !self.playback.active() && self.halo.data.ready
+        self.player_shown() && !self.playback.active() && self.halo.data.ready
     }
 
     fn active_shimmer(&self) -> bool {
@@ -2415,6 +2565,10 @@ impl MainView {
             || self.shell_bounce.is_some()
             || self.compact_resize.is_some()
             || self.media_width_tween.is_some()
+            || self.last_now.is_some_and(|now| {
+                self.target() != NotchView::Compact
+                    && (self.home.animating(now) || self.bar.animating(now))
+            })
             || self.completion_restore.is_some()
             || self.flying_morph.is_some()
             || self.active_shimmer()
@@ -2444,10 +2598,7 @@ impl MainView {
                     || self.playback.artwork.animating()
                     || self.playback.lyrics.moving()
                     || self.playback.moving(self.last_now.unwrap_or(0.0))))
-            || (self.compact.widget
-                && self.target() == NotchView::Media
-                && self.settings.expanded_widget == "clock"
-                && !self.playback.lyrics.active())
+            || self.shows("clock")
     }
 
     pub fn set_reduced(&mut self, reduced: bool) {
@@ -2631,6 +2782,7 @@ impl MainView {
         (locked, double_click): (bool, bool),
     ) -> Result<bool, VnCoreError> {
         let frame = self.frame(now);
+        let page = frame.page_point((x, y));
         if self.completing() {
             if let Some(slot) = self.completion_hit((x, y), now) {
                 self.completion_actions.press(slot, now, self.reduced());
@@ -2641,19 +2793,17 @@ impl MainView {
             return Ok(false);
         }
         match self.target() {
-            NotchView::Media if frame.right_column((x, y)) => {
-                if !self.playback.lyrics.active()
-                    && matches!(
-                        self.visible_widget(),
-                        "clock" | "wordclock" | "digitalclock"
-                    )
+            NotchView::Media if frame.widget_at((x, y)).is_some() => {
+                let slot = frame.widget_at((x, y)).unwrap_or(1);
+                if !self.lyrics_shown()
+                    && matches!(self.widget(slot), "clock" | "wordclock" | "digitalclock")
                 {
                     self.navigate(NotchView::Timer, now);
                 }
             }
-            NotchView::Timer if (34.0..362.0).contains(&y) && (20.0..580.0).contains(&x) => {
+            NotchView::Timer if (34.0..362.0).contains(&y) && (20.0..580.0).contains(&page.0) => {
                 self.timer
-                    .pointer_down(Control::at(x, y), (now, ticks), self.reduced())?;
+                    .pointer_down(Control::at(page.0, y), (now, ticks), self.reduced())?;
             }
             _ if self.settings.allow_notch_dragging => return Ok(true),
             _ => self.background_click(now, (locked, double_click)),
@@ -2957,6 +3107,7 @@ impl MainView {
             || self.reduced()
             || self.completion.is_some()
             || !self.music.active()
+            || !self.player_shown()
             || self.playback.artwork.current.is_none()
         {
             return None;
@@ -3044,7 +3195,7 @@ impl MainView {
     }
 
     fn sync_lyrics_blend(&mut self, frame: &mut Frame, now: f64) {
-        let target = f64::from(self.playback.lyrics.active());
+        let target = f64::from(self.lyrics_shown());
         let live = !self.running() && self.target() == NotchView::Media && !self.reduced();
         if !live {
             self.lyrics_blend.tween = Some(ValueTween::snap(target, Curve::ExpOut6));
@@ -3152,7 +3303,10 @@ impl MainView {
             self.finish_morph(now);
         }
         self.widget_motion.sample(now);
+        self.first_motion.sample(now);
+        self.sync_home(now);
         let mut frame = self.transition(now);
+        self.apply_home(&mut frame, now);
         self.apply_shell_tweens(&mut frame, now);
         self.sync_usage_height(&mut frame, now);
         self.sync_lyrics_blend(&mut frame, now);
@@ -3172,6 +3326,19 @@ impl MainView {
         self.apply_shell_bounce(&mut frame, now);
         self.sample_artwork(&mut frame, now);
         self.finish_frame(frame, now)
+    }
+
+    fn apply_home(&self, frame: &mut Frame, now: f64) {
+        let extra = self.from.home.extra;
+        frame.home = crate::home::Pose {
+            extra,
+            ..self.home.pose(&self.settings, now)
+        };
+        // A player that leaves because nothing is left to play has only empty controls to show.
+        let gone = !self.playback.active() && crate::home::first(&self.settings).is_some();
+        let shown = if gone { 0.0 } else { 1.0 - frame.home.hidden };
+        frame.cover_alpha *= shown;
+        frame.playback_alpha *= shown;
     }
 
     fn finish_completion_if_due(&mut self, now: f64) {
@@ -3212,7 +3379,8 @@ impl MainView {
             && let Some(tw) = self.media_width_tween
         {
             if let Some(w) = tw.sample(now) {
-                frame.width = w;
+                frame.home.width = w;
+                frame.width = self.fit(w);
             } else {
                 self.media_width_tween = None;
             }
@@ -3334,7 +3502,7 @@ impl MainView {
         self.playback.video.advance(now, self.reduced());
         self.playback.lyrics.advance_hide(now);
         let expanded = self.target() == NotchView::Media
-            && self.playback.lyrics.active()
+            && self.lyrics_shown()
             && self.playback.video.frame.is_none();
         self.playback.artwork.sync_lyrics(
             &self.settings,
@@ -3348,6 +3516,10 @@ impl MainView {
     }
 
     fn chrome(&mut self, frame: &mut Frame, now: f64) {
+        if self.target() != NotchView::Compact {
+            let width = self.page_bounds((now - self.started).max(0.0)).0;
+            self.navigation.fit(width - self.beside_bar());
+        }
         frame.icons = self.navigation.icons(now);
         for (icon, tool) in frame.icons[super::navigation::PAGES.len()..]
             .iter_mut()
@@ -3499,14 +3671,13 @@ impl MainView {
         if self.target() != NotchView::Media {
             return;
         }
-        let next_widget = self.effective_media_widget();
-        if !self.running() && self.from.widget != next_widget {
-            let from_w = self.live_media_width(self.from.widget);
-            self.from.widget = next_widget;
-            self.start_media_width_tween(now, from_w, next_widget);
-        } else {
-            self.from.widget = next_widget;
+        let next = self.media_rest();
+        let rest = self.from.expanded_width();
+        if !self.running() && (rest - next).abs() > 0.5 {
+            let from = self.live_media_width(rest);
+            self.start_media_width_tween(now, from, next);
         }
+        self.hold_media_width(next);
     }
 
     fn transition(&mut self, now: f64) -> Frame {
@@ -3759,18 +3930,18 @@ impl MainView {
     }
 
     fn page_bounds(&self, elapsed: f64) -> (f64, f64) {
-        match self.target() {
-            NotchView::Secondary => (self.tray.width, 268.0),
-            NotchView::Camera => (520.0, 328.0),
-            NotchView::AiUsage => (480.0, crate::usage_view::expanded_height(self)),
-            NotchView::Timer => (600.0, 376.0),
-            NotchView::AudioMixer => (720.0, self.mixer.height(self.started + elapsed)),
-            NotchView::Halo => (crate::halo::page::WIDTH, 328.0),
-            _ => (
-                self.from.expanded_width(),
-                if self.island { 154.0 } else { 147.0 },
-            ),
-        }
+        let target = self.target();
+        let height = match target {
+            NotchView::Secondary => return (self.tray.width, 268.0),
+            NotchView::Camera | NotchView::Halo => 328.0,
+            NotchView::AiUsage => crate::usage_view::expanded_height(self),
+            NotchView::Timer => 376.0,
+            NotchView::AudioMixer => self.mixer.height(self.started + elapsed),
+            _ if self.island => 154.0,
+            _ => 147.0,
+        };
+        let width = page_width(target).unwrap_or_else(|| self.from.expanded_width());
+        (self.fit(width), height)
     }
 
     fn page_timing(&self, elapsed: f64) -> (f64, f64, f64, f64) {
@@ -3840,7 +4011,7 @@ impl MainView {
     fn restart(&self, elapsed: f64) -> Frame {
         let mut frame = self.reveal(elapsed);
         let shell = exponential(progress(elapsed, 430.0), 6.0);
-        frame.width = mix(self.from.width, 600.0, shell);
+        frame.width = mix(self.from.width, self.fit(600.0), shell);
         frame.height = mix(self.from.height, 376.0, shell);
         frame.page = NotchView::Timer;
         let t = progress(elapsed - 70.0, 430.0);
@@ -3895,7 +4066,7 @@ impl MainView {
             media_x: mix(from.media_x, 0.0, shell),
             collapse_waves: None,
             media_scale_delta: mix(from.media_scale_delta, 0.0, shell),
-            width: mix(from.width, from.expanded_width(), shell),
+            width: mix(from.width, self.fit(from.expanded_width()), shell),
             height: mix(from.height, if self.island { 154.0 } else { 147.0 }, shell),
             radius: mix(from.radius, 24.0, rad),
             content_alpha: mix(from.content_alpha, 1.0, shell),

@@ -587,3 +587,300 @@ fn pictures() -> Result<()> {
     core.close();
     Ok(())
 }
+
+/// The home page with several pairs of elements, and the bar with few and many icons.
+fn homes(folder: &Path) -> Result<()> {
+    use super::dock::floats;
+    use crate::render::Renderer;
+    use vnotch_core::platform::{NotchView, nav_tabs::SUPPORTED_NAV_TAB_KEYS};
+    // Name, first, second, when playing, icons, sound, page, room on the screen, place.
+    type Case = (
+        &'static str,
+        [&'static str; 3],
+        usize,
+        bool,
+        NotchView,
+        f64,
+        &'static str,
+    );
+    let media = NotchView::Media;
+    let cases: &[Case] = &[
+        (
+            "default-rest",
+            ["player", "clock", ""],
+            8,
+            false,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "default-playing",
+            ["player", "clock", ""],
+            8,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "player-none",
+            ["player", "none", ""],
+            8,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "clock-calendar",
+            ["clock", "calendar", "replace"],
+            8,
+            false,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "clock-calendar-replace",
+            ["clock", "calendar", "replace"],
+            8,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "clock-calendar-add",
+            ["clock", "calendar", "add"],
+            8,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "tasks-sysmon",
+            ["tasks", "sysmon", "replace"],
+            3,
+            false,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "tasks-sysmon-add",
+            ["tasks", "sysmon", "add"],
+            3,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "weather-aiusage",
+            ["weather", "aiusage", "replace"],
+            10,
+            false,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "digital-wordclock-add",
+            ["digitalclock", "wordclock", "add"],
+            10,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "weather-none",
+            ["weather", "none", "replace"],
+            3,
+            false,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all",
+            ["player", "clock", ""],
+            24,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-add",
+            ["tasks", "calendar", "add"],
+            24,
+            true,
+            media,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-small-screen",
+            ["player", "clock", ""],
+            24,
+            true,
+            media,
+            600.0,
+            "top",
+        ),
+        (
+            "icons-all-halo",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::Halo,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-scrolled",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::AiUsage,
+            500.0,
+            "top",
+        ),
+        (
+            "icons-all-timer",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::Timer,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-mixer",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::AudioMixer,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-usage",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::AiUsage,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-tray",
+            ["player", "clock", ""],
+            24,
+            true,
+            NotchView::Secondary,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-tray",
+            ["player", "clock", ""],
+            8,
+            true,
+            NotchView::Secondary,
+            920.0,
+            "top",
+        ),
+        (
+            "icons-all-left",
+            ["player", "clock", ""],
+            24,
+            true,
+            media,
+            920.0,
+            "left",
+        ),
+        (
+            "clock-tasks-right",
+            ["clock", "tasks", "add"],
+            10,
+            true,
+            media,
+            920.0,
+            "right",
+        ),
+        (
+            "clock-tasks-bottom",
+            ["clock", "tasks", "replace"],
+            10,
+            false,
+            media,
+            920.0,
+            "bottom",
+        ),
+    ];
+    for &(name, [first, second, when], icons, sound, page, room, place) in cases {
+        let mut view = playing()?;
+        if !sound {
+            view.playback.update(Default::default());
+            view.music.update(&view.playback.snapshot, 600.0);
+        }
+        view.tray.width = room;
+        let settings = vnotch_core::settings::NotchSettings {
+            home_first: first.into(),
+            expanded_widget: second.into(),
+            home_playing: when.into(),
+            visible_nav_tabs: SUPPORTED_NAV_TAB_KEYS[..icons].join(","),
+            hide_camera: icons < 5,
+            notch_dock: place.into(),
+            enable_weather: true,
+            allow_online_weather: true,
+            ..site_settings()
+        };
+        view.load_settings(&settings);
+        view.halo.update(notch_content());
+        let mut notch = Renderer::new(dpi(), floats(&settings))?;
+        notch.configure(&settings);
+        view.navigate(page, 2000.0);
+        let mut frame = view.frame(2100.0);
+        for step in 1..40 {
+            frame = view.frame(100.0f64.mul_add(f64::from(step), 2100.0));
+            notch.draw(&frame, &TIME, &view)?;
+        }
+        if notch.redraws() {
+            notch.redraw_docked(&frame);
+        }
+        notch
+            .output()
+            .save(folder.join(format!("home-{name}.png")))?;
+    }
+    for (name, first) in [("player", "player"), ("clock", "clock")] {
+        let settings = vnotch_core::settings::NotchSettings {
+            home_first: first.into(),
+            expanded_widget: "calendar".into(),
+            visible_nav_tabs: SUPPORTED_NAV_TAB_KEYS.join(","),
+            ..site_settings()
+        };
+        let mut editor = crate::settings_editor::Editor::new(&settings, Section::Appearance);
+        let mut window = crate::settings_view::SettingsView::new(dpi())?;
+        window.reduced_motion = true;
+        for step in 0..2u32 {
+            editor.scroll = f64::from(step).mul_add(250.0, 2520.0);
+            window.draw(&editor)?;
+            window
+                .image
+                .save(folder.join(format!("settings-{name}-{step}.png")))?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn home_pictures() -> Result<()> {
+    let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
+    homes(Path::new(&folder))
+}

@@ -461,6 +461,8 @@ impl WidgetDrag {
 
 pub(super) struct Gestures {
     widget: Option<WidgetDrag>,
+    /// The place of the home page the drag began on.
+    slot: usize,
     tracking: Option<Tracking>,
     last_swipe: Option<f64>,
     last_tap: Option<f64>,
@@ -476,6 +478,7 @@ impl Gestures {
     pub(super) fn new() -> crate::Result<Self> {
         Ok(Self {
             widget: None,
+            slot: 0,
             tracking: None,
             last_swipe: None,
             last_tap: None,
@@ -717,7 +720,7 @@ fn ai_usage_widget_opens_details(data: &vnotch_core::settings::NotchSettings) ->
 impl Preview {
     pub(super) fn cancel_gesture(&mut self) {
         if self.gestures.widget.take().is_some() {
-            self.view.widget_motion = crate::widgets::WidgetMotion::default();
+            *self.view.widget_motion(self.gestures.slot) = crate::widgets::WidgetMotion::default();
             self.release_widget_capture();
         }
         if self.gestures.tracking() {
@@ -745,9 +748,9 @@ impl Preview {
         }
     }
 
-    pub(super) fn begin_widget(&mut self, msg: &MSG) -> bool {
-        if self.view.settings.expanded_widget == "none"
-            || self.view.playback.lyrics.active()
+    pub(super) fn begin_widget(&mut self, msg: &MSG, slot: usize) -> bool {
+        if self.view.widget(slot) == "none"
+            || self.view.lyrics_shown()
             || self.inspector_drag()
             || self.view.completing()
         {
@@ -757,6 +760,7 @@ impl Preview {
         unsafe {
             SetCapture(self.hwnd);
             if GetCapture() == self.hwnd {
+                self.gestures.slot = slot;
                 self.gestures.widget = Some(WidgetDrag::new(self.gesture_point(msg)));
                 self.hover_due = None;
             }
@@ -775,7 +779,7 @@ impl Preview {
             WM_MOUSEMOVE | WM_LBUTTONUP
                 if self.view.target() == NotchView::Media
                     && !self.view.running()
-                    && !self.view.playback.lyrics.active() =>
+                    && !self.view.lyrics_shown() =>
             {
                 drag.update(point, msg.message == WM_LBUTTONUP)
             }
@@ -791,11 +795,14 @@ impl Preview {
     }
 
     fn apply_widget_action(&mut self, action: WidgetAction, now: f64) -> crate::Result<()> {
+        let slot = self.gestures.slot;
         match action {
             WidgetAction::Cycle(forward) => self.cycle_widget(forward, now)?,
-            WidgetAction::Drag(dx) if !self.reduced_motion => self.view.widget_motion.drag(dx),
+            WidgetAction::Drag(dx) if !self.reduced_motion => {
+                self.view.widget_motion(slot).drag(dx)
+            }
             WidgetAction::Snap | WidgetAction::Tap => {
-                self.view.widget_motion.snap(now);
+                self.view.widget_motion(slot).snap(now);
                 if action == WidgetAction::Tap {
                     self.tap_widget(now)?;
                 }
@@ -806,19 +813,20 @@ impl Preview {
     }
 
     fn cycle_widget(&mut self, forward: bool, now: f64) -> crate::Result<()> {
+        let slot = self.gestures.slot;
         if self.settings_write_pending() {
-            self.view.widget_motion.snap(now);
+            self.view.widget_motion(slot).snap(now);
             return Ok(());
         }
-        let current = &mut self.view.settings.expanded_widget;
-        let next = crate::widgets::next_widget(current, forward);
-        self.preferences.save_widget(next)?;
+        let current = self.view.widget(slot).to_owned();
+        let next = crate::widgets::next_widget(&current, self.view.widget(1 - slot), forward);
+        self.preferences.save_widget(slot, next)?;
         if !self.reduced_motion {
-            self.view.widget_motion.switch(current, forward, now);
+            self.view.widget_motion(slot).switch(&current, forward, now);
         }
-        next.clone_into(current);
+        crate::settings::set_widget(&mut self.view.settings, slot, next);
         if let Some(dialog) = &mut self.panels.settings_window {
-            dialog.editor.external_widget(next);
+            dialog.editor.external_widget(slot, next);
             dialog.paint(false)?;
         }
         Ok(())
@@ -827,7 +835,8 @@ impl Preview {
     fn tap_widget(&mut self, now: f64) -> crate::Result<()> {
         use crate::settings_editor::Section;
         let data = &self.view.settings;
-        match data.expanded_widget.as_str() {
+        match self.view.widget(self.gestures.slot) {
+            "tasks" => self.view.navigate(NotchView::Halo, now),
             "clock" | "wordclock" | "digitalclock" => self.view.navigate(NotchView::Timer, now),
             "calendar" => {
                 self.view.calendar.reset(now, self.reduced_motion);
@@ -870,7 +879,7 @@ impl Preview {
         if self.view.target() != NotchView::Timer {
             return false;
         }
-        let (x, y) = self.point(msg.lParam, now);
+        let (x, y) = self.point_in_page(msg.lParam, now);
         (34.0..362.0).contains(&y)
             && (20.0..580.0).contains(&x)
             && crate::timer::Control::at(x, y) != crate::timer::Control::None
