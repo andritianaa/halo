@@ -121,6 +121,21 @@ impl TasksHandle {
         let _ = self.db.with(|c| c.execute("DELETE FROM tasks WHERE id = ?1", [id]));
     }
 
+    /// The first reminder after `t`.
+    pub fn next_reminder(&self, t: i64) -> Option<Task> {
+        self.db
+            .with(|c| {
+                let mut st = c.prepare(
+                    "SELECT id, text, done, due, remind, notified FROM tasks
+                     WHERE remind = 1 AND done = 0 AND due > ?1 ORDER BY due, id LIMIT 1",
+                )?;
+                let r = st.query_map([t], row)?;
+                r.collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .unwrap_or_default()
+            .pop()
+    }
+
     /// Reminders that are due and not yet shown; marks them notified.
     pub fn take_due_reminders(&self, t: i64) -> Vec<Task> {
         let due: Vec<Task> = self
@@ -181,6 +196,8 @@ mod tests {
         h.add("Plus tard", Some(10_000_000_000), false);
         let today = h.today(0, 5_000);
         assert_eq!(today.iter().map(|t| t.id).collect::<Vec<_>>(), vec![b, a]);
+        assert_eq!(h.next_reminder(999).map(|t| t.id), Some(b));
+        assert_eq!(h.next_reminder(1_000), None, "a due reminder is no longer the next one");
         h.toggle(a);
         assert!(h.today(0, 5_000).iter().find(|t| t.id == a).unwrap().done);
         assert_eq!(h.take_due_reminders(999).len(), 0);
