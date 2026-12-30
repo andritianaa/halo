@@ -1,4 +1,6 @@
 mod agent_note;
+#[cfg(target_os = "windows")]
+mod ai;
 mod board;
 mod datatable;
 mod button;

@@ -42,7 +42,7 @@ pub(crate) enum Act {
     Close,
     /// open this submenu (none: back to the menu)
     Sub(Option<DocSub>),
-    Read(bool), FocusSwitch, Refs(bool), Mark, OnTop(bool), Find, Move(String), Pin(String), Lock(String),
+    Read(bool), FocusSwitch, Refs(bool), Mark, OnTop(bool), Find, Ai, Move(String), Pin(String), Lock(String),
     Child(String), Window(String), Copy(String), Template(String), UploadPictures, CopyMd, CopyPath { id: String, rel: bool },
     Print(String), Pdf(String), ExportMd(String), BoardFiles(bool), IndentAll, Info, History, PageComment,
     Comments, Delete(String), Shortcuts, Settings, Width(PageWidth),
@@ -134,6 +134,9 @@ pub(crate) fn menu(m: &Shown, to: &OnAct) -> Vec<AnyElement> {
                 .shortcut(k("workspace::FindInDoc", "⌘ + F"))
                 .on_hover(hover_sub(stay))
                 .on_click(ask(to, Act::Find)).into_any_element(),
+            Item::Ai => menu_item("dm-ai", "sparkle", crate::l10n::tr("AI 助手", "AI"), false, false)
+                .on_hover(hover_sub(stay))
+                .on_click(ask(to, Act::Ai)).into_any_element(),
             Item::Move => menu_item("dm-move", "folder-input", crate::l10n::text("移动到"), false, false)
                 .on_hover(hover_sub(stay))
                 .on_click(ask(to, Act::Move(mv_id))).into_any_element(),

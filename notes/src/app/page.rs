@@ -230,6 +230,13 @@ impl Workspace {
             Act::Mark => { self.close_doc_menu(cx); if let Some(e) = self.editor.clone() { e.update(cx, |e, cx| e.mark_place(cx)) } }
             Act::OnTop(on) => self.set_on_top(on, window, cx),
             Act::Find => self.find_in_doc(false, window, cx),
+            #[cfg(target_os = "windows")]
+            Act::Ai => {
+                self.close_doc_menu(cx);
+                if let Some(ed) = self.editor.clone().filter(|e| !e.read(cx).board_open()) { ed.update(cx, |e, cx| e.open_ai(window, cx)); }
+            }
+            #[cfg(not(target_os = "windows"))]
+            Act::Ai => {}
             Act::Move(id) => { self.close_doc_menu(cx); self.open_move(vec![id], window, cx); }
             Act::Pin(id) => { self.toggle_pin(&id, cx); self.close_doc_menu(cx); }
             // locked through its folder: says so, and unlocks that

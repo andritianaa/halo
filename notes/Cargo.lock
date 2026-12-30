@@ -3809,6 +3809,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "halo-ai"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "halo_cli"
 version = "0.2.16"
 dependencies = [
@@ -3868,6 +3877,7 @@ dependencies = [
  "gpui_platform_web",
  "gpui_platform_windows",
  "gpui_renderer_wgpu",
+ "halo-ai",
  "halo_cli",
  "halo_highlight",
  "halo_pdf",

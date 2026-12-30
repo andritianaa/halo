@@ -4,6 +4,7 @@
 //! `l10n-<code>.bin`).
 mod shell;
 mod folders;
+mod ai;
 mod editor;
 mod table;
 mod board;
@@ -22,7 +23,7 @@ pub type Row = (&'static str, [&'static str; 8]);
 pub const LANGS: [&str; 8] = ["zh-TW", "ja", "ko", "fr", "es", "ar", "tr", "vi"];
 /// Every feature's strings, in this order. A text two templates fit (`refill_any` takes the first:
 /// `{} 项`, `这 {} 项`) has them both in `common`, in the order the tables always had them.
-pub const ALL: [&[Row]; 12] = [common::STRINGS, shell::STRINGS, folders::STRINGS, editor::STRINGS, table::STRINGS, board::STRINGS, sync::STRINGS, files::STRINGS, mobile_web::STRINGS, agent::STRINGS, design::STRINGS, core::STRINGS];
+pub const ALL: [&[Row]; 13] = [ai::STRINGS, common::STRINGS, shell::STRINGS, folders::STRINGS, editor::STRINGS, table::STRINGS, board::STRINGS, sync::STRINGS, files::STRINGS, mobile_web::STRINGS, agent::STRINGS, design::STRINGS, core::STRINGS];
 
 /// The strings of the language at `i` in [`LANGS`].
 pub fn of(i: usize) -> impl Iterator<Item = (&'static str, &'static str)> {

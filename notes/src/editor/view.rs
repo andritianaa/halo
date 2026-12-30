@@ -339,6 +339,9 @@ pub struct Editor {
     /// 属性 panel under the title (`props.rs`).
     pub(super) props_ui: super::props::PropsUi,
     pub find: Option<super::find::Find>,
+    /// The AI panel (`ai`).
+    #[cfg(target_os = "windows")]
+    pub(super) ai: Option<super::ai::Panel>,
     pub find_field: Entity<TextField>,
     /// 评论: the column, the selected thread, the cards' inputs (`comments.rs`).
     pub cm: super::comments::CommentUi,
@@ -808,6 +811,8 @@ impl Editor {
             cover_ui: super::cover::CoverUi::new(),
             props_ui: Default::default(),
             find: None,
+            #[cfg(target_os = "windows")]
+            ai: None,
             find_field,
             replace_field,
             page_width,
@@ -2720,6 +2725,8 @@ impl Editor {
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.preview || self.history_drawer { cx.emit(EditorEvent::HistoryEscape); return true }
         if self.cropping() { self.cancel_crop(cx); return true }
+        #[cfg(target_os = "windows")]
+        if self.close_ai(window, cx) { return true }
         if self.mention.is_some() || self.slash.is_some() || self.menu.is_some() {
             self.mention = None; self.slash = None; self.menu = None; self.menu_hovered = false;
         } else if self.touch.menu || self.touch.format {
@@ -2761,6 +2768,8 @@ impl Editor {
             return self.cancel_crop(cx);
         }
         if self.drop_brush(cx) { return }
+        #[cfg(target_os = "windows")]
+        if self.menu.is_none() && self.slash.is_none() && self.mention.is_none() && self.close_ai(window, cx) { return }
         if self.mention.is_some() {
             self.mention = None;
         } else if self.slash.is_some() || self.menu.is_some() {
