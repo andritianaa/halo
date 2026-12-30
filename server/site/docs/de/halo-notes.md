@@ -30,6 +30,8 @@ Markieren Sie Text, klicken Sie mit der rechten Maustaste und dann auf „AI“.
 
 Sie lesen zuerst die Antwort und wählen dann: ersetzen, darunter einfügen oder kopieren. Dafür braucht es Ihren Schlüssel, einzutragen in Halo auf der Seite „KI“.
 
+![Der KI-Bereich von Halo notes mit einer Zusammenfassung der Notiz](/static/img/note-ai.webp)
+
 ## Ordnen
 
 Die linke Leiste zeigt Ihre Ordner und Ihre Notizen. Ziehen Sie eine Notiz, um sie zu verschieben. Sie können eine Notiz auch in eine andere legen und die Notizen anheften, die Sie oft öffnen.

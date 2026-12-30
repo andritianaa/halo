@@ -30,6 +30,8 @@ Selecciona un texto, haz clic derecho y después «IA». Halo notes puede mejora
 
 Primero lees la respuesta y luego eliges: sustituir, insertar debajo o copiar. Hace falta tu clave, que se pone en Halo, en la página IA.
 
+![El panel de IA de Halo notes, con un resumen de la nota](/static/img/note-ai.webp)
+
 ## Ordenar
 
 La barra lateral muestra tus carpetas y tus notas. Arrastra una nota para moverla. También puedes poner una nota dentro de otra y fijar las que abres a menudo.

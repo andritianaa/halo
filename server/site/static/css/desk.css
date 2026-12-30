@@ -206,8 +206,8 @@
 .picture { overflow: hidden; border-radius: 16px; } .picture img { width: 135%; max-width: none; margin: -14% 0 -17% -34%; }
 
 /* Halo notes */
-.win-notes { background: #fff; color: #23252b; box-shadow: 0 24px 60px #0006; } .win-notes aside { justify-content: space-between; background: #eff0f2; } .win-notes aside > div { display: grid; gap: 2px; overflow: auto; }
-.win-notes aside button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; background: none; color: #565b69; text-align: left; font-size: 14.5px; } .win-notes aside button:hover, .win-notes [aria-current] { background: #dedfe1 !important; color: #23252b !important; }
+.win-notes { background: #fff; color: #23252b; box-shadow: 0 24px 60px #0006; } .win-notes aside { justify-content: space-between; background: #dfe9e3; } .win-notes aside > div { display: grid; gap: 2px; overflow: auto; }
+.win-notes aside button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; background: none; color: #565b69; text-align: left; font-size: 14.5px; } .win-notes aside button:hover, .win-notes [aria-current] { background: #b0c9ba !important; color: #23252b !important; }
 .win-notes header { height: 52px; color: #565b69; font-size: 14px; } .win-notes .round { background: none; } .win-notes .round:hover { background: #ececea; }
 .paper { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px clamp(20px, 6%, 56px) 48px; outline: 0; font: 400 16px/1.6 Inter, sans-serif; user-select: text; -webkit-user-select: text; }
 .paper h1 { font: 500 30px/1.2 Inter, sans-serif; letter-spacing: -.02em; margin-bottom: 14px; } .paper h2 { font: 500 21px/1.3 Inter, sans-serif; letter-spacing: -.01em; margin: 20px 0 6px; } .paper p { margin: 6px 0; } .paper ul { padding-left: 24px; list-style: disc; } .paper .todo { padding: 0; list-style: none; }

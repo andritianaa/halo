@@ -30,6 +30,8 @@ Sélectionnez un texte, faites un clic droit, puis « IA ». Halo notes peut l�
 
 Vous lisez la réponse d’abord, puis vous choisissez : remplacer, insérer en dessous ou copier. Il faut votre clé, à donner dans Halo, page IA.
 
+![Le panneau IA de Halo notes, avec un résumé de la note](/static/img/note-ai.webp)
+
 ## Ranger
 
 La barre de gauche montre vos dossiers et vos notes. Tirez une note pour la déplacer. Vous pouvez aussi mettre une note dans une autre, et épingler celles que vous ouvrez souvent.

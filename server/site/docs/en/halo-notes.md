@@ -30,6 +30,8 @@ Select some text, right-click, then “AI”. Halo notes can improve it, correct
 
 You read the answer first, then choose: replace, insert below or copy. It needs your key, which you enter in Halo, on the AI page.
 
+![The AI panel of Halo notes, with a summary of the note](/static/img/note-ai.webp)
+
 ## Organizing
 
 The left sidebar shows your folders and your notes. Drag a note to move it. You can also put one note inside another, and pin the ones you open often.
