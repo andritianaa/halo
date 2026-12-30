@@ -2952,6 +2952,22 @@ impl<R> Surface<R> {
         Ok(surface)
     }
 
+    /// Starts again with an empty bitmap of another size, for the same renderer.
+    fn set_size(&mut self, size: SIZE) -> Result<()> {
+        if (self.size.cx, self.size.cy) == (size.cx, size.cy) {
+            return Ok(());
+        }
+        let mut next = Surface::allocate_surface((), size, 96)?;
+        std::mem::swap(&mut self.dc, &mut next.dc);
+        std::mem::swap(&mut self.bitmap, &mut next.bitmap);
+        std::mem::swap(&mut self.previous, &mut next.previous);
+        std::mem::swap(&mut self.pixels, &mut next.pixels);
+        self.size = size;
+        self.written_bottom.set(0);
+        self.resized.set(true);
+        Ok(())
+    }
+
     fn allocate(&mut self, info: &BITMAPINFO) -> io::Result<()> {
         let mut data = null_mut();
         // SAFETY: This memory DC and bitmap have one owner. Drop handles partial

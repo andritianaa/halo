@@ -994,8 +994,8 @@ fn entrance_delta(row: &str, frame: u32, pose: [f64; 10]) -> Result<f64> {
     }
     let mut delta = 0.0_f64;
     for value in [
-        super::settings_view::SettingsView::WIDTH,
-        super::settings_view::SettingsView::HEIGHT,
+        super::settings_view::layout::MIN.0,
+        super::settings_view::layout::MIN.1,
     ]
     .into_iter()
     .chain(pose)

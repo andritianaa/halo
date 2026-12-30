@@ -1,6 +1,5 @@
 use super::{Action, Choice, Flag, GlassField, Result, Slider, TEXT, Ui};
 use crate::settings_glass::{FIELDS, LOOK};
-use crate::settings_view::CONTENT_END;
 
 pub(super) const GPU_REFRACTION: Flag = Flag {
     read: |s| s.liquid_glass.use_gpu_refraction,
@@ -129,7 +128,7 @@ impl Ui<'_> {
         mut previous: f64,
     ) -> Result<()> {
         for &field in fields {
-            if y > CONTENT_END + 98.0 {
+            if y > self.layout.content_end() + 98.0 {
                 break;
             }
             let joint = y + 10.0;

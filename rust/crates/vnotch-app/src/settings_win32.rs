@@ -21,20 +21,25 @@ use windows_sys::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW,
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DBT_DEVNODES_CHANGED, DefWindowProcW,
     DestroyMenu, DestroyWindow, DispatchMessageW, GetWindowRect, HTCAPTION, HTCLIENT, IDC_ARROW,
-    IDC_HAND, IDC_IBEAM, IDC_SIZENS, IsIconic, IsWindow, IsWindowVisible, KillTimer, LoadCursorW,
-    MB_ICONERROR, MESSAGEBOX_STYLE, MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG, MessageBoxW,
-    PostMessageW, RegisterClassW, SPI_SETWORKAREA, SW_SHOW, SW_SHOWNORMAL, SWP_NOACTIVATE,
-    SWP_NOSIZE, SWP_NOZORDER, SendMessageW, SetCursor, SetForegroundWindow, SetTimer, SetWindowPos,
-    ShowWindow, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, TranslateMessage, WM_APP,
-    WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_CONTEXTMENU, WM_DEVICECHANGE, WM_DISPLAYCHANGE,
-    WM_DPICHANGED, WM_EXITSIZEMOVE, WM_IME_CHAR, WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION,
-    WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-    WM_NCLBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SETTINGCHANGE, WM_TIMER,
-    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    IDC_HAND, IDC_IBEAM, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IsIconic, IsWindow,
+    IsWindowVisible, KillTimer, LoadCursorW, MB_ICONERROR, MESSAGEBOX_STYLE, MF_GRAYED,
+    MF_SEPARATOR, MF_STRING, MSG, MessageBoxW, PostMessageW, RegisterClassW, SPI_SETWORKAREA,
+    SW_SHOW, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SendMessageW, SetCursor,
+    SetForegroundWindow, SetTimer, SetWindowPos, ShowWindow, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+    TrackPopupMenuEx, TranslateMessage, WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE,
+    WM_CONTEXTMENU, WM_DEVICECHANGE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_EXITSIZEMOVE, WM_IME_CHAR,
+    WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCLBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
+    WM_SETFOCUS, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows_sys::core::w;
 
 use crate::halo::tools::Input as ToolInput;
+use crate::settings_view::layout::{self, Remembered};
+
+#[path = "settings_resize_win32.rs"]
+mod resize;
 
 pub(super) const CANCEL: u32 = WM_APP + 10;
 const DEVICES_CHANGED: u32 = WM_APP + 16;
@@ -1174,15 +1179,15 @@ mod tests {
     fn unfocusing_a_shortcut_still_allows_the_same_press_to_move_the_dialog() {
         use crate::settings_editor::Entry;
         let mut entry = Some(Entry::AiModel);
-        assert!(background_press(&mut entry, 23.0).drag);
+        assert!(background_press(&mut entry, 23.0, 692.4).drag);
         assert!(entry.is_none());
         entry = Some(Entry::AiModel);
-        let effect = background_press(&mut entry, 125.0);
+        let effect = background_press(&mut entry, 125.0, 692.4);
         assert!(effect.drag && effect.repaint);
         assert!(entry.is_none());
-        assert!(!background_press(&mut entry, 5.0).drag);
+        assert!(!background_press(&mut entry, 5.0, 692.4).drag);
         entry = Some(Entry::City);
-        assert!(background_press(&mut entry, 125.0).repaint);
+        assert!(background_press(&mut entry, 125.0, 692.4).repaint);
         assert!(entry.is_none());
     }
 
@@ -2088,6 +2093,9 @@ enum CursorKind {
     Hand,
     IBeam,
     SizeNs,
+    SizeWe,
+    SizeNwse,
+    SizeNesw,
 }
 
 thread_local! {
@@ -2101,6 +2109,9 @@ fn cursor_resource(kind: CursorKind) -> *const u16 {
         CursorKind::Hand => IDC_HAND,
         CursorKind::IBeam => IDC_IBEAM,
         CursorKind::SizeNs => IDC_SIZENS,
+        CursorKind::SizeWe => IDC_SIZEWE,
+        CursorKind::SizeNwse => IDC_SIZENWSE,
+        CursorKind::SizeNesw => IDC_SIZENESW,
     }
 }
 
@@ -2234,10 +2245,14 @@ fn settings_confirmation(
     )
 }
 
-fn background_press(entry: &mut Option<crate::settings_editor::Entry>, y: f64) -> BackgroundPress {
+fn background_press(
+    entry: &mut Option<crate::settings_editor::Entry>,
+    y: f64,
+    bottom: f64,
+) -> BackgroundPress {
     let repaint = entry.take().is_some();
     BackgroundPress {
-        drag: (18.0..=692.4).contains(&y),
+        drag: (18.0..=bottom).contains(&y),
         repaint,
     }
 }
@@ -2314,8 +2329,8 @@ pub(super) fn placement(work: RECT, size: SIZE, current: Option<POINT>) -> POINT
 fn fit_dpi(dpi: u32, work: RECT) -> Result<u32> {
     // Keep the footer reachable on shorter monitors. Input and rasterization
     // both use this scale, including after moving to a different DPI.
-    let width = f64::from(work.right - work.left) / SettingsView::WIDTH;
-    let height = f64::from(work.bottom - work.top) / SettingsView::HEIGHT;
+    let width = f64::from(work.right - work.left) / layout::MIN.0;
+    let height = f64::from(work.bottom - work.top) / layout::MIN.1;
     let limit = vnotch_core::platform::round_to_i32_ties_even((96.0 * width.min(height)).floor());
     Ok(dpi.min(u32::try_from(limit.max(1))?))
 }
@@ -2381,14 +2396,14 @@ pub(super) fn create_popup(owner: HWND, center: POINT, inspector: bool) -> io::R
     }
 }
 
-fn surface(hwnd: HWND, work: RECT) -> Result<Surface<SettingsView>> {
+fn surface(hwnd: HWND, work: RECT, wanted: Remembered) -> Result<Surface<SettingsView>> {
     // SAFETY: Created by create on this thread.
     let dpi = unsafe { GetDpiForWindow(hwnd) };
     if dpi == 0 {
         return Err(io::Error::last_os_error().into());
     }
-    let dpi = fit_dpi(dpi, work)?;
-    let renderer = SettingsView::new(dpi)?;
+    let (dpi, layout) = resize::fit(dpi, work, wanted)?;
+    let renderer = SettingsView::sized(dpi, layout)?;
     let size = SIZE {
         cx: i32::try_from(renderer.image.width())?,
         cy: i32::try_from(renderer.image.height())?,
@@ -2589,6 +2604,7 @@ pub(super) struct Dialog {
     pub hwnd: HWND,
     pub editor: Editor,
     surface: Surface<SettingsView>,
+    sizing: resize::Sizing,
     nav_frame_ms: f64,
     pointer: PointerState,
     probe: bool,
@@ -2638,13 +2654,15 @@ impl Dialog {
         let data = &view.settings;
         let work = monitor_work(bounds(owner)?)?;
         let hwnd = create(owner, placement(work, SIZE::default(), None))?;
-        let surface = surface(hwnd, work).inspect_err(|_| {
+        let sizing = resize::Sizing::load(probe);
+        let surface = surface(hwnd, work, sizing.wanted).inspect_err(|_| {
             // SAFETY: The newly created HWND has not been handed to Dialog yet.
             unsafe { DestroyWindow(hwnd) };
         })?;
         let mut dialog = Self {
             hwnd,
             surface,
+            sizing,
             nav_frame_ms: 0.0,
             pointer: PointerState::default(),
             editor: Editor::new(data, section),
@@ -2807,7 +2825,7 @@ impl Dialog {
         let (width, height, _) = crate::motion::Frame::initial_bounds(view.island, &view.settings);
         let center = f64::midpoint(f64::from(hit.left), f64::from(hit.right));
         [
-            (center - f64::from(origin.x)) / scale - SettingsView::WIDTH / 2.0,
+            (center - f64::from(origin.x)) / scale - self.surface.renderer.layout.width / 2.0,
             (f64::from(hit.top) - f64::from(origin.y)) / scale,
             width,
             height,
@@ -4065,6 +4083,7 @@ impl Dialog {
 
     fn content_clip(&self) -> crate::clock::Clip {
         let scale = self.surface.scale;
+        let layout = self.surface.renderer.layout;
         let (w, h) = self.surface.renderer.image.dimensions();
         let floor = |v: f64| {
             vnotch_core::platform::round_to_i32_ties_even((v * scale).floor())
@@ -4079,8 +4098,8 @@ impl Dialog {
         crate::clock::Clip {
             left: floor(208.0).min(w),
             top: floor(98.0).min(h),
-            right: ceil(862.0).min(w),
-            bottom: ceil(626.0).min(h),
+            right: ceil(layout.right(862.0)).min(w),
+            bottom: ceil(layout.bottom(626.0)).min(h),
         }
     }
 
@@ -4109,6 +4128,9 @@ impl Dialog {
     }
 
     fn position(&self, initial: bool) -> Result<POINT> {
+        if let Some(place) = self.sizing.place {
+            return Ok(place);
+        }
         let rect = bounds(self.hwnd)?;
         let current = (!initial).then_some(POINT {
             x: rect.left,
@@ -4861,7 +4883,11 @@ impl Dialog {
                     (self.editor.scroll + page).clamp(0.0, self.surface.renderer.max_scroll);
                 return Ok(Effect::Paint);
             }
-            let press = background_press(&mut self.editor.input.entry, point.1);
+            let press = background_press(
+                &mut self.editor.input.entry,
+                point.1,
+                self.surface.renderer.layout.bottom(692.4),
+            );
             let focused = std::mem::take(&mut self.editor.input.search);
             self.editor.reset_query_cursor();
             if press.repaint {
@@ -4870,7 +4896,7 @@ impl Dialog {
             if press.repaint || focused {
                 self.sync_caret_timer(false);
             }
-            if press.drag {
+            if press.drag && !self.sizing.wanted.maximized {
                 // SAFETY: Delegate this gesture to the window manager for the move loop.
                 unsafe {
                     ReleaseCapture();
@@ -5372,7 +5398,10 @@ impl Dialog {
     }
 
     fn update_cursor(&self, point: Option<(f64, f64)>) {
-        let next = point.map_or(CursorKind::Arrow, |pt| self.cursor_at(pt));
+        let next = self
+            .sizing
+            .cursor()
+            .unwrap_or_else(|| point.map_or(CursorKind::Arrow, |pt| self.cursor_at(pt)));
         if SETTINGS_CURSOR.replace(next) != next && !self.probe {
             // SAFETY: Updates cursor immediately on the owning UI thread.
             unsafe {
@@ -5744,6 +5773,7 @@ impl Dialog {
             let look = crate::halo::tools::Look {
                 window: self.hwnd as isize,
                 scale: self.surface.scale,
+                layout: renderer.layout,
                 top: crate::settings_view::CONTENT_TOP,
                 accent: self.editor.data.accent_color.clone(),
                 reduced: renderer.reduced_motion,
@@ -5787,8 +5817,8 @@ impl Dialog {
         let Some((_, look)) = &self.tool.opened else {
             return false;
         };
-        (209.0..861.0).contains(&point.0)
-            && (look.top..624.4).contains(&point.1)
+        (209.0..look.layout.right(861.0)).contains(&point.0)
+            && (look.top..look.layout.bottom(624.4)).contains(&point.1)
             && self.editor.input.dropdown.is_none()
             && self.surface.renderer.hit(point).is_none()
     }
@@ -6155,6 +6185,9 @@ impl Dialog {
             f64::from(i16::from_le_bytes([x0, x1])) / scale,
             f64::from(i16::from_le_bytes([y0, y1])) / scale,
         );
+        if let Some(effect) = self.resize_event(msg, point)? {
+            return Ok(effect);
+        }
         let point = self
             .surface
             .renderer
@@ -6236,7 +6269,14 @@ impl Dialog {
                 if msg.wParam != 0 {
                     self.devices_changed(WM_DISPLAYCHANGE)?;
                 }
-                let mut next = surface(self.hwnd, monitor_work(bounds(self.hwnd)?)?)?;
+                let mut next = surface(
+                    self.hwnd,
+                    monitor_work(bounds(self.hwnd)?)?,
+                    self.sizing.wanted,
+                )?;
+                if next.renderer.layout != self.surface.renderer.layout {
+                    self.editor.input.keyboard_focus = None;
+                }
                 next.renderer.resume_motion(&mut self.surface.renderer);
                 self.surface = next;
             }
@@ -6350,6 +6390,9 @@ impl Dialog {
             }
             WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
                 self.cancel_ime_composition();
+                if self.full_size_click(msg, point)? {
+                    return Ok(Effect::None);
+                }
                 self.surface.renderer.clear_history_focus();
                 if self.editor.input.dropdown.is_none() {
                     self.editor.input.keyboard_focus = None;

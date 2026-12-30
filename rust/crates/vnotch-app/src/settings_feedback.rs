@@ -1588,6 +1588,8 @@ pub(crate) struct Feedback {
     pressed: Option<Rect>,
     focused: Option<Rect>,
     reduced: bool,
+    /// How far to the right the controls being drawn are moved, in a very wide window.
+    pub(super) shift: f64,
 }
 
 impl Feedback {
@@ -1604,6 +1606,7 @@ impl Feedback {
     pub(crate) fn begin(&mut self, focused: Option<Rect>, reduced: bool) {
         self.focused = focused;
         self.reduced = reduced;
+        self.shift = 0.0;
         self.badge_titles.clear();
         self.controls.retain_mut(|c| std::mem::take(&mut c.visible));
     }
@@ -2075,6 +2078,10 @@ impl Feedback {
         control
     }
 
+    fn moved(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        (x + self.shift, y)
+    }
+
     pub(crate) fn switch(
         &mut self,
         key: &str,
@@ -2082,6 +2089,7 @@ impl Feedback {
         checked: bool,
     ) -> ([f64; 4], f64, bool) {
         let reduced = self.reduced;
+        let center = self.moved(center);
         let focused = self.focused.is_some_and(|rect| contains(rect, center));
         let hover = self.hovered.is_some_and(|rect| contains(rect, center));
         let pressed = hover && self.pressed == self.hovered;
@@ -2160,6 +2168,7 @@ impl Feedback {
 
     fn hover_press(&mut self, key: &str, center: (f64, f64), timing: [f64; 4]) -> (f64, f64, bool) {
         let reduced = self.reduced;
+        let center = self.moved(center);
         let focused = self.focused.is_some_and(|rect| contains(rect, center));
         let hover = self.hovered.is_some_and(|rect| contains(rect, center));
         let pressed = hover && self.pressed == self.hovered;
@@ -2175,6 +2184,7 @@ impl Feedback {
         (active, state_dur): (bool, f64),
     ) -> (f64, f64, bool, f64) {
         let reduced = self.reduced;
+        let center = self.moved(center);
         let focused = self.focused.is_some_and(|rect| contains(rect, center));
         let hover = self.hovered.is_some_and(|rect| contains(rect, center));
         let pressed = hover && self.pressed == self.hovered;
@@ -2199,6 +2209,7 @@ impl Feedback {
     ) -> (f64, f64, bool) {
         if primary {
             let reduced = self.reduced;
+            let center = self.moved(center);
             let focused = self.focused.is_some_and(|rect| contains(rect, center));
             let hover = self.hovered.is_some_and(|rect| contains(rect, center));
             let pressed = hover && self.pressed == self.hovered;
@@ -2213,6 +2224,7 @@ impl Feedback {
     }
 
     pub(super) fn exact_compact_button(&mut self, key: &str, rect: Rect) -> (f64, f64, bool) {
+        let rect = [rect[0] + self.shift, rect[1], rect[2], rect[3]];
         let center = (rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5);
         let reduced = self.reduced;
         let focused = self.focused.is_some_and(|r| same_rect(r, rect));
@@ -2318,6 +2330,7 @@ impl Feedback {
         (id, target, onscreen): (Slider, f64, bool),
     ) -> SliderPose {
         let reduced = self.reduced;
+        let center = self.moved(center);
         let focused = self.focused.is_some_and(|rect| contains(rect, center));
         let hover = self.hovered.is_some_and(|rect| contains(rect, center));
         let drag = self.slider_drag.filter(|d| d.slider == id);

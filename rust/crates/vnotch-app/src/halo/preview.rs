@@ -527,6 +527,14 @@ fn capture_choice(folder: &Path) -> Result<()> {
     Ok(())
 }
 
+/// `HALO_PREVIEW_SIZE=1200x900` draws the settings window at another size.
+fn window_size() -> crate::settings_view::layout::Layout {
+    let size = std::env::var("HALO_PREVIEW_SIZE").unwrap_or_default();
+    let (width, height) = size.split_once('x').unwrap_or_default();
+    let number = |text: &str| text.parse().unwrap_or(0.0);
+    crate::settings_view::layout::Layout::new(number(width), number(height))
+}
+
 #[test]
 #[ignore = "Writes pictures for people to look at"]
 fn pictures() -> Result<()> {
@@ -554,13 +562,14 @@ fn pictures() -> Result<()> {
     let mut tools = Tools::new()?;
     for (index, page) in SECTIONS.into_iter().enumerate() {
         editor.section = Section::from_tool(page);
-        let mut window = crate::settings_view::SettingsView::new(dpi())?;
+        let mut window = crate::settings_view::SettingsView::sized(dpi(), window_size())?;
         window.reduced_motion = true;
         // Drawn once to know where the page starts.
         window.draw(&editor)?;
         let look = Look {
             window: 0,
             scale: window.scale,
+            layout: window.layout,
             top: crate::settings_view::CONTENT_TOP,
             accent: settings.accent_color.clone(),
             reduced: true,

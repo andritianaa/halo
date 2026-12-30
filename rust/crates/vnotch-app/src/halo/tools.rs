@@ -10,7 +10,7 @@ use crate::{
     Result,
     canvas::{Canvas, Color, Rect, Target, WHITE, layout_count, pixel_bound, tint},
     clock::Clip,
-    settings_view::feedback::Feedback,
+    settings_view::{feedback::Feedback, layout::Layout},
     text::Font,
 };
 use halo_core::config::Config;
@@ -24,12 +24,9 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-// The settings window's frame and grid.
-const WIDTH: f64 = 880.0;
-const HEIGHT: f64 = 710.4;
-/// The columns this page covers, and where its cards stop. Below them, the page fades out.
+// The grid of the smallest settings window; `Layout` gives that of the current one.
+/// The columns this page covers. Below its cards, the page fades out.
 const PANE: (f64, f64) = (209.0, 861.0);
-const BOTTOM: f64 = 610.4;
 const FADE: f64 = 14.0;
 const LEFT: f64 = 229.0;
 const CONTENT: f64 = 601.2;
@@ -173,6 +170,8 @@ pub struct Look {
     /// The settings window, told when a new picture is ready.
     pub window: isize,
     pub scale: f64,
+    /// The size of the settings window.
+    pub layout: Layout,
     /// Where the page starts, lower while a notice is shown above it.
     pub top: f64,
     pub accent: String,
@@ -212,6 +211,8 @@ pub struct Tools {
     /// How the open page is drawn; nothing is while Settings shows another one.
     look: Option<Look>,
     shell: RgbaImage,
+    /// The scale and the size `shell` and `heights` were made for.
+    shaped: Option<(f64, Layout)>,
     feedback: Feedback,
     accent: (Color, Color),
     green: Color,
@@ -240,6 +241,7 @@ impl Tools {
         Ok(Self {
             look: None,
             shell: RgbaImage::new(1, 1),
+            shaped: None,
             feedback: Feedback::default(),
             accent: (WHITE, WHITE),
             green: WHITE,
@@ -296,18 +298,30 @@ impl Tools {
         let scaled = self.look.as_ref().is_none_or(|old| old.scale != look.scale);
         if scaled {
             self.font = Font::new(font_dpi(look.scale))?;
-            self.heights.clear();
-            let size = |value: f64| pixel_bound((value * look.scale).round()).max(1);
-            let whole = crate::settings_view::window_shell(size(WIDTH), size(HEIGHT), look.scale);
-            let (left, right) = (size(PANE.0), size(PANE.1));
-            self.shell =
-                image::imageops::crop_imm(&whole, left, 0, right - left, size(BOTTOM + FADE))
-                    .to_image();
         }
         let [accent, strong, _] = crate::settings_view::dialog_palette(&look.accent);
         self.accent = (accent, strong);
         self.look = Some(look);
         self.drawn = None;
+        Ok(())
+    }
+
+    /// Prepares the empty page when the window has another size or scale.
+    fn shape(&mut self) -> Result<()> {
+        let Some(look) = &self.look else {
+            return Ok(());
+        };
+        let (scale, layout) = (look.scale, look.layout);
+        if self.shaped == Some((scale, layout)) {
+            return Ok(());
+        }
+        self.heights.clear();
+        let size = |value: f64| pixel_bound((value * scale).round()).max(1);
+        let whole = crate::settings_view::window_shell(layout, scale)?;
+        let (left, right) = (size(PANE.0), size(layout.right(PANE.1)));
+        let bottom = size(layout.content_end() + FADE);
+        self.shell = image::imageops::crop_imm(&whole, left, 0, right - left, bottom).to_image();
+        self.shaped = Some((scale, layout));
         Ok(())
     }
 
@@ -317,6 +331,7 @@ impl Tools {
         self.state.clips = None;
         self.state.thumbnails.clear();
         self.look = None;
+        self.shaped = None;
         self.shell = RgbaImage::new(1, 1);
         self.image = RgbaImage::new(1, 1);
         self.hits.clear();
@@ -362,9 +377,20 @@ impl Tools {
         self.look.as_ref().map_or(0.0, |look| look.top)
     }
 
+    fn layout(&self) -> Layout {
+        self.look
+            .as_ref()
+            .map_or_else(Layout::default, |look| look.layout)
+    }
+
+    /// The height the cards show through.
+    fn viewport(&self) -> f64 {
+        self.layout().content_end() - self.top()
+    }
+
     /// The scrollbar, and how far the page moves for each unit of its travel.
     fn scrollbar(&self) -> Option<(Rect, f64)> {
-        let viewport = BOTTOM - self.top();
+        let viewport = self.viewport();
         let farthest = self.content - viewport;
         if farthest <= 0.0 {
             return None;
@@ -372,11 +398,12 @@ impl Tools {
         let track = viewport + FADE - 16.0;
         let thumb = track * viewport / self.content;
         let y = self.top() + 8.0 + (track - thumb) * (self.scroll / farthest).min(1.0);
-        Some(([845.2, y, 14.8, thumb], farthest / (track - thumb)))
+        let x = self.layout().right(845.2);
+        Some(([x, y, 14.8, thumb], farthest / (track - thumb)))
     }
 
     fn scroll_by(&mut self, amount: f64, smooth: bool) {
-        let farthest = (self.content - (BOTTOM - self.top())).max(0.0);
+        let farthest = (self.content - self.viewport()).max(0.0);
         self.scroll_to = (self.scroll_to + amount).clamp(0.0, farthest);
         if !smooth || self.look.as_ref().is_some_and(|look| look.reduced) {
             self.scroll = self.scroll_to;
@@ -387,7 +414,8 @@ impl Tools {
     /// Undoes the mirroring of the window around this page.
     fn unmirror(&self, (x, y): (f64, f64)) -> (f64, f64) {
         let mirrored = self.look.as_ref().is_some_and(|look| look.mirrored);
-        (if mirrored { PANE.0 + PANE.1 - x } else { x }, y)
+        let ends = PANE.0 + self.layout().right(PANE.1);
+        (if mirrored { ends - x } else { x }, y)
     }
 
     pub fn handle(&mut self, input: Input, core: &mut Core) -> Result<()> {
@@ -447,11 +475,11 @@ impl Tools {
         let armed = self.state.armed;
         if let (Some(point), Some((thumb, _))) = (self.pointer, self.scrollbar())
             && point.0 >= thumb[0]
-            && (self.top()..BOTTOM + FADE).contains(&point.1)
+            && (self.top()..self.layout().content_end() + FADE).contains(&point.1)
         {
             self.drawn = None;
             // Beside the thumb, the page moves by most of what it shows.
-            let page = (BOTTOM - self.top()) * 0.85;
+            let page = self.viewport() * 0.85;
             if point.1 < thumb[1] {
                 self.scroll_by(-page, true);
             } else if point.1 >= thumb[1] + thumb[3] {
@@ -524,6 +552,7 @@ impl Tools {
             // The first frame after a turn of the wheel counts as one at sixty per second.
             self.scroll + left * (1.0 - (-18.0 * elapsed.max(1.0 / 60.0)).exp())
         };
+        self.shape()?;
         // Cards learn their height by being drawn once; a second pass uses the right one.
         for _ in 0..3 {
             if self.draw(core)? {
@@ -567,6 +596,7 @@ impl Tools {
             return Ok(true);
         };
         let (scale, top, reduced) = (look.scale, look.top, look.reduced);
+        let (layout, end) = (look.layout, look.layout.content_end());
         let pixel = |value: f64| pixel_bound((value * scale).round());
         if self.image.dimensions() != self.shell.dimensions() {
             self.image = self.shell.clone();
@@ -588,7 +618,7 @@ impl Tools {
             canvas: Canvas {
                 target: Target {
                     clip: Clip {
-                        bottom: pixel(BOTTOM),
+                        bottom: pixel(end),
                         ..whole
                     },
                     image: &mut self.image,
@@ -608,13 +638,13 @@ impl Tools {
             pointer: self.pointer,
             focus: self.state.focus,
             armed: self.state.armed,
-            view: (top, BOTTOM),
+            view: (top, end),
             feedback: &mut self.feedback,
             accent: self.accent.0,
             strong: self.accent.1,
             green: self.green,
-            left: LEFT,
-            width: CONTENT,
+            left: LEFT + layout.shift(),
+            width: layout.wide(CONTENT),
             y: top - self.scroll,
         };
         sections::draw(&mut ui, &mut self.state, core)?;
@@ -622,7 +652,7 @@ impl Tools {
         let content = ui.y + self.scroll - top - GAP;
         let stable = ui.stable;
         self.content = content;
-        let farthest = (content - (BOTTOM - top)).max(0.0);
+        let farthest = (content - (end - top)).max(0.0);
         self.scroll_to = self.scroll_to.min(farthest);
         if self.scroll > farthest {
             self.scroll = farthest;
@@ -638,7 +668,7 @@ impl Tools {
             };
             let ends = [
                 (top, 8, self.scroll),
-                (BOTTOM + FADE - 24.0, 24, farthest - self.scroll),
+                (end + FADE - 24.0, 24, farthest - self.scroll),
             ];
             let mut canvas = Canvas {
                 target: Target {
@@ -651,13 +681,14 @@ impl Tools {
                 font: &mut self.font,
             };
             canvas.fill(bounds, 3.0, [grey; 3]);
+            let width = layout.right(PANE.1) - PANE.0;
             for (y, height, distance) in ends {
                 let opacity = (distance / 24.0).clamp(0.0, 1.0);
                 for row in 0..height {
                     let part = (f64::from(row) + 0.5) / f64::from(height);
                     let part = if height == 8 { 1.0 - part } else { part };
                     canvas.target.opacity = opacity * part;
-                    canvas.fill([PANE.0, y + f64::from(row), 652.0, 1.0], 0.0, [0; 3]);
+                    canvas.fill([PANE.0, y + f64::from(row), width, 1.0], 0.0, [0; 3]);
                 }
             }
         }

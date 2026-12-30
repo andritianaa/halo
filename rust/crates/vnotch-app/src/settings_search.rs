@@ -4,7 +4,6 @@ use super::{
     Slider, TEXT, Transfer, Ui, rows,
 };
 use crate::settings_editor::Editor;
-use crate::settings_view::CONTENT_END;
 use std::borrow::Cow;
 use std::sync::Arc;
 use vnotch_core::i18n::LocaleService;
@@ -671,7 +670,11 @@ impl Index {
             let mut section_text = format!("{section:?}");
             append_translations(&mut section_text, locale, key);
             append_halo_names(&mut section_text, section);
-            append_translations(&mut section_text, locale, crate::settings_editor::GROUPS[section.group()].0);
+            append_translations(
+                &mut section_text,
+                locale,
+                crate::settings_editor::GROUPS[section.group()].0,
+            );
             let section_text = normalize(&section_text, None);
             builder.add_section((section, &section_text), (editor, locale));
         }
@@ -1152,13 +1155,13 @@ impl Ui<'_> {
         {
             self.feedback.sync_search_model(self.editor);
         }
-        let (mut measured, mut height) = self.measure_results(matches, 568.0)?;
-        let overflow = height + 16.0 > CONTENT_END - self.top;
+        let (mut measured, mut height) = self.measure_results(matches, self.wide(568.0))?;
+        let overflow = height + 16.0 > self.layout.content_end() - self.top;
         let width = if overflow {
-            (measured, height) = self.measure_results(matches, 551.2)?;
-            601.2
+            (measured, height) = self.measure_results(matches, self.wide(551.2))?;
+            self.wide(601.2)
         } else {
-            618.0
+            self.wide(618.0)
         };
         self.control_right = 229.0 + width - 25.0;
         // SearchingCard has its own TranslateTransform. WPF fades small cards as one unit.
@@ -1240,7 +1243,10 @@ impl Ui<'_> {
             };
             let lines = if matches!(item.control, Control::Command(Action::Page(_))) {
                 // Says where the page is in the menu.
-                vec![self.locale.get(crate::settings_editor::GROUPS[item.section.group()].0)]
+                vec![
+                    self.locale
+                        .get(crate::settings_editor::GROUPS[item.section.group()].0),
+                ]
             } else if text == *key {
                 Vec::new()
             } else {
@@ -1297,7 +1303,7 @@ impl Ui<'_> {
                 Control::Toggle(_) if item.key == "settings.enableSpotifyLyrics" => {
                     let provider_hint = self.wrap_lines(
                         &self.locale.get("settings.lyrics.providers.hint"),
-                        445.2,
+                        self.wide(445.2),
                         12.0,
                     )?;
                     let count = crate::settings_editor::order(
@@ -1332,14 +1338,14 @@ impl Ui<'_> {
             "settings.search.noResults",
             261.0,
             top + 226.32,
-            558.0,
+            self.wide(558.0),
             24.0,
             TEXT,
         )?;
         self.component(top + 251.64, 16.71, |ui| {
             ui.canvas.menu_text(
                 &format!("“{}”", ui.editor.input.query.trim()),
-                (261.0, top + 259.0, 558.0),
+                (261.0, top + 259.0, ui.wide(558.0)),
                 (14.0, [176; 3]),
             )
         })?;
@@ -1347,7 +1353,7 @@ impl Ui<'_> {
             "settings.search.emptyHint",
             261.0,
             top + 283.1,
-            558.0,
+            self.wide(558.0),
             13.0,
             MUTED,
         )?;
@@ -1392,7 +1398,7 @@ impl Ui<'_> {
                 } else if key == "settings.enableSpotifyLyrics" {
                     let hint = self.wrap_lines(
                         &self.locale.get("settings.lyrics.providers.hint"),
-                        445.2,
+                        self.wide(445.2),
                         12.0,
                     )?;
                     self.lyrics_providers(y + 72.0 + h, &hint)?;

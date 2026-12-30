@@ -476,7 +476,7 @@ impl Ui<'_> {
         let first = self.hits.len();
         let mut measured = 202.64;
         self.draw_scaled_layer(
-            (228.0, top, 604.0, 1420.0),
+            (228.0, top, self.wide(604.0), 1420.0),
             (202.64 + 1217.36 * stretch, opacity, slide_y),
             |ui| {
                 measured = ui.glass_page(top)?;
@@ -499,10 +499,10 @@ impl Ui<'_> {
         {
             self.control_right - 254.0
         } else {
-            568.0
+            self.wide(568.0)
         };
         self.text("settings.skin", 254.0, top + 38.0, width, 14.0, TEXT)?;
-        self.experimental("settings.skin", top + 36.0, 822.0)?;
+        self.experimental("settings.skin", top + 36.0, self.wide(822.0))?;
         let h = self.wrapped("settings.skin.hint", 254.0, top + 61.0, width, 12.0, 18.0)?;
         let mut y = top + 62.0 + h;
         let warning = self.locale.get("settings.skin.warning");
@@ -626,12 +626,12 @@ impl Ui<'_> {
 
     pub(super) fn spotlight(&mut self, top: f64) -> Result<f64> {
         let intro = self.search_hint();
-        let intro = self.wrap_lines(&intro, 551.2, 12.0)?;
+        let intro = self.wrap_lines(&intro, self.wide(551.2), 12.0)?;
         let conflict =
             if self.editor.data.enable_spotlight && self.editor.notices.hotkeys.search_taken {
                 self.wrap_lines(
                     &self.locale.get("settings.enableSpotlight.conflict"),
-                    551.2,
+                    self.wide(551.2),
                     11.5,
                 )?
             } else {
@@ -642,10 +642,14 @@ impl Ui<'_> {
         } else {
             5.0 + 17.0 * f64::from(u32::try_from(conflict.len())?)
         };
-        let hint = self.wrap_lines(&self.locale.get("settings.spotlightAi.hint"), 523.2, 12.0)?;
+        let hint = self.wrap_lines(
+            &self.locale.get("settings.spotlightAi.hint"),
+            self.wide(523.2),
+            12.0,
+        )?;
         let notice = self.wrap_lines(
             &self.locale.get("settings.spotlightAi.disclaimer"),
-            523.2,
+            self.wide(523.2),
             12.0,
         )?;
         let height = 710.0
@@ -687,22 +691,39 @@ impl Ui<'_> {
             "settings.spotlight.defaultMode",
             282.0,
             base + 112.0,
-            523.2,
+            self.wide(523.2),
             14.0,
             TEXT,
         )?;
-        self.combo([282.0, base + 129.0, 523.2, 44.0], Choice::Opening)?;
-        self.text("spotlight.ai.title", 282.0, base + 218.0, 523.2, 14.0, TEXT)?;
+        self.combo(
+            [282.0, base + 129.0, self.wide(523.2), 44.0],
+            Choice::Opening,
+        )?;
+        self.text(
+            "spotlight.ai.title",
+            282.0,
+            base + 218.0,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         let y = base + 243.0;
         let y = y + self.render_lines(&hint, (282.0, y), 12.0, 18.0)? + 18.0;
         let y = y + self.render_lines(&notice, (282.0, y), 12.0, 18.0)? + 29.0;
-        self.text("settings.spotlightAi.provider", 282.0, y, 523.2, 14.0, TEXT)?;
-        self.combo([282.0, y + 21.0, 523.2, 44.0], Choice::Provider)?;
+        self.text(
+            "settings.spotlightAi.provider",
+            282.0,
+            y,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
+        self.combo([282.0, y + 21.0, self.wide(523.2), 44.0], Choice::Provider)?;
         self.text(
             "settings.spotlightAi.model",
             282.0,
             y + 102.0,
-            523.2,
+            self.wide(523.2),
             14.0,
             TEXT,
         )?;
@@ -711,7 +732,7 @@ impl Ui<'_> {
             "settings.spotlightAi.key",
             282.0,
             y + 204.0,
-            523.2,
+            self.wide(523.2),
             14.0,
             TEXT,
         )?;
@@ -730,7 +751,11 @@ impl Ui<'_> {
     }
 
     fn translation_intro(&mut self, top: f64) -> Result<f64> {
-        let intro = self.wrap_lines(&self.locale.get("translation.enableHint"), 551.2, 12.0)?;
+        let intro = self.wrap_lines(
+            &self.locale.get("translation.enableHint"),
+            self.wide(551.2),
+            12.0,
+        )?;
         let mut guide = Vec::new();
         let mut extra = 0.0;
         if self.editor.model.guide {
@@ -741,7 +766,7 @@ impl Ui<'_> {
                 "translation.usageActions",
                 "translation.qualityHint",
             ] {
-                let lines = self.wrap_lines(&self.locale.get(key), 523.2, 12.0)?;
+                let lines = self.wrap_lines(&self.locale.get(key), self.wide(523.2), 12.0)?;
                 extra += 18.0 * f64::from(u32::try_from(lines.len())?) + 10.0;
                 guide.push(lines);
             }
@@ -753,12 +778,12 @@ impl Ui<'_> {
             top + 43.0,
             flag!(enable_live_translation),
         )?;
-        self.experimental("translation.enable", top + 43.0, 740.0)?;
+        self.experimental("translation.enable", top + 43.0, self.wide(740.0))?;
         self.render_lines(&intro, (254.0, top + 77.0), 12.0, 18.0)?;
         let y = top + 79.0 + height;
         let guide_fade = self.component(y, 42.0, |ui| {
             ui.draw_expander(
-                [254.0, y, 551.2, 42.0],
+                [254.0, y, ui.wide(551.2), 42.0],
                 "expander.guide",
                 (
                     "translation.usageTitle",
@@ -795,7 +820,7 @@ impl Ui<'_> {
                 }
                 let width = self
                     .button_width("translation.fromClipboard", 0.0, 18.0)?
-                    .min(523.2);
+                    .min(self.wide(523.2));
                 let before = self.hits.len();
                 self.button(
                     [282.0, line - 8.0, width, 46.0],
@@ -822,7 +847,7 @@ impl Ui<'_> {
             "translation.modelTitle",
             282.0,
             base + 213.0,
-            523.2,
+            self.wide(523.2),
             14.0,
             TEXT,
         )?;
@@ -836,7 +861,7 @@ impl Ui<'_> {
             self.locale.get("translation.hardwareUnknown")
         };
         self.line(&hardware, 282.0, base + 238.0, 12.0)?;
-        self.combo([282.0, base + 266.0, 523.2, 44.0], Choice::Model)?;
+        self.combo([282.0, base + 266.0, self.wide(523.2), 44.0], Choice::Model)?;
         if self
             .editor
             .model
@@ -858,19 +883,27 @@ impl Ui<'_> {
                 .dep_opacity("translation.children", enabled, (0.45, 0.240));
         for offset in [68.0, 183.0] {
             self.canvas
-                .fill([282.0, base + offset, 523.2, 1.0], 0.0, [28; 3]);
+                .fill([282.0, base + offset, self.wide(523.2), 1.0], 0.0, [28; 3]);
         }
+        let half = (self.wide(523.2) - 16.0) / 2.0;
         for (x, key, kind) in [
             (282.0, "translation.source", Choice::Source),
-            (551.6, "translation.target", Choice::Target),
+            (298.0 + half, "translation.target", Choice::Target),
         ] {
-            self.text(key, x, base + 98.0, 253.6, 14.0, TEXT)?;
-            self.combo([x, base + 115.0, 253.6, 44.0], kind)?;
+            self.text(key, x, base + 98.0, half, 14.0, TEXT)?;
+            self.combo([x, base + 115.0, half, 44.0], kind)?;
         }
         let mut y = self.translation_model(base)?;
         let auto_y = y;
         self.flag("translation.auto", 282.0, y, flag!(auto_live_translation))?;
-        y += self.wrapped("translation.autoHint", 282.0, y + 32.0, 523.2, 12.0, 18.0)? + 65.0;
+        y += self.wrapped(
+            "translation.autoHint",
+            282.0,
+            y + 32.0,
+            self.wide(523.2),
+            12.0,
+            18.0,
+        )? + 65.0;
         let ignore_y = y;
         self.flag(
             "translation.ignoreFullscreen",
@@ -879,13 +912,20 @@ impl Ui<'_> {
             flag!(translation_ignore_fullscreen),
         )?;
         let excl_y = y + 48.0;
-        self.text("translation.excludedApps", 282.0, excl_y, 523.2, 14.0, TEXT)?;
+        self.text(
+            "translation.excludedApps",
+            282.0,
+            excl_y,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         self.field(Entry::ExcludedApps, y + 68.0)?;
         y += self.wrapped(
             "translation.excludedAppsHint",
             282.0,
             y + 130.0,
-            523.2,
+            self.wide(523.2),
             12.0,
             18.0,
         )? + 180.0;
@@ -899,7 +939,14 @@ impl Ui<'_> {
         {
             format_ys[idx] = y;
             self.flag(key, 282.0, y, field)?;
-            y += self.wrapped(&format!("{key}Hint"), 282.0, y + 32.0, 523.2, 12.0, 18.0)? + 61.0;
+            y += self.wrapped(
+                &format!("{key}Hint"),
+                282.0,
+                y + 32.0,
+                self.wide(523.2),
+                12.0,
+                18.0,
+            )? + 61.0;
         }
         let curr_y = y;
         self.flag(
@@ -921,18 +968,18 @@ impl Ui<'_> {
             "translation.currencyTarget",
             310.0,
             y + 51.0,
-            495.2,
+            self.wide(495.2),
             14.0,
             TEXT,
         )?;
-        self.combo([310.0, y + 68.0, 495.2, 44.0], Choice::Currency)?;
+        self.combo([310.0, y + 68.0, self.wide(495.2), 44.0], Choice::Currency)?;
         let bottom = y
             + 148.0
             + self.wrapped(
                 "translation.currencyHint",
                 310.0,
                 y + 128.0,
-                495.2,
+                self.wide(495.2),
                 12.0,
                 18.0,
             )?;
@@ -984,12 +1031,12 @@ impl Ui<'_> {
                 "translation.customUnrated",
                 282.0,
                 base + 331.0,
-                523.2,
+                self.wide(523.2),
                 13.0,
                 self.strong,
             )?;
             let mut y = base + 353.0;
-            y += self.wrap_value(&desc, 282.0, y, 523.2, 12.0, 18.0)? + 12.0;
+            y += self.wrap_value(&desc, 282.0, y, self.wide(523.2), 12.0, 18.0)? + 12.0;
             return self.model_actions(y, true);
         }
         let Some(model) = translation_models::selected(&self.editor.data) else {
@@ -997,7 +1044,7 @@ impl Ui<'_> {
                 "translation.modelInvalid",
                 282.0,
                 base + 331.0,
-                523.2,
+                self.wide(523.2),
                 12.0,
                 18.0,
             )?;
@@ -1007,10 +1054,20 @@ impl Ui<'_> {
             .locale
             .get("translation.rating")
             .replace("{0}", &model.translation_rating.to_string());
-        self.canvas
-            .left(&rating, (282.0, base + 331.0, 523.2), (13.0, self.strong))?;
+        self.canvas.left(
+            &rating,
+            (282.0, base + 331.0, self.wide(523.2)),
+            (13.0, self.strong),
+        )?;
         let mut y = base + 351.0;
-        y += self.wrapped("translation.ratingHint", 282.0, y, 523.2, 12.0, 18.0)? + 6.0;
+        y += self.wrapped(
+            "translation.ratingHint",
+            282.0,
+            y,
+            self.wide(523.2),
+            12.0,
+            18.0,
+        )? + 6.0;
         let mut hint = if model.id == translation_models::LITE.id {
             self.locale.get("translation.liteHint")
         } else {
@@ -1034,7 +1091,7 @@ impl Ui<'_> {
             hint.push(' ');
             hint.push_str(&self.locale.get("translation.modelSourceHint"));
         }
-        y += self.wrap_value(&hint, 282.0, y, 523.2, 12.0, 18.0)? + 6.0;
+        y += self.wrap_value(&hint, 282.0, y, self.wide(523.2), 12.0, 18.0)? + 6.0;
         let bytes: u64 = model.assets.iter().map(|asset| asset.size_bytes).sum();
         let hundredths = (bytes + 5_000_000) / 10_000_000;
         let size = format!("{}.{:02}", hundredths / 100, hundredths % 100);
@@ -1044,7 +1101,7 @@ impl Ui<'_> {
             .replace("{0}", model.display_name)
             .replace("{1:0.00}", &size)
             .replace("{2}", model.license);
-        y += self.wrap_value(&desc, 282.0, y, 523.2, 12.0, 18.0)? + 12.0;
+        y += self.wrap_value(&desc, 282.0, y, self.wide(523.2), 12.0, 18.0)? + 12.0;
         self.model_actions(y, false)
     }
 
@@ -1065,38 +1122,48 @@ impl Ui<'_> {
         let saved = self.canvas.target.opacity;
         self.canvas.target.opacity = saved * alpha;
         let top = y - 6.0 + dy;
-        self.canvas.fill([282.0, top, 523.2, 68.0], 12.0, [38; 3]);
         self.canvas
-            .fill([283.0, top + 1.0, 521.2, 66.0], 11.0, [18, 18, 20]);
+            .fill([282.0, top, self.wide(523.2), 68.0], 12.0, [38; 3]);
+        self.canvas.fill(
+            [283.0, top + 1.0, self.wide(521.2), 66.0],
+            11.0,
+            [18, 18, 20],
+        );
         let pct_text = format!("{:.0}%", val.clamp(0.0, 100.0));
         let pct_w = self.canvas.font.label(&pct_text, 12.0)?.advance / self.canvas.target.scale;
-        self.canvas
-            .left(caption, (296.0, top + 16.0, 480.0 - pct_w), (12.0, TEXT))?;
+        self.canvas.left(
+            caption,
+            (296.0, top + 16.0, self.wide(480.0) - pct_w),
+            (12.0, TEXT),
+        )?;
         self.canvas.left(
             &pct_text,
-            (791.2 - pct_w, top + 16.0, pct_w + 1.0),
+            (self.wide(791.2) - pct_w, top + 16.0, pct_w + 1.0),
             (12.0, self.strong),
         )?;
         self.draw_model_progress_bar(top + 32.0, val, shimmer);
         let detail = self.model_progress_detail();
-        self.canvas
-            .left(&detail, (296.0, top + 52.0, 495.2), (11.0, MUTED))?;
+        self.canvas.left(
+            &detail,
+            (296.0, top + 52.0, self.wide(495.2)),
+            (11.0, MUTED),
+        )?;
         self.canvas.target.opacity = saved;
         Ok(78.0)
     }
 
     fn draw_model_progress_bar(&mut self, y: f64, val: f64, shimmer: Option<f64>) {
-        let track = [296.0, y, 495.2, 6.0];
+        let track = [296.0, y, self.wide(495.2), 6.0];
         self.canvas.fill(track, 3.0, [38; 3]);
         let frac = (val / 100.0).clamp(0.0, 1.0);
-        let fill_w = (495.2 * frac).max(if frac > 0.0 { 6.0 } else { 0.0 });
+        let fill_w = (self.wide(495.2) * frac).max(if frac > 0.0 { 6.0 } else { 0.0 });
         if fill_w > 0.0 {
             self.canvas.fill([296.0, y, fill_w, 6.0], 3.0, self.accent);
         }
         if let Some(t) = shimmer {
-            let pulse_x = 296.0 - 90.0 + (495.2 + 90.0) * t;
+            let pulse_x = 296.0 - 90.0 + (self.wide(495.2) + 90.0) * t;
             let left = pulse_x.max(296.0);
-            let right = (pulse_x + 90.0).min(791.2);
+            let right = (pulse_x + 90.0).min(self.wide(791.2));
             if right > left {
                 let saved = self.canvas.target.opacity;
                 self.canvas.target.opacity = saved * 0.42;
@@ -1146,9 +1213,12 @@ impl Ui<'_> {
         self.canvas.target.opacity = saved * alpha;
         let top = y - 6.0 + dy;
         self.canvas
-            .fill([282.0, top, 523.2, 62.0], 12.0, [40, 74, 52]);
-        self.canvas
-            .fill([283.0, top + 1.0, 521.2, 60.0], 11.0, [18, 24, 20]);
+            .fill([282.0, top, self.wide(523.2), 62.0], 12.0, [40, 74, 52]);
+        self.canvas.fill(
+            [283.0, top + 1.0, self.wide(521.2), 60.0],
+            11.0,
+            [18, 24, 20],
+        );
         self.canvas
             .fill([296.0, top + 17.0, 28.0, 28.0], 14.0, [36, 92, 56]);
         self.canvas.stroke_polyline(
@@ -1161,8 +1231,11 @@ impl Ui<'_> {
             WHITE,
         );
         let ready = self.locale.get("translation.modelReady");
-        self.canvas
-            .left(&ready, (336.0, top + 21.0, 455.0), (13.0, [157, 218, 184]))?;
+        self.canvas.left(
+            &ready,
+            (336.0, top + 21.0, self.wide(455.0)),
+            (13.0, [157, 218, 184]),
+        )?;
         let hint_key = if !self.editor.data.enable_live_translation {
             "translation.readyEnableHint"
         } else if self.editor.data.auto_live_translation {
@@ -1172,7 +1245,7 @@ impl Ui<'_> {
         };
         let hint = self.locale.get(hint_key);
         self.canvas
-            .left(&hint, (336.0, top + 41.0, 455.0), (11.5, MUTED))?;
+            .left(&hint, (336.0, top + 41.0, self.wide(455.0)), (11.5, MUTED))?;
         self.canvas.target.opacity = saved;
         Ok(74.0)
     }
@@ -1197,7 +1270,7 @@ impl Ui<'_> {
             y += self.draw_model_progress_card(y, &caption)?;
         } else if job == Some(Operation::Check) {
             let status = self.locale.get("translation.verifying");
-            y += self.wrap_value(&status, 282.0, y, 523.2, 12.0, 18.0)? + 18.0;
+            y += self.wrap_value(&status, 282.0, y, self.wide(523.2), 12.0, 18.0)? + 18.0;
         } else if installed && self.editor.model.status.is_none() {
             y += self.draw_model_ready_card(y)?;
         } else {
@@ -1210,7 +1283,7 @@ impl Ui<'_> {
                 .locale
                 .get(key)
                 .replace("{0}", &self.editor.model.percent.to_string());
-            y += self.wrap_value(&status, 282.0, y, 523.2, 12.0, 18.0)? + 18.0;
+            y += self.wrap_value(&status, 282.0, y, self.wide(523.2), 12.0, 18.0)? + 18.0;
         }
         let mut x = 282.0;
         for (key, action, active, min_width) in [
@@ -1250,8 +1323,8 @@ impl Ui<'_> {
             let label = self.locale.get(key);
             let width = (self.canvas.font.label(&label, 13.0)?.advance / self.canvas.target.scale
                 + 24.0)
-                .clamp(min_width, 523.2);
-            if x + width > 805.2 {
+                .clamp(min_width, self.wide(523.2));
+            if x + width > self.wide(805.2) {
                 x = 282.0;
                 y += 54.0;
             }
@@ -1270,7 +1343,14 @@ impl Ui<'_> {
         if custom {
             return Ok(y + 25.0);
         }
-        Ok(y + self.wrapped("translation.downloadPrivacy", 282.0, y, 523.2, 12.0, 18.0)? + 43.0)
+        Ok(y + self.wrapped(
+            "translation.downloadPrivacy",
+            282.0,
+            y,
+            self.wide(523.2),
+            12.0,
+            18.0,
+        )? + 43.0)
     }
 
     fn draw_expander(
@@ -1309,7 +1389,7 @@ impl Ui<'_> {
     fn tuning(&mut self, mut y: f64) -> Result<f64> {
         let tuning_fade = self.component(y, 36.0, |ui| {
             ui.draw_expander(
-                [282.0, y, 523.2, 36.0],
+                [282.0, y, ui.wide(523.2), 36.0],
                 "expander.tuning",
                 (
                     "translation.advanced",
@@ -1333,7 +1413,14 @@ impl Ui<'_> {
         let base_alpha0 = self.canvas.target.opacity;
         self.canvas.target.opacity = base_alpha0 * p0_a;
         self.canvas.target.origin.1 += p0_y;
-        self.text("translation.customPrompt", 282.0, y, 523.2, 14.0, TEXT)?;
+        self.text(
+            "translation.customPrompt",
+            282.0,
+            y,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         let first = self.hits.len();
         let locked = self
             .editor
@@ -1343,10 +1430,13 @@ impl Ui<'_> {
         if locked {
             self.canvas.target.opacity *= 0.45;
         }
-        self.combo([282.0, y + 18.0, 523.2, 44.0], Choice::CustomPrompt)?;
+        self.combo(
+            [282.0, y + 18.0, self.wide(523.2), 44.0],
+            Choice::CustomPrompt,
+        )?;
         let width = self
             .button_width("translation.customImport", 96.0, 18.0)?
-            .min(523.2);
+            .min(self.wide(523.2));
         self.button(
             [282.0, y + 70.0, width, 46.0],
             "translation.customImport",
@@ -1359,8 +1449,22 @@ impl Ui<'_> {
         self.canvas.target.opacity = base_alpha0;
         self.canvas.target.origin.1 = base_y0;
         y += 131.0;
-        y += self.wrapped("translation.customHint", 282.0, y, 523.2, 12.0, 18.0)? + 16.0;
-        y += self.wrapped("translation.advancedHint", 282.0, y, 523.2, 12.0, 18.0)? + 2.0;
+        y += self.wrapped(
+            "translation.customHint",
+            282.0,
+            y,
+            self.wide(523.2),
+            12.0,
+            18.0,
+        )? + 16.0;
+        y += self.wrapped(
+            "translation.advancedHint",
+            282.0,
+            y,
+            self.wide(523.2),
+            12.0,
+            18.0,
+        )? + 2.0;
         for (index, field) in crate::settings_editor::TUNING.iter().enumerate() {
             let (ca, cy) = self.feedback.expander_child_pose(
                 super::feedback::CollapsibleKey::TranslationTuning,
@@ -1375,13 +1479,13 @@ impl Ui<'_> {
                     &format!("translation.advancedGroup.{group}"),
                     282.0,
                     y + 36.0,
-                    523.2,
+                    self.wide(523.2),
                     14.0,
                     TEXT,
                 )?;
                 y += 58.0;
             }
-            let lines = self.wrap_lines(&self.locale.get(field.key), 411.2, 12.0)?;
+            let lines = self.wrap_lines(&self.locale.get(field.key), self.wide(411.2), 12.0)?;
             let height = f64::from(u32::try_from(lines.len())?) * 18.0;
             let center = y + height.max(44.0) / 2.0;
             self.render_lines(&lines, (282.0, center - height / 2.0 + 9.0), 12.0, 18.0)?;
@@ -1392,18 +1496,18 @@ impl Ui<'_> {
                     .number
                     .as_ref()
                     .filter(|(active, _)| *active == index);
-                let rect = [709.2, center - 22.0, 96.0, 44.0];
+                let rect = [ui.wide(709.2), center - 22.0, 96.0, 44.0];
                 let key = entry_key(Entry::Number(index));
                 let (hover, focus) = ui.feedback.input_box(
                     &key,
-                    (757.2, center + ui.canvas.target.origin.1),
+                    (ui.wide(757.2), center + ui.canvas.target.origin.1),
                     input.is_some(),
                 );
                 let border = tint(tint([43; 3], [66, 66, 76], hover), ui.accent, focus);
                 let fill = tint([26, 26, 28], [32, 32, 36], hover);
                 ui.canvas.fill(rect, 12.0, border);
                 ui.canvas
-                    .fill([710.2, center - 21.0, 94.0, 42.0], 11.0, fill);
+                    .fill([ui.wide(710.2), center - 21.0, 94.0, 42.0], 11.0, fill);
                 if input.is_some() {
                     let line = super::EntryLine::new(
                         ui.canvas.font,
@@ -1422,7 +1526,7 @@ impl Ui<'_> {
                         ui.canvas.font.label(&value, 13.0)?.advance / ui.canvas.target.scale;
                     ui.canvas.left(
                         &value,
-                        (791.2 - width.min(68.0), center, 68.0),
+                        (ui.wide(791.2) - width.min(68.0), center, 68.0),
                         (13.0, TEXT),
                     )?;
                 }
@@ -1441,12 +1545,19 @@ impl Ui<'_> {
             let width = (self.canvas.font.label(&self.locale.get(key), 13.0)?.advance
                 / self.canvas.target.scale
                 + 36.0)
-                .clamp(96.0, 523.2);
+                .clamp(96.0, self.wide(523.2));
             self.button([282.0, y, width, 46.0], key, action, false)?;
             y += 46.0;
             if matches!(action, Action::FastTranslation) {
                 y += 16.0;
-                y += self.wrapped("translation.fastHint", 282.0, y, 523.2, 12.0, 18.0)?;
+                y += self.wrapped(
+                    "translation.fastHint",
+                    282.0,
+                    y,
+                    self.wide(523.2),
+                    12.0,
+                    18.0,
+                )?;
             }
         }
         self.canvas.target.opacity = saved_opacity;
@@ -1463,7 +1574,14 @@ impl Ui<'_> {
         let mut y = top + 43.0;
         for &(key, field) in rows(Section::Updates).iter().rev() {
             self.flag(key, 254.0, y, field)?;
-            let h = self.wrapped(&format!("{key}.hint"), 254.0, y + 32.0, 551.2, 12.0, 18.0)?;
+            let h = self.wrapped(
+                &format!("{key}.hint"),
+                254.0,
+                y + 32.0,
+                self.wide(551.2),
+                12.0,
+                18.0,
+            )?;
             y += 72.0 + h;
         }
         let state = self.editor.update_status;
@@ -1475,8 +1593,11 @@ impl Ui<'_> {
         let check_width = self.button_width("settings.checkUpdate", 92.0, 18.0)?;
         let changelog_width = self.button_width("settings.btn.changelog", 140.0, 18.0)?;
         self.component(y - 18.0, 22.0, |ui| {
-            ui.canvas
-                .left(&status, (254.0, y - 5.0, 539.2 - check_width), (14.0, TEXT))?;
+            ui.canvas.left(
+                &status,
+                (254.0, y - 5.0, ui.wide(539.2) - check_width),
+                (14.0, TEXT),
+            )?;
             Ok(())
         })?;
         let version = self
@@ -1488,7 +1609,7 @@ impl Ui<'_> {
             Ok(())
         })?;
         self.button(
-            [805.2 - check_width, y - 16.0, check_width, 40.0],
+            [self.wide(805.2) - check_width, y - 16.0, check_width, 40.0],
             "settings.checkUpdate",
             Action::CheckUpdates,
             false,
@@ -1501,7 +1622,7 @@ impl Ui<'_> {
             Status::Available | Status::Preparing | Status::Downloading(_)
         ) {
             self.button(
-                [254.0, y + 54.0, 551.2, 46.0],
+                [254.0, y + 54.0, self.wide(551.2), 46.0],
                 "settings.downloadInstall",
                 Action::DownloadUpdate,
                 true,
@@ -1547,7 +1668,7 @@ impl Ui<'_> {
         .into_iter()
         .enumerate()
         {
-            self.text(key, 254.0, y + 141.0, 499.2, 14.0, TEXT)?;
+            self.text(key, 254.0, y + 141.0, self.wide(499.2), 14.0, TEXT)?;
             let description = match (action, self.editor.notices.cache_removed) {
                 (Action::Cleanup(_), Some(0)) => self.locale.get("settings.clearCache.clean"),
                 (Action::Cleanup(_), Some(count)) => self
@@ -1556,13 +1677,14 @@ impl Ui<'_> {
                     .replace("{0}", &count.to_string()),
                 _ => self.locale.get(&format!("{key}.hint")),
             };
-            let hint = self.wrap_value(&description, 254.0, y + 164.0, 499.2, 12.0, 18.0)?;
+            let hint =
+                self.wrap_value(&description, 254.0, y + 164.0, self.wide(499.2), 12.0, 18.0)?;
             self.component(y + 130.0, 40.0, |ui| {
                 let target = &mut ui.canvas.target;
                 let state = ui.editor.update_icons[index];
                 let size = state.scale() * 36.0;
                 let position = (
-                    785.2 - size / 2.0 + target.origin.0,
+                    ui.layout.wide(785.2) - size / 2.0 + target.origin.0,
                     y + 150.0 - size / 2.0 + target.origin.1,
                 );
                 super::icon::paint(
@@ -1576,7 +1698,8 @@ impl Ui<'_> {
                         super::icon::FillRule::EvenOdd,
                     ),
                 );
-                ui.hits.push(([765.2, y + 130.0, 40.0, 40.0], action));
+                ui.hits
+                    .push(([ui.wide(765.2), y + 130.0, 40.0, 40.0], action));
                 Ok(())
             })?;
             y += 62.0 + hint;
@@ -1598,7 +1721,7 @@ impl Ui<'_> {
                 } else {
                     32.0
                 },
-                551.0,
+                self.wide(551.0),
                 12.0,
                 18.0,
             )?;
@@ -1694,7 +1817,7 @@ impl Ui<'_> {
             "settings.autoDismissNotify.hint",
             282.0,
             y + 32.0,
-            523.2,
+            self.wide(523.2),
             12.0,
             18.0,
         )?;
@@ -1708,9 +1831,9 @@ impl Ui<'_> {
 
     pub(super) fn card(&mut self, top: f64, height: f64) {
         self.canvas
-            .fill([229.0, top, 601.2, height], CARD_RADIUS, [22; 3]);
+            .fill([229.0, top, self.wide(601.2), height], CARD_RADIUS, [22; 3]);
         self.canvas.fill(
-            [230.0, top + 1.0, 599.2, height - 2.0],
+            [230.0, top + 1.0, self.wide(599.2), height - 2.0],
             CARD_RADIUS - 1.0,
             self.card_fill,
         );
@@ -1719,21 +1842,28 @@ impl Ui<'_> {
     pub(super) fn system(&mut self, top: f64) -> Result<f64> {
         let mut hints = Vec::new();
         for (key, width) in [
-            ("settings.language.hint", 551.2),
-            ("settings.enableWeather.hint", 551.2),
-            ("settings.manualCity.hint", 523.2),
-            ("settings.exportSettings.hint", 443.2),
-            ("settings.importSettings.hint", 443.2),
+            ("settings.language.hint", self.wide(551.2)),
+            ("settings.enableWeather.hint", self.wide(551.2)),
+            ("settings.manualCity.hint", self.wide(523.2)),
+            ("settings.exportSettings.hint", self.wide(443.2)),
+            ("settings.importSettings.hint", self.wide(443.2)),
         ] {
             hints.push(self.wrap_lines(&self.locale.get(key), width, 12.0)?);
         }
         let height = |i: usize| f64::from(u32::try_from(hints[i].len()).unwrap_or_default()) * 18.0;
         let first = 328.0 + height(0) + height(1) + height(2);
         self.card(top, first);
-        self.text("settings.language", 254.0, top + 38.0, 551.2, 14.0, TEXT)?;
+        self.text(
+            "settings.language",
+            254.0,
+            top + 38.0,
+            self.wide(551.2),
+            14.0,
+            TEXT,
+        )?;
         self.render_lines(&hints[0], (254.0, top + 61.0), 12.0, 18.0)?;
         let combo = top + 67.0 + height(0);
-        self.combo([254.0, combo, 551.2, 44.0], Choice::Language)?;
+        self.combo([254.0, combo, self.wide(551.2), 44.0], Choice::Language)?;
         self.flag(
             "settings.enableWeather",
             254.0,
@@ -1742,7 +1872,7 @@ impl Ui<'_> {
         )?;
         self.render_lines(&hints[1], (254.0, combo + 122.0), 12.0, 18.0)?;
         let city = combo + 147.0 + height(1);
-        let bounds = [282.0, city + 21.0, 523.2, 44.0];
+        let bounds = [282.0, city + 21.0, self.wide(523.2), 44.0];
         let card_opacity = self.canvas.target.opacity;
         self.canvas.target.opacity = card_opacity
             * self.feedback.dep_opacity(
@@ -1751,7 +1881,14 @@ impl Ui<'_> {
                 (0.45, 0.240),
             );
         self.branch(282.0, city, 25.0);
-        self.text("settings.manualCity", 282.0, city, 523.2, 14.0, TEXT)?;
+        self.text(
+            "settings.manualCity",
+            282.0,
+            city,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         self.component(bounds[1], bounds[3], |ui| {
             if ui.editor.data.enable_weather {
                 ui.hits.push((bounds, Action::Focus(Entry::City)));
@@ -1766,7 +1903,7 @@ impl Ui<'_> {
             let fill = tint([26, 26, 28], [32, 32, 36], hover);
             ui.canvas.fill(bounds, 12.0, border);
             ui.canvas
-                .fill([283.0, city + 22.0, 521.2, 42.0], 11.0, fill);
+                .fill([283.0, city + 22.0, ui.wide(521.2), 42.0], 11.0, fill);
             if focused {
                 let line = super::EntryLine::new(ui.canvas.font, ui.editor, Entry::City, bounds)?;
                 line.draw(
@@ -1777,7 +1914,7 @@ impl Ui<'_> {
             } else {
                 ui.canvas.left(
                     &ui.editor.data.manual_city,
-                    (296.0, city + 43.0, 495.2),
+                    (296.0, city + 43.0, ui.wide(495.2)),
                     (13.0, TEXT),
                 )
             }
@@ -1798,7 +1935,7 @@ impl Ui<'_> {
             "settings.section.backup",
             254.0,
             backup + 34.0,
-            551.2,
+            self.wide(551.2),
             14.0,
             TEXT,
         )?;
@@ -1807,10 +1944,10 @@ impl Ui<'_> {
             (3, "settings.exportSettings", Transfer::Export),
             (4, "settings.importSettings", Transfer::Import),
         ] {
-            self.text(key, 254.0, y, 443.2, 14.0, TEXT)?;
+            self.text(key, 254.0, y, self.wide(443.2), 14.0, TEXT)?;
             self.render_lines(&hints[i], (254.0, y + 23.0), 12.0, 18.0)?;
             self.button(
-                [709.2, y - 19.0 + height(i) / 2.0, 96.0, 38.0],
+                [self.wide(709.2), y - 19.0 + height(i) / 2.0, 96.0, 38.0],
                 &format!("{key}.btn"),
                 Action::Transfer(kind),
                 false,
@@ -1822,7 +1959,7 @@ impl Ui<'_> {
                 key,
                 254.0,
                 backup + second - 24.0,
-                551.2,
+                self.wide(551.2),
                 12.0,
                 [48, 209, 88],
             )?;
@@ -1839,7 +1976,7 @@ impl Ui<'_> {
             let label = self.locale.get(&format!("{INDICATORS}.{name}"));
             let text = self.canvas.font.label(&label, 12.0)?.advance / self.canvas.target.scale;
             let width = text + 38.0;
-            if x > 254.0 && x + width > 805.2 {
+            if x > 254.0 && x + width > self.wide(805.2) {
                 (x, y) = (254.0, y + HEIGHT + 8.0);
             }
             if let Some(top) = top {
@@ -1879,7 +2016,11 @@ impl Ui<'_> {
             if key == INDICATORS {
                 height += self.indicator_legend(None)?;
             }
-            let width = if hints.is_empty() { 521.2 } else { 551.2 };
+            let width = if hints.is_empty() {
+                self.wide(521.2)
+            } else {
+                self.wide(551.2)
+            };
             let lines = self.wrap_lines(&text, width, 12.0)?;
             height += f64::from(u32::try_from(lines.len())?) * 18.0;
             hints.push(lines);
@@ -1889,18 +2030,21 @@ impl Ui<'_> {
         let height = height + 61.0 + 12.0 * 72.0 + 3.0 * 27.9333 + 110.0;
         self.card(top, height);
         let local = self.editor.data.enable_local_only_mode;
-        self.canvas
-            .fill([254.0, top + 13.0, 551.2, local_height], 12.0, [36; 3]);
         self.canvas.fill(
-            [255.0, top + 14.0, 549.2, local_height - 2.0],
+            [254.0, top + 13.0, self.wide(551.2), local_height],
+            12.0,
+            [36; 3],
+        );
+        self.canvas.fill(
+            [255.0, top + 14.0, self.wide(549.2), local_height - 2.0],
             11.0,
             [18; 3],
         );
         self.component(top + 21.0, 36.0, |ui| {
-            ui.text(options[0].0, 269.0, top + 40.8, 455.0, 14.0, TEXT)?;
-            ui.switch(options[0].0, 764.2, top + 39.0, local);
+            ui.text(options[0].0, 269.0, top + 40.8, ui.wide(455.0), 14.0, TEXT)?;
+            ui.switch(options[0].0, ui.wide(764.2), top + 39.0, local);
             ui.hits.push((
-                [269.0, top + 21.0, 521.2, 36.0],
+                [269.0, top + 21.0, ui.wide(521.2), 36.0],
                 Action::Toggle(options[0].1.write),
             ));
             Ok(())
@@ -1929,7 +2073,7 @@ impl Ui<'_> {
                 if i > 1 {
                     y += 27.9333;
                 }
-                self.text(header, 254.0, y - 41.0, 551.2, 10.0, MUTED)?;
+                self.text(header, 254.0, y - 41.0, self.wide(551.2), 10.0, MUTED)?;
                 if i == 1 && badge_alpha > 0.001 {
                     self.draw_local_only_pill(y - 41.0, badge_alpha, badge_scale)?;
                 }
@@ -1955,6 +2099,7 @@ impl Ui<'_> {
             }
             y += 72.0 + hint;
         }
+        let half = (self.wide(551.2) - 10.0) / 2.0;
         for (x, key, action, cleared) in [
             (
                 254.0,
@@ -1963,7 +2108,7 @@ impl Ui<'_> {
                 self.editor.notices.history_cleared,
             ),
             (
-                534.6,
+                264.0 + half,
                 "settings.privacy.clearLog",
                 Action::Cleanup(Cleanup::Log),
                 self.editor.notices.log_cleared,
@@ -1979,7 +2124,7 @@ impl Ui<'_> {
             };
             let opacity = self.canvas.target.opacity;
             self.canvas.target.opacity *= alpha;
-            self.button([x, y - 12.0, 270.6, 38.0], label, action, false)?;
+            self.button([x, y - 12.0, half, 38.0], label, action, false)?;
             self.canvas.target.opacity = opacity;
         }
         Ok(height)
@@ -1990,7 +2135,7 @@ impl Ui<'_> {
         let tw = self.canvas.font.label(&label, 10.0)?.advance / self.canvas.target.scale;
         let w = (tw + 16.0) * scale;
         let h = 18.0 * scale;
-        let x = 805.2 - w;
+        let x = self.wide(805.2) - w;
         let y = center_y - h * 0.5;
         let saved = self.canvas.target.opacity;
         self.canvas.target.opacity = saved * alpha;
@@ -2020,7 +2165,7 @@ impl Ui<'_> {
             "settings.lyrics.providers",
             282.0,
             header + 13.0,
-            445.2,
+            self.wide(445.2),
             14.0,
             TEXT,
         )?;
@@ -2047,7 +2192,7 @@ impl Ui<'_> {
             let saved = self.canvas.target.opacity;
             self.canvas.target.opacity = saved * ind_op;
             self.canvas
-                .fill([282.0, ind_y, 523.2, ind_h], 12.0, [32, 33, 34]);
+                .fill([282.0, ind_y, self.wide(523.2), ind_h], 12.0, [32, 33, 34]);
             self.canvas.target.opacity = saved;
         }
         let top_idx = self.editor.row_top_index(List::Lyrics);
@@ -2074,14 +2219,14 @@ impl Ui<'_> {
         let data = &self.editor.data;
         let mut hints = Vec::new();
         for (key, width) in [
-            ("settings.enableSpotifyLyrics", 551.2),
-            ("settings.lyrics.providers", 445.2),
-            ("settings.enableSpotifyCanvas", 523.2),
-            ("settings.enableYouTubeSubtitles", 551.2),
-            ("settings.ignoreYouTubeAutoSubtitles", 523.2),
-            ("settings.subtitlePriority", 523.2),
-            ("settings.youtubeApi", 551.2),
-            ("settings.enableDebugMode", 551.2),
+            ("settings.enableSpotifyLyrics", self.wide(551.2)),
+            ("settings.lyrics.providers", self.wide(445.2)),
+            ("settings.enableSpotifyCanvas", self.wide(523.2)),
+            ("settings.enableYouTubeSubtitles", self.wide(551.2)),
+            ("settings.ignoreYouTubeAutoSubtitles", self.wide(523.2)),
+            ("settings.subtitlePriority", self.wide(523.2)),
+            ("settings.youtubeApi", self.wide(551.2)),
+            ("settings.enableDebugMode", self.wide(551.2)),
         ] {
             hints.push(self.wrap_lines(&self.locale.get(&format!("{key}.hint")), width, 12.0)?);
         }
@@ -2112,14 +2257,19 @@ impl Ui<'_> {
                 "settings.enableSpotifyCanvas",
                 282.0,
                 y + 31.8,
-                444.0,
+                ui.wide(444.0),
                 14.0,
                 TEXT,
             )?;
-            ui.switch("settings.enableSpotifyCanvas", 779.2, y + 30.0, enabled);
+            ui.switch(
+                "settings.enableSpotifyCanvas",
+                ui.wide(779.2),
+                y + 30.0,
+                enabled,
+            );
             if canvas_available {
                 ui.hits
-                    .push(([282.0, y + 12.0, 523.2, 36.0], Action::Canvas));
+                    .push(([282.0, y + 12.0, ui.wide(523.2), 36.0], Action::Canvas));
             }
             Ok(())
         })?;
@@ -2190,7 +2340,14 @@ impl Ui<'_> {
         )?;
         y += 67.0 + self.render_lines(&hints[4], (282.0, y + 32.0), 12.0, 18.0)?;
         self.tree_trunk(262.0, sub_auto_y - 22.0, &[sub_auto_y, y]);
-        self.text("settings.subtitlePriority", 282.0, y, 523.2, 14.0, TEXT)?;
+        self.text(
+            "settings.subtitlePriority",
+            282.0,
+            y,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         y += 23.0 + self.render_lines(&hints[5], (282.0, y + 23.0), 12.0, 18.0)?;
         y = self.subtitle_rows(282.0, y)?;
         if !data.enable_you_tube_subtitles {
@@ -2209,7 +2366,7 @@ impl Ui<'_> {
         }
         y += self.collapsible_group(
             super::feedback::CollapsibleKey::YouTubeApiKey,
-            (yt_top, 560.0, 148.0),
+            (yt_top, self.wide(560.0), 148.0),
             data.enable_you_tube_api,
             |ui| ui.youtube_field(yt_top),
         )?;
@@ -2233,11 +2390,11 @@ impl Ui<'_> {
         let (offset, lift_scale) = self.editor.row_pose(List::Lyrics, index);
         let top = base_y + offset;
         self.component(top, 62.0, |ui| {
-            if top + 62.0 >= ui.top && top + ui.canvas.target.origin.1 <= super::CONTENT_END {
+            if top + 62.0 >= ui.top && top + ui.canvas.target.origin.1 <= ui.layout.content_end() {
                 ui.provider_row(index, name, top, (lift_scale, lifted))?;
             } else {
                 ui.hits.push((
-                    [282.0, top, 523.2, 62.0],
+                    [282.0, top, ui.wide(523.2), 62.0],
                     Action::Priority(List::Lyrics, index),
                 ));
             }
@@ -2298,7 +2455,7 @@ impl Ui<'_> {
                 &format!("settings.subtitleMode.{key}"),
                 x + 28.0 - pad,
                 y + 22.0,
-                400.0,
+                ui.wide(400.0),
                 14.0,
                 TEXT,
             )?;
@@ -2312,12 +2469,19 @@ impl Ui<'_> {
     }
 
     fn youtube_field(&mut self, top: f64) -> Result<()> {
-        self.text("settings.youtubeApiKey", 282.0, top, 523.2, 14.0, TEXT)?;
+        self.text(
+            "settings.youtubeApiKey",
+            282.0,
+            top,
+            self.wide(523.2),
+            14.0,
+            TEXT,
+        )?;
         self.wrapped(
             "settings.youtubeApiKey.hint",
             282.0,
             top + 23.0,
-            523.2,
+            self.wide(523.2),
             12.0,
             18.0,
         )?;
@@ -2328,7 +2492,7 @@ impl Ui<'_> {
                 "settings.youtubeApi.statusUnexpectedLength" => [255, 214, 10],
                 _ => [255, 69, 58],
             };
-            self.text(status, 282.0, top + 108.0, 523.2, 12.0, color)?;
+            self.text(status, 282.0, top + 108.0, self.wide(523.2), 12.0, color)?;
         }
         Ok(())
     }
@@ -2341,11 +2505,19 @@ impl Ui<'_> {
         (lift_scale, lifted): (f64, bool),
     ) -> Result<()> {
         let selected = index == self.editor.provider;
-        let center = (282.0 + 261.6, y + 31.0 + self.canvas.target.origin.1);
+        let center = (
+            282.0 + self.wide(523.2) / 2.0,
+            y + 31.0 + self.canvas.target.origin.1,
+        );
         let (hover, press, focused) = self.feedback.lyrics_row_press(name, center);
         let scale = lift_scale * (1.0 - press * 0.012);
-        let (sw, sh) = (523.2 * scale, 62.0 * scale);
-        let rect = [282.0 + (523.2 - sw) * 0.5, y + (62.0 - sh) * 0.5, sw, sh];
+        let (sw, sh) = (self.wide(523.2) * scale, 62.0 * scale);
+        let rect = [
+            282.0 + (self.wide(523.2) - sw) * 0.5,
+            y + (62.0 - sh) * 0.5,
+            sw,
+            sh,
+        ];
         let opacity = self.canvas.target.opacity;
         if lifted {
             self.canvas
@@ -2369,7 +2541,7 @@ impl Ui<'_> {
         )?;
         self.canvas.left(
             name,
-            (320.0, y + 23.0, 445.2),
+            (320.0, y + 23.0, self.wide(445.2)),
             (14.0, if selected { self.strong } else { TEXT }),
         )?;
         let provider = match name {
@@ -2387,7 +2559,7 @@ impl Ui<'_> {
                 &format!("settings.lyrics.provider.{provider}.desc"),
                 320.0,
                 y + 44.0,
-                445.2,
+                self.wide(445.2),
                 12.0,
                 18.0,
             )?;
@@ -2398,10 +2570,11 @@ impl Ui<'_> {
             tint([100, 106, 112], TEXT, hi)
         };
         for dy in [28.0, 31.0, 34.0] {
-            self.canvas.fill([779.0, y + dy, 12.0, 1.2], 0.0, grip);
+            self.canvas
+                .fill([self.wide(779.0), y + dy, 12.0, 1.2], 0.0, grip);
         }
         self.hits.push((
-            [282.0, y, 523.2, 62.0],
+            [282.0, y, self.wide(523.2), 62.0],
             Action::Priority(List::Lyrics, index),
         ));
         Ok(())
@@ -2414,7 +2587,7 @@ impl Ui<'_> {
             let restore = self.locale.get("settings.performance.preset.rollback");
             reserved = reserved.max(self.canvas.font.label(&restore, 12.0)?.advance);
         }
-        let width = 496.2 - reserved / self.canvas.target.scale;
+        let width = self.wide(496.2) - reserved / self.canvas.target.scale;
         let lines = self.wrap_lines(desc, width, 12.0)?;
         let h = 46.0 + 18.0 * f64::from(u32::try_from(lines.len())?);
         Ok((width, h, lines))
@@ -2429,7 +2602,7 @@ impl Ui<'_> {
             "settings.performance.presets",
             254.0,
             top + 37.6,
-            551.2,
+            self.wide(551.2),
             14.0,
             TEXT,
         )?;
@@ -2437,7 +2610,7 @@ impl Ui<'_> {
             "settings.performance.presets.hint",
             254.0,
             top + 61.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             18.0,
         )?;
@@ -2484,19 +2657,22 @@ impl Ui<'_> {
                 let saved = self.canvas.target.opacity;
                 self.canvas.target.opacity = saved * ind_op * 0.10;
                 self.canvas
-                    .fill([254.0, ind_y, 551.2, ind_h], 10.0, self.accent);
+                    .fill([254.0, ind_y, self.wide(551.2), ind_h], 10.0, self.accent);
                 self.canvas.target.opacity = saved;
             }
         }
         for (id, key, row_y, h, width, wrapped, is_backup) in entries {
             self.preset_row_measured(row_y, h, id, (&key, width, &wrapped, is_backup))?;
             if is_backup {
-                self.canvas
-                    .fill([258.0, row_y + h + 8.0, 543.2, 1.0], 0.0, [25; 3]);
+                self.canvas.fill(
+                    [258.0, row_y + h + 8.0, self.wide(543.2), 1.0],
+                    0.0,
+                    [25; 3],
+                );
             }
         }
         if let Some(status) = self.editor.notices.profile_status {
-            self.text(status, 254.0, y + 14.0, 551.2, 12.0, self.strong)?;
+            self.text(status, 254.0, y + 14.0, self.wide(551.2), 12.0, self.strong)?;
             y += 36.0;
         }
         Ok(y)
@@ -2526,21 +2702,36 @@ impl Ui<'_> {
         y += 199.0;
         for &(key, field) in rows(Section::Performance) {
             self.flag(key, 254.0, y, field)?;
-            y += 72.0 + self.wrapped(&format!("{key}.hint"), 254.0, y + 32.0, 551.2, 12.0, 18.0)?;
+            y += 72.0
+                + self.wrapped(
+                    &format!("{key}.hint"),
+                    254.0,
+                    y + 32.0,
+                    self.wide(551.2),
+                    12.0,
+                    18.0,
+                )?;
         }
-        self.text("settings.gpuPreference", 254.0, y, 551.2, 14.0, TEXT)?;
+        self.text(
+            "settings.gpuPreference",
+            254.0,
+            y,
+            self.wide(551.2),
+            14.0,
+            TEXT,
+        )?;
         let gpu_hint = self.wrapped(
             "settings.gpuPreference.hint",
             254.0,
             y + 23.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             18.0,
         )?;
         let note_y = y + 25.0 + gpu_hint;
         let note_lines = self.wrap_lines(
             &self.locale.get("settings.gpuPreference.restartNote"),
-            551.2,
+            self.wide(551.2),
             11.5,
         )?;
         let note_h =
@@ -2548,12 +2739,19 @@ impl Ui<'_> {
         let gpu_combo = note_y + (note_h - 4.0).max(12.0);
         self.combo([254.0, gpu_combo, 200.0, 44.0], Choice::Gpu)?;
         y = gpu_combo + 83.0;
-        self.text("settings.processPriority", 254.0, y, 551.2, 14.0, TEXT)?;
+        self.text(
+            "settings.processPriority",
+            254.0,
+            y,
+            self.wide(551.2),
+            14.0,
+            TEXT,
+        )?;
         let pri_hint = self.wrapped(
             "settings.processPriority.hint",
             254.0,
             y + 23.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             18.0,
         )?;
@@ -2568,9 +2766,16 @@ impl Ui<'_> {
             (Choice::Camera, "settings.camera"),
             (Choice::Speaker, "settings.visualizerAudio"),
         ] {
-            self.text(key, 254.0, y, 568.0, 14.0, TEXT)?;
-            self.text(&format!("{key}.hint"), 254.0, y + 23.0, 568.0, 12.0, MUTED)?;
-            self.combo([254.0, y + 39.0, 568.0, 44.0], kind)?;
+            self.text(key, 254.0, y, self.wide(568.0), 14.0, TEXT)?;
+            self.text(
+                &format!("{key}.hint"),
+                254.0,
+                y + 23.0,
+                self.wide(568.0),
+                12.0,
+                MUTED,
+            )?;
+            self.combo([254.0, y + 39.0, self.wide(568.0), 44.0], kind)?;
             y += 124.0;
         }
         Ok(())
@@ -2693,7 +2898,10 @@ impl Ui<'_> {
             super::feedback::PresetKind::Regular
         };
         self.component(y, h, |ui| {
-            let center = (529.6, y + h * 0.5 + ui.canvas.target.origin.1);
+            let center = (
+                254.0 + ui.wide(551.2) / 2.0,
+                y + h * 0.5 + ui.canvas.target.origin.1,
+            );
             let measured = ui.canvas.target.clip.bottom > ui.canvas.target.clip.top;
             let (hover, press, focused, selected) = if measured {
                 ui.feedback.preset(key, center, active)
@@ -2702,9 +2910,14 @@ impl Ui<'_> {
             };
             let extra = ui.feedback.preset_row_extra(id, active, kind);
             let scale = 1.0 - press * 0.012;
-            let (sw, sh) = (551.2 * scale, h * scale);
+            let (sw, sh) = (ui.wide(551.2) * scale, h * scale);
             let ry = y + extra.enter_y;
-            let bounds = [254.0 + (551.2 - sw) * 0.5, ry + (h - sh) * 0.5, sw, sh];
+            let bounds = [
+                254.0 + (ui.wide(551.2) - sw) * 0.5,
+                ry + (h - sh) * 0.5,
+                sw,
+                sh,
+            ];
             let opacity = ui.canvas.target.opacity * extra.enter_alpha;
             ui.canvas.target.opacity = opacity;
             let hi = hover.max(f64::from(focused));
@@ -2760,7 +2973,8 @@ impl Ui<'_> {
                 )?;
             }
             ui.canvas.target.opacity = opacity;
-            ui.hits.push(([254.0, y, 551.2, h], Action::Preset(id)));
+            ui.hits
+                .push(([254.0, y, ui.wide(551.2), h], Action::Preset(id)));
             Ok(())
         })
     }
@@ -2772,7 +2986,7 @@ impl Ui<'_> {
 
     fn toggle(&mut self, key: &str, x: f64, y: f64, checked: bool, action: Action) -> Result<()> {
         self.component(y - 18.0, 36.0, |ui| {
-            ui.text(key, x, y + 1.8, 730.0 - x, 14.0, TEXT)?;
+            ui.text(key, x, y + 1.8, ui.wide(730.0) - x, 14.0, TEXT)?;
             ui.switch(key, ui.control_right - 26.0, y, checked);
             ui.hits
                 .push(([x, y - 18.0, ui.control_right - x, 36.0], action));
@@ -2806,12 +3020,19 @@ impl Ui<'_> {
 
     /// A small screen with the twelve places of the notch along its edges.
     fn dock_picker(&mut self, start: f64) -> Result<()> {
-        self.text("settings.notchDock", 254.0, start + 38.0, 551.2, 14.0, TEXT)?;
+        self.text(
+            "settings.notchDock",
+            254.0,
+            start + 38.0,
+            self.wide(551.2),
+            14.0,
+            TEXT,
+        )?;
         self.text(
             "settings.notchDock.hint",
             254.0,
             start + 61.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             MUTED,
         )?;
@@ -2900,7 +3121,7 @@ impl Ui<'_> {
         self.component(start + 23.1, 18.0, |ui| {
             ui.canvas.left(
                 &name,
-                (805.2 - width, start + 32.1, width + 0.1),
+                (ui.wide(805.2) - width, start + 32.1, width + 0.1),
                 (12.0, ui.strong),
             )?;
             Ok(())
@@ -2909,7 +3130,7 @@ impl Ui<'_> {
             "settings.accentColor",
             254.0,
             start + 38.0,
-            400.0,
+            self.wide(400.0),
             14.0,
             TEXT,
         )?;
@@ -2917,7 +3138,7 @@ impl Ui<'_> {
             "settings.accentColor.hint",
             254.0,
             start + 61.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             MUTED,
         )?;
@@ -2926,7 +3147,7 @@ impl Ui<'_> {
             "settings.notchFill",
             254.0,
             start + 166.0,
-            551.2,
+            self.wide(551.2),
             14.0,
             TEXT,
         )?;
@@ -2934,7 +3155,7 @@ impl Ui<'_> {
             "settings.notchFill.hint",
             254.0,
             start + 189.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             MUTED,
         )?;
@@ -2960,7 +3181,7 @@ impl Ui<'_> {
                 "settings.dynamicIslandMode.hint",
                 254.0,
                 y + 32.0,
-                551.2,
+                ui.wide(551.2),
                 12.0,
                 MUTED,
             )
@@ -3004,14 +3225,14 @@ impl Ui<'_> {
             (Choice::Expanded, "settings.expandedWidget"),
             (Choice::ClockStyle, "settings.clockPageStyle"),
         ] {
-            self.text(key, 254.0, y + 13.0, 551.2, 14.0, TEXT)?;
+            self.text(key, 254.0, y + 13.0, self.wide(551.2), 14.0, TEXT)?;
             let hint = self
                 .locale
                 .get(&format!("{key}.hint"))
                 .replace("{0}", &self.locale.get("settings.nav.system"))
                 .replace("{1}", &self.locale.get("settings.nav.privacy"));
-            y += 42.0 + self.wrap_value(&hint, 254.0, y + 35.0, 551.2, 12.0, 18.0)?;
-            self.combo([254.0, y, 551.2, 44.0], kind)?;
+            y += 42.0 + self.wrap_value(&hint, 254.0, y + 35.0, self.wide(551.2), 12.0, 18.0)?;
+            self.combo([254.0, y, self.wide(551.2), 44.0], kind)?;
             y += 44.0;
             if kind == Choice::Idle {
                 y += self.idle_options(y)?;
@@ -3046,9 +3267,15 @@ impl Ui<'_> {
                 self.branch(282.0, y + 18.0, 26.0);
             }
             self.flag(key, x, y + 18.0, field)?;
-            y += 40.0
-                + self.wrapped(&format!("{key}.hint"), x, y + 49.0, 805.2 - x, 12.0, 18.0)?
-                + 28.0;
+            y +=
+                40.0 + self.wrapped(
+                    &format!("{key}.hint"),
+                    x,
+                    y + 49.0,
+                    self.wide(805.2) - x,
+                    12.0,
+                    18.0,
+                )? + 28.0;
             if disabled {
                 self.hits.truncate(hit_start);
             }
@@ -3172,7 +3399,14 @@ impl Ui<'_> {
 
     fn tabs(&mut self, mut y: f64) -> Result<f64> {
         self.text("settings.navTabs", 254.0, y + 13.0, 500.0, 14.0, TEXT)?;
-        self.text("settings.navTabs.hint", 254.0, y + 36.0, 551.0, 12.0, MUTED)?;
+        self.text(
+            "settings.navTabs.hint",
+            254.0,
+            y + 36.0,
+            self.wide(551.0),
+            12.0,
+            MUTED,
+        )?;
         let shown = shown(&self.editor.data);
         let keys = order(&self.editor.data, List::Tabs);
         let width = self.control_right - 254.0;
@@ -3224,13 +3458,13 @@ impl Ui<'_> {
         let body_top = y + margin;
         let body_h = self.collapsible_group(
             super::feedback::CollapsibleKey::IdleWidget,
-            (body_top, 560.0, idle_h),
+            (body_top, self.wide(560.0), idle_h),
             show_idle,
             |ui| {
                 let mut iy = body_top;
                 iy += ui.collapsible_group(
                     super::feedback::CollapsibleKey::IdleClock,
-                    (iy, 560.0, 88.0),
+                    (iy, ui.wide(560.0), 88.0),
                     appearance.show_time,
                     |inner| {
                         inner.flag(IDLE_FLAGS[0].0, 254.0, iy + 22.0, IDLE_FLAGS[0].1)?;
@@ -3266,7 +3500,7 @@ impl Ui<'_> {
         let target = &mut self.canvas.target;
         let px =
             |dip| vnotch_core::platform::round_to_i32_ties_even(dip * target.scale).unsigned_abs();
-        let (width, rows) = (px(560.0), px(content_h));
+        let (width, rows) = (px(self.layout.wide(560.0)), px(content_h));
         let [r, g, b] = self.card_fill;
         let mut layer = image::RgbaImage::from_pixel(width, rows, image::Rgba([r, g, b, 255]));
         let (origin, clip, alpha) = (target.origin, target.clip, target.opacity);
@@ -3288,7 +3522,11 @@ impl Ui<'_> {
         target.opacity = alpha;
         result?;
         target.opacity *= opacity;
-        super::page_turn::draw_scaled(target, &layer, [247.0, top, 560.0, height]);
+        super::page_turn::draw_scaled(
+            target,
+            &layer,
+            [247.0, top, self.layout.wide(560.0), height],
+        );
         target.opacity = alpha;
         if enabled {
             for (rect, _) in &mut self.hits[first..] {
@@ -3498,7 +3736,7 @@ impl Ui<'_> {
             Slider::Fps | Slider::AiSpeed | Slider::RetentionDays => "",
             _ => " px",
         };
-        self.text(key, x + 2.0, y + 11.0, 722.0 - x, 14.0, TEXT)?;
+        self.text(key, x + 2.0, y + 11.0, self.wide(722.0) - x, 14.0, TEXT)?;
         let label = if slider == Slider::Glass(GlassField::TargetFps) && value == 0 {
             self.locale.get("settings.fps.auto")
         } else if matches!(slider, Slider::IdleDelay | Slider::NotificationDuration) {
@@ -3522,7 +3760,7 @@ impl Ui<'_> {
         let top = y + if lines > 0.0 { 33.0 + lines } else { 26.0 };
         let raw_progress = (f64::from(value - min) / f64::from(max - min)).clamp(0.0, 1.0);
         let onscreen = top + 36.0 + self.canvas.target.origin.1 >= self.top
-            && top + self.canvas.target.origin.1 <= super::CONTENT_END;
+            && top + self.canvas.target.origin.1 <= self.layout.content_end();
         let slider_id = if slider == Slider::IdleOpacity {
             "settings.idleOpacity"
         } else {
@@ -3637,7 +3875,7 @@ impl Ui<'_> {
             }
         }
         let opacity = self.canvas.target.opacity;
-        for (x, step) in [(753.0, -1), (789.0, 1)] {
+        for (x, step) in [(self.wide(753.0), -1), (self.wide(789.0), 1)] {
             let rect = [x - 15.0, y - 15.0, 30.0, 30.0];
             let target = source.checked_add_signed(step).filter(|&i| i < count);
             let (hover, press, focused) = if let Some(target) = target {
@@ -3701,8 +3939,8 @@ impl Ui<'_> {
         let ry = y + offset;
         self.component(ry - 18.0, 36.0, |ui| {
             if lifted {
-                let (rw, rh) = (551.2 * scale, row_height * scale);
-                let bg = [254.0 + (551.2 - rw) * 0.5, ry - rh * 0.5, rw, rh];
+                let (rw, rh) = (ui.wide(551.2) * scale, row_height * scale);
+                let bg = [254.0 + (ui.wide(551.2) - rw) * 0.5, ry - rh * 0.5, rw, rh];
                 ui.canvas.fill(bg, 10.0, tint([68; 3], ui.accent, 0.4));
                 ui.canvas.fill(
                     [bg[0] + 1.0, bg[1] + 1.0, rw - 2.0, rh - 2.0],
@@ -3711,10 +3949,12 @@ impl Ui<'_> {
                 );
             }
             let (label, field) = CONTROL_FLAGS[i];
-            ui.text(label, 295.0, ry + 1.8, 360.0, 14.0, TEXT)?;
-            ui.switch(label, 700.2, ry, (field.read)(d));
-            ui.hits
-                .push(([295.0, ry - 18.0, 432.0, 36.0], Action::Toggle(field.write)));
+            ui.text(label, 295.0, ry + 1.8, ui.wide(360.0), 14.0, TEXT)?;
+            ui.switch(label, ui.wide(700.2), ry, (field.read)(d));
+            ui.hits.push((
+                [295.0, ry - 18.0, ui.wide(432.0), 36.0],
+                Action::Toggle(field.write),
+            ));
             ui.canvas.fill([255.0, ry - 15.0, 34.0, 30.0], 6.0, [20; 3]);
             ui.arrows(ry, slot, 5, List::Controls);
             Ok(())
@@ -3730,7 +3970,7 @@ impl Ui<'_> {
             "settings.controlCenter.hint",
             254.0,
             start + 23.0,
-            551.2,
+            self.wide(551.2),
             12.0,
             18.0,
         )?;
@@ -3738,7 +3978,7 @@ impl Ui<'_> {
             "settings.controlCenter.reorder.hint",
             254.0,
             start + 29.0 + hint,
-            551.2,
+            self.wide(551.2),
             12.0,
             18.0,
         )?;
@@ -3757,7 +3997,7 @@ impl Ui<'_> {
         if let Some(drop_slot) = self.editor.priority_drop_slot(List::Controls)
             && let Some(&(_, _, cy, rh)) = slots.get(drop_slot)
         {
-            let marker = [254.0, cy - rh * 0.5, 551.2, rh];
+            let marker = [254.0, cy - rh * 0.5, self.wide(551.2), rh];
             let saved = self.canvas.target.opacity;
             self.canvas.target.opacity = saved * 0.10;
             self.canvas.fill(marker, 10.0, self.accent);
@@ -3786,17 +4026,24 @@ impl Ui<'_> {
                 y + 8.0,
                 flag!(show_battery_percentage),
             )?;
-            ui.text("settings.batteryDevice", 254.0, y + 68.0, 551.2, 14.0, TEXT)?;
+            ui.text(
+                "settings.batteryDevice",
+                254.0,
+                y + 68.0,
+                ui.wide(551.2),
+                14.0,
+                TEXT,
+            )?;
             let device_hint = ui.wrapped(
                 "settings.batteryDevice.hint",
                 254.0,
                 y + 92.0,
-                551.2,
+                ui.wide(551.2),
                 12.0,
                 18.0,
             )?;
             let combo_top = y + 89.0 + device_hint;
-            ui.combo([254.0, combo_top, 551.2, 44.0], Choice::Battery)?;
+            ui.combo([254.0, combo_top, ui.wide(551.2), 44.0], Choice::Battery)?;
             Ok(combo_top)
         })?;
         Ok(combo_top - start + 97.0)
@@ -3812,7 +4059,14 @@ impl Ui<'_> {
             start + 47.0,
             flag!(enable_ai_usage_monitoring),
         )?;
-        let hint = self.wrapped("aiUsage.hint", 254.0, start + 85.0, 551.2, 12.0, 18.0)?;
+        let hint = self.wrapped(
+            "aiUsage.hint",
+            254.0,
+            start + 85.0,
+            self.wide(551.2),
+            12.0,
+            18.0,
+        )?;
         let mut start = start + hint - 18.0;
         let tree_base = start;
         if d.enable_ai_usage_monitoring {
@@ -3826,7 +4080,7 @@ impl Ui<'_> {
                 !self.editor.accounts.usage_busy && (d.track_codex_usage || d.track_claude_usage);
             self.text("aiUsage.preview", 282.0, start + 152.0, 252.0, 14.0, TEXT)?;
             self.usage_button(
-                [805.2 - width, start + 129.0, width, 46.0],
+                [self.wide(805.2) - width, start + 129.0, width, 46.0],
                 refresh,
                 Action::RefreshUsage,
                 enabled,
@@ -3876,7 +4130,7 @@ impl Ui<'_> {
             "aiUsage.connections",
             282.0,
             start + 152.0,
-            523.0,
+            self.wide(523.0),
             14.0,
             TEXT,
         )?;
@@ -3889,18 +4143,20 @@ impl Ui<'_> {
             };
             self.component(y - 18.0, 36.0, |ui| {
                 ui.canvas
-                    .left(name, (282.0, y + 2.0, 430.0), (14.0, TEXT))?;
-                ui.switch(name, 779.2, y, checked);
+                    .left(name, (282.0, y + 2.0, ui.wide(430.0)), (14.0, TEXT))?;
+                ui.switch(name, ui.wide(779.2), y, checked);
                 if d.enable_ai_usage_monitoring {
-                    ui.hits
-                        .push(([282.0, y - 18.0, 523.0, 36.0], Action::Toggle(field.write)));
+                    ui.hits.push((
+                        [282.0, y - 18.0, ui.wide(523.0), 36.0],
+                        Action::Toggle(field.write),
+                    ));
                 }
                 Ok(())
             })?;
             self.component(y + 27.0, 18.0, |ui| {
                 let status = ui.editor.usage_status(index, ui.locale);
                 ui.canvas
-                    .left(&status, (282.0, y + 36.0, 523.0), (12.0, MUTED))?;
+                    .left(&status, (282.0, y + 36.0, ui.wide(523.0)), (12.0, MUTED))?;
                 Ok(())
             })?;
         }
@@ -3916,20 +4172,27 @@ impl Ui<'_> {
             )?;
         }
         if let Some(key) = self.editor.accounts.usage_feedback {
-            self.wrapped(key, 282.0, start + 415.0, 523.2, 12.0, 18.0)?;
+            self.wrapped(key, 282.0, start + 415.0, self.wide(523.2), 12.0, 18.0)?;
         }
-        self.text("aiUsage.customize", 254.0, start + 468.0, 551.0, 14.0, TEXT)?;
+        self.text(
+            "aiUsage.customize",
+            254.0,
+            start + 468.0,
+            self.wide(551.0),
+            14.0,
+            TEXT,
+        )?;
         self.text(
             "aiUsage.customizeHint",
             254.0,
             start + 495.0,
-            551.0,
+            self.wide(551.0),
             12.0,
             MUTED,
         )?;
         let mut y = self.usage_studio(start + 527.0)? + 42.0;
         let adv_y = y;
-        self.text("aiUsage.advanced", 254.0, y, 551.2, 14.0, TEXT)?;
+        self.text("aiUsage.advanced", 254.0, y, self.wide(551.2), 14.0, TEXT)?;
         let mut adv_joints = Vec::with_capacity(3);
         for (provider, controls) in [
             (
@@ -3964,7 +4227,7 @@ impl Ui<'_> {
             let hdr_y = y;
             adv_joints.push(hdr_y);
             self.canvas
-                .left(provider, (282.0, y, 523.2), (14.0, TEXT))?;
+                .left(provider, (282.0, y, self.wide(523.2)), (14.0, TEXT))?;
             let mut x = 310.0;
             y += 22.0;
             let mut btn_rows = vec![y + 23.0];
@@ -3979,8 +4242,8 @@ impl Ui<'_> {
                 if matches!(action, Action::AutoCodex | Action::Link(_)) {
                     width += prefix;
                 }
-                width = width.min(495.2);
-                if x + width > 805.2 {
+                width = width.min(self.wide(495.2));
+                if x + width > self.wide(805.2) {
                     x = 310.0;
                     y += 54.0;
                     btn_rows.push(y + 23.0);
@@ -4020,7 +4283,14 @@ impl Ui<'_> {
         }
         let details_y = y;
         studio_joints.push(details_y);
-        self.text("aiUsage.visibleDetails", 282.0, y, 317.2, 14.0, TEXT)?;
+        self.text(
+            "aiUsage.visibleDetails",
+            282.0,
+            y,
+            self.wide(317.2),
+            14.0,
+            TEXT,
+        )?;
         y += 48.0;
         let mut detail_joints = Vec::with_capacity(toggles.len().saturating_sub(2));
         for &(key, field) in &toggles[2..] {
@@ -4031,7 +4301,14 @@ impl Ui<'_> {
         self.tree_trunk(290.0, details_y + 18.0, &detail_joints);
         let colors_y = y;
         studio_joints.push(colors_y);
-        self.text("aiUsage.colorsAndBars", 282.0, y, 317.2, 14.0, TEXT)?;
+        self.text(
+            "aiUsage.colorsAndBars",
+            282.0,
+            y,
+            self.wide(317.2),
+            14.0,
+            TEXT,
+        )?;
         let palette_y = y + 42.0;
         y = self.usage_palette(palette_y)?;
         let bar_y = y;
@@ -4047,7 +4324,7 @@ impl Ui<'_> {
         self.tree_trunk(262.0, top + 4.0, &studio_joints);
         let reset = self
             .button_width("aiUsage.resetAppearance", 96.0, 18.0)?
-            .min(317.2);
+            .min(self.wide(317.2));
         self.button(
             [282.0, y, reset, 46.0],
             "aiUsage.resetAppearance",
@@ -4058,7 +4335,7 @@ impl Ui<'_> {
         let bottom = y + 46.0;
         let height = crate::usage_view::example_height(&self.editor.data);
         let y = (top + 4.0).max(self.top + 12.0).min(bottom - height);
-        if y < super::CONTENT_END && y + height >= self.top {
+        if y < self.layout.content_end() && y + height >= self.top {
             self.component(y, height, |ui| {
                 let border = ui.feedback.usage_border(ui.strong);
                 ui.canvas
@@ -4096,20 +4373,21 @@ impl Ui<'_> {
         let mut color_joints = [0.0; 2];
         for (index, name) in [(0, "Codex"), (1, "Claude")] {
             color_joints[index] = y;
-            self.canvas.left(name, (338.0, y, 261.2), (14.0, TEXT))?;
+            self.canvas
+                .left(name, (338.0, y, self.wide(261.2)), (14.0, TEXT))?;
             self.field(Entry::UsageColor(index), y + 20.0)?;
             y += 80.0;
             if self.editor.accounts.usage_invalid[index] {
                 let text = format!("! {}", self.locale.get("aiUsage.colorError"));
-                for line in self.wrap_lines(&text, 261.2, 12.0)? {
+                for line in self.wrap_lines(&text, self.wide(261.2), 12.0)? {
                     self.canvas
-                        .left(&line, (338.0, y, 261.2), (12.0, [255, 69, 58]))?;
+                        .left(&line, (338.0, y, self.wide(261.2)), (12.0, [255, 69, 58]))?;
                     y += 18.0;
                 }
             }
         }
         self.tree_trunk(318.0, color_joints[0] - 16.0, &color_joints);
-        y += self.wrapped("aiUsage.colorHint", 338.0, y, 261.2, 12.0, 18.0)? + 20.0;
+        y += self.wrapped("aiUsage.colorHint", 338.0, y, self.wide(261.2), 12.0, 18.0)? + 20.0;
         if disabled {
             self.hits.truncate(first);
         }
@@ -4245,7 +4523,7 @@ impl Ui<'_> {
             "settings.trayAdvanced",
             254.0,
             start + 38.0,
-            551.0,
+            self.wide(551.0),
             14.0,
             TEXT,
         )?;
@@ -4253,7 +4531,7 @@ impl Ui<'_> {
             "settings.trayAdvanced.hint",
             254.0,
             start + 61.0,
-            551.0,
+            self.wide(551.0),
             12.0,
             18.0,
         )?;

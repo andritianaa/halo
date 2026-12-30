@@ -1,5 +1,5 @@
 //! SettingsWindow.PlayEntranceAnimation and the sidebar's staggered child clocks.
-use super::{Editor, Rect, Result, RgbaImage, Section, SettingsView};
+use super::{Editor, Rect, Result, RgbaImage, SettingsView, layout::Layout};
 use crate::motion::{exponential, mix, progress};
 use vnotch_core::platform::{
     ProgressiveBlurCascadeInput, ProgressiveBlurStep, compute_progressive_blur_cascade,
@@ -8,6 +8,7 @@ use vnotch_core::platform::{
 
 #[cfg(test)]
 mod tests {
+    use super::super::Section;
     use super::*;
     use crate::settings_editor::Action;
     use vnotch_core::settings::NotchSettings;
@@ -218,11 +219,11 @@ mod tests {
         let mid_r = view.exit_corner_radius().ok_or("mid radius")?;
         assert!(mid_r < 24.0 && mid_r > 12.0);
         let [sx, sy, dx, dy, ..] = view.exit_pose().ok_or("mid pose")?;
-        let left = round_to_i32_ties_even((CENTER + dx - (862.0 - INSET) * sx * 0.5).ceil())
-            .unsigned_abs();
+        let left =
+            round_to_i32_ties_even((440.0 + dx - (862.0 - INSET) * sx * 0.5).ceil()).unsigned_abs();
         let top = round_to_i32_ties_even((INSET + dy).ceil()).unsigned_abs();
         assert_eq!(view.presented().get_pixel(left + 1, top + 1)[3], 0);
-        let cx = round_to_i32_ties_even(CENTER + dx).unsigned_abs();
+        let cx = round_to_i32_ties_even(440.0 + dx).unsigned_abs();
         let cy = round_to_i32_ties_even(INSET + dy + (692.4 - INSET) * sy * 0.5).unsigned_abs();
         assert!(view.presented().get_pixel(cx, cy)[3] > 200);
         view.advance_close(0.260);
@@ -278,7 +279,6 @@ mod tests {
 }
 
 const INSET: f64 = 18.0;
-const CENTER: f64 = SettingsView::WIDTH / 2.0;
 const EXPAND_MS: f64 = 640.0;
 const FOOTER_END_MS: f64 = 800.0;
 const CLOSE_MS: f64 = 520.0;
@@ -354,20 +354,12 @@ impl Pose {
         footer: Slide::REST,
     };
 
-    fn new([x, y, width, height]: Rect, ms: f64) -> Self {
+    fn new([x, y, width, height]: Rect, ms: f64, layout: Layout) -> Self {
         let t = exponential(progress(ms, EXPAND_MS), 7.0);
         let offset = |v: f64| mix(v.clamp(-INSET, INSET), 0.0, t);
         Self {
-            sx: mix(
-                (width / (SettingsView::WIDTH - 2.0 * INSET)).max(0.02),
-                1.0,
-                t,
-            ),
-            sy: mix(
-                (height / (SettingsView::HEIGHT - 2.0 * INSET)).max(0.02),
-                1.0,
-                t,
-            ),
+            sx: mix((width / (layout.width - 2.0 * INSET)).max(0.02), 1.0, t),
+            sy: mix((height / (layout.height - 2.0 * INSET)).max(0.02), 1.0, t),
             dx: if x.abs() < 0.5 { 0.0 } else { offset(x) },
             dy: offset(y),
             header: Slide::item(ms - 180.0),
@@ -377,16 +369,17 @@ impl Pose {
         }
     }
 
-    fn local(self, point: (f64, f64)) -> Option<(f64, f64)> {
-        let x = CENTER + (point.0 - CENTER - self.dx) / self.sx;
+    fn local(self, point: (f64, f64), layout: Layout) -> Option<(f64, f64)> {
+        let center = layout.width / 2.0;
+        let x = center + (point.0 - center - self.dx) / self.sx;
         let y = INSET + (point.1 - INSET - self.dy) / self.sy;
-        let layer = if y >= 624.4 + self.footer.y {
+        let layer = if y >= layout.bottom(624.4) + self.footer.y {
             self.footer
         } else if y < 90.0 + self.header.y {
             self.header
         } else if x < 209.0 {
             self.nav
-        } else if x < 844.0 {
+        } else if x < layout.right(844.0) {
             self.card
         } else {
             Slide::REST
@@ -397,13 +390,14 @@ impl Pose {
 
 pub(super) struct Entrance {
     notch: Rect,
+    layout: Layout,
     elapsed: f64,
     rows: [ProgressiveBlurStep; super::sidebar::VISIBLE],
     frame: RgbaImage,
 }
 
 impl Entrance {
-    fn new(notch: Rect) -> Result<Self> {
+    fn new(notch: Rect, layout: Layout) -> Result<Self> {
         let mut rows = [ProgressiveBlurStep {
             delay_ms: 0,
             fade_duration_ms: 0,
@@ -424,6 +418,7 @@ impl Entrance {
         )?;
         Ok(Self {
             notch,
+            layout,
             elapsed: 0.0,
             rows,
             frame: RgbaImage::default(),
@@ -431,7 +426,7 @@ impl Entrance {
     }
 
     fn pose(&self) -> Pose {
-        Pose::new(self.notch, self.elapsed)
+        Pose::new(self.notch, self.elapsed, self.layout)
     }
 
     fn done(&self) -> bool {
@@ -473,6 +468,7 @@ struct ExitPose {
 pub(super) struct Exit {
     notch: Rect,
     notch_radius: f64,
+    layout: Layout,
     start: Pose,
     start_banner: f64,
     regions: ExitRegions,
@@ -483,7 +479,7 @@ pub(super) struct Exit {
 
 impl Exit {
     fn new(
-        (notch, notch_radius): (Rect, f64),
+        (notch, notch_radius, layout): (Rect, f64, Layout),
         start: Pose,
         start_banner: f64,
         regions: ExitRegions,
@@ -491,6 +487,7 @@ impl Exit {
         Self {
             notch,
             notch_radius,
+            layout,
             start,
             start_banner,
             regions,
@@ -501,10 +498,10 @@ impl Exit {
     }
 
     fn pose(&self) -> ExitPose {
-        let ms = self.elapsed;
+        let (ms, layout) = (self.elapsed, self.layout);
         let t = ease_in_exp(progress(ms, CLOSE_MS), 7.0);
-        let end_scale_x = (self.notch[2] / (SettingsView::WIDTH - 2.0 * INSET)).max(0.02);
-        let end_scale_y = (self.notch[3] / (SettingsView::HEIGHT - 2.0 * INSET)).max(0.02);
+        let end_scale_x = (self.notch[2] / (layout.width - 2.0 * INSET)).max(0.02);
+        let end_scale_y = (self.notch[3] / (layout.height - 2.0 * INSET)).max(0.02);
         let reset = |v: f64| if v.abs() >= 0.5 { mix(v, 0.0, t) } else { 0.0 };
         let end_win_x = if self.notch[0].abs() >= 0.5 {
             self.notch[0]
@@ -542,7 +539,7 @@ impl SettingsView {
             return Ok(());
         }
         self.begin_entrance();
-        self.entrance = Some(Entrance::new(notch)?);
+        self.entrance = Some(Entrance::new(notch, self.layout)?);
         Ok(())
     }
 
@@ -567,7 +564,7 @@ impl SettingsView {
         self.navigation.advance(0.0, true);
         self.detach_shadow();
         self.exit = Some(Exit::new(
-            (notch, notch_radius),
+            (notch, notch_radius, self.layout),
             start,
             start_banner,
             regions,
@@ -647,7 +644,7 @@ impl SettingsView {
         };
         self.entrance
             .as_ref()
-            .map_or(Some(point), |entry| entry.pose().local(point))
+            .map_or(Some(point), |entry| entry.pose().local(point, entry.layout))
     }
 
     #[cfg(any(test, feature = "frame-compare"))]
@@ -762,7 +759,12 @@ impl SettingsView {
         if entry.frame.dimensions() != (w, h) {
             entry.frame = RgbaImage::new(w, h);
         }
-        let mut painter = Painter::new(&mut entry.frame, &self.image, self.scale, pose);
+        let mut painter = Painter::new(
+            &mut entry.frame,
+            &self.image,
+            (self.scale, self.layout),
+            pose,
+        );
         painter.paint(&self.background, entry.elapsed);
     }
 
@@ -779,7 +781,12 @@ impl SettingsView {
             return;
         }
         let pose = exit.pose();
-        let mut painter = Painter::new(&mut exit.frame, &self.image, self.scale, pose.shell);
+        let mut painter = Painter::new(
+            &mut exit.frame,
+            &self.image,
+            (self.scale, self.layout),
+            pose.shell,
+        );
         painter.paint_exit(
             &self.background,
             (pose.banner, pose.corner_radius),
@@ -825,6 +832,7 @@ pub(super) fn lerp(a: Pixel, b: Pixel, weight: u32) -> Pixel {
 
 struct Painter<'a> {
     scale: f64,
+    layout: Layout,
     pose: Pose,
     width: u32,
     height: u32,
@@ -834,14 +842,20 @@ struct Painter<'a> {
 }
 
 impl<'a> Painter<'a> {
-    fn new(target: &'a mut RgbaImage, image: &'a RgbaImage, scale: f64, pose: Pose) -> Self {
+    fn new(
+        target: &'a mut RgbaImage,
+        image: &'a RgbaImage,
+        (scale, layout): (f64, Layout),
+        pose: Pose,
+    ) -> Self {
         let (width, height) = image.dimensions();
-        let origin = (CENTER * (1.0 - pose.sx) + pose.dx) * scale;
+        let origin = (layout.width / 2.0 * (1.0 - pose.sx) + pose.dx) * scale;
         let columns = (0..width)
             .map(|x| Sample::new((f64::from(x) + 0.5 - origin) / pose.sx - 0.5, width))
             .collect();
         Self {
             scale,
+            layout,
             pose,
             width,
             height,
@@ -852,31 +866,79 @@ impl<'a> Painter<'a> {
     }
 
     fn paint(&mut self, background: &RgbaImage, ms: f64) {
-        let pose = self.pose;
+        let (pose, layout) = (self.pose, self.layout);
         if ms < EXPAND_MS {
             self.dst.fill([0; 4]);
             self.layer(
                 background.as_raw().as_chunks::<4>().0,
-                [INSET, INSET, 862.0, 692.4],
+                [INSET, INSET, layout.right(862.0), layout.bottom(692.4)],
                 Slide::REST,
             );
             // The divider, scrollbar and bottom mask are outside the entering card.
-            self.layer(self.src, [207.0, 19.0, 210.0, 624.4], Slide::REST);
-            self.layer(self.src, [844.0, 100.0, 861.0, 624.4], Slide::REST);
-            self.layer(self.src, [209.0, 610.4, 844.0, 624.4], Slide::REST);
-            self.layer(self.src, [25.0, 30.0, 850.0, 91.0], pose.header);
-            self.layer(self.src, [24.0, 92.0, 206.0, 542.4], pose.nav);
-            self.layer(self.src, [32.0, 576.4, 201.0, 622.0], pose.nav);
+            self.layer(
+                self.src,
+                [207.0, 19.0, 210.0, layout.bottom(624.4)],
+                Slide::REST,
+            );
+            self.layer(
+                self.src,
+                [
+                    layout.right(844.0),
+                    100.0,
+                    layout.right(861.0),
+                    layout.bottom(624.4),
+                ],
+                Slide::REST,
+            );
+            self.layer(
+                self.src,
+                [
+                    209.0,
+                    layout.bottom(610.4),
+                    layout.right(844.0),
+                    layout.bottom(624.4),
+                ],
+                Slide::REST,
+            );
+            self.layer(
+                self.src,
+                [25.0, 30.0, layout.right(850.0), 91.0],
+                pose.header,
+            );
+            self.layer(
+                self.src,
+                [24.0, 92.0, 206.0, layout.bottom(542.4)],
+                pose.nav,
+            );
+            self.layer(
+                self.src,
+                [32.0, layout.bottom(576.4), 201.0, layout.bottom(622.0)],
+                pose.nav,
+            );
             self.social(ms);
-            self.layer(self.src, [215.0, 100.0, 844.0, 610.4], pose.card);
+            self.layer(
+                self.src,
+                [215.0, 100.0, layout.right(844.0), layout.bottom(610.4)],
+                pose.card,
+            );
         } else {
             // The shell's clock is independent of the final few footer and menu ticks.
             self.dst.copy_from_slice(self.src);
-            let start = round_to_i32_ties_even(623.0 * self.scale).unsigned_abs() as usize
+            let start = round_to_i32_ties_even(layout.bottom(623.0) * self.scale).unsigned_abs()
+                as usize
                 * self.width as usize;
             self.dst[start..].copy_from_slice(&background.as_raw().as_chunks::<4>().0[start..]);
         }
-        self.layer(self.src, [19.0, 623.0, 861.0, 681.0], pose.footer);
+        self.layer(
+            self.src,
+            [
+                19.0,
+                layout.bottom(623.0),
+                layout.right(861.0),
+                layout.bottom(681.0),
+            ],
+            pose.footer,
+        );
     }
 
     fn paint_exit(
@@ -885,36 +947,75 @@ impl<'a> Painter<'a> {
         (banner, corner_radius): (Slide, f64),
         regions: ExitRegions,
     ) {
-        let pose = self.pose;
+        let (pose, layout) = (self.pose, self.layout);
         self.dst.fill([0; 4]);
         self.layer(
             background.as_raw().as_chunks::<4>().0,
-            [INSET, INSET, 862.0, 692.4],
+            [INSET, INSET, layout.right(862.0), layout.bottom(692.4)],
             Slide::REST,
         );
-        self.layer(self.src, [207.0, 19.0, 210.0, 624.4], Slide::REST);
-        self.layer(self.src, [19.0, 623.0, 861.0, 681.0], pose.footer);
-        self.layer(self.src, [24.0, 92.0, 206.0, 622.0], pose.nav);
+        self.layer(
+            self.src,
+            [207.0, 19.0, 210.0, layout.bottom(624.4)],
+            Slide::REST,
+        );
+        self.layer(
+            self.src,
+            [
+                19.0,
+                layout.bottom(623.0),
+                layout.right(861.0),
+                layout.bottom(681.0),
+            ],
+            pose.footer,
+        );
+        self.layer(
+            self.src,
+            [24.0, 92.0, 206.0, layout.bottom(622.0)],
+            pose.nav,
+        );
         if regions.history {
-            self.layer(self.src, [215.0, 91.0, 861.0, 624.4], banner);
+            self.layer(
+                self.src,
+                [215.0, 91.0, layout.right(861.0), layout.bottom(624.4)],
+                banner,
+            );
         } else {
             let card_top = crate::settings_view::CONTENT_TOP;
-            let card_bottom = regions
-                .prompt_top
-                .map_or(624.4, |top| top.clamp(card_top, 610.4));
-            self.layer(self.src, [215.0, card_top, 861.0, card_bottom], pose.card);
-            if card_bottom < 624.4 {
-                self.layer(self.src, [215.0, card_bottom, 861.0, 624.4], banner);
+            let card_bottom = regions.prompt_top.map_or(layout.bottom(624.4), |top| {
+                top.clamp(card_top, layout.bottom(610.4))
+            });
+            self.layer(
+                self.src,
+                [215.0, card_top, layout.right(861.0), card_bottom],
+                pose.card,
+            );
+            if card_bottom < layout.bottom(624.4) {
+                self.layer(
+                    self.src,
+                    [
+                        215.0,
+                        card_bottom,
+                        layout.right(861.0),
+                        layout.bottom(624.4),
+                    ],
+                    banner,
+                );
             }
         }
-        self.layer(self.src, [25.0, 30.0, 850.0, 91.0], pose.header);
+        self.layer(
+            self.src,
+            [25.0, 30.0, layout.right(850.0), 91.0],
+            pose.header,
+        );
         self.mask_exit_corners(corner_radius);
     }
 
     fn mask_exit_corners(&mut self, radius: f64) {
+        let layout = self.layout;
         let (w, h) = (
-            (862.0 - INSET) * self.pose.sx,
-            (692.4 - INSET) * self.pose.sy,
+            (layout.right(862.0) - INSET) * self.pose.sx,
+            (layout.bottom(692.4) - INSET) * self.pose.sy,
         );
         let r = radius.min(w * 0.5).min(h * 0.5).max(0.0);
         if (self.pose.sx - 1.0).abs() <= 1e-6
@@ -923,7 +1024,10 @@ impl<'a> Painter<'a> {
         {
             return;
         }
-        let (cx, cy) = (CENTER + self.pose.dx, INSET + self.pose.dy + h * 0.5);
+        let (cx, cy) = (
+            self.layout.width / 2.0 + self.pose.dx,
+            INSET + self.pose.dy + h * 0.5,
+        );
         let (ix, iy, s) = (w * 0.5 - r, h * 0.5 - r, self.scale);
         let clamp = |v: f64, limit: u32| {
             round_to_i32_ties_even(v * s)
@@ -944,12 +1048,17 @@ impl<'a> Painter<'a> {
     }
 
     fn social(&mut self, ms: f64) {
+        let layout = self.layout;
         for index in 0..4 {
             let x = 48.0 + f64::from(index) * 34.0;
             let mut slide = Slide::new(ms - 230.0 - 40.0 * f64::from(index), 280.0, 320.0, -6.0);
             slide.opacity *= self.pose.nav.opacity;
             slide.y += self.pose.nav.y;
-            self.layer(self.src, [x, 542.4, x + 34.0, 576.4], slide);
+            self.layer(
+                self.src,
+                [x, layout.bottom(542.4), x + 34.0, layout.bottom(576.4)],
+                slide,
+            );
         }
     }
 
@@ -959,8 +1068,9 @@ impl<'a> Painter<'a> {
         }
         let scale = self.scale;
         let pose = self.pose;
+        let center = self.layout.width / 2.0;
         let x = |u: f64| {
-            round_to_i32_ties_even((CENTER + pose.dx + (u - CENTER) * pose.sx) * scale)
+            round_to_i32_ties_even((center + pose.dx + (u - center) * pose.sx) * scale)
                 .max(0)
                 .unsigned_abs()
                 .min(self.width) as usize
