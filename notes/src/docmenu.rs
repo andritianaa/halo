@@ -31,7 +31,7 @@ pub(crate) const PAD: f32 = menu::PAD;
 /// 2026-12-13: two levels at most, 窗口保持在最前 in the menu itself),
 /// then what is done to it.
 #[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Item { Setup, View, Read, Typewriter, Paragraph, FocusToggle, Refs, Mark, OnTop, Find, IndentAll, Move, Pin, Lock, Child, Window, Copy, Template, CopyMenu, Export, UploadPictures, CopyMd, CopyPath, CopyRel, Print, Info, History, PageComment, Comments, Delete, Shortcuts, Settings, Rule }
+pub(crate) enum Item { Setup, View, Read, Typewriter, Paragraph, FocusToggle, Refs, Mark, OnTop, Find, Ai, IndentAll, Move, Pin, Lock, Child, Window, Copy, Template, CopyMenu, Export, UploadPictures, CopyMd, CopyPath, CopyRel, Print, Info, History, PageComment, Comments, Delete, Shortcuts, Settings, Rule }
 
 /// The page open: a document, one with a 画板 opened in its place, a 画板 file, a 数据库 file
 /// (a PDF from a folder too: a file's own things, no text of its own).
@@ -46,7 +46,7 @@ pub(crate) fn items(page: Page, child: bool) -> Vec<Item> {
     let top: &[Item] = if crate::on_top::SUPPORTED { &[OnTop] } else { &[] };
     let list: Vec<&[Item]> = match page {
         // 在新窗口中打开 where the sidebar row's menu has it: after 新建子文档, before 创建副本
-        Page::Doc => vec![&[Setup, View], top, &[Find, Rule, Move, Pin, Lock], child, &[Rule, Window, Copy, Template, Rule, CopyMenu, Export, UploadPictures, Rule, Info, History, PageComment, Comments, Rule, Delete, Rule, Shortcuts, Settings]],
+        Page::Doc => vec![&[Setup, View], top, &[Find, Ai, Rule, Move, Pin, Lock], child, &[Rule, Window, Copy, Template, Rule, CopyMenu, Export, UploadPictures, Rule, Info, History, PageComment, Comments, Rule, Delete, Rule, Shortcuts, Settings]],
         // a board isn't the page: no page setup, no find in its text, its own shortcut help (`?`)
         Page::Board => vec![&[View], top, &[Rule, Move, Pin, Lock], child, &[Rule, Window, Copy, Template, Rule, CopyMenu, Export, Rule, Info, History, Rule, Delete, Rule, Settings]],
         // a board file: no Markdown, no reading mode or references either
@@ -61,7 +61,7 @@ pub(crate) fn items(page: Page, child: bool) -> Vec<Item> {
     // the web and a phone have one window: no 在新窗口中打开; 复制 › only when it holds something; 设置 last
     // (#832: with the sidebar closed it was out of reach), not on a phone, whose pages list it
     let copy = !sub_items(page).copy.is_empty();
-    let list: Vec<Item> = list.concat().into_iter().filter(|i| !(cfg!(any(target_family = "wasm", mobile)) && matches!(i, Window | UploadPictures)) && !(cfg!(mobile) && *i == Settings) && (copy || *i != CopyMenu)).collect();
+    let list: Vec<Item> = list.concat().into_iter().filter(|i| !(cfg!(any(target_family = "wasm", mobile)) && matches!(i, Window | UploadPictures)) && (cfg!(target_os = "windows") || *i != Ai) && !(cfg!(mobile) && *i == Settings) && (copy || *i != CopyMenu)).collect();
     tidy(list)
 }
 

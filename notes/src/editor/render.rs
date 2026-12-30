@@ -2156,6 +2156,8 @@ impl Editor {
             div().absolute().left(o.x).top(o.y).w(b.size.width).h(b.size.height).rounded(px(2.)).bg(Theme::block_selected().opacity(0.5)).border_1().border_color(Theme::block_selected())
         });
         let find_box = self.find_box(window, cx);
+        #[cfg(target_os = "windows")]
+        let find_box = find_box.or_else(|| self.ai_box(window, cx));
         self.tick_zoom(window);
         self.caret_glide.frame();
         if std::mem::take(&mut self.autoscroll) && self.reveal.is_none() {

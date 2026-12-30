@@ -199,6 +199,11 @@ impl Editor {
         Some(at(crate::design::menu::at_pointer(pos), Anchor::TopLeft, el))
     }
 
+    #[cfg(target_os = "windows")]
+    fn ai_row(&self, cx: &Context<Self>) -> MenuItem {
+        act_row(cx, "ctx-ai", "sparkle", crate::l10n::tr("AI 助手", "AI"), |e, window, cx| e.open_ai(window, cx))
+    }
+
     /// The right-click menu at `pos` (page coordinates).
     pub(super) fn ctx_menu(&self, pos: Point<Pixels>, kind: CtxKind, sub: Option<CtxSub>, cx: &mut Context<Self>) -> Option<AnyElement> {
         let mut p = Panel::new();
@@ -223,6 +228,8 @@ impl Editor {
                     .rule()
                     .push(fire_row(cx, "ctx-link", "link", crate::l10n::text("插入链接"), k::Link))
                     .push(fire_row(cx, "ctx-code", "code", crate::l10n::text("行内代码"), k::InlineCode));
+                #[cfg(target_os = "windows")]
+                if self.ai_offered() { p = p.push(self.ai_row(cx)) }
                 if !self.no_comments { p = p.push(fire_row(cx, "ctx-comment", "comment", crate::l10n::text("评论"), k::AddComment)) }
                 if let Some(r) = self.ctx_comment_row(cx) { p = p.push(r) }
                 p = p
@@ -242,6 +249,8 @@ impl Editor {
                 }
                 p = p.push(fire_row(cx, "ctx-all", "batch", crate::l10n::text("全选"), k::SelectAll));
                 if let Some(r) = self.ctx_comment_row(cx) { p = p.rule().push(r) }
+                #[cfg(target_os = "windows")]
+                if self.ai_offered() { p = p.rule().push(self.ai_row(cx)) }
             }
             CtxKind::Caret | CtxKind::Title => {
                 p = p
@@ -261,6 +270,8 @@ impl Editor {
                         .push(fire_row(cx, "ctx-down", "caret-down", crate::l10n::text("下移块"), k::MoveBlockDown));
                     if let Some(r) = self.ctx_comment_row(cx) { p = p.rule().push(r) }
                 }
+                #[cfg(target_os = "windows")]
+                if self.ai_offered() { p = p.rule().push(self.ai_row(cx)) }
             }
             CtxKind::Cell { block, row, col } => {
                 // 合并 needs the cell selection the user made: right-clicking
