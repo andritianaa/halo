@@ -10,7 +10,7 @@ use crate::{
     halo::shortcuts::TOOLS,
     navigation::{TABS, shown},
 };
-use vnotch_core::platform::nav_tabs::{MAX_NAV_TABS, SUPPORTED_NAV_TAB_KEYS};
+use vnotch_core::platform::nav_tabs::SUPPORTED_NAV_TAB_KEYS;
 
 /// The rows of the list of the top bar's icons.
 pub(super) const TAB_ROWS: f64 = 44.0 * 24.0;
@@ -55,7 +55,9 @@ fn entry_key(entry: Entry) -> String {
 fn choice_key(kind: Choice) -> &'static str {
     match kind {
         Choice::Idle => "combo.idle",
+        Choice::HomeFirst => "combo.homeFirst",
         Choice::Expanded => "combo.expanded",
+        Choice::HomePlaying => "combo.homePlaying",
         Choice::ClockStyle => "combo.clockStyle",
         Choice::Monitor => "combo.monitor",
         Choice::Battery => "combo.battery",
@@ -3001,9 +3003,21 @@ impl Ui<'_> {
         y = self.tabs(y)?;
         for (kind, key) in [
             (Choice::Idle, "settings.idleWidget"),
+            (Choice::HomeFirst, "settings.homeFirst"),
             (Choice::Expanded, "settings.expandedWidget"),
+            (Choice::HomePlaying, "settings.homePlaying"),
             (Choice::ClockStyle, "settings.clockPageStyle"),
         ] {
+            // Only matters while the player is not one of the two elements.
+            let idle = kind == Choice::HomePlaying && crate::home::first(d).is_none();
+            let opacity = self.canvas.target.opacity;
+            let hit_start = self.hits.len();
+            if kind == Choice::HomePlaying {
+                self.canvas.target.opacity = opacity
+                    * self
+                        .feedback
+                        .dep_opacity("appearance.homePlaying", !idle, (0.45, 0.240));
+            }
             self.text(key, 254.0, y + 13.0, 551.2, 14.0, TEXT)?;
             let hint = self
                 .locale
@@ -3012,6 +3026,10 @@ impl Ui<'_> {
                 .replace("{1}", &self.locale.get("settings.nav.privacy"));
             y += 42.0 + self.wrap_value(&hint, 254.0, y + 35.0, 551.2, 12.0, 18.0)?;
             self.combo([254.0, y, 551.2, 44.0], kind)?;
+            if idle {
+                self.hits.truncate(hit_start);
+            }
+            self.canvas.target.opacity = opacity;
             y += 44.0;
             if kind == Choice::Idle {
                 y += self.idle_options(y)?;
@@ -3097,9 +3115,8 @@ impl Ui<'_> {
             return Ok(());
         };
         let checked = shown[i];
-        let full = shown.iter().filter(|&&on| on).count() >= MAX_NAV_TABS;
-        // The media page always stays, and a full bar takes no more icons.
-        let fixed = i == 0 || (full && !checked);
+        // The media page always stays.
+        let fixed = i == 0;
         let tool = i
             .checked_sub(labels.len())
             .and_then(|tool| TOOLS.get(tool).map(|shortcut| (tool, shortcut)));
@@ -3176,12 +3193,6 @@ impl Ui<'_> {
         let shown = shown(&self.editor.data);
         let keys = order(&self.editor.data, List::Tabs);
         let width = self.control_right - 254.0;
-        let count = shown.iter().filter(|&&on| on).count();
-        self.canvas.menu_text(
-            &format!("{count} / {MAX_NAV_TABS}"),
-            (self.control_right - 40.0, y + 13.0, 60.0),
-            (13.0, MUTED),
-        )?;
         self.canvas
             .fill([254.0, y + 56.0, width, TAB_ROWS + 16.0], 14.0, [20; 3]);
         y += 86.0;

@@ -194,9 +194,10 @@ fn camera_hit((x, y): (f64, f64)) -> bool {
     (16.0..504.0).contains(&x) && (36.0..312.0).contains(&y)
 }
 
-fn calendar_wheel_hit((x, y): (f64, f64), island: bool) -> bool {
+/// `point` is from the middle of the notch; `shift` is how far the calendar is from its usual place.
+fn calendar_wheel_hit((x, y): (f64, f64), shift: f64, island: bool) -> bool {
     let top = if island { 8.0 } else { 0.0 };
-    (78.0..223.0).contains(&x) && (33.0 + top..143.0 + top).contains(&y)
+    (78.0..223.0).contains(&(x - shift)) && (33.0 + top..143.0 + top).contains(&y)
 }
 
 #[derive(Clone, Copy)]
@@ -239,10 +240,8 @@ fn route_wheel_input(
     if view.running() || view.navigation.pressed() || view.controls.pressed() {
         return (Some(false), false);
     }
-    if view.target() == NotchView::Media
-        && !view.playback.lyrics.active()
-        && view.visible_widget() == "calendar"
-        && calendar_wheel_hit(point, view.island)
+    if let Some(shift) = view.calendar_shift(now)
+        && calendar_wheel_hit(point, shift, view.island)
     {
         let changed = view.calendar.scroll_at(i32::from(delta), now, reduced);
         return (Some(changed), false);
@@ -255,10 +254,7 @@ fn route_wheel_input(
 }
 
 fn should_run_system_monitor(view: &MainView, hidden: bool) -> bool {
-    !hidden
-        && view.target() == NotchView::Media
-        && view.visible_widget() == "sysmon"
-        && !view.playback.lyrics.active()
+    !hidden && view.shows("sysmon")
 }
 
 fn sync_system_worker<T, F>(
@@ -1592,9 +1588,9 @@ mod tests {
         view.settings.expanded_widget = "calendar".into();
         view.toggle(0.0);
         let _ = view.frame(1000.0);
-        assert!(!calendar_wheel_hit((150.0, 36.0), true));
-        assert!(calendar_wheel_hit((150.0, 36.0), false));
-        assert!(calendar_wheel_hit((150.0, 146.0), true));
+        assert!(!calendar_wheel_hit((150.0, 36.0), 0.0, true));
+        assert!(calendar_wheel_hit((150.0, 36.0), 0.0, false));
+        assert!(calendar_wheel_hit((150.0, 146.0), 0.0, true));
         let in_island = route_wheel_input(&mut view, ((150.0, 146.0), -30), (1000.0, false), true);
         assert_eq!(in_island, (Some(false), false));
         assert_eq!(view.target(), NotchView::Media);
@@ -3932,6 +3928,7 @@ pub fn run(layout: Layout) -> Result<()> {
     settings.enable_dynamic_island_mode |= layout.island;
     if !layout.widget {
         "none".clone_into(&mut settings.expanded_widget);
+        crate::home::PLAYER.clone_into(&mut settings.home_first);
     }
     let mut view = MainView::new(Layout {
         island: layout.island || crate::halo::dock::floats(&settings),
@@ -4913,9 +4910,7 @@ fn on_page_changed(
     if preview.view.target() != NotchView::Compact {
         preview.promote_for_interaction(i64::try_from(elapsed.as_millis())?);
     }
-    if preview.view.target() == NotchView::AiUsage
-        || (preview.view.target() == NotchView::Media && preview.view.visible_widget() == "aiusage")
-    {
+    if preview.view.target() == NotchView::AiUsage || preview.view.shows("aiusage") {
         preview.trigger_usage_compact_reveal(now);
     }
     Ok(())
@@ -5465,10 +5460,14 @@ impl Preview {
             .weather
             .as_ref()
             .is_some_and(|(_, host)| host.is_fetching());
-        self.surface
-            .renderer
+        let renderer = &mut self.surface.renderer;
+        let first = renderer
+            .first_widgets_mut()
+            .is_some_and(|w| w.set_weather_loading(loading));
+        renderer
             .widgets_mut()
             .is_some_and(|w| w.set_weather_loading(loading))
+            || first
     }
 
     fn configure_weather(&mut self, data: &NotchSettings) {
@@ -5579,17 +5578,16 @@ impl Preview {
             && matches!(data.idle_widget.as_str(), "time" | "both")
             && (!data.idle_hover_only || self.view.hovered)
             && data.idle_opacity > 0.0;
-        if clock || frame.timer_alpha > 0.0 || (frame.widget && frame.widget_alpha > 0.0) {
+        let widgets = frame.widget || frame.home.first > 0.0;
+        if clock || frame.timer_alpha > 0.0 || (widgets && frame.widget_alpha > 0.0) {
             // SAFETY: GetLocalTime fills this stack-local structure synchronously.
             unsafe { GetLocalTime(&raw mut time) };
         }
         let text_clock = self.view.target() == NotchView::Timer
             && data.clock_page_style != "analog"
-            || self.view.target() == NotchView::Media
-                && matches!(
-                    data.expanded_widget.as_str(),
-                    "calendar" | "digitalclock" | "wordclock"
-                );
+            || ["calendar", "digitalclock", "wordclock"]
+                .iter()
+                .any(|id| self.view.shows(id));
         self.workers.clock_due = ((clock || text_clock) && !self.view.running())
             .then(|| self.frame_start + widgets::delay(&time, clock && data.idle_show_seconds));
 
@@ -6180,10 +6178,11 @@ impl Preview {
         })
     }
 
-    fn pending_delays(&self, now: f64) -> [Option<Duration>; 14] {
+    fn pending_delays(&self, now: f64) -> [Option<Duration>; 15] {
         let until = |end: f64| Duration::from_secs_f64(((end - now) / 1000.0).max(0.000_001));
         [
             self.view.volume.deadline().filter(|&e| e > now).map(until),
+            self.view.player_deadline().filter(|&e| e > now).map(until),
             self.update_delay(),
             self.network.feedback_delay(now),
             self.view.device.as_ref().and_then(|n| n.delay(now)),
@@ -6246,6 +6245,7 @@ impl Preview {
             || self.visibility.animating(now)
             || self.workers.session_unlock.animating(now)
             || self.view.widget_motion.animating()
+            || self.view.first_motion.animating()
             || self.hover_due.is_some()
             || self.view.volume.moving(now)
             || self.gestures.animating(now)
@@ -6337,6 +6337,12 @@ impl Preview {
         self.notch_point(param, &frame)
     }
 
+    /// From the left of the page, which can be narrower than the notch.
+    pub(super) fn point_in_page(&mut self, param: LPARAM, now: f64) -> (f64, f64) {
+        let frame = self.view.frame(now);
+        frame.page_point(self.notch_point(param, &frame))
+    }
+
     fn notch_point(&self, param: LPARAM, frame: &Frame) -> (f64, f64) {
         self.surface
             .flat_point(unpack(param.cast_unsigned()), frame)
@@ -6350,10 +6356,12 @@ impl Preview {
 
     fn press_media(&mut self, msg: &MSG, point: (f64, f64), now: f64) -> bool {
         if self.view.target() == NotchView::Media && !self.view.running() {
-            if self.view.frame(now).right_column(point) && self.begin_widget(msg) {
+            if let Some(slot) = self.view.frame(now).widget_at(point)
+                && self.begin_widget(msg, slot)
+            {
                 return true;
             }
-            if self.view.resting() {
+            if self.view.resting() || !self.view.player_shown() {
                 return false;
             }
             let local = self.media_point(msg.lParam, now);
@@ -6372,6 +6380,7 @@ impl Preview {
         if self.view.running() {
             return false;
         }
+        let point = self.view.frame(now).page_point(point);
         let Some(worker) = &self.workers.mixer else {
             return false;
         };
@@ -6390,6 +6399,7 @@ impl Preview {
     }
 
     fn press_priority(&mut self, point: (f64, f64), (now, ticks): (f64, i64)) -> Result<bool> {
+        let page = self.view.frame(now).page_point(point);
         if self.view.completing() {
             self.view
                 .press_with_lock(point, (now, ticks), (false, false))?;
@@ -6401,9 +6411,9 @@ impl Preview {
         }
         if self.view.target() == NotchView::Timer
             && self.view.timer.input().is_some()
-            && Control::at(point.0, point.1) == Control::Edit
+            && Control::at(page.0, page.1) == Control::Edit
         {
-            self.place_timer_cursor(point.0, now, tray_win32::modifiers().shift)?;
+            self.place_timer_cursor(page.0, now, tray_win32::modifiers().shift)?;
             if self.panels.double_click {
                 self.view.timer.select_input_word(now);
                 return Ok(true);
@@ -6421,15 +6431,11 @@ impl Preview {
         let frame = self.view.frame(now);
         let local = self.media_point(msg.lParam, now);
         let media_hit = !self.view.resting()
+            && self.view.player_shown()
             && crate::media::hit(local).is_some_and(|action| {
                 action != TransportAction::Seek || self.view.playback.can_seek()
             });
-        let widget_hit = frame.right_column(point)
-            && !self
-                .view
-                .settings
-                .expanded_widget
-                .eq_ignore_ascii_case("none");
+        let widget_hit = frame.widget_at(point).is_some();
         let chrome_hit = self
             .view
             .navigation
@@ -6540,7 +6546,8 @@ impl Preview {
             self.view.release_completion(point, (now, ticks))?;
             return Ok(true);
         }
-        self.release_timer(point, (now, ticks))
+        let frame = self.view.frame(now);
+        self.release_timer(point.map(|pt| frame.page_point(pt)), (now, ticks))
     }
 
     fn release_timer(
@@ -6704,7 +6711,7 @@ impl Preview {
                     .scroll_by(-f64::from(delta) / 120.0 * 48.0, now));
             }
             WM_MOUSEMOVE => {
-                let point = self.point(msg.lParam, now);
+                let point = self.point_in_page(msg.lParam, now);
                 if self.view.mixer.pointer.is_none() {
                     self.track_leave()?;
                 }
@@ -6726,7 +6733,7 @@ impl Preview {
         match msg.message {
             WM_LBUTTONDOWN => self.press(msg, now, ticks)?,
             WM_MOUSEMOVE if self.view.timer.field.dragging => {
-                let (x, _) = self.point(msg.lParam, now);
+                let (x, _) = self.point_in_page(msg.lParam, now);
                 self.place_timer_cursor(x, now, true)?;
             }
             WM_MOUSEMOVE if self.view.playback.held == Some(TransportAction::Seek) => {
@@ -6736,7 +6743,7 @@ impl Preview {
             WM_MOUSEMOVE
                 if matches!(self.view.timer.held, Control::Volume(_) | Control::Step(_)) =>
             {
-                let (x, y) = self.point(msg.lParam, now);
+                let (x, y) = self.point_in_page(msg.lParam, now);
                 self.view.timer.drag_at((x, y), now, self.reduced_motion)?;
             }
             WM_LBUTTONUP | RELEASE => return self.release(msg, now, ticks),
@@ -6756,9 +6763,7 @@ impl Preview {
 
     fn usage_visible(&self) -> bool {
         self.view.usage.is_some()
-            && (self.view.target() == NotchView::AiUsage
-                || self.view.target() == NotchView::Media
-                    && self.view.settings.expanded_widget == "aiusage")
+            && (self.view.target() == NotchView::AiUsage || self.view.shows("aiusage"))
     }
 
     fn sync_usage_busy(&mut self, now: f64) -> bool {
@@ -7053,9 +7058,10 @@ impl Preview {
         if crate::control_center::Controls::status_hit(&self.view.settings, frame, point, 4) {
             return Some(PageButton::Settings);
         }
+        let page = frame.page_point(point);
         match frame.page {
-            NotchView::Camera if camera_hit(point) => Some(PageButton::Camera),
-            NotchView::Halo => self.view.halo.hit(point).map(PageButton::Halo),
+            NotchView::Camera if camera_hit(page) => Some(PageButton::Camera),
+            NotchView::Halo => self.view.halo.hit(page).map(PageButton::Halo),
             NotchView::Media if self.view.resting() => {
                 crate::halo::rest::hit(media_local_point(frame, &self.view, point))
                     .map(PageButton::Halo)
@@ -7063,7 +7069,7 @@ impl Preview {
             NotchView::AiUsage => self
                 .surface
                 .renderer
-                .usage_hit_index(point)
+                .usage_hit_index(page)
                 .map(|(slot, action)| PageButton::Usage(slot, action)),
             _ => None,
         }
@@ -7559,6 +7565,7 @@ impl Preview {
             }
         }
         let count = match frame.page {
+            NotchView::Media if !self.view.player_shown() => 0,
             NotchView::Media => 3,
             NotchView::Camera => 1,
             NotchView::Timer => timer_button_count(self.view.timer.state().is_running),
@@ -7688,7 +7695,15 @@ impl Preview {
             None => items[0],
         };
         self.panels.keyboard_focus = Some(next);
+        self.show_focused_tab(now);
         true
+    }
+
+    /// The keyboard can reach an icon that is scrolled out of the bar.
+    fn show_focused_tab(&mut self, now: f64) {
+        if let Some(FocusItem::NavTab(tab)) = self.panels.keyboard_focus {
+            self.view.navigation.show(tab, now);
+        }
     }
 
     fn activate_control_focus(&mut self, id: usize, now: f64) -> Result<bool> {
@@ -7811,6 +7826,7 @@ impl Preview {
                 if let FocusItem::NavTab(Tab::Page(page)) = focus {
                     let next = self.view.navigation.next_tab(page, reverse);
                     self.panels.keyboard_focus = Some(FocusItem::NavTab(Tab::Page(next)));
+                    self.show_focused_tab(now);
                     return Ok(Some(true));
                 }
                 Ok(Some(self.step_keyboard_focus(reverse, now)))
@@ -8030,6 +8046,15 @@ impl Preview {
             WheelScrollOwner::None
         };
         let delta = wheel_delta(msg.wParam);
+        if self.view.can_click_nav()
+            && !self.view.navigation.pressed()
+            && let Some(changed) =
+                self.view
+                    .navigation
+                    .wheel((x, y - frame.nav_y), f64::from(delta), now)
+        {
+            return Some(changed);
+        }
         let allow_page_flip = allow_wheel_page_flip(&self.view, point, owner, (delta, now));
         let (result, flipped) = route_wheel_input(
             &mut self.view,
@@ -8362,7 +8387,7 @@ impl Preview {
             flags |= CURSOR_FLAG_QUOTA;
         }
         if let Some(pt) = point {
-            flags |= self.page_cursor_flag(frame.page, pt);
+            flags |= self.page_cursor_flag(frame.page, frame.page_point(pt));
         }
         let next = resolve_cursor(frame, &self.view, (point, flags));
         if CURSOR_KIND.replace(next) != next && point.is_some() {
@@ -8409,18 +8434,28 @@ impl Preview {
         let media_pt = (target == NotchView::Media && point.is_some())
             .then(|| self.media_point(msg.lParam, now));
         let resting = self.view.resting();
+        let playing = !resting && self.view.player_shown();
         let mut changed = self
             .view
             .playback
-            .hover(media_pt.filter(|_| !resting), now, reduced);
-        let widget_over = target == NotchView::Media
-            && !self.view.playback.lyrics.active()
-            && point.is_some_and(|pt| frame.right_column(pt));
-        if let Some(widgets) = self.surface.renderer.widgets_mut() {
-            let mode = self.view.visible_widget();
-            let over_w = widget_over && crate::widgets::widget_hover_allowed(mode);
-            changed |= widgets.hover.set(over_w, mode, (now, reduced));
+            .hover(media_pt.filter(|_| playing), now, reduced);
+        let over = point
+            .filter(|_| target == NotchView::Media && !self.view.lyrics_shown())
+            .and_then(|pt| frame.widget_at(pt));
+        let renderer = &mut self.surface.renderer;
+        for slot in 0..2 {
+            let widgets = if slot == 0 {
+                renderer.first_widgets_mut()
+            } else {
+                renderer.widgets_mut()
+            };
+            if let Some(widgets) = widgets {
+                let mode = self.view.widget(slot);
+                let over_w = over == Some(slot) && crate::widgets::widget_hover_allowed(mode);
+                changed |= widgets.hover.set(over_w, mode, (now, reduced));
+            }
         }
+        let point = point.map(|pt| frame.page_point(pt));
         let timer_pt = point.filter(|_| target == NotchView::Timer);
         changed |= self.view.timer.hover(timer_pt, now, reduced);
         let cam_over = target == NotchView::Camera && point.is_some_and(camera_hit);
@@ -8948,13 +8983,14 @@ fn outside_rect(rect: RECT, x: i32, y: i32) -> bool {
 }
 
 fn expanded_cursor_hand(frame: &Frame, view: &MainView, pt: (f64, f64)) -> bool {
+    let page = frame.page_point(pt);
     view.navigation.hit((pt.0, pt.1 - frame.nav_y)).is_some()
         || crate::control_center::Controls::hit_control(&view.settings, frame, pt).is_some()
         || (frame.page == NotchView::Media && media_interactive_hit(frame, view, pt))
-        || (frame.page == NotchView::Camera && camera_hit(pt))
-        || (frame.page == NotchView::AudioMixer && view.mixer.interactive(pt, frame.now))
+        || (frame.page == NotchView::Camera && camera_hit(page))
+        || (frame.page == NotchView::AudioMixer && view.mixer.interactive(page, frame.now))
         || (frame.page == NotchView::Timer
-            && match Control::at(pt.0, pt.1) {
+            && match Control::at(page.0, page.1) {
                 Control::None => false,
                 Control::Step(_) => !view.timer.state().is_running,
                 _ => true,
@@ -9009,12 +9045,15 @@ fn media_action_for_slot(slot: usize) -> Option<TransportAction> {
 }
 
 fn media_interactive_hit(frame: &Frame, view: &MainView, pt: (f64, f64)) -> bool {
+    if !view.player_shown() {
+        return frame.widget_at(pt).is_some();
+    }
     if view.resting() {
-        return frame.right_column(pt)
+        return frame.widget_at(pt).is_some()
             || crate::halo::rest::hit(media_local_point(frame, view, pt)).is_some();
     }
     let media_hit = crate::media::hit(media_local_point(frame, view, pt));
-    frame.right_column(pt)
+    frame.widget_at(pt).is_some()
         || crate::media::thumbnail_hit(frame, view.island, pt)
         || (view.playback.active() && crate::media::track_text_hit(frame, view.island, pt))
         || media_hit

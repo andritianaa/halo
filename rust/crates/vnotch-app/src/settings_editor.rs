@@ -5,7 +5,7 @@ use super::settings_glass::{self, GlassField};
 use vnotch_core::ai_usage::{AiAccountUsage, AiUsageState};
 use vnotch_core::i18n::LocaleService;
 use vnotch_core::platform::nav_tabs::{
-    DEFAULT_NAV_TABS, MAX_NAV_TABS, SUPPORTED_NAV_TAB_KEYS, calculate_neighbor_offset,
+    DEFAULT_NAV_TABS, SUPPORTED_NAV_TAB_KEYS, calculate_neighbor_offset,
     calculate_target_slot_hysteresis, parse_unique_tokens, resolve_full_nav_tab_order,
 };
 use vnotch_core::platform::{SmoothScrollInput, round_to_i32_ties_even, smooth_scroll_step};
@@ -473,7 +473,9 @@ mod tests {
             Choice::Model,
             Choice::Skin,
             Choice::GlassPreset,
+            Choice::HomeFirst,
             Choice::Expanded,
+            Choice::HomePlaying,
             Choice::ClockStyle,
         ] {
             let (list, selected) = kind.options(&editor, &locale);
@@ -1429,13 +1431,6 @@ pub enum List {
     Subtitles,
 }
 
-fn shown_tabs(data: &NotchSettings) -> usize {
-    crate::navigation::shown(data)
-        .iter()
-        .filter(|&&on| on)
-        .count()
-}
-
 pub fn order(data: &NotchSettings, list: List) -> Vec<String> {
     let (order, keys): (&str, &[&str]) = match list {
         List::Controls => (&data.control_center_order, &CONTROLS),
@@ -1801,7 +1796,9 @@ impl Slider {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
     Idle,
+    HomeFirst,
     Expanded,
+    HomePlaying,
     ClockStyle,
     Monitor,
     Battery,
@@ -1823,7 +1820,7 @@ pub enum Choice {
 
 const PROVIDERS: [&str; 4] = ["OpenAI", "Gemini", "Claude", "DeepSeek"];
 const IDLE: [&str; 4] = ["none", "time", "weather", "both"];
-pub(crate) const EXPANDED: [&str; 8] = [
+pub(crate) const EXPANDED: [&str; 9] = [
     "calendar",
     "clock",
     "wordclock",
@@ -1831,6 +1828,7 @@ pub(crate) const EXPANDED: [&str; 8] = [
     "weather",
     "sysmon",
     "aiusage",
+    "tasks",
     "none",
 ];
 const CLOCK_STYLES: [&str; 3] = ["analog", "digital", "wordclock"];
@@ -1919,6 +1917,23 @@ impl Choice {
                     .map(|id| locale.get(&format!("settings.widget.{id}")))
                     .into(),
                 EXPANDED.iter().position(|&id| id == data.expanded_widget),
+            ),
+            Self::HomeFirst => (
+                crate::home::FIRST
+                    .map(|id| locale.get(&format!("settings.widget.{id}")))
+                    .into(),
+                Some(crate::home::first(data).map_or(0, |id| {
+                    crate::home::FIRST
+                        .iter()
+                        .position(|&item| item == id)
+                        .unwrap_or_default()
+                })),
+            ),
+            Self::HomePlaying => (
+                crate::home::WHEN_PLAYING
+                    .map(|id| locale.get(&format!("settings.homePlaying.{id}")))
+                    .into(),
+                Some(usize::from(data.home_playing.eq_ignore_ascii_case("add"))),
             ),
             Self::ClockStyle => (
                 CLOCK_STYLES
@@ -2063,7 +2078,17 @@ impl Choice {
             }
             Self::Expanded => {
                 if let Some(&id) = EXPANDED.get(index) {
-                    id.clone_into(&mut data.expanded_widget);
+                    crate::home::choose_second(data, id);
+                }
+            }
+            Self::HomeFirst => {
+                if let Some(&id) = crate::home::FIRST.get(index) {
+                    crate::home::choose_first(data, id);
+                }
+            }
+            Self::HomePlaying => {
+                if let Some(&id) = crate::home::WHEN_PLAYING.get(index) {
+                    id.clone_into(&mut data.home_playing);
                 }
             }
             Self::ClockStyle => {
@@ -3763,11 +3788,11 @@ impl Editor {
         self.session.preview(&self.data);
     }
 
-    pub fn external_widget(&mut self, widget: &str) {
+    pub fn external_widget(&mut self, slot: usize, widget: &str) {
         let mut baseline = self.session.baseline();
-        widget.clone_into(&mut baseline.expanded_widget);
+        crate::settings::set_widget(&mut baseline, slot, widget);
         self.session.commit(&baseline);
-        widget.clone_into(&mut self.data.expanded_widget);
+        crate::settings::set_widget(&mut self.data, slot, widget);
         self.session.preview(&self.data);
     }
 
@@ -4589,10 +4614,7 @@ impl Editor {
                 let was_ai_usage = data.enable_ai_usage_monitoring;
                 let flag = field(data);
                 *flag = !*flag;
-                if !was_ai_usage
-                    && data.enable_ai_usage_monitoring
-                    && shown_tabs(data) < MAX_NAV_TABS
-                {
+                if !was_ai_usage && data.enable_ai_usage_monitoring {
                     data.visible_nav_tabs = vnotch_core::settings::append_csv_token_if_missing(
                         &data.visible_nav_tabs,
                         "AiUsage",
@@ -4610,12 +4632,6 @@ impl Editor {
                     // A place on an edge replaces wherever the notch was dragged.
                     data.custom_notch_position = None;
                 }
-            }
-            Action::Tab(index)
-                if shown_tabs(data) >= MAX_NAV_TABS
-                    && crate::navigation::shown(data).get(index) == Some(&false) =>
-            {
-                return false;
             }
             Action::Tab(4) => data.hide_camera = !data.hide_camera,
             Action::Tab(index) if index > 0 && index < SUPPORTED_NAV_TAB_KEYS.len() => {

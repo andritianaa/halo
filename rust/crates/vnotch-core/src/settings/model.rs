@@ -560,6 +560,12 @@ pub struct NotchSettings {
     /// Default expanded widget tab.
     #[serde(deserialize_with = "deserialize_null_default")]
     pub expanded_widget: String,
+    /// First element of the home page: `player` or a widget. The second is `expanded_widget`.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub home_first: String,
+    /// What the player does when it is not picked and something plays: `replace` or `add`.
+    #[serde(deserialize_with = "deserialize_null_default")]
+    pub home_playing: String,
     /// AI subscription usage monitoring toggle.
     pub enable_ai_usage_monitoring: bool,
     /// Track Codex usage quota.
@@ -798,6 +804,8 @@ impl Default for NotchSettings {
             subtitle_priority: "native,english,auto".to_owned(),
             language: "en".to_owned(),
             expanded_widget: "clock".to_owned(),
+            home_first: "player".to_owned(),
+            home_playing: "replace".to_owned(),
             enable_ai_usage_monitoring: false,
             track_codex_usage: true,
             track_claude_usage: true,
@@ -1308,6 +1316,8 @@ impl NotchSettings {
             && str_bytes_eq(&self.subtitle_priority, &o.subtitle_priority)
             && str_bytes_eq(&self.language, &o.language)
             && str_bytes_eq(&self.expanded_widget, &o.expanded_widget)
+            && str_bytes_eq(&self.home_first, &o.home_first)
+            && str_bytes_eq(&self.home_playing, &o.home_playing)
     }
 
     fn liquid_glass_eq(&self, o: &Self) -> bool {
