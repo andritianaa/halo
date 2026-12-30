@@ -7201,6 +7201,7 @@ impl Preview {
         let spotlight_data = effective_spotlight_settings(&data, &baseline, committed);
         if committed && !self.probe {
             crate::ai_setup::follow(&data);
+            crate::crash_reports::follow(&data);
         }
         self.configure_spotlight(&spotlight_data);
         self.configure_translation(&data);

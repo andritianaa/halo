@@ -491,6 +491,7 @@ impl Item {
             | "settings.privacy.subtitles"
             | "settings.privacy.weather"
             | "settings.privacy.autoUpdates"
+            | "settings.privacy.crashReports"
             | "settings.updates.prerelease"
             | "settings.checkUpdate" => !data.enable_local_only_mode,
             "settings.updates.autoInstall" => {

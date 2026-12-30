@@ -52,7 +52,9 @@ fn windows_resources() {
     let root = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let icon = root.join("assets/branding/app-icon.ico").to_string_lossy().replace('\\', "/");
-    let version = std::env::var("CARGO_PKG_VERSION").unwrap();
+    // Halo's version when built for its installer (scripts/build-release.sh).
+    println!("cargo:rerun-if-env-changed=HALO_VERSION");
+    let version = std::env::var("HALO_VERSION").or_else(|_| std::env::var("CARGO_PKG_VERSION")).unwrap();
     // FILEVERSION and PRODUCTVERSION take four numbers; a release candidate's
     // `-rc.2` suffix belongs in the text fields below, since rc.exe rejects it.
     let mut numbers: Vec<&str> = version.split('-').next().unwrap_or(&version).split('.').collect();

@@ -19,9 +19,14 @@
 - The list of models is updated once a day.
 - Halo notes uses the same setup: improve, correct, shorten, summarise or translate a text. Nothing is sent before you click.
 
+### The search
+
+- Type `/mop` to clean your keyboard: the keyboard and the mouse are locked. Press Ctrl, then Shift, then Esc to unlock them.
+
 ### Settings
 
 - The settings window can be resized, and remembers its size.
+- If Halo or Halo notes crashes, a small report helps us fix it. It holds nothing personal and can be turned off in Privacy.
 
 ### Setup
 

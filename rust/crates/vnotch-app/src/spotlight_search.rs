@@ -124,6 +124,16 @@ mod tests {
         assert_eq!(actions(&calc), [Action::Copy, Action::Preferences]);
     }
     #[test]
+    fn the_command_shows_from_its_first_letter() {
+        for typed in ["/", "/m", "/MO", " /mop "] {
+            assert_eq!(command(typed).unwrap().target, MOP, "{typed}");
+        }
+        for typed in ["", "mop", "/mops", "/x", "C:/mop"] {
+            assert!(command(typed).is_none(), "{typed}");
+        }
+        assert_eq!(actions(&command("/mop").unwrap()), [Action::Open]);
+    }
+    #[test]
     fn wrap_and_clamp_pages() {
         let mut s = Search::default();
         let g = s.begin("a".into(), 0.);
@@ -194,6 +204,18 @@ impl Action {
         }
     }
 }
+/// The target of the command that locks the keyboard and the mouse.
+pub const MOP: &str = "halo-command:mop";
+
+/// The command being typed, from its first letter: `/mop`.
+pub fn command(text: &str) -> Option<Item> {
+    let typed = text.trim().to_lowercase();
+    (typed.starts_with('/') && "/mop".starts_with(&typed)).then(|| {
+        Item::new(MOP, Kind::SystemAction, "spotlight.system.mop", MOP)
+            .with_subtitle("spotlight.mop.hint")
+    })
+}
+
 pub fn capabilities(item: &Item) -> u32 {
     let mut flags = 0;
     if let Ok(len) = u32::try_from(item.target.len()) {
@@ -211,6 +233,9 @@ pub fn actions(item: &Item) -> Vec<Action> {
     use Action::{Alias, Copy, Elevate, Exclude, Open, Pin, Preferences, Reveal};
     if item.kind == Kind::Calculation {
         return vec![Copy, Preferences];
+    }
+    if item.target == MOP {
+        return vec![Open];
     }
     let mut actions = vec![Open];
     let flags = capabilities(item);

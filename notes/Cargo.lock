@@ -3818,6 +3818,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "halo-crash"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "halo_cli"
 version = "0.2.16"
 dependencies = [
@@ -3878,6 +3885,7 @@ dependencies = [
  "gpui_platform_windows",
  "gpui_renderer_wgpu",
  "halo-ai",
+ "halo-crash",
  "halo_cli",
  "halo_highlight",
  "halo_pdf",

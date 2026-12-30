@@ -1,0 +1,15 @@
+[package]
+name = "halo-crash"
+description = "Crash reports, shared by Halo and Halo notes: the switch, the records and what they leave out."
+version = "0.1.0"
+publish = false
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+
+# Halo notes builds this crate from its own workspace, so nothing here comes from this one.
+[dependencies]
+serde_json = "1.0"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

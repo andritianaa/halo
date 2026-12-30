@@ -1,5 +1,5 @@
 //! What Halo floats over the desktop: messages, the accent chooser, the mouse spotlight, the
-//! colour picker and the area selector. Drawn with the notch's own canvas, in its black style.
+//! colour picker, the area selector and the cover of a locked keyboard. Drawn with the notch's own canvas, in its black style.
 use super::layer::{self, Hole, Input, Layer, Solid};
 use crate::{
     Result,
@@ -15,7 +15,7 @@ use halo_modules::{
 use halo_platform::{
     Monitor,
     capture::{self, Image},
-    hooks::{HookThread, MouseEvent},
+    hooks::{HookThread, InputLock, MouseEvent, RELEASED},
 };
 use std::{
     collections::HashMap,
@@ -32,6 +32,8 @@ const MUTED: Color = [160; 3];
 const SELECTED: Color = [70; 3];
 /// The choice in force: the pale pill and the dark text of the settings window.
 const CHOSEN: Color = [215, 217, 222];
+/// A key already pressed: the green of the switches.
+const LIT: Color = crate::settings_view::SWITCH_ON;
 const ON_CHOSEN: Color = [28; 3];
 /// The bar of choices above the area selector, and the line of help under it.
 const BAR: f64 = 46.0;
@@ -44,6 +46,8 @@ const FADE: Duration = Duration::from_millis(180);
 const SETTLE: Duration = Duration::from_millis(180);
 /// The click that opened a tool must not also be its first pick.
 const ARMING: Duration = Duration::from_millis(150);
+/// The search closes and gives the keyboard back to the window before it.
+const SEARCH_LEAVES: Duration = Duration::from_millis(600);
 const MINIMUM_AREA: i32 = 4;
 const ESCAPE: i32 = 0x1B;
 
@@ -87,6 +91,7 @@ pub struct Overlays {
     picker: Option<Picker>,
     region: Option<Region>,
     selected: Option<(Purpose, Rect, Instant)>,
+    mop: Option<Mop>,
 }
 
 struct Spotlight {
@@ -94,6 +99,25 @@ struct Spotlight {
     ring: Layer,
     opened: Instant,
     pressed: bool,
+}
+
+/// The keyboard and the mouse are locked while the user cleans them.
+struct Mop {
+    lock: InputLock,
+    cover: Solid,
+    card: Layer,
+    /// The number of lit keys on the card.
+    drawn: Option<u8>,
+    started: Instant,
+    /// The window that was active before the cover, once the cover took its place.
+    before: Option<windows_sys::Win32::Foundation::HWND>,
+    words: MopWords,
+}
+
+pub struct MopWords {
+    pub title: String,
+    pub hint: String,
+    pub keys: [String; 3],
 }
 
 struct Picker {
@@ -234,6 +258,55 @@ fn choices(
     Ok((image, spots))
 }
 
+/// The smallest rectangle around every screen.
+fn around(screens: &[Rect]) -> Option<Rect> {
+    let left = screens.iter().map(|screen| screen.x).min()?;
+    let top = screens.iter().map(|screen| screen.y).min()?;
+    let right = screens.iter().map(|screen| screen.x + screen.w).max()?;
+    let bottom = screens.iter().map(|screen| screen.y + screen.h).max()?;
+    Some(Rect::new(left, top, right - left, bottom - top))
+}
+
+/// What to press to end the lock, with the keys already pressed lit.
+fn mop_card(
+    font: &mut Font,
+    scale: f64,
+    (words, lit): (&MopWords, u8),
+) -> Result<image::RgbaImage> {
+    const GAP: f64 = 34.0;
+    let mut width =
+        |text: &str, size| -> Result<f64> { Ok(font.label(text, size)?.advance / scale) };
+    let text = width(&words.title, 20.0)?.max(width(&words.hint, 13.5)?);
+    let mut keys = Vec::new();
+    for key in &words.keys {
+        keys.push(width(key, 15.0)?.max(24.0) + 36.0);
+    }
+    let row = keys.iter().sum::<f64>() + 2.0 * GAP;
+    let whole = text.max(row) + 72.0;
+    layer::card((whole, 196.0), (26.0, INK), (font, scale), |canvas| {
+        let middle = whole / 2.0;
+        canvas.label(&words.title, (middle, 44.0), (20.0, WHITE))?;
+        canvas.label(&words.hint, (middle, 74.0), (13.5, MUTED))?;
+        let mut x = middle - row / 2.0;
+        for (index, (key, width)) in words.keys.iter().zip(&keys).enumerate() {
+            let on = index < usize::from(lit);
+            let (back, ink) = if on {
+                (LIT, ON_CHOSEN)
+            } else {
+                (SELECTED, WHITE)
+            };
+            canvas.fill([x, 108.0, *width, 48.0], 12.0, back);
+            canvas.label(key, (x + width / 2.0, 132.0), (15.0, ink))?;
+            x += width;
+            if index < 2 {
+                canvas.label("→", (x + GAP / 2.0, 132.0), (15.0, MUTED))?;
+                x += GAP;
+            }
+        }
+        Ok(())
+    })
+}
+
 /// The bar and its line of help, as the area selector shows them.
 #[cfg(test)]
 pub fn sample(
@@ -259,6 +332,7 @@ impl Overlays {
             || self.picker.is_some()
             || self.region.is_some()
             || self.selected.is_some()
+            || self.mop.is_some()
             || self
                 .message
                 .as_ref()
@@ -367,12 +441,74 @@ impl Overlays {
         Ok(())
     }
 
+    /// Locks the keyboard and the mouse. False when Windows refuses.
+    pub fn start_mop(&mut self, words: MopWords) -> Result<bool> {
+        if self.mop.is_some() {
+            return Ok(true);
+        }
+        // The windows first: nothing may fail once the lock is on.
+        let (cover, card) = (Solid::new(true, [0; 3])?, Layer::new()?);
+        let Some(lock) = InputLock::new() else {
+            return Ok(false);
+        };
+        (self.picker, self.region) = (None, None);
+        self.mop = Some(Mop {
+            lock,
+            cover,
+            card,
+            drawn: None,
+            started: Instant::now(),
+            before: None,
+            words,
+        });
+        Ok(true)
+    }
+
+    fn tick_mop(&mut self) -> Result<()> {
+        let Some(mop) = &mut self.mop else {
+            return Ok(());
+        };
+        let step = mop.lock.step();
+        // Esc never reaches Windows under the lock. If it does, the lock does not hold.
+        if step == RELEASED
+            || mop.started.elapsed() > SEARCH_LEAVES && halo_platform::key_down(ESCAPE)
+        {
+            let before = mop.before;
+            self.mop = None;
+            if let Some(before) = before {
+                layer::reactivate(before);
+            }
+            return Ok(());
+        }
+        if mop.before.is_none() && mop.started.elapsed() > SEARCH_LEAVES {
+            mop.before = mop.cover.activate();
+        }
+        if mop.drawn != Some(step) {
+            let (screen, scale) = screen_at(cursor());
+            let screens = halo_capture::screenshot::monitor_bounds();
+            mop.cover
+                .show(around(&screens).unwrap_or(screen), Hole::None, 0.86);
+            let image = mop_card(font(&mut self.fonts, scale)?, scale, (&mop.words, step))?;
+            let height = i32::try_from(image.height())?;
+            let (x, _) = centered(screen, image.width(), 0.0);
+            mop.card
+                .present(&image, (x, screen.y + (screen.h - height) / 2), 1.0)?;
+            mop.drawn = Some(step);
+        }
+        Ok(())
+    }
+
     /// Advances everything on screen by one step.
     pub fn tick(
         &mut self,
         spotlight: &SpotlightHandle,
         (radius, dim): (f64, f64),
     ) -> Result<Option<Outcome>> {
+        if let Err(error) = self.tick_mop() {
+            // A lock nobody can see would look like a frozen PC.
+            self.mop = None;
+            return Err(error);
+        }
         self.tick_message()?;
         self.tick_spotlight(spotlight, (radius, dim))?;
         if let Some(picked) = self.tick_picker()? {
@@ -658,6 +794,42 @@ mod tests {
                 [215, 217, 222, 255],
                 "the choice in force"
             );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn the_cover_goes_around_every_screen() {
+        let screens = [
+            Rect::new(0, 0, 1920, 1080),
+            Rect::new(-1280, 200, 1280, 1024),
+        ];
+        assert_eq!(around(&screens), Some(Rect::new(-1280, 0, 3200, 1224)));
+        assert_eq!(around(&[]), None);
+    }
+
+    #[test]
+    fn the_card_of_the_lock_lights_the_keys_pressed() -> Result<()> {
+        let words = MopWords {
+            title: "Clavier et souris bloqués".into(),
+            hint: "Pour débloquer, appuyez sur ces touches l’une après l’autre".into(),
+            keys: ["Ctrl", "Maj", "Échap"].map(String::from),
+        };
+        for scale in [1.0, 1.5] {
+            let mut fonts = HashMap::new();
+            let font = font(&mut fonts, scale)?;
+            let green = |image: &image::RgbaImage| {
+                let [r, g, b] = LIT;
+                image.pixels().filter(|p| p.0 == [r, g, b, 255]).count()
+            };
+            let none = mop_card(font, scale, (&words, 0))?;
+            let two = mop_card(font, scale, (&words, 2))?;
+            if let Some(folder) = std::env::var_os("HALO_MOP_PICTURE") {
+                two.save(std::path::Path::new(&folder).join(format!("mop-{scale}.png")))?;
+            }
+            assert_eq!(green(&none), 0);
+            assert!(green(&two) > 1000);
+            assert_eq!(none.dimensions(), two.dimensions());
         }
         Ok(())
     }

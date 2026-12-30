@@ -163,7 +163,9 @@ payload() {
 
 halo() {
   cd rust
-  VNOTCH_FILE_VERSION=$version.0 VNOTCH_PRODUCT_VERSION=$version \
+  # The .pdb beside each program stays here: it names the places in the crash reports.
+  CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_DEBUG=line-tables-only \
+    VNOTCH_FILE_VERSION=$version.0 VNOTCH_PRODUCT_VERSION=$version \
     cargo xwin build --locked --release --target "$target" -p vnotch-app -p vnotch-uninstall
 }
 
@@ -171,14 +173,24 @@ notes() {
   shaders
   cd notes
   # The profile's fat LTO, with line tables that are not shipped, runs out of memory at 13 GB.
-  CARGO_PROFILE_DIST_LTO=thin CARGO_PROFILE_DIST_DEBUG=false CARGO_PROFILE_DIST_CODEGEN_UNITS=16 \
+  HALO_VERSION=$version CARGO_PROFILE_DIST_LTO=thin CARGO_PROFILE_DIST_DEBUG=false CARGO_PROFILE_DIST_STRIP=none CARGO_PROFILE_DIST_CODEGEN_UNITS=16 \
     GPUI_SHADERS_DIR=$shaders \
     cargo xwin build --locked --profile dist --target "$target" --bin halo-note
+}
+
+symbols() {
+  local out=installers/symbols name
+  rm -rf "$out"
+  mkdir -p "$out"
+  for name in release/Halo.exe release/Halo.pdb dist/halo-note.exe dist/halo_note.pdb; do
+    cp "$CARGO_TARGET_DIR/$target/$name" "$out"
+  done
 }
 
 installer() {
   translation
   payload
+  symbols
   mkdir -p installers
   makensis -V2 -INPUTCHARSET UTF8 "-DAPP_VERSION_FULL=$version.0" "-DAPP_VERSION=$version" \
     Halo-Setup.nsi

@@ -16,6 +16,12 @@ A IA precisa da sua própria chave. Informe-a uma só vez em Texto e pesquisa, d
 
 ![As configurações da pesquisa](/static/img/app-n-spotlight.webp)
 
+### Limpar o teclado
+
+Digite `/mop` na busca e pressione [[Enter]]. A tela escurece, e o teclado e o mouse não fazem mais nada: você pode limpá-los.
+
+Para desbloquear, pressione [[Ctrl]], depois [[Shift]], depois [[Esc]], uma após a outra e não juntas. [[Ctrl+Alt+Del]] pertence ao Windows e sempre funciona.
+
 ## A área de transferência
 
 Vem desativada. Ative-a em Texto e pesquisa, depois Área de transferência. O Halo passa a guardar o que você copia, mesmo depois de reiniciar.

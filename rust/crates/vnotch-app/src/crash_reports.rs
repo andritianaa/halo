@@ -1,0 +1,91 @@
+//! Sends the crash records of earlier runs to Halo's server, unless the user turned that off.
+use std::{path::PathBuf, sync::Mutex, time::Duration};
+use vnotch_core::settings::NotchSettings;
+
+const APP: &str = "Halo";
+/// The start of Halo comes first.
+const AFTER: Duration = Duration::from_secs(15);
+const TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The choice as Halo last knew it. Halo notes may have changed it since.
+static KNOWN: Mutex<bool> = Mutex::new(true);
+
+fn known(now: bool) -> bool {
+    let mut known = KNOWN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    std::mem::replace(&mut *known, now)
+}
+
+fn folder() -> PathBuf {
+    halo_crash::folder().join("crashes")
+}
+
+pub fn install() {
+    halo_crash::install(folder(), (APP, env!("CARGO_PKG_VERSION")));
+}
+
+/// The switch may have been changed in Halo notes since the last time.
+pub fn read_choice(settings: &mut NotchSettings) {
+    settings.send_crash_reports = halo_crash::wanted();
+    known(settings.send_crash_reports);
+}
+
+/// Saves the choice where Halo notes sees it too, only when it was made here: another setting
+/// must not bring back what was turned off in Halo notes.
+pub fn follow(settings: &NotchSettings) {
+    let wanted = settings.send_crash_reports;
+    let saved = if known(wanted) == wanted {
+        Ok(())
+    } else {
+        halo_crash::want(wanted)
+    };
+    let saved = halo_crash::local_only(settings.enable_local_only_mode).and(saved);
+    if let Err(error) = saved {
+        crate::media::report(format_args!("Saving the choice of crash reports: {error}"));
+    }
+}
+
+pub fn start() {
+    let thread = std::thread::Builder::new().name("Halo crash reports".into());
+    let started = thread.spawn(|| {
+        std::thread::sleep(AFTER);
+        send(halo_crash::ADDRESS);
+    });
+    if let Err(error) = started {
+        crate::media::report(format_args!("Crash reports: {error}"));
+    }
+}
+
+fn send(address: &str) {
+    let folder = folder();
+    halo_crash::import(&folder, (APP, "Halo.exe"));
+    let Ok(client) = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(TIMEOUT)
+        .build()
+    else {
+        return;
+    };
+    let Ok(runtime) = vnotch_rust::sys::m09::shared_tokio_runtime() else {
+        return;
+    };
+    for (path, text) in halo_crash::pending(&folder) {
+        // Asked each time: the user may turn it off meanwhile.
+        if !halo_crash::allowed() {
+            return;
+        }
+        let post = client
+            .post(address)
+            .header("Content-Type", "application/json")
+            .body(text);
+        // Offline or refused: the record waits for the next start.
+        if !runtime
+            .block_on(post.send())
+            .is_ok_and(|answer| answer.status().is_success())
+        {
+            return;
+        }
+        halo_crash::sent(&path);
+    }
+}

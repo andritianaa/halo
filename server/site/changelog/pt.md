@@ -22,9 +22,14 @@ download: Baixar esta versão
 - A lista de modelos é atualizada uma vez por dia.
 - O Halo notes usa a mesma configuração: melhorar, corrigir, encurtar, resumir ou traduzir um texto. Nada é enviado antes do seu clique.
 
+### A busca
+
+- Digite `/mop` para limpar o teclado: o teclado e o mouse ficam bloqueados. Pressione Ctrl, depois Shift, depois Esc para desbloquear.
+
 ### As configurações
 
 - A janela de configurações pode ser redimensionada e lembra o tamanho.
+- Se o Halo ou o Halo notes falhar, um pequeno relatório nos ajuda a corrigir. Ele não contém nada pessoal e pode ser desligado em Privacidade.
 
 ### Instalação
 

@@ -183,6 +183,8 @@ gpui_platform_windows = "=0.3.0"
 [target.'cfg(target_os = "windows")'.dependencies]
 # The user's own AI keys, set up in Halo (src/editor/ai).
 halo-ai = { path = "../rust/crates/halo-ai" }
+# The switch of the crash reports, shared with Halo, and their address (src/crash.rs).
+halo-crash = { path = "../rust/crates/halo-crash" }
 windows-registry = "0.5"
 # PDF and printing (printing.rs): WebView2, on the same `windows` as GPUI.
 webview2-com = "0.38"

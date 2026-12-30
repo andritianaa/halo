@@ -23,12 +23,13 @@ use windows_sys::{
             Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, VK_ESCAPE},
             WindowsAndMessaging::{
                 CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA,
-                GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS, LWA_ALPHA, LoadCursorW, RegisterClassW,
-                SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetCursor, SetLayeredWindowAttributes,
-                SetWindowLongPtrW, SetWindowPos, ShowWindow, ULW_ALPHA, UpdateLayeredWindow,
-                WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE,
-                WM_RBUTTONDOWN, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+                GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS, LWA_ALPHA,
+                LoadCursorW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetCursor,
+                SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
+                ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WM_ERASEBKGND, WM_KEYDOWN,
+                WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_RBUTTONDOWN,
+                WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+                WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
             },
         },
     },
@@ -321,6 +322,18 @@ impl Solid {
         create(interactive, color).map(|hwnd| Self { hwnd })
     }
 
+    /// Makes this window the active one, and gives the one that was. `None` when it already is.
+    pub fn activate(&self) -> Option<HWND> {
+        // SAFETY: Both calls only read or change which window is active.
+        unsafe {
+            let before = GetForegroundWindow();
+            (before != self.hwnd).then(|| {
+                SetForegroundWindow(self.hwnd);
+                before
+            })
+        }
+    }
+
     pub fn show(&self, area: Rect, hole: Hole, opacity: f64) {
         let alpha = crate::render::byte(opacity.clamp(0.0, 1.0) * 255.0);
         // SAFETY: The window belongs to this thread. SetWindowRgn takes ownership of `shape`;
@@ -363,6 +376,12 @@ impl Drop for Solid {
         // SAFETY: Destroyed on the thread that created it.
         unsafe { DestroyWindow(self.hwnd) };
     }
+}
+
+/// Gives the keyboard back to a window that had it.
+pub fn reactivate(hwnd: HWND) {
+    // SAFETY: A window that is gone only makes the call fail.
+    unsafe { SetForegroundWindow(hwnd) };
 }
 
 /// Draws a rounded card of `size` logical pixels; everything outside its corners is transparent.

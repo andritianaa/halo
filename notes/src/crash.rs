@@ -1,6 +1,6 @@
 //! 崩溃报告: when Halo notes crashes, a small record of where (docs/design/TELEMETRY.md, 第 10 节).
 //! Written always, into `<log dir>/crashes/` (logging::dir), so a user can attach it to an issue;
-//! sent on the next launch, in the background, to telemetry.halo.invalid/v1/crash unless
+//! sent on the next launch, in the background, to Halo's server (crate `halo-crash`) unless
 //! 设置 › 网络与隐私 › 发送崩溃报告 is off (or `DO_NOT_TRACK`, `HALO_NOTES_NO_TELEMETRY`,
 //! `HALO_NOTES_NO_CRASH_REPORTS`). A record holds the version, the system and architecture, the thread,
 //! the panic's message with anything that could be the user's taken out, the stack as
@@ -20,12 +20,14 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
 
-const URL: &str = "https://telemetry.halo.invalid/v1/crash";
+const URL: &str = halo_crash::ADDRESS;
 /// Records kept on disk, sent or not; the oldest go.
 const KEEP: usize = 30;
 
 pub fn dir() -> PathBuf {
     if let Some(d) = std::env::var_os("HALO_NOTES_CRASH_DIR") { return PathBuf::from(d) }
+    // Beside those of Halo, where the documentation says to look.
+    if cfg!(target_os = "windows") { return halo_crash::folder().join("crashes").join("Halo notes") }
     crate::logging::dir().join("crashes")
 }
 
@@ -36,7 +38,8 @@ fn url() -> String { std::env::var("HALO_NOTES_CRASH_URL").unwrap_or_else(|_| UR
 
 fn version() -> String {
     if testing() && let Ok(v) = std::env::var("HALO_NOTES_CRASH_VERSION") { return v }
-    env!("CARGO_PKG_VERSION").to_string()
+    // Shipped inside Halo (scripts/build-release.sh): its version is the one that tells builds apart.
+    option_env!("HALO_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")).to_string()
 }
 
 /// Whether records may be sent: the switch on, and a real copy in real use.
@@ -45,13 +48,14 @@ pub(crate) fn on() -> bool {
     let set = |k: &str| std::env::var(k).is_ok_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"));
     if set("DO_NOT_TRACK") || set("HALO_NOTES_NO_TELEMETRY") || set("HALO_NOTES_NO_CRASH_REPORTS") || set("CI") { return false }
     if !testing() {
-        // halo-note is not Halo notes: its crashes are not reported to Halo notes's authors.
-        if cfg!(target_os = "windows") { return false }
         if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("HALO_NOTES_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
         if std::env::current_exe().is_ok_and(|e| e.to_string_lossy().contains("dist-preview")) { return false }
     }
-    crate::prefs::prefs().crash_reports
+    wanted() && (!cfg!(target_os = "windows") || halo_crash::allowed())
 }
+
+/// The user's choice. On Windows it is one choice for Halo and Halo notes.
+pub(crate) fn wanted() -> bool { if cfg!(target_os = "windows") { halo_crash::wanted() } else { crate::prefs::prefs().crash_reports } }
 
 // ---- 面包屑 ----
 
@@ -212,7 +216,7 @@ fn new_path(kind: &str) -> PathBuf {
 
 fn base(kind: &str) -> serde_json::Map<String, Value> {
     let v = json!({
-        "v": 1, "rid": uuid::Uuid::new_v4().to_string(), "kind": kind, "version": version(), "commit": option_env!("HALO_NOTES_COMMIT").unwrap_or(""),
+        "v": 1, "app": "Halo notes", "rid": uuid::Uuid::new_v4().to_string(), "kind": kind, "version": version(), "commit": option_env!("HALO_NOTES_COMMIT").unwrap_or(""),
         "os": std::env::consts::OS, "os_major": os_major(), "arch": std::env::consts::ARCH, "day": day(fdl_core::time::now()), "pid": pid(),
     });
     v.as_object().cloned().unwrap_or_default()
@@ -475,20 +479,10 @@ fn clean_code(c: &str) -> String { c.chars().filter(|c| c.is_ascii_alphanumeric(
 
 // ---- 上报 ----
 
-/// This computer's random id for crash reports (not the usage statistics' one).
-fn install_id() -> String {
-    let f = dir().join(".id");
-    if let Ok(s) = std::fs::read_to_string(&f) && uuid::Uuid::parse_str(s.trim()).is_ok() { return s.trim().to_string() }
-    let id = uuid::Uuid::new_v4().to_string();
-    let _ = std::fs::create_dir_all(dir());
-    let _ = std::fs::write(&f, &id);
-    id
-}
-
-/// What goes over the network: the record without its pid.
-pub(crate) fn payload(record: &Value, id: &str) -> Value {
+/// What goes over the network: the record without its pid. Nothing tells one computer from another.
+pub(crate) fn payload(record: &Value) -> Value {
     let mut r = record.clone();
-    if let Some(o) = r.as_object_mut() { o.remove("pid"); o.insert("id".into(), json!(id)); }
+    if let Some(o) = r.as_object_mut() { o.remove("pid"); }
     r
 }
 
@@ -498,16 +492,16 @@ pub(crate) fn payload(record: &Value, id: &str) -> Value {
 fn send_all() {
     #[cfg(target_os = "macos")]
     import_ips();
+    #[cfg(windows)]
+    halo_crash::import(&dir(), ("Halo notes", "halo-note.exe"));
     let d = dir();
     let mut files: Vec<PathBuf> = std::fs::read_dir(&d).map(|r| r.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect()).unwrap_or_default();
     files.sort();
     for old in files.iter().take(files.len().saturating_sub(KEEP)) { let _ = std::fs::remove_file(old); }
     if !on() { return }
-    let id = install_id();
-    for f in files.iter().rev().take(KEEP) {
-        if f.to_string_lossy().ends_with(".sent.json") { continue }
+    for f in files.iter().rev().filter(|f| !f.to_string_lossy().ends_with(".sent.json")).take(halo_crash::SEND_AT_ONCE) {
         let Some(rec) = std::fs::read(f).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
-        let body = payload(&rec, &id);
+        let body = payload(&rec);
         let mut c = crate::curl::curl_command(testing());
         c.args(["--max-time", "20", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", &url()])
             .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());

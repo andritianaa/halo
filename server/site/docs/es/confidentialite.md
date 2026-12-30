@@ -4,7 +4,7 @@ lead: Sin cuenta, sin publicidad, sin estadísticas. Tus datos se quedan en tu P
 
 ## En resumen
 
-Halo no mide lo que haces ni envía informes. Algunas funciones consultan un servicio en línea; las principales están en la tabla de abajo. El «Modo estricto solo local», en Seguridad y después Privacidad, las corta todas de golpe en Halo. Esta página es del 30 de diciembre de 2026.
+Halo no mide lo que haces. Si falla, envía un pequeño informe, que puedes apagar. Algunas funciones consultan un servicio en línea; las principales están en la tabla de abajo. El «Modo estricto solo local», en Seguridad y después Privacidad, las corta todas de golpe en Halo. Esta página es del 31 de diciembre de 2026.
 
 ## Lo que se queda en tu PC
 
@@ -20,6 +20,7 @@ Como con cualquier página web, el servicio consultado ve tu dirección IP.
 
 | Función | Al principio | Qué se envía | A quién |
 | Actualizaciones | Activado | Nada sobre ti | halo.araylab.com o GitHub |
+| Informes de fallos | Activado | La versión, el lugar del código y la versión de Windows, después de un fallo | halo.araylab.com |
 | Carátulas | Activado | El título y el artista, o el enlace de la canción | YouTube, SoundCloud, Spotify |
 | Letras | Activado | El título, el artista, el álbum y la duración | Servicios de letras como LRCLIB, Musixmatch o Genius |
 | Subtítulos | Activado | El identificador del vídeo | YouTube |
@@ -31,6 +32,12 @@ Como con cualquier página web, el servicio consultado ve tu dirección IP.
 | Modelos de traducción | Cuando los pides | Una petición de descarga, nunca tu texto | Hugging Face, NuGet |
 
 La lista completa, servicio por servicio, está [junto al código](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## Los informes de fallos
+
+Cuando Halo o Halo notes falla, se envía un pequeño informe en el siguiente inicio. Dice qué versión falló, en qué lugar del código, cuándo y en qué versión de Windows. Nunca contiene tus notas, tus archivos, tu nombre ni un número que identifique tu PC. El servidor no anota tu dirección IP y borra los informes a los 90 días.
+
+Para apagarlo, abre Seguridad y después Privacidad. La elección vale también para Halo notes. Puedes leer los informes en tu PC, en `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

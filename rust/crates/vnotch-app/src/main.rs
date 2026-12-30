@@ -66,6 +66,7 @@ mod compact_music;
 )]
 mod compare;
 mod control_center;
+mod crash_reports;
 mod device_notice;
 mod device_notice_view;
 mod devices;
@@ -411,6 +412,7 @@ fn run_desktop(args: &[std::ffi::OsString]) -> Result<()> {
     let probe = std::env::var_os("VNOTCH_MAINVIEW_PROBE").is_some();
     if !probe {
         window::install_crash_reporter();
+        crash_reports::install();
     }
     let mut name = current_user_single_instance_mutex_name()?;
     if probe {

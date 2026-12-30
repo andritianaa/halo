@@ -16,6 +16,12 @@ The AI needs your own key. Enter it once in Text & search, then AI: Halo notes u
 
 ![The search settings](/static/img/app-n-spotlight.webp)
 
+### Cleaning the keyboard
+
+Type `/mop` in the search, then [[Enter]]. The screen goes dark, and the keyboard and mouse no longer do anything: you can wipe them.
+
+To unlock, press [[Ctrl]], then [[Shift]], then [[Esc]], one after the other and not together. [[Ctrl+Alt+Del]] belongs to Windows and always works.
+
 ## The clipboard
 
 Off at first. Turn it on in Text & search, then Clipboard. Halo then keeps what you copy, even after a restart.

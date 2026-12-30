@@ -16,6 +16,12 @@ L’IA demande votre propre clé. Donnez-la une seule fois dans Texte et recherc
 
 ![Les réglages de la recherche](/static/img/app-n-spotlight.webp)
 
+### Nettoyer le clavier
+
+Tapez `/mop` dans la recherche, puis [[Entrée]]. L’écran s’assombrit, le clavier et la souris ne font plus rien : vous pouvez les essuyer.
+
+Pour débloquer, appuyez sur [[Ctrl]], puis [[Maj]], puis [[Échap]], l’une après l’autre et pas ensemble. [[Ctrl+Alt+Suppr]] appartient à Windows et marche toujours.
+
 ## Le presse-papiers
 
 Éteint au départ. Activez-le dans Texte et recherche, puis Presse-papiers. Halo garde alors ce que vous copiez, même après un redémarrage.

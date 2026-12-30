@@ -66,6 +66,8 @@ pub enum Event {
     Opened,
     Closed,
     ReturnHandoff,
+    /// `/mop`: lock the keyboard and the mouse.
+    Mop,
     Confirm {
         session: u64,
         title: String,
@@ -731,6 +733,13 @@ impl Spotlight {
         }
         let generation = self.model.search.begin(text.clone(), now);
         self.model.sync_esc_badge(now);
+        if let Some(command) = search::command(&text) {
+            if let Some(worker) = &self.worker {
+                worker.send(Command::Cancel)?;
+            }
+            let found = (generation, vec![command]);
+            return self.accept_rows(found, Some(SearchCompleteness::Complete), now);
+        }
         self.ensure_worker()?.send(Command::Query(generation, text))
     }
 
@@ -1414,6 +1423,13 @@ impl Spotlight {
             self.no_result(action);
             return Ok(());
         };
+        if item.target == search::MOP {
+            if matches!(action, Action::Open | Action::Elevate) {
+                self.hide(false)?;
+                self.events.push_back(Event::Mop);
+            }
+            return Ok(());
+        }
         let flags = search::capabilities(&item);
         let action = action.for_target(flags);
         let g = s.generation;

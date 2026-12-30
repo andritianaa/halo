@@ -618,6 +618,8 @@ pub struct NotchSettings {
     pub auto_check_updates: bool,
     /// Install a new release by itself while nobody is using the computer.
     pub auto_install_updates: bool,
+    /// Send a report when Halo crashes. Kept in `halo-crash`'s own file too, for Halo notes.
+    pub send_crash_reports: bool,
     /// Include prerelease builds when checking updates.
     pub include_prerelease_updates: bool,
     /// Allow online album artwork lookup.
@@ -843,6 +845,7 @@ impl Default for NotchSettings {
             save_ai_chat_history: true,
             auto_check_updates: true,
             auto_install_updates: true,
+            send_crash_reports: true,
             include_prerelease_updates: false,
             enable_online_artwork_lookup: true,
             enable_online_lyrics: true,
@@ -1209,6 +1212,7 @@ impl NotchSettings {
             && self.save_ai_chat_history == o.save_ai_chat_history
             && self.auto_check_updates == o.auto_check_updates
             && self.auto_install_updates == o.auto_install_updates
+            && self.send_crash_reports == o.send_crash_reports
             && self.include_prerelease_updates == o.include_prerelease_updates
             && self.enable_online_artwork_lookup == o.enable_online_artwork_lookup
             && self.enable_online_lyrics == o.enable_online_lyrics

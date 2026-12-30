@@ -4,13 +4,15 @@
   publish.py Halo-Setup.exe --version 1.0.0 --notes notes.md [--prerelease] [--web /srv/halo/www]
 
 Signs the installer with the update key, puts it under download/v<version>/ and adds it to
-updates/releases.json. Halo installs nothing that this key did not sign, so whoever holds the
+updates/releases.json. The symbols folder beside the installer, if there is one, is kept out of the
+site for server/crash/show.py. Halo installs nothing that this key did not sign, so whoever holds the
 key can update every copy: it stays on the server, readable by root only, with a backup.
 """
 import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,6 +68,7 @@ def main():
     parser.add_argument("--notes", required=True, type=Path)
     parser.add_argument("--prerelease", action="store_true")
     parser.add_argument("--web", type=Path, default=Path("/srv/halo/www"))
+    parser.add_argument("--symbols", type=Path, default=Path("/srv/halo/symbols"))
     parser.add_argument("--key", type=Path, default=Path("/etc/halo/update-signing-key.pem"))
     options = parser.parse_args()
     version = options.version
@@ -114,6 +117,9 @@ def main():
         partial.unlink(missing_ok=True)
         partial.symlink_to(folder.name)
         partial.replace(latest)
+    symbols = options.installer.parent / "symbols"
+    if symbols.is_dir():
+        shutil.copytree(symbols, options.symbols / version, dirs_exist_ok=True)
     # The feed comes last: what it announces is already there to download.
     entry = {
         "tag_name": f"v{version}",

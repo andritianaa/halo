@@ -4,7 +4,7 @@ lead: Kein Konto, keine Werbung, keine Statistik. Ihre Daten bleiben auf Ihrem P
 
 ## Kurz gesagt
 
-Halo misst nicht, was Sie tun, und sendet keine Berichte. Manche Funktionen fragen einen Onlinedienst ab; die wichtigsten stehen unten in der Tabelle. „Strikter Nur-Lokal-Modus“ unter „Sicherheit“ und dann „Datenschutz“ schaltet in Halo alle auf einmal ab. Stand dieser Seite: 30. Dezember 2026.
+Halo misst nicht, was Sie tun. Stürzt es ab, sendet es einen kleinen Bericht, den Sie ausschalten können. Manche Funktionen fragen einen Onlinedienst ab; die wichtigsten stehen unten in der Tabelle. „Strikter Nur-Lokal-Modus“ unter „Sicherheit“ und dann „Datenschutz“ schaltet in Halo alle auf einmal ab. Stand dieser Seite: 31. Dezember 2026.
 
 ## Was auf Ihrem PC bleibt
 
@@ -20,6 +20,7 @@ Wie bei jeder Webseite sieht der abgefragte Dienst Ihre IP-Adresse.
 
 | Funktion | Anfangs | Was gesendet wird | An wen |
 | Updates | Ein | Nichts über Sie | halo.araylab.com oder GitHub |
+| Absturzberichte | An | Nach einem Absturz: die Version, die Stelle im Code und die Windows-Version | halo.araylab.com |
 | Cover | Ein | Titel und Interpret oder der Link des Lieds | YouTube, SoundCloud, Spotify |
 | Liedtexte | Ein | Titel, Interpret, Album und Länge | Liedtextdienste wie LRCLIB, Musixmatch oder Genius |
 | Untertitel | Ein | Die Kennung des Videos | YouTube |
@@ -31,6 +32,12 @@ Wie bei jeder Webseite sieht der abgefragte Dienst Ihre IP-Adresse.
 | Übersetzungsmodelle | Auf Anfrage | Eine Downloadanfrage, nie Ihr Text | Hugging Face, NuGet |
 
 Die vollständige Liste, Dienst für Dienst, liegt [beim Code](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## Absturzberichte
+
+Stürzt Halo oder Halo notes ab, wird beim nächsten Start ein kleiner Bericht gesendet. Er sagt, welche Version abgestürzt ist, wo im Code, wann und unter welcher Windows-Version. Er enthält nie Ihre Notizen, Ihre Dateien, Ihren Namen oder eine Nummer, die Ihren PC erkennt. Der Server notiert Ihre IP-Adresse nicht dazu und löscht die Berichte nach 90 Tagen.
+
+Zum Ausschalten öffnen Sie „Sicherheit“ und dann „Datenschutz“. Die Wahl gilt auch für Halo notes. Sie können die Berichte auf Ihrem PC lesen, in `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

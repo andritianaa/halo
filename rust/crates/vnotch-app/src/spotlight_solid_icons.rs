@@ -94,6 +94,9 @@ impl SolidIcon {
 }
 
 fn system_action_icon(target: &str) -> Option<SolidIcon> {
+    if target == super::search::MOP {
+        return Some(SolidIcon::Lock);
+    }
     match find_system_entry_by_target(target)?.key {
         "restart" | "advancedRestart" => Some(SolidIcon::Restart),
         "shutdown" => Some(SolidIcon::Power),

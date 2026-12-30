@@ -249,6 +249,7 @@ fn rows(section: Section) -> &'static [Row] {
             ),
             ("settings.privacy.invisible", flag!(invisible_mode)),
             ("settings.privacy.chatHistory", flag!(save_ai_chat_history)),
+            ("settings.privacy.crashReports", flag!(send_crash_reports)),
             ("settings.privacy.logging", flag!(enable_diagnostic_logging)),
             (
                 "settings.privacy.spotlightHistory",

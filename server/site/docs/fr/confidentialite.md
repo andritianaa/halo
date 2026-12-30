@@ -4,7 +4,7 @@ lead: Pas de compte, pas de publicité, pas de statistiques. Vos données resten
 
 ## En bref
 
-Halo ne mesure pas ce que vous faites et n’envoie aucun rapport. Certaines fonctions interrogent un service en ligne ; les principales sont dans le tableau plus bas. Le « Mode strictement local », dans Sécurité puis Confidentialité, les coupe d’un coup dans Halo. Cette page date du 30 décembre 2026.
+Halo ne mesure pas ce que vous faites. S’il plante, il envoie un petit rapport, que vous pouvez éteindre. Certaines fonctions interrogent un service en ligne ; les principales sont dans le tableau plus bas. Le « Mode strictement local », dans Sécurité puis Confidentialité, les coupe d’un coup dans Halo. Cette page date du 31 décembre 2026.
 
 ## Ce qui reste sur votre PC
 
@@ -20,6 +20,7 @@ Comme pour toute page web, le service interrogé voit votre adresse IP.
 
 | Fonction | Au départ | Ce qui est envoyé | À qui |
 | Mises à jour | Allumé | Rien sur vous | halo.araylab.com, ou GitHub |
+| Rapports de plantage | Allumé | La version, l’endroit dans le code et la version de Windows, après un plantage | halo.araylab.com |
 | Pochettes | Allumé | Le titre et l’artiste, ou le lien du morceau | YouTube, SoundCloud, Spotify |
 | Paroles | Allumé | Le titre, l’artiste, l’album et la durée | Des services de paroles, comme LRCLIB, Musixmatch ou Genius |
 | Sous-titres | Allumé | L’identifiant de la vidéo | YouTube |
@@ -31,6 +32,12 @@ Comme pour toute page web, le service interrogé voit votre adresse IP.
 | Modèles de traduction | À la demande | Une demande de téléchargement, jamais votre texte | Hugging Face, NuGet |
 
 La liste complète, service par service, est [avec le code](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## Les rapports de plantage
+
+Quand Halo ou Halo notes plante, un petit rapport part au démarrage suivant. Il dit quelle version a planté, où dans le code, quand et sur quelle version de Windows. Il ne contient jamais vos notes, vos fichiers, votre nom ni un numéro qui identifie votre PC. Le serveur n’y note pas votre adresse IP et efface les rapports après 90 jours.
+
+Pour l’éteindre, ouvrez Sécurité, puis Confidentialité. Ce choix vaut aussi pour Halo notes. Les rapports restent lisibles sur votre PC, dans `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

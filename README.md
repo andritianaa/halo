@@ -6,7 +6,7 @@
 
 Halo is a free and open-source app for Windows. It adds a notch to your screen, with your music, your tasks and your files in it. It also brings screenshots, search, translation, an encrypted vault and a notes app.
 
-There is no account, no advertising and no telemetry.
+There is no account, no advertising and no usage statistics. If it crashes, Halo sends a small technical report, which you can turn off.
 
 [Website](https://halo.araylab.com) · [Documentation](https://halo.araylab.com/en/docs/) · [Changelog](CHANGELOG.md)
 

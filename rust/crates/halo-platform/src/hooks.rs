@@ -4,12 +4,13 @@
 //!   colour. The filter decides synchronously whether to swallow a key and **never
 //!   records anything** (spec §3.2: no keylogging).
 //! - Mouse (WH_MOUSE_LL): swallows clicks only while `capture` is set (colour picker).
+//! - Both together ([`InputLock`]): nothing reaches Windows while the user cleans the keyboard.
 //! - Clipboard (AddClipboardFormatListener on a message-only window): M7.
 //! - Foreground (SetWinEventHook EVENT_SYSTEM_FOREGROUND): M4 — no keyboard hook.
 
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
@@ -20,10 +21,10 @@ use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EVENT_SYSTEM_FOREGROUND,
-    GetMessageW, HC_ACTION, HHOOK, HWND_MESSAGE, KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, MSLLHOOKSTRUCT,
+    GetMessageW, HC_ACTION, HHOOK, HWND_MESSAGE, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT,
     PostThreadMessageW, RegisterClassW, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, WH_KEYBOARD_LL,
     WH_MOUSE_LL, WINDOW_EX_STYLE, WINDOW_STYLE, WINEVENT_OUTOFCONTEXT, WM_CLIPBOARDUPDATE, WM_KEYDOWN, WM_KEYUP,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSW,
 };
 use windows::core::w;
 
@@ -88,6 +89,7 @@ fn spawn(name: &str, setup: impl FnOnce() -> Box<dyn FnOnce()> + Send + 'static)
 thread_local! {
     static KEY_FILTER: RefCell<Option<KeyFilter>> = const { RefCell::new(None) };
     static MOUSE: RefCell<Option<(Arc<AtomicBool>, Sender<MouseEvent>)>> = const { RefCell::new(None) };
+    static LOCK: RefCell<Option<Lock>> = const { RefCell::new(None) };
     static CLIP: RefCell<Option<Sender<()>>> = const { RefCell::new(None) };
     static FG: RefCell<Option<Sender<isize>>> = const { RefCell::new(None) };
 }
@@ -171,6 +173,206 @@ pub fn mouse(capture: Arc<AtomicBool>) -> (HookThread, Receiver<MouseEvent>) {
         })
     });
     (t, rx)
+}
+
+// ── Keyboard and mouse locked ───────────────────────────────────────────────
+
+/// The keys that end the lock: Ctrl, then Shift, then Esc, each with its left and right codes.
+const RELEASE: [[u32; 3]; 3] = [[0x11, 0xA2, 0xA3], [0x10, 0xA0, 0xA1], [0x1B; 3]];
+/// The longest wait between two of them, in milliseconds.
+const RELEASE_GAP: u32 = 3000;
+/// [`InputLock::step`] once the three keys were pressed and let go.
+pub const RELEASED: u8 = 4;
+
+/// Follows the three keys, pressed one after the other: any other key, two keys held together
+/// or a long wait starts again.
+#[derive(Default)]
+struct Sequence {
+    step: u8,
+    last: u32,
+    up: bool,
+    at: u32,
+}
+
+impl Sequence {
+    fn key(&mut self, (vk, down): (u32, bool), now: u32) -> u8 {
+        if self.step == RELEASED {
+            return RELEASED;
+        }
+        if !down {
+            if vk == self.last {
+                (self.up, self.at) = (true, now);
+                if self.step == 3 {
+                    self.step = RELEASED;
+                }
+            }
+            return self.step;
+        }
+        // A key held down repeats.
+        if vk == self.last && !self.up {
+            return self.step;
+        }
+        let in_time = self.step == 0 || self.up && now.wrapping_sub(self.at) <= RELEASE_GAP;
+        self.step = if in_time && RELEASE.get(usize::from(self.step)).is_some_and(|keys| keys.contains(&vk)) {
+            self.step + 1
+        } else {
+            u8::from(RELEASE[0].contains(&vk))
+        };
+        (self.last, self.up, self.at) = (vk, false, now);
+        self.step
+    }
+}
+
+struct Lock {
+    sequence: Sequence,
+    step: Arc<AtomicU8>,
+    /// Keys and buttons pressed under the lock: only their release is kept from Windows, so that
+    /// nothing held before it stays pressed for ever.
+    keys: [bool; 256],
+    buttons: u8,
+}
+
+unsafe extern "system" fn locked_keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        let k = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        let msg = wparam.0 as u32;
+        let down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+        // Only the real keyboard is locked: a remote helper can still act.
+        let swallow = k.flags.0 & LLKHF_INJECTED.0 == 0
+            && LOCK.with(|lock| {
+                let mut lock = lock.borrow_mut();
+                let Some(lock) = lock.as_mut() else { return false };
+                if lock.sequence.step == RELEASED {
+                    return false;
+                }
+                lock.step.store(lock.sequence.key((k.vkCode, down), k.time), Ordering::Release);
+                let Some(held) = lock.keys.get_mut(k.vkCode as usize) else { return true };
+                std::mem::replace(held, down) || down
+            });
+        if swallow {
+            return LRESULT(1);
+        }
+    }
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+unsafe extern "system" fn locked_mouse(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        let m = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
+        let swallow = m.flags & LLMHF_INJECTED == 0
+            && LOCK.with(|lock| {
+                let mut lock = lock.borrow_mut();
+                let Some(lock) = lock.as_mut() else { return false };
+                if lock.sequence.step == RELEASED {
+                    return false;
+                }
+                let (button, down) = match wparam.0 as u32 {
+                    WM_LBUTTONDOWN => (1, true),
+                    WM_RBUTTONDOWN => (2, true),
+                    WM_MBUTTONDOWN => (4, true),
+                    WM_XBUTTONDOWN => (8, true),
+                    WM_LBUTTONUP => (1, false),
+                    WM_RBUTTONUP => (2, false),
+                    WM_MBUTTONUP => (4, false),
+                    WM_XBUTTONUP => (8, false),
+                    _ => return true,
+                };
+                let ours = down || lock.buttons & button != 0;
+                lock.buttons = if down { lock.buttons | button } else { lock.buttons & !button };
+                ours
+            });
+        if swallow {
+            return LRESULT(1);
+        }
+    }
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+/// The keyboard and the mouse do nothing until Ctrl, Shift and Esc are pressed one after the
+/// other, or this value is dropped. Ctrl + Alt + Del belongs to Windows and always works.
+pub struct InputLock {
+    _hooks: HookThread,
+    step: Arc<AtomicU8>,
+}
+
+impl InputLock {
+    /// `None` when Windows refuses one of the two hooks: nothing is locked then.
+    pub fn new() -> Option<Self> {
+        let step = Arc::new(AtomicU8::new(0));
+        let shared = Arc::clone(&step);
+        let (tx, rx) = channel();
+        let hooks = spawn("halo-input-lock", move || {
+            LOCK.with(|lock| {
+                *lock.borrow_mut() = Some(Lock { sequence: Sequence::default(), step: shared, keys: [false; 256], buttons: 0 });
+            });
+            let module = unsafe { GetModuleHandleW(None) }.ok().map(|m| m.into());
+            let hooks = [
+                unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(locked_keyboard), module, 0) },
+                unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(locked_mouse), module, 0) },
+            ];
+            let _ = tx.send(hooks.iter().all(|hook| hook.is_ok()));
+            Box::new(move || {
+                for hook in hooks.into_iter().flatten() {
+                    let _ = unsafe { UnhookWindowsHookEx(hook) };
+                }
+            })
+        });
+        rx.recv().unwrap_or(false).then_some(Self { _hooks: hooks, step })
+    }
+
+    /// How many of the three keys were pressed, then [`RELEASED`].
+    pub fn step(&self) -> u8 {
+        self.step.load(Ordering::Acquire)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CTRL: u32 = 0xA2;
+    const SHIFT: u32 = 0xA1;
+    const ESC: u32 = 0x1B;
+
+    /// Each step is a key, pressed or let go, 100 ms after the one before.
+    fn after(events: &[(u32, bool)]) -> u8 {
+        let mut sequence = Sequence::default();
+        let mut now = u32::MAX - 150;
+        events.iter().fold(0, |_, &event| {
+            now = now.wrapping_add(100);
+            sequence.key(event, now)
+        })
+    }
+
+    #[test]
+    fn three_keys_one_after_the_other_end_the_lock() {
+        let taps = [(CTRL, true), (CTRL, true), (CTRL, false), (SHIFT, true), (SHIFT, false), (ESC, true), (ESC, false)];
+        assert_eq!(after(&taps), RELEASED);
+        assert_eq!(after(&taps[..6]), 3, "Esc is still down");
+    }
+
+    #[test]
+    fn held_together_mixed_or_out_of_order_they_do_not() {
+        assert_ne!(after(&[(CTRL, true), (SHIFT, true), (ESC, true), (ESC, false), (SHIFT, false), (CTRL, false)]), RELEASED);
+        let mixed = [(CTRL, true), (CTRL, false), (0x41, true), (0x41, false), (SHIFT, true), (SHIFT, false), (ESC, true), (ESC, false)];
+        assert_eq!(after(&mixed), 0);
+        assert_eq!(after(&[(ESC, true), (ESC, false), (SHIFT, true), (SHIFT, false), (CTRL, true), (CTRL, false)]), 1);
+    }
+
+    #[test]
+    fn a_long_wait_starts_again_and_a_lost_release_does_not_block() {
+        let mut sequence = Sequence::default();
+        sequence.key((CTRL, true), 0);
+        sequence.key((CTRL, false), 10);
+        assert_eq!(sequence.key((SHIFT, true), 11 + RELEASE_GAP), 0);
+        // The release of this Ctrl went to the screen of Ctrl + Alt + Del.
+        sequence.key((CTRL, true), 5000);
+        for (at, vk) in [(9000, CTRL), (9200, SHIFT), (9400, ESC)] {
+            sequence.key((vk, true), at);
+            sequence.key((vk, false), at + 100);
+        }
+        assert_eq!(sequence.step, RELEASED);
+    }
 }
 
 // ── Clipboard ───────────────────────────────────────────────────────────────

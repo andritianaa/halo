@@ -22,9 +22,14 @@ download: Diese Version herunterladen
 - Die Liste der Modelle wird einmal am Tag aktualisiert.
 - Halo notes nutzt dieselbe Einstellung: Text verbessern, korrigieren, kürzen, zusammenfassen oder übersetzen. Vor Ihrem Klick wird nichts gesendet.
 
+### Die Suche
+
+- Geben Sie `/mop` ein, um die Tastatur zu reinigen: Tastatur und Maus sind gesperrt. Strg, dann Umschalt, dann Esc hebt die Sperre auf.
+
 ### Einstellungen
 
 - Das Einstellungsfenster lässt sich vergrößern und merkt sich seine Größe.
+- Stürzt Halo oder Halo notes ab, hilft uns ein kleiner Bericht bei der Korrektur. Er enthält nichts Persönliches und lässt sich unter „Datenschutz“ ausschalten.
 
 ### Installation
 

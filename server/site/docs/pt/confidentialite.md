@@ -4,7 +4,7 @@ lead: Sem conta, sem anúncios, sem estatísticas. Seus dados ficam no seu PC, e
 
 ## Em resumo
 
-O Halo não mede o que você faz e não envia relatórios. Alguns recursos consultam um serviço online; os principais estão na tabela abaixo. O “Modo estritamente offline”, em Segurança, depois Privacidade, corta todos de uma vez no Halo. Esta página é de 30 de dezembro de 2026.
+O Halo não mede o que você faz. Se falhar, envia um pequeno relatório, que você pode desligar. Alguns recursos consultam um serviço online; os principais estão na tabela abaixo. O “Modo estritamente offline”, em Segurança, depois Privacidade, corta todos de uma vez no Halo. Esta página é de 31 de dezembro de 2026.
 
 ## O que fica no seu PC
 
@@ -20,6 +20,7 @@ Como em qualquer página da web, o serviço consultado vê o seu endereço IP.
 
 | Recurso | No início | O que é enviado | Para quem |
 | Atualizações | Ativado | Nada sobre você | halo.araylab.com ou GitHub |
+| Relatórios de falhas | Ligado | A versão, o lugar no código e a versão do Windows, depois de uma falha | halo.araylab.com |
 | Capas | Ativado | O título e o artista, ou o link da música | YouTube, SoundCloud, Spotify |
 | Letras | Ativado | O título, o artista, o álbum e a duração | Serviços de letras como LRCLIB, Musixmatch ou Genius |
 | Legendas | Ativado | O identificador do vídeo | YouTube |
@@ -31,6 +32,12 @@ Como em qualquer página da web, o serviço consultado vê o seu endereço IP.
 | Modelos de tradução | Quando você pede | Um pedido de download, nunca o seu texto | Hugging Face, NuGet |
 
 A lista completa, serviço por serviço, está [junto do código](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## Os relatórios de falhas
+
+Quando o Halo ou o Halo notes falha, um pequeno relatório é enviado na próxima inicialização. Ele diz qual versão falhou, onde no código, quando e em qual versão do Windows. Nunca contém suas notas, seus arquivos, seu nome ou um número que identifique seu PC. O servidor não anota seu endereço IP e apaga os relatórios após 90 dias.
+
+Para desligar, abra Segurança, depois Privacidade. A escolha vale também para o Halo notes. Você pode ler os relatórios no seu PC, em `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

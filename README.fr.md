@@ -4,7 +4,7 @@
 
 Halo est une application Windows gratuite et open source. Elle ajoute une encoche à votre écran, avec votre musique, vos tâches et vos fichiers. Elle apporte aussi les captures d'écran, la recherche, la traduction, un coffre chiffré et une application de notes.
 
-Pas de compte, pas de publicité, pas de télémétrie.
+Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo envoie un petit rapport technique, que vous pouvez éteindre.
 
 [Site](https://halo.araylab.com) · [Documentation](https://halo.araylab.com/docs/) · [Nouveautés](CHANGELOG.md) (en anglais)
 

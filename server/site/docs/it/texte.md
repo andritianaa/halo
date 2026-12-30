@@ -16,6 +16,12 @@ Per l’IA serve una tua chiave. Inseriscila una sola volta in Testo e ricerca, 
 
 ![Le impostazioni della ricerca](/static/img/app-n-spotlight.webp)
 
+### Pulire la tastiera
+
+Scrivi `/mop` nella ricerca, poi [[Invio]]. Lo schermo si scurisce, tastiera e mouse non fanno più nulla: puoi pulirli.
+
+Per sbloccare, premi [[Ctrl]], poi [[Maiusc]], poi [[Esc]], uno dopo l’altro e non insieme. [[Ctrl+Alt+Canc]] appartiene a Windows e funziona sempre.
+
 ## Gli appunti
 
 Spenti all’inizio. Attivali in Testo e ricerca, poi Appunti. Da quel momento Halo conserva ciò che copi, anche dopo un riavvio.

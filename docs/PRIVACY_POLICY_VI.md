@@ -7,7 +7,7 @@
 
 ## Tóm tắt
 
-- Halo không có tài khoản, quảng cáo, phân tích hay telemetry. Không gửi số liệu thống kê hay báo cáo sự cố nào.
+- Halo không có tài khoản, quảng cáo, phân tích hay thống kê sử dụng. Khi gặp sự cố, Halo gửi một báo cáo nhỏ, trừ khi bạn tắt: xem phần Báo cáo sự cố.
 - Dữ liệu của bạn nằm trong các tệp trên máy của bạn.
 - Một số tính năng hỏi dịch vụ trực tuyến. Tất cả được liệt kê bên dưới, kèm dữ liệu được gửi. **Chế độ hoàn toàn ngoại tuyến** (Bảo mật, mục Quyền riêng tư) dừng tất cả trong Halo cùng lúc, trừ phép thử kết nối tới bộ định tuyến của bạn.
 - Mã nguồn công khai nên bạn có thể tự kiểm tra: [github.com/andritianaa/halo](https://github.com/andritianaa/halo).
@@ -76,9 +76,17 @@ Clipboard, lịch sử hoạt động, lịch sử tìm kiếm, hội thoại AI
 
 Xóa dữ liệu ở đây không xóa những gì một dịch vụ đã nhận. Hãy liên hệ dịch vụ đó.
 
+## Báo cáo sự cố
+
+Khi Halo hoặc Halo notes gặp sự cố, một báo cáo nhỏ được ghi trên máy bạn (`%APPDATA%\Halo\crashes`). Ở lần khởi động sau, báo cáo được gửi tới `halo.araylab.com`, máy chủ của chúng tôi. Tính năng này bật sẵn. Bạn có thể tắt trong Bảo mật, trang Quyền riêng tư, hoặc trong cài đặt của Halo notes: một lựa chọn dùng chung cho cả hai. Chế độ hoàn toàn ngoại tuyến cũng chặn nó.
+
+Báo cáo gồm: ứng dụng nào gặp sự cố, phiên bản, phiên bản Windows, thời điểm và ứng dụng đã chạy bao lâu, vị trí trong mã, thông báo lỗi kỹ thuật đã bỏ phần trong dấu ngoặc kép, đường dẫn, số dài và chữ có dấu; với Halo notes, thêm vài loại thao tác gần nhất, không bao giờ kèm nội dung.
+
+Báo cáo không bao giờ chứa ghi chú, tệp, tên tệp, tên người dùng hay số nhận dạng máy của bạn. Máy chủ không ghi địa chỉ IP kèm báo cáo và xóa báo cáo sau 90 ngày. Nếu Windows đã ghi lại sự cố của Halo hoặc Halo notes, chỉ vị trí và mã lỗi được đọc từ báo cáo đó.
+
 ## Halo notes
 
-Halo notes hoạt động không cần kết nối và không cần tài khoản. Nó không gửi số lần sử dụng, không gửi báo cáo sự cố và không tự kiểm tra cập nhật.
+Halo notes hoạt động không cần kết nối và không cần tài khoản. Nó không gửi số lần sử dụng và không tự kiểm tra cập nhật.
 
 Halo notes kết nối mạng trong các trường hợp sau:
 

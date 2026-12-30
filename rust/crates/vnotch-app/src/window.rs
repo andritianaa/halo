@@ -3946,6 +3946,9 @@ pub fn run(layout: Layout) -> Result<()> {
     }
     let (preferences, settings) = super::settings::Preferences::open()?;
     let mut settings = settings;
+    if std::env::var_os("VNOTCH_MAINVIEW_PROBE").is_none() {
+        crate::crash_reports::read_choice(&mut settings);
+    }
     if std::env::var_os("VNOTCH_MAINVIEW_PROBE").is_none()
         && crate::ai_setup::start(&settings)
         && crate::ai_setup::drop_old(&mut settings)
@@ -4717,6 +4720,8 @@ impl Preview {
         self.configure_translation(settings);
         if !self.probe {
             crate::ai_setup::follow(settings);
+            crate::crash_reports::follow(settings);
+            crate::crash_reports::start();
         }
         self.configure_spotlight(settings);
         self.configure_updates(self.panels.last_now, true)?;
@@ -5247,6 +5252,12 @@ impl Preview {
         match event {
             Event::Opened => {
                 self.handle_spotlight_opened()?;
+                Ok(false)
+            }
+            Event::Mop => {
+                if let Some(runtime) = &self.workers.halo {
+                    runtime.send(crate::halo::runtime::Command::Mop);
+                }
                 Ok(false)
             }
             Event::Closed => {

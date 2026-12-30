@@ -4,7 +4,7 @@ use super::{
     ai::Ai,
     keys::{self, Keys},
     now_playing::NowPlaying,
-    overlays::{Outcome, Overlays, Purpose, Words},
+    overlays::{MopWords, Outcome, Overlays, Purpose, Words},
     playlists::{self, Music},
     tools::{Frame, Input, Section, Tools},
 };
@@ -80,6 +80,8 @@ pub enum Command {
     Music(playlists::Press),
     /// The search follows a change of the AI setup.
     AiChanged,
+    /// Locks the keyboard and the mouse, to clean them.
+    Mop,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -700,6 +702,18 @@ impl Engine {
             Command::Spotlight => {
                 if let Some(point) = halo_platform::cursor_pos() {
                     self.core.modules.spotlight.trigger(point);
+                }
+            }
+            Command::Mop => {
+                let words = MopWords {
+                    title: self.core.text("mop.title"),
+                    hint: self.core.text("mop.hint"),
+                    keys: ["mop.ctrl", "mop.shift", "mop.esc"].map(|key| self.core.text(key)),
+                };
+                match self.overlays.start_mop(words) {
+                    Ok(true) => {}
+                    Ok(false) => self.say(self.core.text("mop.refused")),
+                    Err(error) => self.say(error.to_string()),
                 }
             }
             Command::ToggleVideo => self.toggle_video(),

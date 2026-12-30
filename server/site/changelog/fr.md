@@ -22,9 +22,14 @@ download: Télécharger cette version
 - La liste des modèles se met à jour une fois par jour.
 - Halo notes utilise le même réglage : améliorer, corriger, raccourcir, résumer ou traduire un texte. Rien n’est envoyé avant votre clic.
 
+### La recherche
+
+- Tapez `/mop` pour nettoyer votre clavier : le clavier et la souris sont bloqués. Appuyez sur Ctrl, puis Maj, puis Échap pour les débloquer.
+
 ### Les réglages
 
 - La fenêtre des réglages s’agrandit, et garde sa taille.
+- Si Halo ou Halo notes plante, un petit rapport nous aide à corriger. Il ne contient rien de personnel et s’éteint dans Confidentialité.
 
 ### L’installation
 

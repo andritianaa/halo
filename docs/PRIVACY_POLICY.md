@@ -7,7 +7,7 @@
 
 ## In short
 
-- Halo has no account, no advertising, no analytics and no telemetry. No statistic and no crash report is sent.
+- Halo has no account, no advertising, no analytics and no usage statistics. When it crashes, it sends a small report, unless you turn that off: see [Crash reports](#crash-reports).
 - Your data stays in files on your PC.
 - Some features ask an online service for something. They are all listed below, with what they send. **Strict Local-Only Mode** (Security, then Privacy) stops them all in Halo at once, except the connection test to your own router.
 - The source is public, so you can check all of this: [github.com/andritianaa/halo](https://github.com/andritianaa/halo).
@@ -62,6 +62,7 @@ Any service reached over the Internet sees your IP address, as with any web page
 | --- | --- |
 | `%LOCALAPPDATA%\HaloNotch` | Settings of the notch, clipboard tray, AI conversations, translation models |
 | `%APPDATA%\HaloNotch` | Diagnostic and crash logs, in `logs` |
+| `%APPDATA%\Halo\crashes` | Crash reports, sent and not sent. You can open them with Notepad |
 | `%APPDATA%\Halo` | Settings of the tools, AI keys (`ai.json`, also read by Halo notes) and lists of models (`ai-models.json`), tasks, activity, clipboard history, network rules, vaults |
 | `Documents\Halo notes` | Your notes, unless you chose another folder |
 | `%LOCALAPPDATA%\halo-note` | Settings, downloaded fonts and logs of Halo notes |
@@ -69,6 +70,20 @@ Any service reached over the Internet sees your IP address, as with any web page
 AI keys and AI conversations are encrypted by Windows for your account (DPAPI). This protects the files, not a session left open or a PC with malware.
 
 **Logs.** Halo writes a diagnostic log on the PC. It can hold the titles of tracks and windows. It is never sent. Turn it off or clear it in the privacy page, and read it before you attach it to an issue.
+
+## Crash reports
+
+When Halo or Halo notes crashes, it writes a small report on your PC. At the next start, the report goes to `halo.araylab.com`, our own server. This is on at first. Turn it off in Security, then Privacy, or in the settings of Halo notes: one choice covers both. Strict Local-Only Mode also stops it.
+
+A report says:
+
+- which app crashed, its version, and the version of Windows,
+- when, and how long the app had been running,
+- where in the code: the names of the program files, and positions in them,
+- the technical message of the error, without anything quoted, paths, long numbers or accented text,
+- for Halo notes, the last few kinds of action, such as "open a board", never what is in them.
+
+It never holds your notes, your files, their names, your user name or a number that identifies your PC. Our server does not write down your IP address with it, and deletes reports after 90 days. If Windows itself recorded a crash of Halo or Halo notes, only the place and the code of the error are read from its report.
 
 ## Deleting your data
 
@@ -78,7 +93,7 @@ Deleting something here does not delete what a service already received. Ask tha
 
 ## Halo notes
 
-Halo notes works without a connection and without an account. It sends no usage counts and no crash reports, and does not check for updates by itself.
+Halo notes works without a connection and without an account. It sends no usage counts, and does not check for updates by itself.
 
 It goes online in these cases:
 

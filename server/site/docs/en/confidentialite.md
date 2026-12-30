@@ -4,7 +4,7 @@ lead: No account, no ads, no statistics. Your data stays on your PC, and these a
 
 ## In short
 
-Halo does not measure what you do and sends no reports. Some features ask an online service for something; the main ones are in the table below. “Strict Local-Only Mode”, in Security, then Privacy, cuts them all at once in Halo. This page is dated December 30, 2026.
+Halo does not measure what you do. If it crashes, it sends a small report, which you can turn off. Some features ask an online service for something; the main ones are in the table below. “Strict Local-Only Mode”, in Security, then Privacy, cuts them all at once in Halo. This page is dated December 31, 2026.
 
 ## What stays on your PC
 
@@ -20,6 +20,7 @@ As with any web page, the service that is asked sees your IP address.
 
 | Feature | At first | What is sent | To whom |
 | Updates | On | Nothing about you | halo.araylab.com, or GitHub |
+| Crash reports | On | The version, the place in the code and the version of Windows, after a crash | halo.araylab.com |
 | Covers | On | Title and artist, or the song’s link | YouTube, SoundCloud, Spotify |
 | Lyrics | On | Title, artist, album and length | Lyrics services such as LRCLIB, Musixmatch or Genius |
 | Subtitles | On | The video’s ID | YouTube |
@@ -31,6 +32,12 @@ As with any web page, the service that is asked sees your IP address.
 | Translation models | On request | A download request, never your text | Hugging Face, NuGet |
 
 The complete list, service by service, is [with the code](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## Crash reports
+
+When Halo or Halo notes crashes, a small report is sent at the next start. It says which version crashed, where in the code, when, and on which version of Windows. It never holds your notes, your files, your name or a number that identifies your PC. The server does not write down your IP address with it, and deletes reports after 90 days.
+
+To turn it off, open Security, then Privacy. The choice also covers Halo notes. You can read the reports on your PC, in `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

@@ -22,9 +22,14 @@ download: Scarica questa versione
 - L’elenco dei modelli si aggiorna una volta al giorno.
 - Halo notes usa la stessa impostazione: migliorare, correggere, accorciare, riassumere o tradurre un testo. Nulla viene inviato prima del tuo clic.
 
+### La ricerca
+
+- Scrivi `/mop` per pulire la tastiera: tastiera e mouse sono bloccati. Premi Ctrl, poi Maiusc, poi Esc per sbloccarli.
+
 ### Le impostazioni
 
 - La finestra delle impostazioni si può ingrandire e ricorda la sua dimensione.
+- Se Halo o Halo notes si blocca, un piccolo rapporto ci aiuta a correggere. Non contiene nulla di personale e si spegne in Privacy.
 
 ### Installazione
 

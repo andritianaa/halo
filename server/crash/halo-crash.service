@@ -1,0 +1,25 @@
+[Unit]
+Description=Halo: receives crash reports
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /srv/halo/crash/receive.py
+DynamicUser=yes
+StateDirectory=halo-crash
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

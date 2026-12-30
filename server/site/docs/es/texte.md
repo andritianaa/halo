@@ -16,6 +16,12 @@ La IA necesita tu propia clave. Ponla una sola vez en Texto y búsqueda y despu�
 
 ![Los ajustes de la búsqueda](/static/img/app-n-spotlight.webp)
 
+### Limpiar el teclado
+
+Escribe `/mop` en la búsqueda y pulsa [[Intro]]. La pantalla se oscurece, y el teclado y el ratón dejan de actuar: puedes limpiarlos.
+
+Para desbloquear, pulsa [[Ctrl]], luego [[Mayús]], luego [[Esc]], una tras otra y no a la vez. [[Ctrl+Alt+Supr]] pertenece a Windows y siempre funciona.
+
 ## El portapapeles
 
 Desactivado al principio. Actívalo en Texto y búsqueda y después Portapapeles. A partir de entonces, Halo guarda lo que copias, incluso después de reiniciar.

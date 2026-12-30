@@ -4,7 +4,7 @@ lead: Nessun account, nessuna pubblicità, nessuna statistica. I tuoi dati resta
 
 ## In breve
 
-Halo non misura ciò che fai e non invia rapporti. Alcune funzioni interrogano un servizio online; le principali sono nella tabella più in basso. La «Modalità rigorosamente offline», in Sicurezza, poi Privacy, le blocca tutte insieme in Halo. Questa pagina è del 30 dicembre 2026.
+Halo non misura ciò che fai. Se si blocca, invia un piccolo rapporto, che puoi spegnere. Alcune funzioni interrogano un servizio online; le principali sono nella tabella più in basso. La «Modalità rigorosamente offline», in Sicurezza, poi Privacy, le blocca tutte insieme in Halo. Questa pagina è del 31 dicembre 2026.
 
 ## Cosa resta sul tuo PC
 
@@ -20,6 +20,7 @@ Come per ogni pagina web, il servizio interrogato vede il tuo indirizzo IP.
 
 | Funzione | All’inizio | Cosa viene inviato | A chi |
 | Aggiornamenti | Acceso | Niente su di te | halo.araylab.com o GitHub |
+| Rapporti di arresto | Acceso | La versione, il punto nel codice e la versione di Windows, dopo un arresto | halo.araylab.com |
 | Copertine | Acceso | Titolo e artista, o il link del brano | YouTube, SoundCloud, Spotify |
 | Testi | Acceso | Titolo, artista, album e durata | Servizi di testi come LRCLIB, Musixmatch o Genius |
 | Sottotitoli | Acceso | L’identificativo del video | YouTube |
@@ -31,6 +32,12 @@ Come per ogni pagina web, il servizio interrogato vede il tuo indirizzo IP.
 | Modelli di traduzione | Su richiesta | Una richiesta di download, mai il tuo testo | Hugging Face, NuGet |
 
 L’elenco completo, servizio per servizio, è [insieme al codice](https://github.com/andritianaa/halo/blob/main/docs/PRIVACY_POLICY.md).
+
+## I rapporti di arresto
+
+Quando Halo o Halo notes si blocca, all’avvio successivo parte un piccolo rapporto. Dice quale versione si è bloccata, dove nel codice, quando e su quale versione di Windows. Non contiene mai le tue note, i tuoi file, il tuo nome o un numero che identifica il tuo PC. Il server non annota il tuo indirizzo IP e cancella i rapporti dopo 90 giorni.
+
+Per spegnerlo, apri Sicurezza, poi Privacy. La scelta vale anche per Halo notes. Puoi leggere i rapporti sul tuo PC, in `%APPDATA%\Halo\crashes`.
 
 ## Halo notes
 

@@ -911,8 +911,12 @@ impl SettingsView {
                 (!cfg!(target_os = "windows")).then(|| row(tr("匿名使用统计", "Anonymous usage statistics"), desc(tr("Halo notes 和命令行工具 halo-note-cli 每天发送一次匿名的使用次数，例如应用打开了几次、各命令运行了几次。只有计数，不含任何个人信息、文档内容或文件名。关闭时会发送一次不含 ID 的计数，之后不再发送使用统计。", "Halo notes and the halo-note-cli command line tool send anonymous usage counts once a day, such as how often the app was opened and each command ran. Only counts: no personal information, documents or file names. Turning this off sends one last count without an ID, then no more usage statistics.")),
                     switch("pref-usage-stats", p.usage_stats()).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.usage_stats = Some(!p.usage_stats()), cx)))).into_any_element()),
                 // the web reports nothing (crash.rs)
-                (!cfg!(any(target_family = "wasm", target_os = "windows"))).then(|| row(tr("发送崩溃报告", "Send crash reports"), desc(tr("Halo notes 出错退出后，下次打开时发送一份报告，只包含出错位置和版本，不含文档内容。", "After Halo notes quits on an error, it sends a report the next time it opens: only where it went wrong and the version, never your documents.")),
-                    switch("pref-crash-reports", p.crash_reports).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.crash_reports = !p.crash_reports, cx)))).into_any_element()),
+                (!cfg!(target_family = "wasm")).then(|| row(tr("发送崩溃报告", "Send crash reports"), desc(tr("Halo notes 出错退出后，下次打开时发送一份报告，只包含出错位置和版本，不含文档内容。", "After Halo notes quits on an error, it sends a report the next time it opens: only where it went wrong and the version, never your documents.")),
+                    switch("pref-crash-reports", crate::crash::wanted()).on_click(cx.listener(|w, _, _, cx| {
+                        // One choice for Halo and Halo notes on Windows.
+                        if cfg!(target_os = "windows") { let _ = halo_crash::want(!halo_crash::wanted()); cx.notify() }
+                        else { w.set_pref(|p| p.crash_reports = !p.crash_reports, cx) }
+                    }))).into_any_element()),
             ].into_iter().flatten().collect()))
             // 网络代理: every request Halo notes makes on its own goes through it (moved here from 同步, 2026-12-08)
             .when(!cfg!(target_family = "wasm") && !cfg!(target_os = "ios"), |d| d.child(self.proxy_group(cx)))

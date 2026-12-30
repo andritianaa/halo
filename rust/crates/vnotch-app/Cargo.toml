@@ -17,6 +17,7 @@ frame-compare = []
 
 [dependencies]
 halo-ai.workspace = true
+halo-crash.workspace = true
 chrono.workspace = true
 crossbeam-channel.workspace = true
 halo-capture.workspace = true

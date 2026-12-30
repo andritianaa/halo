@@ -16,6 +16,12 @@ Für die KI brauchen Sie einen eigenen Schlüssel. Tragen Sie ihn einmal unter �
 
 ![Die Einstellungen der Suche](/static/img/app-n-spotlight.webp)
 
+### Die Tastatur reinigen
+
+Geben Sie `/mop` in die Suche ein und drücken Sie die [[Eingabe]]. Der Bildschirm wird dunkel, Tastatur und Maus tun nichts mehr: Sie können sie abwischen.
+
+Zum Entsperren drücken Sie [[Strg]], dann [[Umschalt]], dann [[Esc]], nacheinander und nicht zusammen. [[Strg+Alt+Entf]] gehört zu Windows und funktioniert immer.
+
 ## Die Zwischenablage
 
 Anfangs ausgeschaltet. Aktivieren Sie sie unter „Text & Suche“ und dann „Zwischenablage“. Halo hebt dann auf, was Sie kopieren, auch über einen Neustart hinweg.

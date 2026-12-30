@@ -1437,6 +1437,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "halo-crash"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "halo-modules"
 version = "0.2.0"
 dependencies = [
@@ -4296,6 +4303,7 @@ dependencies = [
  "halo-ai",
  "halo-capture",
  "halo-core",
+ "halo-crash",
  "halo-modules",
  "halo-platform",
  "halo-secure",
