@@ -196,7 +196,7 @@ impl Pen<'_> {
         let g = crate::design::geo();
         let s = self.s(g.checkbox);
         let b = Bounds::new(point(x_mid - s / 2., y_mid - s / 2.), size(s, s));
-        if on { self.fill(b, color::primary(), self.s(g.checkbox_r)); self.glyph("todo-check", x_mid - self.s(7.), y_mid, 14., color::primary_foreground()); }
+        if on { self.fill(b, color::fill(), self.s(g.checkbox_r)); self.glyph("todo-check", x_mid - self.s(7.), y_mid, 14., color::fill_foreground()); }
         else { self.frame(b, color::field(), color::input(), self.s(g.checkbox_r)); }
     }
     /// `style::person`: the initial in its colour's circle, then the name, on a grey pill; its width.

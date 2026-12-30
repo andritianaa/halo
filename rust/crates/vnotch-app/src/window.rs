@@ -4412,7 +4412,6 @@ struct Preview {
     hold_until: f64,
     panels: Panels,
     preferences: super::settings::Preferences,
-    invisible_shortcut: crate::tray_hotkey::Registration,
     updates: update_win32::Session,
     workers: Workers,
     bluetooth: bluetooth_win32::Session,
@@ -4462,7 +4461,6 @@ fn create_preview(
         hold_until: 0.0,
         panels: Panels::default(),
         preferences,
-        invisible_shortcut: crate::tray_hotkey::Registration::default(),
         updates: update_win32::Session::default(),
         workers: Workers::default(),
         bluetooth: bluetooth_win32::Session::default(),
@@ -4659,8 +4657,6 @@ impl Preview {
         crate::shell_icon_cache::apply_window_icon(self.hwnd.cast());
         self.view.timer.load_preferences()?;
         self.sync_icon(settings.invisible_mode);
-        self.invisible_shortcut
-            .configure_invisible((!self.probe).then_some(self.hwnd as i64));
         if !self.probe {
             self.start_session_and_logs(settings);
         }
@@ -4702,6 +4698,8 @@ impl Preview {
         let runtime = crate::halo::runtime::Runtime::start(self.hwnd as isize)?;
         runtime.speak(halo_lang(settings));
         runtime.show_notch(settings.notch_enabled);
+        runtime.search(settings.enable_spotlight);
+        runtime.adopt_clipboard_key(settings.clipboard_hotkey.clone());
         self.workers.halo = Some(runtime);
         self.finish_desktop_startup();
         Ok(())
@@ -5128,6 +5126,9 @@ impl Preview {
         if self.probe {
             return;
         }
+        if let Some(halo) = &self.workers.halo {
+            halo.search(settings.enable_spotlight);
+        }
         let reduced = self.reduced_motion;
         let result = if let Some(host) = &mut self.panels.spotlight {
             host.apply_settings(settings, reduced)
@@ -5364,14 +5365,6 @@ impl Preview {
         }
         if let Some(redraw) = self.update_event(msg, now)? {
             return Ok(redraw);
-        }
-        if msg.message == windows_sys::Win32::UI::WindowsAndMessaging::WM_HOTKEY
-            && self
-                .startup
-                .as_ref()
-                .is_some_and(|startup| startup.blocked(now))
-        {
-            return Ok(false);
         }
         if let Some(host) = &mut self.panels.spotlight
             && host.handle_message(msg)?
@@ -6360,6 +6353,9 @@ impl Preview {
             if self.view.frame(now).right_column(point) && self.begin_widget(msg) {
                 return true;
             }
+            if self.view.resting() {
+                return false;
+            }
             let local = self.media_point(msg.lParam, now);
             if self.view.playback.press_at(local, now, self.reduced_motion) {
                 if self.view.playback.held.is_some() {
@@ -6424,8 +6420,10 @@ impl Preview {
     fn hits_second_tap_control(&mut self, msg: &MSG, point: (f64, f64), now: f64) -> bool {
         let frame = self.view.frame(now);
         let local = self.media_point(msg.lParam, now);
-        let media_hit = crate::media::hit(local)
-            .is_some_and(|action| action != TransportAction::Seek || self.view.playback.can_seek());
+        let media_hit = !self.view.resting()
+            && crate::media::hit(local).is_some_and(|action| {
+                action != TransportAction::Seek || self.view.playback.can_seek()
+            });
         let widget_hit = frame.right_column(point)
             && !self
                 .view
@@ -6657,7 +6655,9 @@ impl Preview {
             if !data.enable_hover_expand && data.disable_mouse_leave_auto_close {
                 return;
             }
-            if compact && !self.view.running() && data.enable_hover_expand {
+            // Opening under the pointer would take the button that stops a recording away.
+            let recording = self.view.halo.recording();
+            if compact && !self.view.running() && data.enable_hover_expand && !recording {
                 self.hover_due
                     .get_or_insert((true, now + f64::from(data.hover_expand_delay)));
             } else {
@@ -7046,12 +7046,20 @@ impl Preview {
         if self.view.running() {
             return None;
         }
+        if frame.page == NotchView::Compact {
+            return crate::halo::recording::hit(frame, self.view.island, point)
+                .map(PageButton::Halo);
+        }
         if crate::control_center::Controls::status_hit(&self.view.settings, frame, point, 4) {
             return Some(PageButton::Settings);
         }
         match frame.page {
             NotchView::Camera if camera_hit(point) => Some(PageButton::Camera),
             NotchView::Halo => self.view.halo.hit(point).map(PageButton::Halo),
+            NotchView::Media if self.view.resting() => {
+                crate::halo::rest::hit(media_local_point(frame, &self.view, point))
+                    .map(PageButton::Halo)
+            }
             NotchView::AiUsage => self
                 .surface
                 .renderer
@@ -7135,11 +7143,46 @@ impl Preview {
         true
     }
 
+    /// The closed notch has one button: the one that stops a recording.
+    fn press_stop(&mut self, msg: &MSG, now: f64) -> bool {
+        if self.view.target() != NotchView::Compact || !self.view.halo.recording() {
+            return false;
+        }
+        let point = self.point(msg.lParam, now);
+        let frame = self.view.frame(now);
+        self.panels.pressed_button = self.page_button_at(&frame, point);
+        if self.panels.pressed_button.is_none() {
+            return false;
+        }
+        self.hover_due = None;
+        // SAFETY: This UI thread owns the pressed window and the gesture.
+        unsafe { SetCapture(self.hwnd) };
+        true
+    }
+
+    /// A recording started, went on or ended: the closed notch says so at once.
+    fn follow_recording(&mut self, now: f64) -> bool {
+        let Some(runtime) = &self.workers.halo else {
+            return false;
+        };
+        let before = self.view.halo.recording();
+        let changed = self.view.halo.update(runtime.snapshot());
+        let recording = self.view.halo.recording();
+        if recording && !before && self.view.target() == NotchView::Compact {
+            self.hover_due = None;
+            self.view.play_return_bounce(now);
+        }
+        changed
+    }
+
     fn tab_event(&mut self, msg: &MSG, now: f64) -> Result<Option<bool>> {
         if self.panels.pressed_button.is_some() && matches!(msg.message, WM_LBUTTONUP | RELEASE) {
             return self.release_page_button(msg, now).map(Some);
         }
         if msg.message == WM_LBUTTONDOWN && self.view.can_click_nav() && self.press_tab(msg, now) {
+            return Ok(Some(true));
+        }
+        if msg.message == WM_LBUTTONDOWN && self.press_stop(msg, now) {
             return Ok(Some(true));
         }
         if self.view.controls.pressed() {
@@ -7376,7 +7419,7 @@ impl Preview {
                     | 0x0200..=0x020e
                     | WM_MOUSELEAVE
                     | RELEASE
-                    | windows_sys::Win32::UI::WindowsAndMessaging::WM_HOTKEY
+                    | crate::halo::keys::MESSAGE
             )
     }
 
@@ -7591,6 +7634,12 @@ impl Preview {
     fn page_action_ring(&self, slot: usize, frame: &Frame) -> Option<crate::motion::FocusRing> {
         let center = f64::from(super::render::WIDTH) * 0.5;
         let (rect, radius) = match frame.page {
+            NotchView::Media if self.view.resting() => {
+                let (mut rect, _) = *crate::halo::rest::controls().get(slot)?;
+                rect[0] += center - frame.expanded_width() * 0.5;
+                rect[1] += frame.content_y + if self.view.island { 3.5 } else { 0.0 };
+                (rect, 14.0)
+            }
             NotchView::Media => {
                 let start = (f64::from(super::render::WIDTH) - frame.expanded_width()) * 0.5
                     + crate::media::TRACK_LEFT;
@@ -7675,6 +7724,12 @@ impl Preview {
 
     fn activate_page_action(&mut self, slot: usize, (now, ticks): (f64, i64)) -> Result<bool> {
         match self.view.target() {
+            NotchView::Media if self.view.resting() => {
+                let Some(&(_, command)) = crate::halo::rest::controls().get(slot) else {
+                    return Ok(false);
+                };
+                self.activate_page_button(PageButton::Halo(command), now)?;
+            }
             NotchView::Media => return Ok(self.activate_media_action(slot, now)),
             NotchView::Camera if slot == 0 => self.activate_page_button(PageButton::Camera, now)?,
             NotchView::Timer if slot < timer_button_count(self.view.timer.state().is_running) => {
@@ -7843,6 +7898,36 @@ impl Preview {
         self.apply_volume_key(volume_key_action(vk, rtl)?, now, ticks)
     }
 
+    /// A shortcut that Halo's own thread received for the notch, or a change in them.
+    fn shortcut(&mut self, value: usize, now: f64, ms: i64) -> Result<bool> {
+        use crate::halo::keys::{self, Notch};
+        match Notch::from_message(value) {
+            Some(Notch::Changed) => {
+                if let Some(host) = &mut self.panels.spotlight {
+                    host.sync_shortcut()?;
+                }
+                if let Some(dialog) = &mut self.panels.settings_window {
+                    dialog.shortcuts_changed(keys::status())?;
+                }
+                Ok(false)
+            }
+            Some(Notch::Search) => {
+                if let Some(host) = &mut self.panels.spotlight {
+                    host.toggle()?;
+                }
+                self.spotlight_events(now)
+            }
+            Some(Notch::Clipboard) => self.clipboard_shortcut(now, ms),
+            Some(Notch::Invisible) => {
+                if self.system_menu_open() {
+                    self.dismiss_system_menu(now);
+                }
+                self.toggle_invisible(now)
+            }
+            None => Ok(false),
+        }
+    }
+
     fn system_or_banner(&mut self, msg: &MSG, now: f64, ms: i64) -> Result<Option<bool>> {
         if msg.message == WM_TIMER && self.handle_drop_timer(msg.wParam, now) {
             return Ok(Some(true));
@@ -7852,16 +7937,8 @@ impl Preview {
         {
             return Ok(Some(redraw));
         }
-        if msg.message == windows_sys::Win32::UI::WindowsAndMessaging::WM_HOTKEY {
-            let changed = if self.invisible_shortcut.matches(msg.wParam, msg.lParam) {
-                if self.system_menu_open() {
-                    self.dismiss_system_menu(now);
-                }
-                self.toggle_invisible(now)?
-            } else {
-                self.clipboard_shortcut(msg, now, ms)?
-            };
-            return Ok(Some(changed));
+        if msg.message == crate::halo::keys::MESSAGE {
+            return self.shortcut(msg.wParam, now, ms).map(Some);
         }
         if let Some(redraw) = self.banner_input(msg, now, ms)? {
             return Ok(Some(redraw));
@@ -8331,7 +8408,11 @@ impl Preview {
         let target = self.view.target();
         let media_pt = (target == NotchView::Media && point.is_some())
             .then(|| self.media_point(msg.lParam, now));
-        let mut changed = self.view.playback.hover(media_pt, now, reduced);
+        let resting = self.view.resting();
+        let mut changed = self
+            .view
+            .playback
+            .hover(media_pt.filter(|_| !resting), now, reduced);
         let widget_over = target == NotchView::Media
             && !self.view.playback.lyrics.active()
             && point.is_some_and(|pt| frame.right_column(pt));
@@ -8344,8 +8425,17 @@ impl Preview {
         changed |= self.view.timer.hover(timer_pt, now, reduced);
         let cam_over = target == NotchView::Camera && point.is_some_and(camera_hit);
         changed |= self.view.camera.set_hover(cam_over, (now, reduced));
-        let halo_pt = point.filter(|_| target == NotchView::Halo);
-        changed |= self.view.halo.set_hover(halo_pt);
+        if target == NotchView::Media {
+            let rest_pt = media_pt.filter(|_| resting);
+            changed |= self.view.halo.set_rest_hover(rest_pt);
+        } else if target == NotchView::Compact {
+            let stop =
+                point.and_then(|pt| crate::halo::recording::hit(frame, self.view.island, pt));
+            changed |= self.view.halo.set_stop_hover(stop);
+        } else {
+            let halo_pt = point.filter(|_| target == NotchView::Halo);
+            changed |= self.view.halo.set_hover(halo_pt);
+        }
         let usage_slot = point
             .filter(|_| target == NotchView::AiUsage)
             .and_then(|pt| self.surface.renderer.usage_hit_index(pt).map(|(i, _)| i));
@@ -8528,6 +8618,7 @@ impl Preview {
                 return Ok(false);
             }
             RESUME => self.handle_resume()?,
+            crate::halo::runtime::RECORDING => return Ok(self.follow_recording(now)),
             crate::halo::runtime::OPEN_PAGE | OPEN_SETTINGS => self.open_requested(msg, now)?,
             REPOSITION => self.reposition(msg.wParam == 0)?,
             _ => {
@@ -8918,6 +9009,10 @@ fn media_action_for_slot(slot: usize) -> Option<TransportAction> {
 }
 
 fn media_interactive_hit(frame: &Frame, view: &MainView, pt: (f64, f64)) -> bool {
+    if view.resting() {
+        return frame.right_column(pt)
+            || crate::halo::rest::hit(media_local_point(frame, view, pt)).is_some();
+    }
     let media_hit = crate::media::hit(media_local_point(frame, view, pt));
     frame.right_column(pt)
         || crate::media::thumbnail_hit(frame, view.island, pt)

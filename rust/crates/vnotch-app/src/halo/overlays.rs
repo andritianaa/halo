@@ -30,6 +30,12 @@ use std::{
 const INK: Color = [0; 3];
 const MUTED: Color = [160; 3];
 const SELECTED: Color = [70; 3];
+/// The choice in force: the pale pill and the dark text of the settings window.
+const CHOSEN: Color = [215, 217, 222];
+const ON_CHOSEN: Color = [28; 3];
+/// The bar of choices above the area selector, and the line of help under it.
+const BAR: f64 = 46.0;
+const BELOW_BAR: f64 = BELOW_NOTCH + BAR + 10.0;
 /// Distance from the top of the screen that clears the notch.
 const BELOW_NOTCH: f64 = 56.0;
 const MESSAGE_TIME: Duration = Duration::from_secs(5);
@@ -46,6 +52,25 @@ pub enum Purpose {
     Screenshot,
     Video,
 }
+
+/// What the area selector says.
+pub struct Words {
+    pub hint: String,
+    /// Picture, video, and the whole screen. Without them the purpose is settled.
+    pub choices: Option<[String; 3]>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Choice {
+    Take(Purpose),
+    Everything,
+}
+
+const CHOICES: [Choice; 3] = [
+    Choice::Take(Purpose::Screenshot),
+    Choice::Take(Purpose::Video),
+    Choice::Everything,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Outcome {
@@ -87,8 +112,11 @@ struct Region {
     dim: Solid,
     frame: Solid,
     label: Layer,
+    bar: Layer,
+    /// Where each choice was drawn, on the screen.
+    spots: Vec<Rect>,
     start: Option<(i32, i32)>,
-    hint: String,
+    words: Words,
 }
 
 fn cursor() -> (i32, i32) {
@@ -159,6 +187,64 @@ fn pill(font: &mut Font, scale: f64, text: &str) -> Result<image::RgbaImage> {
     layer::card((width, 38.0), (19.0, INK), (font, scale), |canvas| {
         canvas.left(text, (20.0, 19.0, width - 40.0), (13.5, WHITE))
     })
+}
+
+/// The choices side by side on a black pill, and where each one lies in the picture.
+fn choices(
+    font: &mut Font,
+    scale: f64,
+    (words, purpose, hovered): (&[String; 3], Purpose, Option<Choice>),
+) -> Result<(image::RgbaImage, Vec<Rect>)> {
+    let mut places = Vec::new();
+    let mut x = 5.0;
+    for (choice, word) in CHOICES.into_iter().zip(words) {
+        if choice == Choice::Everything {
+            x += 11.0;
+        }
+        let width = font.label(word, 13.5)?.advance / scale + 32.0;
+        places.push((choice, word, [x, 5.0, width, BAR - 10.0]));
+        x += width;
+    }
+    let image = layer::card((x + 5.0, BAR), (BAR / 2.0, INK), (font, scale), |canvas| {
+        for (choice, word, at) in &places {
+            let [x, y, width, height] = *at;
+            if *choice == Choice::Everything {
+                canvas.fill([x - 6.0, 14.0, 1.0, BAR - 28.0], 0.0, SELECTED);
+            }
+            let color = if *choice == Choice::Take(purpose) {
+                canvas.fill(*at, height / 2.0, CHOSEN);
+                ON_CHOSEN
+            } else {
+                if hovered == Some(*choice) {
+                    canvas.fill(*at, height / 2.0, SELECTED);
+                }
+                WHITE
+            };
+            canvas.label(word, (x + width / 2.0, y + height / 2.0), (13.5, color))?;
+        }
+        Ok(())
+    })?;
+    let spots = places
+        .iter()
+        .map(|(_, _, at)| {
+            let [x, y, width, height] = at.map(|value| round(value * scale));
+            Rect::new(x, y, width, height)
+        })
+        .collect();
+    Ok((image, spots))
+}
+
+/// The bar and its line of help, as the area selector shows them.
+#[cfg(test)]
+pub fn sample(
+    scale: f64,
+    (choices_, hint): (&[String; 3], &str),
+    purpose: Purpose,
+) -> Result<[image::RgbaImage; 2]> {
+    let mut fonts = HashMap::new();
+    let font = font(&mut fonts, scale)?;
+    let (bar, _) = choices(font, scale, (choices_, purpose, None))?;
+    Ok([bar, pill(font, scale, hint)?])
 }
 
 fn centered(screen: Rect, width: u32, top: f64) -> (i32, i32) {
@@ -258,7 +344,7 @@ impl Overlays {
         Ok(())
     }
 
-    pub fn start_region(&mut self, purpose: Purpose, hint: String) -> Result<()> {
+    pub fn start_region(&mut self, purpose: Purpose, words: Words) -> Result<()> {
         if self.picker.is_some() || self.region.is_some() {
             return Ok(());
         }
@@ -271,8 +357,10 @@ impl Overlays {
             dim: Solid::new(true, [0; 3])?,
             frame: Solid::new(false, WHITE)?,
             label: Layer::new()?,
+            bar: Layer::new()?,
+            spots: Vec::new(),
             start: None,
-            hint,
+            words,
         };
         region.draw(None, &mut self.fonts)?;
         self.region = Some(region);
@@ -403,7 +491,11 @@ impl Overlays {
         let mut moved = false;
         while let Some(input) = layer::take_input() {
             match input {
-                Input::Press => region.start = Some(cursor()),
+                Input::Press => match region.choice(cursor()) {
+                    Some(Choice::Take(purpose)) => region.purpose = purpose,
+                    Some(Choice::Everything) => finished = Some(Some(region.screen)),
+                    None => region.start = Some(cursor()),
+                },
                 Input::Move => {}
                 Input::Release => {
                     if let Some(start) = region.start.take() {
@@ -429,11 +521,34 @@ impl Overlays {
 }
 
 impl Region {
+    fn choice(&self, (x, y): (i32, i32)) -> Option<Choice> {
+        let spot = self.spots.iter().position(|spot| spot.contains(x, y))?;
+        CHOICES.get(spot).copied()
+    }
+
+    /// The bar leaves while an area is being dragged: it may be in the way.
+    fn draw_bar(&mut self, dragging: bool, fonts: &mut HashMap<u32, Font>) -> Result<()> {
+        let Some(words) = &self.words.choices else {
+            return Ok(());
+        };
+        let hovered = self.choice(cursor());
+        let font = font(fonts, self.scale)?;
+        let (image, spots) = choices(font, self.scale, (words, self.purpose, hovered))?;
+        let (left, top) = centered(self.screen, image.width(), BELOW_NOTCH * self.scale);
+        self.spots = spots
+            .into_iter()
+            .map(|spot| Rect::new(left + spot.x, top + spot.y, spot.w, spot.h))
+            .collect();
+        let visible = if dragging { 0.0 } else { 1.0 };
+        self.bar.present(&image, (left, top), visible)
+    }
+
     fn draw(&mut self, area: Option<Rect>, fonts: &mut HashMap<u32, Font>) -> Result<()> {
+        self.draw_bar(area.is_some(), fonts)?;
         let hole = area.map_or(Hole::None, Hole::Box);
         self.dim.show(self.screen, hole, 0.45);
         let text = area.map_or_else(
-            || self.hint.clone(),
+            || self.words.hint.clone(),
             |area| format!("{} × {}", area.w, area.h),
         );
         let image = pill(font(fonts, self.scale)?, self.scale, &text)?;
@@ -459,7 +574,14 @@ impl Region {
                     },
                 )
             }
-            None => centered(self.screen, image.width(), BELOW_NOTCH * self.scale),
+            None => {
+                let top = if self.words.choices.is_some() {
+                    BELOW_BAR
+                } else {
+                    BELOW_NOTCH
+                };
+                centered(self.screen, image.width(), top * self.scale)
+            }
         };
         self.label.present(&image, at, 1.0)
     }
@@ -511,6 +633,33 @@ mod tests {
         assert_eq!(dragged((10, 20), (40, 60)), area);
         assert_eq!(dragged((40, 60), (10, 20)), area);
         assert_eq!(dragged((10, 20), (12, 60)), None);
+    }
+
+    #[test]
+    fn each_choice_has_its_own_place_on_the_bar() -> Result<()> {
+        let words = ["Image", "Video", "Full screen"].map(String::from);
+        for scale in [1.0, 1.5, 2.0] {
+            let mut fonts = HashMap::new();
+            let font = font(&mut fonts, scale)?;
+            let (image, spots) = choices(font, scale, (&words, Purpose::Video, None))?;
+            assert_eq!(spots.len(), CHOICES.len());
+            assert!(
+                spots
+                    .windows(2)
+                    .all(|pair| pair[0].x + pair[0].w <= pair[1].x + 1)
+            );
+            let shade = |spot: &Rect| -> Result<[u8; 4]> {
+                let x = u32::try_from(spot.x + round(10.0 * scale))?;
+                Ok(image.get_pixel(x, image.height() / 2).0)
+            };
+            assert_eq!(shade(&spots[0])?, [0, 0, 0, 255]);
+            assert_eq!(
+                shade(&spots[1])?,
+                [215, 217, 222, 255],
+                "the choice in force"
+            );
+        }
+        Ok(())
     }
 
     #[test]

@@ -142,14 +142,15 @@ impl RenderOnce for Button {
         let square = self.label.is_none() && self.icon_end.is_none();
         // the glyph takes the text's colour (`[&_svg]` inherits `currentColor`)
         let fg = match v {
-            ButtonVariant::Primary => color::primary_foreground(),
+            ButtonVariant::Primary => color::fill_foreground(),
             ButtonVariant::Destructive => color::destructive(),
             ButtonVariant::Link => color::primary(),
             ButtonVariant::Secondary => color::secondary_foreground(),
             _ => color::foreground(),
         };
         // `rounded-md`; `rounded-[min(var(--radius-md),8px)]` at xs and `…10px` at sm: 8 either way at R = 10
-        let r = g.button_r.min(if sz == ButtonSize::Xs { 8. } else { 10. });
+        // ours: a pill, as every button in Halo's settings
+        let r = g.button_r.min(sz.h() / 2.);
         let (icon_l, icon_r, label_s, disabled, selected, editor, has_popup, mark) = (self.icon, self.icon_end, self.label, self.disabled, self.selected, self.editor, self.has_popup, self.mark);
         let (still, optical, autofocus, invalid) = (self.still, self.optical, self.autofocus, self.invalid);
         // `focus-visible:border-ring ring-ring/50`; destructive `border-destructive/40 ring-destructive/20` (`/40` in the
@@ -178,7 +179,7 @@ impl RenderOnce for Button {
                 .when(!square, |d| d.pl(px(if icon_l.is_some() || mark.is_some() { sz.px_icon() } else { sz.px() })).pr(px(if icon_r.is_some() { sz.px_icon() } else { sz.px() })))
                 .when(!disabled, |d| d.cursor_control()).when(disabled, |d| d.opacity(0.5));
             let d = match v {
-                ButtonVariant::Primary => d.bg(color::primary()).when(!disabled, |d| d.hover(|s| s.bg(color::primary_hover()))),
+                ButtonVariant::Primary => d.bg(color::fill()).when(!disabled, |d| d.hover(|s| s.bg(color::fill_hover()))),
                 ButtonVariant::Outline => d.border_color(if dark { color::input() } else { color::border() })
                     .bg(if selected { color::muted() } else if dark { color::field() } else { color::background() }).shadow(shadow::xs())
                     .when(!disabled && !still, |d| d.hover(|s| s.bg(if dark { color::field_hover() } else { color::muted() }))),

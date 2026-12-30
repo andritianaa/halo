@@ -41,8 +41,8 @@ use vnotch_core::{
 };
 use vnotch_rust::events::ShellEvent;
 use win32::{
-    CAPTURE_LOST, COMPOSITION, CursorKind, DISMISS, GLASS_FRAME, HOTKEY, Host, INPUT, KEYS, LOST,
-    SCALE, WAKE, monitor,
+    CAPTURE_LOST, COMPOSITION, CursorKind, DISMISS, GLASS_FRAME, Host, INPUT, KEYS, LOST, SCALE,
+    WAKE, monitor,
 };
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT, SIZE},
@@ -55,8 +55,8 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             GetForegroundWindow, GetSystemMetrics, KillTimer, MSG, SM_CXVIRTUALSCREEN,
             SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_HIDE, SetTimer,
-            ShowWindow, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-            WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONUP, WM_TIMER,
+            ShowWindow, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
+            WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONUP, WM_TIMER,
         },
     },
 };
@@ -245,8 +245,11 @@ impl Spotlight {
     fn now(&self) -> f64 {
         self.epoch.elapsed().as_secs_f64() * 1000.
     }
-    pub fn hotkey_registered(&self) -> bool {
-        self.host.hotkey_registered()
+    /// The keyboard hook follows the shortcut chosen for the search.
+    pub fn sync_shortcut(&mut self) -> Result<()> {
+        let capture_escape = self.visibility.open && !self.launch.dialog && !self.host.composing();
+        self.host
+            .configure(self.settings.enable_spotlight.then_some(capture_escape))
     }
     pub fn next_event(&mut self) -> Option<Event> {
         self.events.pop_front()
@@ -2790,7 +2793,6 @@ impl Spotlight {
 
     fn dispatch(&mut self, msg: &MSG) -> Result<Option<bool>> {
         match msg.message {
-            WM_HOTKEY if msg.wParam == HOTKEY as usize => self.toggle()?,
             KEYS => self.keys()?,
             WAKE => self.replies()?,
             GLASS_FRAME => {

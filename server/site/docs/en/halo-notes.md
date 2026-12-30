@@ -59,3 +59,9 @@ The simplest way is still to put your notes folder in OneDrive or a similar serv
 [[Ctrl+Shift+D]] switches between light and dark. [[Ctrl+Shift+Enter]] hides everything except the text. Fonts and themes are in the settings, with [[Ctrl+,]].
 
 ![Halo notes in its dark look](/static/img/note-dark.webp)
+
+In **Appearance**, the **Color** row offers eight pastel shades for the sidebar, the selection and the buttons. Until you pick one, Halo notes takes Halo’s accent color.
+
+## Change the language
+
+Halo notes speaks the same language as Halo. To pick another one, open its settings, then General. It comes in English, French, Spanish, Arabic, Turkish, Vietnamese, Chinese, Japanese and Korean; in other languages, it shows in English.

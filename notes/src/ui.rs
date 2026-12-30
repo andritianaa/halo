@@ -75,7 +75,9 @@ pub trait TitleBarExt: InteractiveElement + Sized {
 
 impl<E: InteractiveElement> TitleBarExt for E {}
 
-pub(crate) const WINDOW_CONTROLS_W: f32 = if cfg!(any(target_os = "windows", target_os = "linux")) { 163. } else { 0. };
+pub(crate) const WINDOW_CONTROLS_W: f32 = if cfg!(any(target_os = "windows", target_os = "linux")) { 120. } else { 0. };
+/// A caption button's side.
+const CAPTION: f32 = 28.;
 pub(crate) fn header_right_inset() -> f32 {
     if cfg!(any(target_os = "windows", target_os = "linux")) { WINDOW_CONTROLS_W } else { crate::design::PAGE_INSET }
 }
@@ -84,13 +86,12 @@ fn caption_corner(windows: bool, maximized: bool) -> bool { windows && maximized
 
 pub(crate) fn window_controls(window: &Window) -> Option<Div> {
     if !cfg!(any(target_os = "windows", target_os = "linux")) { return None; }
-    // The header's ghost buttons' ink and fills (`ui::header_icon`), so the caption buttons match
-    // the search / new / more beside them in either look.
-    let (hover, pressed) = crate::design::toolbar::ghost_fills(false);
+    // Round, on a fill of their own, as the close button of Halo's settings.
+    let (fill, hover, pressed) = (Theme::fill_hover_strong(), Theme::fill_pressed(), Theme::line_sheet());
     let ink = crate::design::color::foreground();
     // Windows must receive mouse-down to arm its native caption buttons.
     let button = |id: &'static str, area: WindowControlArea, label: &'static str| {
-        div().id(id).size(px(crate::design::HEADER_ACTIONS_H)).mx(px(7.)).rounded(px(8.)).flex_none().flex().items_center().justify_center().cursor_default()
+        div().id(id).size(px(CAPTION)).mx(px(4.)).rounded_full().bg(fill).flex_none().flex().items_center().justify_center().cursor_default()
             .occlude()
             .when(cfg!(target_os = "linux"), |d| d.no_drag())
             .when(cfg!(target_os = "windows"), |d| d.window_control_area(area))
@@ -103,16 +104,15 @@ pub(crate) fn window_controls(window: &Window) -> Option<Div> {
     };
     let maximized = window.is_maximized();
     // Extend only the native hit target to the screen corner, leaving the ink and fills alone.
-    let close = button("window-close", WindowControlArea::Close, crate::l10n::tr("关闭", "Close")).child(icon("x", 18., ink));
+    let close = button("window-close", WindowControlArea::Close, crate::l10n::tr("关闭", "Close")).child(icon("x", 14., ink));
     let close = if caption_corner(cfg!(target_os = "windows"), maximized) {
         div().h_full().flex_none().flex().items_center().occlude().window_control_area(WindowControlArea::Close).child(close).into_any_element()
     } else { close.into_any_element() };
     // Native hit-test areas preserve Snap Layouts and the normal WM_CLOSE save guard.
-    Some(div().absolute().top_0().right_0().h(px(crate::design::HEADER_H)).flex().items_center().title_bar()
-        .child(div().mx(px(12.)).w(px(1.)).h(px(18.)).bg(Theme::line_divider()))
+    Some(div().absolute().top_0().right_0().h(px(crate::design::HEADER_H)).pr(px(8.)).flex().items_center().title_bar()
         .child(button("window-minimize", WindowControlArea::Min, crate::l10n::tr("最小化", "Minimize"))
-            .child(icon("minus", 18., ink)))
-        .child(button("window-maximize", WindowControlArea::Max, if maximized { crate::l10n::tr("还原", "Restore") } else { crate::l10n::tr("最大化", "Maximize") }).child(icon(if maximized { "copy" } else { "expand" }, 18., ink)))
+            .child(icon("minus", 14., ink)))
+        .child(button("window-maximize", WindowControlArea::Max, if maximized { crate::l10n::tr("还原", "Restore") } else { crate::l10n::tr("最大化", "Maximize") }).child(icon(if maximized { "copy" } else { "expand" }, 13., ink)))
         .child(close))
 }
 

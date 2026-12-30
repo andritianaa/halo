@@ -3295,7 +3295,7 @@ pub fn settings_glass(directory: &Path) -> Result<()> {
             let mut editor = Editor::new(&data, Section::Skins);
             editor.edit(Action::Select(Choice::Skin, 1), 0.0);
             ui.begin_entrance();
-            ui.complete_entrance(true);
+            ui.complete_entrance();
             ui.advance_shadow(0.180, data.enable_shadow);
             // The first WPF screenshot is taken as soon as its 180 ms shadow
             // finishes. The 350 ms notice keeps moving during subsequent captures.
@@ -3325,9 +3325,8 @@ pub fn settings_glass(directory: &Path) -> Result<()> {
                     .enumerate()
                 {
                     editor.scroll = offset.min(ui.max_scroll);
-                    ui.advance_notice(0.180);
                     ui.draw(&editor)?;
-                    let viewport = ui.viewport_height(&editor);
+                    let viewport = ui.viewport_height();
                     let extent = viewport + ui.max_scroll;
                     let mut row = rows[position * 6 + index].split(',');
                     if row.next() != Some(tag)
@@ -3390,9 +3389,8 @@ pub fn settings_search(directory: &Path, settled: bool) -> Result<()> {
             let mut editor = Editor::new(&data, Section::Appearance);
             ui.begin_entrance();
             if settled {
-                ui.complete_entrance(true);
+                ui.complete_entrance();
                 ui.advance_shadow(0.180, data.enable_shadow);
-                ui.advance_notice(0.350);
             }
             for (name, query) in [
                 ("Island", "Dynamic Island"),
@@ -3886,11 +3884,6 @@ pub fn settings(directory: &Path, all_locales: bool) -> Result<()> {
                 } else if name == "IdleHide" {
                     editor.data.enable_idle_auto_hide = true;
                     editor.scroll = 1200.0;
-                } else if name == "ShortcutEmpty" || name == "ShortcutSet" {
-                    editor.scroll = 1572.0;
-                    if name == "ShortcutSet" {
-                        "Ctrl+Alt+V".clone_into(&mut editor.data.clipboard_hotkey);
-                    }
                 } else if name == "BatterySource" {
                     vnotch_core::settings::AUTO_BLUETOOTH_BATTERY_DEVICE_ID
                         .clone_into(&mut editor.data.battery_device_id);

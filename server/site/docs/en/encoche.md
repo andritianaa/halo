@@ -17,7 +17,7 @@ Gestures and opening on hover are set in Notch, then Behavior.
 
 ## Choosing its position
 
-Open Notch, then Appearance. At the top of the page, a small screen shows the twelve places: three at the top, three at the bottom, three on each side. Click the one you want, then Save.
+Open Notch, then Appearance. At the top of the page, a small screen shows the twelve places: three at the top, three at the bottom, three on each side. Click the one you want, then Save. With several screens, a menu just below chooses which one shows the notch.
 
 - At the top and at the bottom, the notch lies flat.
 - On the sides, the closed notch stands upright. It lies down when you open it.
@@ -31,9 +31,9 @@ Turn on “Drag to move the notch” in Behavior, then drag an empty area of the
 
 ## Choosing the icons at the top
 
-The notch bar shows eight icons at most. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order.
+The notch bar shows ten icons at most. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order.
 
-Music always stays. Once you have eight, turn one icon off to add another.
+Music always stays. Once you have ten, turn one icon off to add another.
 
 ## Changing its look
 

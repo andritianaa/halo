@@ -6,7 +6,8 @@ pub struct Shortcuts { pub(crate) base: Vec<KeyBinding>, pub(crate) custom: BTre
 impl Global for Shortcuts {}
 fn path() -> std::path::PathBuf { fdl_core::app_settings::settings_dir().join("shortcuts.json") }
 /// The system-wide quick note hotkey unless the user picked another.
-pub const GLOBAL_DEFAULT: &str = "alt-space";
+/// Alt+Space opens the search of Halo on Windows, so the quick note adds Shift there.
+pub const GLOBAL_DEFAULT: &str = if cfg!(target_os = "windows") { "alt-shift-space" } else { "alt-space" };
 pub fn global_key() -> String { saved("global").unwrap_or_else(|| GLOBAL_DEFAULT.into()) }
 /// 打开上次使用的文档 from anywhere: its id in the shortcuts file, and its default. Empty: off.
 pub const LAST_ID: &str = "global-last";

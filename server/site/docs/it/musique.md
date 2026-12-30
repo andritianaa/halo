@@ -21,3 +21,7 @@ I testi, le copertine e i video d’atmosfera arrivano da servizi online. In que
 Apri la scheda «Mixer audio» del notch. Ogni applicazione che riproduce suoni ha il suo cursore. Lì puoi anche scegliere l’uscita: cuffie, altoparlanti o monitor.
 
 Quando cambi il volume del PC, il notch mostra il livello al posto della finestra di Windows.
+
+## Quando non c’è musica
+
+Il notch ti saluta e mostra la prossima attività. Tre pulsanti aprono Halo notes, avviano una sessione di concentrazione o fanno uno screenshot.

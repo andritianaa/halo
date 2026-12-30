@@ -9,6 +9,7 @@ lead: Diese Tastenkürzel funktionieren überall in Windows, auch wenn Halo ausg
 | [[Strg+Alt+S]] | Einen Bereich aufnehmen |
 | [[Strg+Alt+R]] | Ein Video starten oder beenden |
 | [[Strg+Alt+C]] | Eine Farbe aufnehmen |
+| [[Strg+Alt+V]] | Zwischenablage in der Notch |
 | [[Strg+Alt+H]] | Die Werkzeuge von Halo öffnen |
 | [[Strg+Alt+Umschalt+I]] | Die Notch auf Screenshots unsichtbar machen |
 | Zweimal [[Umschalt]] | Den markierten Text übersetzen |
@@ -22,8 +23,19 @@ lead: Diese Tastenkürzel funktionieren überall in Windows, auch wenn Halo ausg
 | [[Strg+Klick]] | Mehrere Dateien in der Ablage auswählen |
 | [[Entf]] | Aus der Ablage entfernen |
 
+## Ein Kürzel ändern
+
+Öffnen Sie in den Einstellungen „Anwendung“ und dann „Tastenkürzel“. Klicken Sie auf ein Kürzel und drücken Sie die gewünschten Tasten: Sie müssen nichts eintippen. Die Rücktaste entfernt es, Esc bricht ab. Jedes Werkzeug von Halo kann ein Kürzel haben, auch die ohne Vorgabe.
+
+Halo prüft jede Wahl und meldet, wenn:
+
+- ein anderes Kürzel von Halo diese Tasten schon hat: Sie entscheiden, welches sie behält;
+- Windows oder eine andere App sie verwendet;
+- sie auf Ihrer Tastatur mit AltGr ein Zeichen schreiben;
+- Halo notes sie ebenfalls verwendet.
+
 ## Ein Tastenkürzel reagiert nicht
 
-Wahrscheinlich wird es schon von einer anderen Anwendung benutzt. Schließen Sie diese, oder ändern Sie das Tastenkürzel auf der Seite des jeweiligen Werkzeugs.
+Wahrscheinlich verwendet es schon eine andere App. Die Seite „Tastenkürzel“ zeigt das in Rot an. Schließen Sie diese App oder wählen Sie andere Tasten.
 
 Für die Notizen gibt es [die Tastenkürzel von Halo notes](/docs/halo-notes-raccourcis).

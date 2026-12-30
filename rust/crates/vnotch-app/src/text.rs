@@ -30,8 +30,8 @@ use super::Result;
 #[path = "text_fallback.rs"]
 mod fallback;
 
-/// Made from Inter by `Tools/Fonts/build_halo_rounded.py`.
-const ROUNDED_HEAVY: &[u8] = include_bytes!("../../../../Fonts/HaloRounded-Heavy.ttf");
+/// Made from Inter by `Tools/Fonts/build_halo_sans.py`.
+const INTERFACE: &[u8] = include_bytes!("../../../../Fonts/HaloSans-Medium.ttf");
 
 pub fn word_left(text: &str, caret: usize) -> usize {
     let prefix = text[..caret].trim_end();
@@ -702,7 +702,7 @@ impl SharedDWrite {
     fn face_data(&self, kind: FaceKind) -> Result<&EmbeddedFaceData> {
         let entry = match kind {
             FaceKind::Text => self.text_face.get_or_init(|| {
-                self.create_embedded_face(ROUNDED_HEAVY)
+                self.create_embedded_face(INTERFACE)
                     .map_err(|err| err.to_string())
             }),
             FaceKind::Icons => self
@@ -718,7 +718,7 @@ impl SharedDWrite {
         if let Some(system_face) = self.try_system_icon_face() {
             return Ok(system_face);
         }
-        self.create_embedded_face(ROUNDED_HEAVY)
+        self.create_embedded_face(INTERFACE)
     }
 
     fn try_system_icon_face(&self) -> Option<EmbeddedFaceData> {

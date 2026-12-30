@@ -11,6 +11,8 @@ lead: Drei Tastenkürzel zum Merken. Den Rest stellen Sie einmal ein.
 
 Für einen Bereich ziehen Sie mit der Maus einen Rahmen. [[Esc]] bricht ab. Das Bild landet in der Zwischenablage und im gewählten Ordner.
 
+Eine kleine Leiste oben auf dem Bildschirm bietet die Auswahl: **Bild** oder **Video**, danach der Bereich. **Vollbild** nimmt mit einem Klick den ganzen Bildschirm auf.
+
 Sie können auch ein Symbol für Screenshots in die Notch legen. [So geht es](/docs/encoche#choisir-les-icones-du-haut).
 
 ![Die Seite „Aufnahme“](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ Sie können auch ein Symbol für Screenshots in die Notch legen. [So geht es](/d
 ## Video oder Ton aufnehmen
 
 Starten Sie die Aufnahme mit dem Tastenkürzel oder auf der Seite „Aufnahme“. Dasselbe Tastenkürzel beendet sie. Das Video ist eine MP4-Datei. Sie können den Ton des PCs und das Mikrofon hinzufügen oder nur den Ton aufnehmen.
+
+Während der Aufnahme zeigt die geschlossene Notch einen roten Punkt, die Dauer und einen roten Knopf. Ein Klick darauf beendet sie.
 
 ## Die Farbpipette
 

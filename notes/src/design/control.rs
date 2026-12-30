@@ -40,8 +40,8 @@ impl RenderOnce for Checkbox {
         let mut d = self.base;
         let caller = std::mem::take(d.style());
         let d = d.size(px(g.checkbox)).flex_none().flex().items_center().justify_center().rounded(px(g.checkbox_r)).when(self.disabled, |d| d.opacity(0.5));
-        let d = if self.on { d.bg(color::primary()).child(icon("todo-check", 14., color::primary_foreground())) }
-            else if self.partial { d.bg(color::primary()).child(div().w(px(8.)).h(px(2.)).rounded(px(1.)).bg(color::primary_foreground())) }
+        let d = if self.on { d.bg(color::fill()).child(icon("todo-check", 14., color::fill_foreground())) }
+            else if self.partial { d.bg(color::fill()).child(div().w(px(8.)).h(px(2.)).rounded(px(1.)).bg(color::fill_foreground())) }
             else { d.border_1().border_color(color::input()).bg(color::field()).shadow(shadow::xs()) };
         let filled = self.on || self.partial;
         let mut d = if self.invalid { invalid(d, g.checkbox_r, filled) } else { d };
@@ -50,9 +50,8 @@ impl RenderOnce for Checkbox {
     }
 }
 
-/// A switch, 32×18.4 (a 1.2pt clear border round a 16pt thumb, in whole device pixels) with shadow-xs: `primary` on, `input`
-/// off (`input/80` in the dark); the thumb `background`, in the dark `foreground` off and
-/// `primary-foreground` on.
+/// A switch, 40×23.2 (a 1.6pt clear border round a 20pt thumb, in whole device pixels) with shadow-xs: Halo's green
+/// on (`switch_on`), `input` off (`input/80` in the dark); the thumb white.
 #[derive(IntoElement)]
 pub struct Switch { base: Div, on: bool, disabled: bool, invalid: bool, key: ElementId }
 impl Styled for Switch { fn style(&mut self) -> &mut StyleRefinement { self.base.style() } }
@@ -75,9 +74,8 @@ fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
 }
 impl RenderOnce for Switch {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let (g, dark, on) = (geo(), crate::theme::dark(), self.on);
-        let thumb_of = |on: bool| if !dark { color::popover() } else if on { color::primary_foreground() } else { color::foreground() };
-        let track_of = |on: bool| if on { color::primary() } else { color::switch_off() };
+        let (g, on) = (geo(), self.on);
+        let track_of = |on: bool| if on { color::switch_on() } else { color::switch_off() };
         // 0 off, 1 on; one that just flipped is part way there
         let t = {
             // when it last flipped; none: at rest (a browser's clock starts at 0, so no "SLIDE ago")
@@ -99,7 +97,7 @@ impl RenderOnce for Switch {
         let off = self.disabled;
         let d = d.on_mouse_down(MouseButton::Left, move |_, _, _| if !off { crate::platform::haptic(crate::platform::Haptic::Selection) }).flex_none().w(px(g.switch_w)).h(px(h)).px(px(1.)).rounded_full().flex().items_center()
             .bg(mix(track_of(false), track_of(true), t)).shadow(shadow::xs()).when(self.disabled, |d| d.opacity(0.5))
-            .child(div().ml(px(travel * t)).size(px(g.thumb)).rounded_full().bg(mix(thumb_of(false), thumb_of(true), t)));
+            .child(div().ml(px(travel * t)).size(px(g.thumb)).rounded_full().bg(super::hex(super::neutral::N0)));
         // `border border-transparent` in place of the 1pt inset, so `aria-invalid` can colour it
         let mut d = if self.invalid { invalid(d.px_0().border_1(), h / 2., false) } else { d };
         d.style().refine(&caller);
@@ -141,7 +139,7 @@ impl RenderOnce for Segmented {
         let mut d = self.base;
         let caller = std::mem::take(d.style());
         let mut d = d.flex_none().h(px(g.seg_h)).p(px(g.seg_pad)).flex().items_center()
-            .when(!self.line, |d| d.rounded(px(g.seg_r)).bg(color::muted())).when(self.line, |d| d.gap(px(4.)));
+            .when(!self.line, |d| d.rounded(px(g.seg_r)).bg(color::track())).when(self.line, |d| d.gap(px(4.)));
         d.style().refine(&caller);
         let d = super::focus::Roving::new(self.id, d).across().into_any_element();
         if self.line { Line(d).into_any_element() } else { d }
@@ -229,8 +227,8 @@ impl RenderOnce for Radio {
         let mut d = self.base;
         let caller = std::mem::take(d.style());
         let d = d.size(px(g.checkbox)).flex_none().flex().items_center().justify_center().rounded_full().border_1()
-            .bg(if self.on { color::primary() } else { color::field() }).border_color(if self.on { color::primary() } else { color::input() }).when(self.disabled, |d| d.opacity(0.5))
-            .when(self.on, |d| d.child(div().size(px(8.)).rounded_full().bg(color::primary_foreground())));
+            .bg(if self.on { color::fill() } else { color::field() }).border_color(if self.on { color::fill() } else { color::input() }).when(self.disabled, |d| d.opacity(0.5))
+            .when(self.on, |d| d.child(div().size(px(8.)).rounded_full().bg(color::fill_foreground())));
         let mut d = if self.invalid { invalid(d, g.checkbox / 2., self.on) } else { d };
         d.style().refine(&caller);
         d
@@ -361,14 +359,14 @@ impl RenderOnce for Slider {
         hover_sh.append(&mut thumb_sh.clone());
         let group = SharedString::from("design-slider");
         // `bg-white` in the dark look too, so its shadow-sm stays
-        let thumb = div().absolute().size(px(t)).rounded_full().border_1().border_color(color::primary()).bg(super::hex(super::neutral::N0))
+        let thumb = div().absolute().size(px(t)).rounded_full().border_1().border_color(color::fill()).bg(super::hex(super::neutral::N0))
             .shadow(std::mem::take(&mut thumb_sh)).when(!off, |d| d.group_hover(group.clone(), move |s| s.shadow(hover_sh.clone())))
             .when(ringed, |d| d.child(super::focus::halo(t / 2., true, color::focus_ring(), 4.)));
         // the thumb's centre runs from half a thumb in to half a thumb short of the end
         let thumb = if up { thumb.left_0().top(relative(1. - v)).mt(px(-t * (1. - v))) } else { thumb.top_0().left(relative(v)).ml(px(-t * v)) };
         let track = div().rounded_full().bg(color::muted()).overflow_hidden().flex();
-        let track = if up { track.relative().w(px(6.)).when(!mixed, |d| d.child(div().absolute().left_0().right_0().bottom_0().h(relative(v)).rounded_full().bg(color::primary()))) }
-            else { track.w_full().h(px(6.)).when(!mixed, |d| d.child(div().h_full().w(relative(v)).rounded_full().bg(color::primary()))) };
+        let track = if up { track.relative().w(px(6.)).when(!mixed, |d| d.child(div().absolute().left_0().right_0().bottom_0().h(relative(v)).rounded_full().bg(color::fill()))) }
+            else { track.w_full().h(px(6.)).when(!mixed, |d| d.child(div().h_full().w(relative(v)).rounded_full().bg(color::fill()))) };
         // upright, the track stretches the box's height
         under(self.base, |d| d.relative().flex().justify_center().when(!up, |d| d.items_center()).group(group).when(off, |d| d.opacity(0.5)).when(!off, |d| d.cursor_control())
             .when(up, |d| d.w(px(t)).min_h(px(160.))).when(!up, |d| d.w_full().h(px(t)))

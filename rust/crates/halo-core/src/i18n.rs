@@ -147,7 +147,7 @@ mod tests {
             for (k, v) in &tb {
                 assert!(!v.trim().is_empty() || en[k].trim().is_empty(), "{l:?}: empty {k}");
                 // Placeholders must survive translation.
-                for ph in ["{n}", "{q}", "{app}", "{i}", "{v}"] {
+                for ph in ["{n}", "{q}", "{app}", "{i}", "{v}", "{keys}", "{name}", "{char}"] {
                     if en[k].contains(ph) {
                         assert!(v.contains(ph), "{l:?}: {k} lost {ph}");
                     }

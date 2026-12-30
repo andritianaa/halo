@@ -1516,6 +1516,7 @@ pub struct Frame {
     pub device: Option<crate::device_notice::Pose>,
     pub notification: Option<crate::notification::Pose>,
     pub privacy: Option<crate::privacy::Dot>,
+    pub recording: Option<crate::halo::recording::Pose>,
     pub idle_alpha: f64,
     pub idle_scale: f64,
     pub completion_ms: Option<f64>,
@@ -2361,11 +2362,17 @@ impl MainView {
         self.completion.is_some()
     }
 
+    /// Nothing plays: the media page greets and offers tools (`halo::rest`).
+    pub fn resting(&self) -> bool {
+        !self.playback.active() && self.halo.data.ready
+    }
+
     fn active_shimmer(&self) -> bool {
         self.shimmer == ShimmerMode::Live
             && !self.reduced()
             && self.target() == NotchView::Media
             && !self.playback.active()
+            && !self.resting()
     }
 
     fn timer_page_high_fps(&self) -> bool {
@@ -2384,6 +2391,7 @@ impl MainView {
 
     pub fn blocks_idle_hide(&self) -> bool {
         self.running()
+            || self.halo.recording()
             || self.tab_fallback.is_some()
             || self.island_morph.is_some()
             || self.shell_bounce.is_some()
@@ -3410,8 +3418,26 @@ impl MainView {
             self.mixer.advance(now);
         }
         self.finish_completion_frame(&mut frame, now);
+        self.show_recording(&mut frame);
         frame.now = now;
         frame
+    }
+
+    /// A recording takes the place of what the closed notch would show.
+    fn show_recording(&self, frame: &mut Frame) {
+        frame.recording = None;
+        if self.target() != NotchView::Compact || self.completing() || frame.volume.is_some() {
+            return;
+        }
+        let alpha = frame.music.map_or(frame.idle_alpha, |pose| pose.alpha);
+        frame.recording = crate::halo::recording::Pose::new(&self.halo, alpha);
+        if frame.recording.is_some() {
+            frame.idle_alpha = 0.0;
+            frame.music = None;
+            frame.peek = None;
+            frame.privacy = None;
+            frame.flying_cover = None;
+        }
     }
 
     fn finish_completion_frame(&self, frame: &mut Frame, now: f64) {

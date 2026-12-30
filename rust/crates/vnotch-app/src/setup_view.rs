@@ -1577,7 +1577,7 @@ impl FooterRole {
 
 fn sample_alpha(label: &crate::text::Label, height: usize, col_pos: f64, row_pos: f64) -> f64 {
     let width = label.width;
-    if width == 0 || height == 0 || col_pos < -0.5 || row_pos < -0.5 {
+    if width == 0 || height == 0 || col_pos <= -1.0 || row_pos <= -1.0 {
         return 0.0;
     }
     let (x0, y0) = (col_pos.floor(), row_pos.floor());

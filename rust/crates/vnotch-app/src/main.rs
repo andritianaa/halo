@@ -113,7 +113,6 @@ mod translation_models;
 mod tray;
 mod tray_capture;
 mod tray_dust;
-mod tray_hotkey;
 mod tray_image;
 mod tray_store;
 mod tray_view;

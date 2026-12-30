@@ -142,7 +142,7 @@ mod tests {
             .ok_or("Missing transformed hit")?;
         assert!(matches!(view.hit(local), Some((_, Action::Save(true)))));
         view.advance_entrance(&editor, 0.3)?;
-        assert!(view.notice.moving());
+        assert!(view.entered());
         Ok(())
     }
 
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn reduced_motion_open_and_complete_entrance_skip_expand_and_notice_slide() -> Result<()> {
+    fn reduced_motion_open_and_complete_entrance_skip_expand() -> Result<()> {
         let data = NotchSettings {
             has_seen_cpp26_notice: false,
             ..Default::default()
@@ -268,14 +268,11 @@ mod tests {
         view.open_from([-325.0, -100.0, 230.0, 32.0])?;
         assert!(!view.entering());
         assert!(!view.shadow_moving());
-        assert!(!view.notice.moving());
         assert!((view.entrance_pose()[9] - 1.0).abs() < 1e-8);
         view.draw(&editor)?;
-        assert!(!view.notice.moving());
         view.begin_entrance();
-        view.complete_entrance(true);
+        view.complete_entrance();
         assert!(!view.shadow_moving());
-        assert!(!view.notice.moving());
         Ok(())
     }
 }
@@ -461,7 +458,6 @@ impl Entrance {
 #[derive(Clone, Copy)]
 struct ExitRegions {
     history: bool,
-    top_banner: bool,
     prompt_top: Option<f64>,
 }
 
@@ -562,7 +558,6 @@ impl SettingsView {
         };
         let regions = ExitRegions {
             history: self.history_open(),
-            top_banner: self.has_top_banner(),
             prompt_top: self.prompt_banner_top(),
         };
         self.turn = None;
@@ -691,7 +686,6 @@ impl SettingsView {
             .as_ref()
             .is_some_and(|e| e.elapsed >= FOOTER_END_MS)
             && !self.shadow_moving()
-            && !self.notice.moving()
             && !self.turning_page()
             && !self.controls_moving()
             && !self.dropdown_moving()
@@ -743,19 +737,16 @@ impl SettingsView {
         Ok(())
     }
 
-    // A banner entering or leaving changes the available height of the pane.
+    // Returns whether the page must be drawn again.
     fn advance_shell(&mut self, editor: &Editor, seconds: f64, reached_shell: bool) -> bool {
         if reached_shell && !self.entered() {
-            self.complete_entrance(!editor.data.has_seen_cpp26_notice);
-            return self.notice.moving()
-                || editor.current_announcement().is_some();
+            self.complete_entrance();
+            return editor.current_announcement().is_some();
         }
         if self.shadow_moving() {
             self.advance_shadow(seconds, editor.data.enable_shadow);
         }
-        let leaving = self.notice.leaving();
-        self.advance_notice(seconds);
-        leaving && !self.notice.moving()
+        false
     }
 
     pub(crate) fn compose_entrance(&mut self) {
@@ -907,14 +898,11 @@ impl<'a> Painter<'a> {
         if regions.history {
             self.layer(self.src, [215.0, 91.0, 861.0, 624.4], banner);
         } else {
-            let card_top = if regions.top_banner { 180.0 } else { 100.0 };
+            let card_top = crate::settings_view::CONTENT_TOP;
             let card_bottom = regions
                 .prompt_top
                 .map_or(624.4, |top| top.clamp(card_top, 610.4));
             self.layer(self.src, [215.0, card_top, 861.0, card_bottom], pose.card);
-            if regions.top_banner {
-                self.layer(self.src, [215.0, 91.0, 846.0, 180.0], banner);
-            }
             if card_bottom < 624.4 {
                 self.layer(self.src, [215.0, card_bottom, 861.0, 624.4], banner);
             }

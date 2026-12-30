@@ -11,6 +11,8 @@ lead: Três atalhos para lembrar. O resto você ajusta uma vez só.
 
 Para uma área, desenhe um retângulo com o mouse. [[Esc]] cancela. A imagem vai para a área de transferência e para a pasta escolhida.
 
+Uma pequena barra no topo da tela oferece a escolha: **Imagem** ou **Vídeo**, depois a área. **Tela inteira** pega a tela inteira com um clique.
+
 Você também pode colocar um ícone Captura no notch. [Veja como](/docs/encoche#choisir-les-icones-du-haut).
 
 ![A página Captura](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ Você também pode colocar um ícone Captura no notch. [Veja como](/docs/encoche
 ## Gravar um vídeo ou o som
 
 Inicie a gravação com o atalho ou pela página Captura. O mesmo atalho encerra a gravação. O vídeo é um arquivo MP4. Você pode incluir o som do PC e o microfone, ou gravar só o som.
+
+Durante a gravação, o notch fechado mostra um ponto vermelho, a duração e um botão vermelho. Clique nele para parar.
 
 ## O conta-gotas
 

@@ -45,9 +45,10 @@ pub const TOOLS: [Shortcut; 17] = [
 ];
 
 impl Shortcut {
-    /// Both video tools stop a recording under way.
+    /// The capture tools stop a recording under way.
     pub fn action(self, data: &Snapshot) -> Command {
-        if self.command == Command::FullVideo && data.video.is_some() {
+        let captures = matches!(self.command, Command::Screenshot | Command::FullVideo);
+        if captures && data.video.is_some() {
             Command::ToggleVideo
         } else {
             self.command
@@ -56,7 +57,7 @@ impl Shortcut {
 
     pub fn recording(self, data: &Snapshot) -> bool {
         match self.command {
-            Command::ToggleVideo | Command::FullVideo => data.video.is_some(),
+            Command::Screenshot | Command::ToggleVideo | Command::FullVideo => data.video.is_some(),
             Command::ToggleAudio => data.audio.is_some(),
             _ => false,
         }
@@ -110,7 +111,7 @@ mod tests {
             ..Snapshot::default()
         };
         let marked: Vec<_> = TOOLS.iter().filter(|tool| tool.recording(&data)).collect();
-        assert_eq!(marked.len(), 2);
+        assert_eq!(marked.len(), 3);
         for tool in marked {
             assert_eq!(tool.action(&data), Command::ToggleVideo);
         }

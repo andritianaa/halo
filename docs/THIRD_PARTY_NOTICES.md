@@ -37,7 +37,7 @@ Lucide icons also stand in the clipboard tray (`tray-app-icons.png`) and in some
 
 ## Inter
 
-`Fonts/HaloRounded-Heavy.ttf`, the font of the interface, is a modified version of [Inter](https://github.com/rsms/inter), Copyright 2020 The Inter Project Authors, under the SIL Open Font License 1.1 in [licenses/Inter-OFL.txt](licenses/Inter-OFL.txt). It is heavier, its corners are round, its spacing and vertical metrics differ, and seven signs were added. It has its own name, and stays under the same licence. `Tools/Fonts/build_halo_rounded.py` makes it from the [variable font](https://github.com/google/fonts/tree/main/ofl/inter). The authors of Inter do not endorse it.
+`Fonts/HaloSans-Medium.ttf`, the font of the interface, is a modified version of [Inter](https://github.com/rsms/inter), Copyright 2020 The Inter Project Authors, under the SIL Open Font License 1.1 in [licenses/Inter-OFL.txt](licenses/Inter-OFL.txt). It has one weight, its vertical metrics differ, and seven signs were added. It has its own name, and stays under the same licence. `Tools/Fonts/build_halo_sans.py` makes it from the [variable font](https://github.com/google/fonts/tree/main/ofl/inter). The authors of Inter do not endorse it.
 
 The words kept as pictures in `rust/crates/vnotch-app/src/icons.png` are set in Inter Bold.
 

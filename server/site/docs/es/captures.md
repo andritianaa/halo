@@ -11,6 +11,8 @@ lead: Tres atajos que recordar. Lo demás se ajusta una sola vez.
 
 Para capturar una zona, dibuja un recuadro con el ratón. [[Esc]] cancela. La imagen va al portapapeles y a la carpeta que hayas elegido.
 
+Una pequeña barra en la parte de arriba de la pantalla da a elegir: **Imagen** o **Vídeo**, y luego la zona. **Pantalla completa** toma toda la pantalla con un clic.
+
 También puedes poner un icono Captura en el notch. [Ver cómo](/docs/encoche#choisir-les-icones-du-haut).
 
 ![La página Captura](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ También puedes poner un icono Captura en el notch. [Ver cómo](/docs/encoche#ch
 ## Grabar un vídeo o el sonido
 
 Empieza la grabación con el atajo o desde la página Captura. El mismo atajo la detiene. El vídeo es un archivo MP4. Puedes añadirle el sonido del PC y el micrófono, o grabar solo el sonido.
+
+Durante la grabación, el notch cerrado muestra un punto rojo, la duración y un botón rojo. Haz clic en él para detenerla.
 
 ## El cuentagotas
 

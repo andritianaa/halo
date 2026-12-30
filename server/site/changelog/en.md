@@ -10,11 +10,30 @@ download: Download this version
 - Two sliders at the top of the Liquid Glass settings: the opacity of the notch, and the darkening of the background. They stay as you set them whatever the glass preset.
 - The shadow around the notch is very light. The icons, the text and the cover no longer have one.
 
+### The app
+
+- With several screens, the choice of the one that shows the notch is now in Appearance, under its position.
+- A new, lighter font.
+- The “C++26” announcement no longer shows at the top of the settings.
+- A Keyboard shortcuts page brings every shortcut together. Click, press the keys, done. Each tool can have its own.
+- Halo tells you when a shortcut gets in the way of another: in Halo, in Windows, in another app, or with AltGr.
+- The clipboard opens with [[Ctrl+Alt+V]].
+- Up to ten icons in the top bar, instead of eight.
+- The privacy indicators are explained with their colors in the settings.
+- When nothing plays, the notch greets you, shows your next task and offers three buttons: Halo notes, a focus session and a screenshot.
+- Take a screenshot and the choice shows at the top of the screen: image, video or full screen.
+- While a video records, the notch shows a red dot, the time and a button that stops it.
+
 ### Halo notes
 
 - Online sync is removed for now. Your notes stay in files on your PC, as before.
 - The hidden folder that keeps the order, the trash and the old versions is now called `.halo`. Notes made with 1.0.0 move to it by themselves.
 - The extra fonts download from halo.araylab.com.
+- The quick note opens with [[Alt+Shift+Space]]: [[Alt+Space]] is the search of Halo.
+- Halo notes is also in the Start menu: search for its name in Windows.
+- Halo notes speaks the same language as Halo. A switch in its settings lets you pick another one.
+- A choice of color in Appearance: eight pastel shades. Until you pick one, Halo notes takes Halo’s accent color.
+- The window looks like Halo’s settings: same font, same round buttons, green switches.
 
 ## 1.0.0
 

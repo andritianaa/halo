@@ -1,7 +1,8 @@
 //! Owns every Halo module on one background thread. The notch only sends commands and
 //! reads a snapshot, so a slow module can never stall an animation.
 use super::{
-    overlays::{Outcome, Overlays, Purpose},
+    keys::{self, Keys},
+    overlays::{Outcome, Overlays, Purpose, Words},
     tools::{Frame, Input, Section, Tools},
 };
 use crate::Result;
@@ -25,15 +26,10 @@ use std::{
 };
 use windows_sys::Win32::{
     System::Threading::GetThreadId,
-    UI::{
-        Input::KeyboardAndMouse::{
-            MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
-        },
-        WindowsAndMessaging::{
-            DispatchMessageW, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE,
-            PeekMessageW, PostMessageW, PostThreadMessageW, QS_ALLINPUT, SW_HIDE, SW_SHOW,
-            ShowWindowAsync, TranslateMessage, WM_APP, WM_CLOSE, WM_HOTKEY,
-        },
+    UI::WindowsAndMessaging::{
+        DispatchMessageW, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE,
+        PeekMessageW, PostMessageW, PostThreadMessageW, QS_ALLINPUT, SW_HIDE, SW_SHOW,
+        ShowWindowAsync, TranslateMessage, WM_APP, WM_CLOSE, WM_HOTKEY,
     },
 };
 
@@ -47,14 +43,8 @@ const WAKE: u32 = WM_APP;
 pub const PAGE_DRAWN: u32 = WM_APP + 26;
 /// Asks the notch to open Settings on a page: its place in `tools::SECTIONS`.
 pub const OPEN_PAGE: u32 = WM_APP + 27;
-/// Halo's shortcuts: Ctrl+Alt with S (screenshot), R (screen recording), C (colour) and
-/// H (Halo's pages in Settings).
-const HOTKEYS: [(i32, u8, Command); 4] = [
-    (1, b'S', Command::Screenshot),
-    (2, b'R', Command::ToggleVideo),
-    (3, b'C', Command::PickColor),
-    (4, b'H', Command::Tools(None)),
-];
+/// Posted to the notch window when a recording starts, goes on for one more second, or ends.
+pub const RECORDING: u32 = WM_APP + 31;
 /// How long Windows needs to take the settings window off the screen before a capture.
 const HIDE: Duration = Duration::from_millis(250);
 const REMINDERS: Duration = Duration::from_secs(2);
@@ -116,6 +106,10 @@ enum Message {
     Language(Lang),
     Notch(bool),
     Say(String),
+    /// The search is on or off in the notch's settings.
+    Search(bool),
+    /// The shortcut chosen for the clipboard in 1.0.0.
+    Clipboard(String),
     Quit,
 }
 
@@ -196,6 +190,15 @@ impl Runtime {
         self.pages.post(Message::Say(text));
     }
 
+    /// While the search is off, its shortcut is left to other apps.
+    pub fn search(&self, on: bool) {
+        self.pages.post(Message::Search(on));
+    }
+
+    pub fn adopt_clipboard_key(&self, text: String) {
+        self.pages.post(Message::Clipboard(text));
+    }
+
     pub fn pages(&self) -> Pages {
         self.pages.clone()
     }
@@ -225,6 +228,7 @@ pub struct Core {
     pub modules: halo_modules::Handles,
     pub capture: halo_capture::Handles,
     pub secure: halo_secure::Handles,
+    pub keys: Keys,
 }
 
 impl Core {
@@ -246,6 +250,7 @@ impl Core {
             modules,
             capture,
             secure,
+            keys: Keys::default(),
         };
         core.apply();
         core.sync_focus_lengths();
@@ -358,16 +363,7 @@ impl Engine {
         {
             crate::media::report(format_args!("Saving Halo settings: {error:#}"));
         }
-        for (id, key, _) in HOTKEYS {
-            let modifiers = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
-            // SAFETY: Registers for this thread; the loop below receives WM_HOTKEY.
-            if unsafe { RegisterHotKey(null_mut(), id, modifiers, u32::from(key)) } == 0 {
-                crate::media::report(format_args!(
-                    "Ctrl+Alt+{} is used by another app",
-                    char::from(key)
-                ));
-            }
-        }
+        self.core.keys.start(self.owner, &self.core.config);
         let mut reminders = Instant::now();
         let mut slow: Option<Instant> = None;
         while self.receive(inbox) {
@@ -386,10 +382,7 @@ impl Engine {
             self.run_tools();
             self.wait();
         }
-        for (id, ..) in HOTKEYS {
-            // SAFETY: Releases what this thread registered above.
-            unsafe { UnregisterHotKey(null_mut(), id) };
-        }
+        self.core.keys.stop();
         self.core.registry.shutdown();
     }
 
@@ -405,6 +398,11 @@ impl Engine {
                 Ok(Message::Language(lang)) => self.speak(lang),
                 Ok(Message::Notch(shown)) => self.notch = shown,
                 Ok(Message::Say(text)) => self.say(text),
+                Ok(Message::Search(on)) => self.core.keys.search(on, &self.core.config),
+                Ok(Message::Clipboard(text)) => {
+                    keys::adopt(&mut self.core, &text);
+                    self.core.keys.register(&self.core.config);
+                }
                 Err(TryRecvError::Empty) => return true,
                 Ok(Message::Quit) | Err(TryRecvError::Disconnected) => return false,
             }
@@ -424,9 +422,21 @@ impl Engine {
 
     fn page(&mut self, input: Input) {
         if let Input::Open(section, _) = &input {
+            if self.section != *section {
+                self.core.keys.leave();
+            }
             self.section = *section;
+            if *section == Section::Shortcuts {
+                // Another app may have closed and left its keys free.
+                self.core.keys.register(&self.core.config);
+            }
             // A picture nobody took belongs to a window that is gone.
             *self.frame.lock() = None;
+        }
+        if matches!(input, Input::Press(_)) {
+            self.core.keys.recording = None;
+        } else if matches!(input, Input::Close) {
+            self.core.keys.leave();
         }
         if self.tools.is_none() {
             match Tools::new() {
@@ -498,11 +508,8 @@ impl Engine {
         // SAFETY: As above; dispatching runs the procedures of this thread's windows.
         while unsafe { PeekMessageW(&raw mut message, null_mut(), 0, 0, PM_REMOVE) } != 0 {
             if message.message == WM_HOTKEY {
-                let hotkey = HOTKEYS
-                    .iter()
-                    .find(|(id, ..)| usize::try_from(*id) == Ok(message.wParam));
-                if let Some((.., command)) = hotkey {
-                    self.handle(*command);
+                if let Some(command) = self.core.keys.pressed(message.wParam) {
+                    self.handle(command);
                 }
                 continue;
             }
@@ -559,6 +566,10 @@ impl Engine {
         let Some(tools) = &mut self.tools else {
             return;
         };
+        let front = tools.window() == Some(halo_platform::proc::foreground_window());
+        if keys::follow(&mut self.core, front) {
+            tools.refresh();
+        }
         let drawn = tools.tick(&mut self.core);
         let requests = std::mem::take(&mut tools.state.requests);
         let messages = std::mem::take(&mut tools.state.messages);
@@ -648,8 +659,20 @@ impl Engine {
 
     fn select(&mut self, purpose: Purpose) {
         self.hide_tools();
-        let hint = self.core.text("capture.region_hint");
-        if let Err(error) = self.overlays.start_region(purpose, hint) {
+        // One recording at a time: while it runs, only pictures can be taken.
+        let recording = self.core.capture.video.state().recording;
+        let words = Words {
+            hint: self.core.text("capture.region_hint"),
+            choices: (!recording).then(|| {
+                [
+                    "capture.kind.image",
+                    "capture.kind.video",
+                    "capture.fullscreen",
+                ]
+                .map(|key| self.core.text(key))
+            }),
+        };
+        if let Err(error) = self.overlays.start_region(purpose, words) {
             self.say(error.to_string());
         }
     }
@@ -681,8 +704,10 @@ impl Engine {
             .start(area, settings.capture_fps, audio, effects);
         match started {
             Err(error) => self.say(format!("{error:#}")),
-            Ok(_) if !self.notch => self.say(self.core.text("capture.video_started")),
-            Ok(_) => {}
+            Ok(_) => {
+                self.say(self.core.text("capture.video_started"));
+                self.publish();
+            }
         }
     }
 
@@ -831,6 +856,11 @@ impl Engine {
             video: video.recording.then_some(video.elapsed.as_secs()),
             audio: audio.recording.then_some(audio.elapsed.as_secs()),
         };
-        *self.shared.lock() = next;
+        let recorded = (next.video, next.audio);
+        let last = std::mem::replace(&mut *self.shared.lock(), next);
+        if (last.video, last.audio) != recorded {
+            // SAFETY: Posting to a window that is gone only fails.
+            unsafe { PostMessageW(self.owner as *mut _, RECORDING, 0, 0) };
+        }
     }
 }

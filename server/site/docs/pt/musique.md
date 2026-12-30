@@ -21,3 +21,7 @@ As letras, as capas e os vídeos de fundo vêm de serviços online. Para isso, o
 Abra a aba “Mixer de áudio” do notch. Cada aplicativo que emite som tem seu próprio controle. Você também pode escolher ali a saída: fone de ouvido, caixas de som ou monitor.
 
 Quando você muda o volume do PC, o notch mostra o nível no lugar da janela do Windows.
+
+## Quando nada está tocando
+
+O notch dá as boas-vindas e mostra sua próxima tarefa. Três botões abrem o Halo notes, iniciam uma sessão de foco ou fazem uma captura.

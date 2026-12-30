@@ -11,6 +11,12 @@ use vnotch_core::platform::{
 use vnotch_core::settings::NotchSettings;
 
 const PITCH: f64 = 26.0;
+/// More icons than this stand closer together, to stay clear of the status icons.
+const ROOMY: usize = 8;
+
+fn pitch(icons: usize) -> f64 {
+    PITCH - 1.5 * super::canvas::layout_count(icons.saturating_sub(ROOMY))
+}
 pub const TABS: usize = SUPPORTED_NAV_TAB_KEYS.len();
 /// The tabs that open a page. The others, after them, are Halo's tools.
 pub const PAGES: [NotchView; 7] = [
@@ -250,7 +256,16 @@ mod tests {
         assert_eq!(shown.iter().filter(|&&on| on).count(), MAX_NAV_TABS);
         assert!(shown[0]);
         let first = super::shown(&NotchSettings::default());
-        assert_eq!(first.iter().filter(|&&on| on).count(), MAX_NAV_TABS);
+        assert_eq!(first.iter().filter(|&&on| on).count(), 8);
+        // The status icons begin at 480 - 238 with a battery level and an update to show.
+        let mut tabs = Navigation::new(&settings);
+        let last = *tabs.tabs().last().unwrap();
+        let (x, y) = tabs.tab_center(last, 0.0).unwrap();
+        assert!(x < 236.0, "{x}");
+        assert_eq!(tabs.hit((x, y)), Some(last));
+        assert_eq!(tabs.hit((x + 12.0, y)), None);
+        assert!(tabs.press((x, y), 0.0));
+        assert_eq!(tabs.release(10.0, true), Release::Click(last));
     }
 }
 
@@ -391,9 +406,10 @@ impl Navigation {
 
     fn resting(&self) -> [Icon; TABS] {
         let mut icons = [Icon::default(); TABS];
+        let pitch = self.pitch();
         for (slot, index) in (0..).zip(self.slots()) {
             icons[index] = Icon {
-                offset: f64::from(slot) * PITCH,
+                offset: f64::from(slot) * pitch,
                 visible: true,
                 recording: false,
                 lift: 0.0,
@@ -409,12 +425,18 @@ impl Navigation {
         icons
     }
 
-    fn slot((x, y): (f64, f64)) -> Option<usize> {
+    fn pitch(&self) -> f64 {
+        pitch(self.slots().count())
+    }
+
+    fn slot(&self, (x, y): (f64, f64)) -> Option<usize> {
         if !(1.0..27.0).contains(&y) {
             return None;
         }
+        let pitch = self.pitch();
         (0..TABS).position(|slot| {
-            (12.0..38.0).contains(&(x - super::canvas::layout_count(slot) * PITCH))
+            let center = super::canvas::layout_count(slot).mul_add(pitch, 25.0);
+            (center - pitch / 2.0..center + pitch / 2.0).contains(&x)
         })
     }
 
@@ -487,7 +509,7 @@ impl Navigation {
     }
 
     pub fn hit(&self, point: (f64, f64)) -> Option<Tab> {
-        self.slots().nth(Self::slot(point)?).map(Tab::at)
+        self.slots().nth(self.slot(point)?).map(Tab::at)
     }
 
     pub fn pressed(&self) -> bool {
@@ -502,7 +524,7 @@ impl Navigation {
         let active = if self.dragging() {
             None
         } else {
-            point.and_then(|p| self.slots().nth(Self::slot(p)?))
+            point.and_then(|p| self.slots().nth(self.slot(p)?))
         };
         self.hovered = active;
         let duration = if reduced { 0.0 } else { 200.0 };
@@ -540,7 +562,7 @@ impl Navigation {
     }
 
     pub fn press(&mut self, point: (f64, f64), now: f64) -> bool {
-        let Some(slot) = Self::slot(point) else {
+        let Some(slot) = self.slot(point) else {
             return false;
         };
         if slot >= self.slots().count() {
@@ -571,10 +593,11 @@ impl Navigation {
         }
         drag.delta = x - drag.anchor;
         let initial = i32::try_from(drag.initial)?;
+        let pitch = self.pitch();
         let target = calculate_target_slot_hysteresis(
             i32::try_from(drag.target)?,
-            f64::from(initial) * PITCH + drag.delta,
-            PITCH,
+            f64::from(initial) * pitch + drag.delta,
+            pitch,
             i32::try_from(self.slots().count())?,
         )?;
         if usize::try_from(target)? != drag.target {
@@ -584,7 +607,7 @@ impl Navigation {
             drag.target = usize::try_from(target)?;
             let mut icons = self.resting();
             for (slot, index) in (0..).zip(self.slots()) {
-                icons[index].offset += calculate_neighbor_offset(slot, initial, target, PITCH)?;
+                icons[index].offset += calculate_neighbor_offset(slot, initial, target, pitch)?;
             }
             self.positions = icons;
         }

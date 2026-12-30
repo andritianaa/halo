@@ -11,6 +11,8 @@ lead: Three shortcuts to remember. You set up the rest once.
 
 For an area, drag a frame with the mouse. [[Esc]] cancels. The image goes to the clipboard and to the folder you chose.
 
+A small bar at the top of the screen gives the choice: **Image** or **Video**, then the area to drag. **Full screen** takes the whole screen in one click.
+
 You can also put a Capture icon in the notch. [See how](/docs/encoche#choisir-les-icones-du-haut).
 
 ![The Capture page](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ You can also put a Capture icon in the notch. [See how](/docs/encoche#choisir-le
 ## Recording a video or sound
 
 Start recording with the shortcut or from the Capture page. The same shortcut stops it. The video is an MP4 file. You can add the PC sound and the microphone, or record only the sound.
+
+While it records, the closed notch shows a red dot, the time and a red button. Click it to stop.
 
 ## The color picker
 

@@ -2167,7 +2167,6 @@ struct PendingCardDrag {
 pub(super) struct Session {
     pub(super) active: bool,
     pub(super) history_settings: HistorySettings,
-    pub(super) shortcut: crate::tray_hotkey::Registration,
     focused: bool,
     history: Option<History>,
     icons: Option<crate::tray_image::IconWorker>,
@@ -2198,8 +2197,6 @@ impl Session {
     }
 
     pub(super) fn configure(&mut self, hwnd: HWND, data: &super::NotchSettings, probe: bool) {
-        self.shortcut
-            .configure((!probe).then_some(hwnd as i64), &data.clipboard_hotkey);
         self.monitor.configure(data);
         // WPF listens for compact feedback independently of history filters.
         if probe {
@@ -2290,15 +2287,8 @@ pub(super) fn decode_character(pending: &mut Option<u16>, value: usize) -> Optio
 }
 
 impl Preview {
-    pub(super) fn clipboard_shortcut(
-        &mut self,
-        msg: &MSG,
-        now: f64,
-        ms: i64,
-    ) -> crate::Result<bool> {
-        if self.panels.spotlight_owns_notch
-            || !self.clipboard.shortcut.matches(msg.wParam, msg.lParam)
-        {
+    pub(super) fn clipboard_shortcut(&mut self, now: f64, ms: i64) -> crate::Result<bool> {
+        if self.panels.spotlight_owns_notch {
             return Ok(false);
         }
         if self.visibility.manually_hidden() {

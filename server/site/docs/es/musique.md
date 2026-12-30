@@ -21,3 +21,7 @@ Las letras, las carátulas y los vídeos de ambiente vienen de servicios en lín
 Abre la pestaña «Mezclador de audio» del notch. Cada aplicación que emite sonido tiene su control deslizante. Ahí también puedes elegir la salida: auriculares, altavoces o pantalla.
 
 Cuando cambias el volumen del PC, el notch muestra el nivel en lugar de la ventana de Windows.
+
+## Cuando no suena nada
+
+La muesca te saluda y muestra tu próxima tarea. Tres botones abren Halo notes, inician una sesión de concentración o hacen una captura.

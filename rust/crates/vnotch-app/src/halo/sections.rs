@@ -1,8 +1,9 @@
 //! What each section of the tools window shows. All figures come straight from Halo's modules.
 use super::{
+    keys::{self, Answer, KEYS, NOTCH_KEYS, Overlap},
     runtime::{Command, Core},
     tools::{
-        Action, BLUE, Button, DANGER, Field, GOOD, MUTED, Picked, Section, State, TEXT, Ui,
+        Action, BLUE, BUTTON, Button, DANGER, Field, GOOD, MUTED, Picked, Section, State, TEXT, Ui,
         VaultJob,
     },
 };
@@ -41,6 +42,7 @@ mod icon {
     pub const PAUSE: u32 = 17;
     pub const RESET: u32 = 18;
     pub const PLUS: u32 = 19;
+    pub const CROSS: u32 = 21;
     pub const COPY: u32 = 22;
     pub const TRASH: u32 = 23;
     pub const PIN: u32 = 24;
@@ -86,6 +88,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, core: &mut Core) -> Out {
         Section::WifiKeys => wifi_keys(ui, state, core),
         Section::Accent => accent(ui, core),
         Section::Spotlight => spotlight(ui, core),
+        Section::Shortcuts => shortcuts(ui, core),
     }
 }
 
@@ -1819,6 +1822,106 @@ fn accent(ui: &mut Ui<'_>, core: &Core) -> Out {
         }
         Ok(())
     })
+}
+
+const AMBER: crate::canvas::Color = [224, 163, 48];
+
+fn shortcuts(ui: &mut Ui<'_>, core: &Core) -> Out {
+    ui.intro(&core.text("keys.intro"))?;
+    let (notch, tools) = (0..NOTCH_KEYS, NOTCH_KEYS..KEYS.len());
+    for (title, places) in [("keys.notch", notch), ("keys.tools", tools)] {
+        ui.card(|ui| {
+            ui.heading(&core.text(title))?;
+            for place in places {
+                shortcut(ui, core, place)?;
+            }
+            Ok(())
+        })?;
+    }
+    let label = ui.confirm_label("keys-reset", &core.text("keys.reset"));
+    ui.buttons(vec![
+        Button::danger("keys-reset", label, |_, core| keys::reset(core)).icon(icon::RESET),
+    ])
+}
+
+/// One shortcut: its name, its keys, and what is wrong with them.
+fn shortcut(ui: &mut Ui<'_>, core: &Core, place: usize) -> Out {
+    let recording = core
+        .keys
+        .recording
+        .as_ref()
+        .filter(|recording| recording.place == place);
+    let chosen = keys::chord(&core.config, place);
+    let space = core.text("accent.space");
+    let label = match (recording, chosen) {
+        (Some(recording), _) if recording.held != 0 => keys::held_label(recording.held) + "…",
+        (Some(_), _) => core.text("keys.press"),
+        (None, Some(chord)) => chord.label(&space),
+        (None, None) => core.text("keys.add"),
+    };
+    let mut button = Button::new(label, move |_, core| core.keys.record(place));
+    if recording.is_some() {
+        // The click has already stopped the choice.
+        button = Button::new(button.label, |_, _| {}).strong();
+    }
+    let (left, right, y) = (ui.left, ui.left + ui.width, ui.y);
+    let x = right - BUTTON - 8.0 - ui.button_width(&button)?;
+    ui.canvas.left(
+        &core.text(KEYS[place].name),
+        (left, y + BUTTON / 2.0, x - left - 12.0),
+        (14.0, TEXT),
+    )?;
+    ui.button(x, y, &button)?;
+    if chosen.is_some() && recording.is_none() {
+        let remove = Button::new("", move |_, core| keys::assign(core, place, None));
+        ui.button(right - BUTTON, y, &remove.icon(icon::CROSS))?;
+    }
+    ui.y += BUTTON + 6.0;
+    let answer = core
+        .keys
+        .answer
+        .filter(|&(asked, _)| asked == place)
+        .map(|(_, answer)| answer);
+    match answer {
+        Some(Answer::Refused(refusal, wanted)) => {
+            let text = core.format(refusal.text(), &[("keys", &wanted.label(&space))]);
+            note(ui, &text, DANGER)?;
+        }
+        Some(Answer::Used(other, wanted)) => {
+            let name = core.text(KEYS[other].name);
+            let values = [("keys", &*wanted.label(&space)), ("name", &*name)];
+            note(ui, &core.format("keys.used", &values), AMBER)?;
+            ui.buttons(vec![
+                Button::new(core.text("keys.take"), move |_, core| {
+                    keys::take(core, (place, other), wanted);
+                })
+                .strong(),
+                Button::new(core.text("keys.keep"), |_, core| core.keys.leave()),
+            ])?;
+            ui.space(4.0);
+        }
+        None if recording.is_some() => {}
+        None if core.keys.taken.contains(&place) => {
+            let keys = chosen.map(|chord| chord.label(&space)).unwrap_or_default();
+            note(ui, &core.format("keys.taken", &[("keys", &keys)]), DANGER)?;
+        }
+        None => match chosen.and_then(keys::overlap) {
+            Some(Overlap::Types(letter)) => {
+                let text = core.format("keys.types", &[("char", &letter.to_string())]);
+                note(ui, &text, AMBER)?;
+            }
+            Some(Overlap::Notes) => note(ui, &core.text("keys.notes"), MUTED)?,
+            Some(Overlap::Common) => note(ui, &core.text("keys.common"), AMBER)?,
+            None => {}
+        },
+    }
+    Ok(())
+}
+
+fn note(ui: &mut Ui<'_>, text: &str, ink: crate::canvas::Color) -> Out {
+    ui.colored_paragraph(text, ink)?;
+    ui.space(8.0);
+    Ok(())
 }
 
 fn module_switch(ui: &mut Ui<'_>, core: &Core, id: &'static str) -> Out {

@@ -58,7 +58,7 @@
   "clipboard_text": "Find what you copied yesterday, encrypted on your PC if you want.",
   "look_alt": "The Appearance page in the notch settings",
   "look_title": "A notch to your taste",
-  "look_text": "Color, size, liquid glass, floating island, and up to eight icons in the top bar.",
+  "look_text": "Color, size, liquid glass, floating island, and up to ten icons in the top bar.",
   "field_title": "Your PC and your day at a glance",
   "field_alt": "The Halo tab of the notch: processor, memory, Wi-Fi, battery, focus session and today’s tasks",
   "n1": "8 icons",
@@ -119,7 +119,7 @@
      "Put it at the top, at the bottom or on a side of the screen."
     ],
     [
-     "Eight icons of your choice",
+     "Ten icons of your choice",
      "The top bar shows the tools you open most."
     ],
     [

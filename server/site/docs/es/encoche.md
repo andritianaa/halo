@@ -17,7 +17,7 @@ Los gestos y la apertura al pasar el ratón se ajustan en Muesca y después Comp
 
 ## Elegir su posición
 
-Abre Muesca y después Apariencia. En la parte superior de la página, una pequeña pantalla muestra los doce lugares: tres arriba, tres abajo y tres a cada lado. Haz clic en el que quieras y después en Guardar.
+Abre Muesca y después Apariencia. En la parte superior de la página, una pequeña pantalla muestra los doce lugares: tres arriba, tres abajo y tres a cada lado. Haz clic en el que quieras y después en Guardar. Con varias pantallas, un menú justo debajo elige cuál muestra el notch.
 
 - Arriba y abajo, el notch está en horizontal.
 - En los lados, el notch cerrado se queda en vertical. Se alarga cuando lo abres.
@@ -31,9 +31,9 @@ Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra 
 
 ## Elegir los iconos de arriba
 
-La barra del notch muestra ocho iconos como máximo. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden.
+La barra del notch muestra diez iconos como máximo. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden.
 
-La música siempre se queda. Cuando llegues a ocho, desactiva un icono para añadir otro.
+La música siempre se queda. Cuando llegues a diez, desactiva un icono para añadir otro.
 
 ## Cambiar su apariencia
 

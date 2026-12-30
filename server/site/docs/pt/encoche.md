@@ -17,7 +17,7 @@ Os gestos e a abertura ao passar o mouse são ajustados em Notch, depois Comport
 
 ## Escolher a posição
 
-Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os doze lugares: três em cima, três embaixo, três de cada lado. Clique no que você quiser e depois em Salvar.
+Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os doze lugares: três em cima, três embaixo, três de cada lado. Clique no que você quiser e depois em Salvar. Com várias telas, um menu logo abaixo escolhe qual mostra o notch.
 
 - Em cima e embaixo, o notch fica na horizontal.
 - Nas laterais, o notch fechado fica na vertical. Ele se alonga quando você o abre.
@@ -31,9 +31,9 @@ Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vaz
 
 ## Escolher os ícones do topo
 
-A barra do notch mostra no máximo oito ícones. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
+A barra do notch mostra no máximo dez ícones. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
 
-A música fica sempre. Quando chegar a oito, desative um ícone para adicionar outro.
+A música fica sempre. Quando chegar a dez, desative um ícone para adicionar outro.
 
 ## Mudar a aparência
 

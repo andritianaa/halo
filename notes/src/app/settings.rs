@@ -72,7 +72,7 @@ pub fn font_changed(cx: &mut App) {
 /// The app coming forward: preferences `halo-note-cli settings --set` wrote meanwhile take over (and
 /// aren't overwritten by the next change made here).
 pub(crate) fn reread(this: &mut Workspace, cx: &mut Context<Workspace>) {
-    if !crate::prefs::written_elsewhere() { return }
+    if !crate::prefs::written_elsewhere() && !crate::prefs::halo_moved_on() { return }
     let old = prefs();
     load();
     let p = prefs();

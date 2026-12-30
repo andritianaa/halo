@@ -17,7 +17,7 @@ I gesti e l’apertura al passaggio del mouse si regolano in Notch, poi Comporta
 
 ## Scegliere la posizione
 
-Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodici posizioni: tre in alto, tre in basso, tre per ogni lato. Fai clic su quella che vuoi, poi su Salva.
+Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodici posizioni: tre in alto, tre in basso, tre per ogni lato. Fai clic su quella che vuoi, poi su Salva. Con più schermi, un menu subito sotto sceglie quale mostra il notch.
 
 - In alto e in basso, il notch è orizzontale.
 - Ai lati, il notch chiuso sta in verticale. Si allarga quando lo apri.
@@ -31,9 +31,9 @@ Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’ar
 
 ## Scegliere le icone in alto
 
-La barra del notch mostra al massimo otto icone. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
+La barra del notch mostra al massimo dieci icone. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
 
-La musica resta sempre. Quando sono otto, spegni un’icona per aggiungerne un’altra.
+La musica resta sempre. Quando sono dieci, spegni un’icona per aggiungerne un’altra.
 
 ## Cambiare aspetto
 

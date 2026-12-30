@@ -184,6 +184,10 @@ const FEISHU_UNDRAWN: &[(&str, &str)] = &[
 /// `--token-*` names the app no longer reads (`scrollbar_thumb`: every scrollbar is `design::scroll`'s).
 const RETIRED: &[&str] = &["scrollbar_thumb"];
 
+/// Tokens the window's colour gives (`theme::pastel`), whatever the document theme: left out of full files.
+#[cfg(test)]
+const WINDOW_COLOR: &[&str] = &["primary", "primary_500", "block_hover", "block_selected", "code_hover_ring", "pinned", "sidebar_selected", "menu_highlight", "comment_bg", "comment_bg_active", "comment_line"];
+
 /// Tokens a rule sets (the rest are listed as `--token-*` in full files).
 #[cfg(test)]
 static RULE_TOKENS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
@@ -879,7 +883,7 @@ fn parse_with_fonts<'a>(css: &str, fonts: &mut dyn FnMut() -> &'a [String]) -> R
         // A full copy of the older feishu.css carries these values, which that base never drew.
         if feishu && FEISHU_UNDRAWN.iter().any(|(k, old)| *k == p.key && v.trim().eq_ignore_ascii_case(old)) { continue }
         if matches!(def, Def::Unused) {
-            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::l10n::tr("飞书基础样式不使用", "unused by the feishu base")));
+            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::l10n::tr("基础样式不使用", "unused by the base style")));
             continue;
         }
         // A colour property backed by a token sets the token too.
@@ -1071,7 +1075,7 @@ fn base_css(feishu: bool, name: &str, name_en: &str, description: &str) -> Strin
     out += "\n  /* Other document UI details (selection, hover, table tools, etc.) */\n";
     for (i, t) in TOKENS.iter().enumerate() {
         // Window material depends on the running OS, not the document theme.
-        if *t != "window" && !RULE_TOKENS.contains(t) { out += &format!("  --token-{}: {};\n", t.replace('_', "-"), css_color(tokens::base_color(i, feishu))); }
+        if *t != "window" && !WINDOW_COLOR.contains(t) && !RULE_TOKENS.contains(t) { out += &format!("  --token-{}: {};\n", t.replace('_', "-"), css_color(tokens::base_color(i, feishu))); }
     }
     out += "}\n";
     let mut sel = "";
@@ -1105,7 +1109,7 @@ fn base_css(feishu: bool, name: &str, name_en: &str, description: &str) -> Strin
 #[cfg(test)]
 const CRAFT_DESCRIPTION: &str = "Craft for macOS 的文档样式：SF Pro 15 / 22，虚点分隔线，蓝色强调。";
 #[cfg(test)]
-const FEISHU_DESCRIPTION: &str = "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。";
+const FEISHU_DESCRIPTION: &str = "正文 16 / 26，标题 Medium，蓝色链接。";
 
 
 /// The document's colour tokens by name (`editor_theme::Theme`): the active theme's value, else the
@@ -1218,7 +1222,7 @@ mod tests {
 
     #[test]
     fn base_files_match_the_code() {
-        for (i, feishu, name, name_en, description) in [(0, false, "Craft", "Craft", CRAFT_DESCRIPTION), (1, true, "飞书", "Feishu", FEISHU_DESCRIPTION)] {
+        for (i, feishu, name, name_en, description) in [(0, false, "Craft", "Craft", CRAFT_DESCRIPTION), (1, true, "经典", "Classic", FEISHU_DESCRIPTION)] {
             let expected = base_css(feishu, name, name_en, description);
             let actual: Vec<_> = BUNDLED[i].1.lines().collect();
             let generated: Vec<_> = expected.lines().collect();
@@ -1234,7 +1238,7 @@ mod tests {
     fn write_base_css() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/themes");
         fdl_core::vfs::write(format!("{dir}/craft.css"), base_css(false, "Craft", "Craft", CRAFT_DESCRIPTION)).unwrap();
-        fdl_core::vfs::write(format!("{dir}/feishu.css"), base_css(true, "飞书", "Feishu", FEISHU_DESCRIPTION)).unwrap();
+        fdl_core::vfs::write(format!("{dir}/feishu.css"), base_css(true, "经典", "Classic", FEISHU_DESCRIPTION)).unwrap();
     }
 
     /// #255: text colours work on the feishu base too; left out, nothing changes.

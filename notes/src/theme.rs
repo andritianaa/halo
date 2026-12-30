@@ -83,7 +83,7 @@ pub fn adapt(c: Hsla) -> Hsla {
     d
 }
 
-/// Lightness mirrored in OKLab: white → L 0.23 (the page, #1c1c1c), the
+/// Lightness mirrored in OKLab: white → L 0.19 (the page, #131313, near Halo's black), the
 /// text (L 0.25) → L 0.91, black → white. Chroma and hue are kept; vivid
 /// colours (chroma ≥ 0.14) keep their own lightness within 0.62–0.86, pale
 /// ones follow the mirror, with a smooth blend between.
@@ -91,7 +91,7 @@ fn to_dark(c: Hsla) -> Hsla {
     let Rgba { r, g, b, a } = Rgba::from(c);
     let [ll, oa, ob] = oklab(r, g, b);
     let chroma = (oa * oa + ob * ob).sqrt();
-    let mirror = (1.137 - 0.907 * ll).clamp(0., 1.);
+    let mirror = (1.151 - 0.964 * ll).clamp(0., 1.);
     let t = ((chroma - 0.04) / 0.10).clamp(0., 1.);
     let t = t * t * (3. - 2. * t);
     let l2 = mirror + (ll.clamp(0.62, 0.86) - mirror) * t;
@@ -173,7 +173,7 @@ pub fn under_white(fill: Hsla, min: f32) -> Hsla {
 
 /// Feishu's dark text highlights: `--ccmtoken-doc-highlightcolor-{hue}-{soft,solid}` under
 /// `html[data-theme="dark"]`, read from a Feishu doc's stylesheet (12-09) — one vivid colour per hue
-/// at the light row's and the strong row's opacity, laid over the page (#1a1a1a there, #1c1c1c here),
+/// at the light row's and the strong row's opacity, laid over the page (#1a1a1a there, #131313 here),
 /// with the page's ink kept on top. (hue, light row, strong row), each (r, g, b, opacity). Grey has a
 /// fainter third step, `neutral-light`, which the Feishu look's 浅灰 uses (`dark_mark("gray-faint")`).
 const DARK_MARKS: [(&str, (u8, u8, u8, f32), (u8, u8, u8, f32)); 8] = [
@@ -255,6 +255,43 @@ fn srgb(l: f32, oa: f32, ob: f32, a: f32) -> Hsla {
     Rgba { r: enc(r), g: enc(g), b: enc(b), a }.into()
 }
 
+/// The window's colour, picked in 外观 › 颜色 or taken from Halo's accent: the sidebar's tint, the picked
+/// row, the caret, the selection, the primary button. The same pastels as Halo's settings
+/// (`SWATCHES` there), and only pastels.
+pub mod pastel {
+    use super::{Rgba, dark};
+    use gpui::Hsla;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// (as saved here and in Halo, the colour)
+    pub const ALL: [(&str, u32); 8] = [("green", 0x92b49f), ("teal", 0x88b4b5), ("blue", 0x8ba8c8), ("purple", 0xb0a0c8), ("pink", 0xcf99b8), ("red", 0xcc969a), ("orange", 0xceac8e), ("yellow", 0xc7ba87)];
+    static AT: AtomicUsize = AtomicUsize::new(0);
+
+    pub fn find(name: &str) -> Option<usize> { ALL.iter().position(|(n, _)| *n == name) }
+    /// Take the colour called `name`; one that isn't here (Halo's own white) is the first.
+    pub fn set(name: &str) { AT.store(find(name).unwrap_or(0), Ordering::Relaxed) }
+    pub fn at() -> usize { AT.load(Ordering::Relaxed) }
+
+    fn ch(v: u32) -> [f32; 3] { [(v >> 16) as f32 / 255., (v >> 8 & 0xff) as f32 / 255., (v & 0xff) as f32 / 255.] }
+    /// The colour of `ALL[i]` moved `t` of the way to `to`; literal, never adapted.
+    pub fn toward(i: usize, to: u32, t: f32) -> Hsla {
+        let (a, b) = (ch(ALL[i].1), ch(to));
+        Rgba { r: a[0] + (b[0] - a[0]) * t, g: a[1] + (b[1] - a[1]) * t, b: a[2] + (b[2] - a[2]) * t, a: 1. }.into()
+    }
+    /// The colour itself, on buttons and ticked boxes; `INK` on it reads at 7:1 or more.
+    pub fn fill() -> Hsla { toward(at(), 0xffffff, 0.12) }
+    pub fn fill_hover() -> Hsla { toward(at(), 0xffffff, 0.3) }
+    pub const INK: u32 = 0x141517;
+    /// Thin marks on the page (the caret, a pin, a comment's line): deeper in the light, paler in the dark.
+    pub fn mark() -> Hsla { if dark() { toward(at(), 0xffffff, 0.25) } else { toward(at(), 0x000000, 0.35) } }
+    /// Under text: the colour at `a`.
+    pub fn wash(a: f32) -> Hsla { let mut c = toward(at(), 0, 0.); c.a = a; c }
+    /// The sidebar: a light tint; in the dark, Halo's black with a breath of the colour.
+    pub fn ground() -> Hsla { if dark() { toward(at(), 0x0b0b0c, 0.9) } else { toward(at(), 0xffffff, 0.72) } }
+    /// The picked row on it.
+    pub fn picked() -> Hsla { if dark() { toward(at(), 0x0b0b0c, 0.62) } else { toward(at(), 0xffffff, 0.28) } }
+}
+
 /// The neutral ramp (Tailwind's neutral, which shadcn's Neutral theme is built from).
 pub mod neutral {
     pub const N0: u32 = 0xffffff;
@@ -290,7 +327,7 @@ pub fn c(hex: u32) -> Hsla {
 /// A surface above the page (menus, dialogs, toasts, buttons, the picked
 /// segment): `light` in the light look; in dark mode a step lighter than the
 /// page, as raised surfaces are.
-pub fn raised(light: Hsla) -> Hsla { if dark() { rgbaf(0x2c, 0x2c, 0x2e, 1.) } else { light } }
+pub fn raised(light: Hsla) -> Hsla { if dark() { rgbaf(0x26, 0x26, 0x28, 1.) } else { light } }
 
 /// A literal colour, never adapted (shadows, scrims, glyphs over images).
 pub fn rgbaf(r: u8, g: u8, b: u8, a: f32) -> Hsla {
@@ -301,10 +338,6 @@ pub fn rgbaf(r: u8, g: u8, b: u8, a: f32) -> Hsla {
 pub fn ta(r: u8, g: u8, b: u8, a: f32) -> Hsla {
     adapt(rgbaf(r, g, b, a))
 }
-
-/// 三栏's selected note: the sidebar's selected wash (`Theme::sidebar_selected`, 0.072) or a step
-/// fainter (0.055), the one picked (the maintainer, 2026-12-22: both to compare, the fainter first).
-pub const NOTES_SELECTED: f32 = 0.055;
 
 /// `hex` at opacity `a`.
 pub fn ca(hex: u32, a: f32) -> Hsla {
@@ -445,8 +478,8 @@ impl Theme {
     pub fn link() -> Hsla { lift(mix(0x0087ff, craft::N900, 0.5), 4.5) }
     /// A hovered link or document chip: a step closer to the text colour.
     pub fn link_hover() -> Hsla { lift(mix(0x0087ff, craft::N900, 0.65), 4.5) }
-    pub fn primary() -> Hsla { c(craft::B500) }
-    pub fn primary_500() -> Hsla { c(craft::B500) }
+    pub fn primary() -> Hsla { pastel::mark() }
+    pub fn primary_500() -> Hsla { pastel::mark() }
     pub fn primary_fill_1() -> Hsla { c(craft::B50) }
     /// The note: white page.
     pub fn bg_body() -> Hsla { c(craft::N00) }
@@ -462,11 +495,11 @@ impl Theme {
     pub fn fill_pressed() -> Hsla { ca(craft::N1000, 0.09) }
     pub fn fill_turninto_active() -> Hsla { c(craft::B100) }
     /// Text selection: the accent, light.
-    pub fn selection() -> Hsla { ca(craft::B500, 0.24) }
+    pub fn selection() -> Hsla { pastel::wash(0.42) }
     /// A block whose handle menu is open.
-    pub fn block_hover() -> Hsla { ca(craft::B500, 0.08) }
+    pub fn block_hover() -> Hsla { pastel::wash(0.14) }
     /// Selected blocks.
-    pub fn block_selected() -> Hsla { ca(craft::B500, 0.14) }
+    pub fn block_selected() -> Hsla { pastel::wash(0.26) }
     pub fn handle_active() -> Hsla { ca(craft::N1000, 0.06) }
     pub fn size_cell() -> Hsla { c(craft::N100) }
     pub fn size_cell_border() -> Hsla { c(craft::N300) }
@@ -480,12 +513,12 @@ impl Theme {
     pub fn todo_done() -> Hsla { ca(craft::N900, 0.5) }
     pub fn shadow() -> Hsla { ca(craft::N1000, 0.08) }
     /// Ring of a code block / callout whose handle menu is open.
-    pub fn code_hover_ring() -> Hsla { ca(craft::B500, 0.35) }
+    pub fn code_hover_ring() -> Hsla { pastel::wash(0.6) }
     /// The focus decoration: a rounded bar in the text colour.
     pub fn quote_bar() -> Hsla { ca(craft::N900, 0.82) }
     /// The caret is the accent, 2pt wide.
-    pub fn caret() -> Hsla { c(craft::B500) }
-    pub fn pinned() -> Hsla { c(craft::B500) }
+    pub fn caret() -> Hsla { pastel::mark() }
+    pub fn pinned() -> Hsla { pastel::mark() }
     /// Table header row / column fill.
     pub fn table_header() -> Hsla { c(0xf8f8f8) }
     /// Table grid lines.
@@ -501,16 +534,16 @@ impl Theme {
     pub fn grammar() -> Hsla { c(craft::old::G500) }
 
     // ---- Halo notes shell
-    /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors quiet.
+    /// The picked pastel, light (`pastel::ground`), separates the sidebar from the white page; the
+    /// desktop shows through only a little, or its colours would grey it.
     /// The document pane paints its own opaque white surface.
     pub fn window() -> Hsla {
         // 外观 › 窗口背景: an opaque window keeps a moving desktop from showing
         // through the sidebar (which some people find distracting).
-        if OPAQUE.load(Ordering::Relaxed) || fullscreen() { return ca(craft::WINDOW, 1.) }
-        // Liquid Glass stays bright over a light desktop even in the dark appearance (a washed grey
-        // under light text): in the dark the sidebar lays a deep wash over it, so it reads as Finder's
-        // and Notes' dark sidebars do and the desktop only colours it; in the light, none.
-        if crate::platform::glass() { ca(craft::WINDOW, if dark() { 0.82 } else { 0. }) } else if crate::theme::glass() { ca(craft::WINDOW, 0.84) } else { ca(craft::WINDOW, 1.) }
+        if OPAQUE.load(Ordering::Relaxed) || fullscreen() { return pastel::ground() }
+        let mut ground = pastel::ground();
+        if crate::platform::glass() || crate::theme::glass() { ground.a = 0.93; }
+        ground
     }
 
     /// Sidebar row label: text at 85%; dark: shadcn's `sidebar-foreground` (`foreground`), the
@@ -528,17 +561,17 @@ impl Theme {
     /// faint over a coloured desktop through the glass, as the sidebar keeps to its ink for that
     /// (the maintainer, 2026-12-22); dark: shadcn's neutral-300, as `sidebar_text` is neutral-50.
     pub fn notes_secondary() -> Hsla { if dark() { fg_dark(neutral::N300) } else { ca(craft::N900, 0.7) } }
-    /// 三栏's selected note (`NOTES_SELECTED`).
-    pub fn notes_selected() -> Hsla { ca(craft::N1000, NOTES_SELECTED) }
-    /// Selected sidebar row (measured #DEDEDF).
-    pub fn sidebar_selected() -> Hsla { ca(craft::N1000, 0.072) }
+    /// 三栏's selected note: the sidebar's own picked row.
+    pub fn notes_selected() -> Hsla { pastel::picked() }
+    /// Selected sidebar row: the pastel itself, as in Halo's settings.
+    pub fn sidebar_selected() -> Hsla { pastel::picked() }
     /// Dragging in the sidebar: the receiving folder's wash, the
     /// slot the row will land in, and the glow a landed row fades out from.
     pub fn sidebar_drop() -> Hsla { ca(craft::N1000, 0.05) }
     pub fn sidebar_drop_slot() -> Hsla { ca(craft::N1000, 0.08) }
     /// Renaming in the sidebar: the field's thin edge and the soft focus glow around it.
-    pub fn sidebar_field_edge() -> Hsla { ca(craft::B500, 0.6) }
-    pub fn sidebar_field_ring() -> Hsla { ca(craft::B500, 0.16) }
+    pub fn sidebar_field_edge() -> Hsla { pastel::mark() }
+    pub fn sidebar_field_ring() -> Hsla { pastel::wash(0.4) }
     pub fn sidebar_landed() -> Hsla { ca(craft::N1000, 0.07) }
     /// The fold chevron beside a top-level folder's heading: a caption in the light; dark:
     /// `sidebar-foreground`, as a 12pt stroke in `muted-foreground` antialiases to about 3:1 on the glass.
@@ -561,9 +594,9 @@ impl Theme {
     /// 评论's marker (comments.md 5): the selection's blue (B500), fainter than a selection under
     /// commented text so the two stay apart, deeper under the selected thread's, solid in the line
     /// beneath and the picked card's bar (blue chosen over 飞书's yellow, 12-08).
-    pub fn comment_bg() -> Hsla { ca(craft::B500, if dark() { 0.16 } else { 0.12 }) }
-    pub fn comment_bg_active() -> Hsla { ca(craft::B500, if dark() { 0.26 } else { 0.2 }) }
-    pub fn comment_line() -> Hsla { ca(craft::B500, if dark() { 0.8 } else { 0.9 }) }
+    pub fn comment_bg() -> Hsla { pastel::wash(if dark() { 0.2 } else { 0.24 }) }
+    pub fn comment_bg_active() -> Hsla { pastel::wash(if dark() { 0.34 } else { 0.42 }) }
+    pub fn comment_line() -> Hsla { pastel::mark() }
     pub fn code_chip_border() -> Hsla { c(0xe2e3e3) }
     /// Code block surfaces.
     pub fn code_bg() -> Hsla { c(0xfbfbfb) }
@@ -575,7 +608,7 @@ impl Theme {
     #[allow(dead_code)]
     pub fn caption() -> Hsla { c(0x7e8287) }
     /// The old accent menu highlight; kept as a theme token, menus now hover with `fill_hover`.
-    pub fn menu_highlight() -> Hsla { c(craft::B500) }
+    pub fn menu_highlight() -> Hsla { pastel::mark() }
     /// Menus / popovers body (quick-entry & native menus).
     pub fn popover_bg() -> Hsla { c(0xfafafa) }
     /// Dotted separator: dots at half the text colour.
@@ -613,7 +646,18 @@ static UI_FAMILY: std::sync::RwLock<Option<&'static str>> = std::sync::RwLock::n
 
 pub fn set_ui_family(family: &str) { crate::fonts::store(&UI_FAMILY, family) }
 
-pub fn ui_family() -> &'static str { UI_FAMILY.read().unwrap().unwrap_or(SYSTEM_FONT) }
+pub fn ui_family() -> &'static str { UI_FAMILY.read().unwrap().unwrap_or(INTERFACE_FONT) }
+
+/// What the interface is drawn in until a font is picked. On Windows it is Inter, which Halo's own
+/// letters come from (`load_ui_font`), so both windows are written alike.
+pub const INTERFACE_FONT: &str = if cfg!(target_os = "windows") { "Inter" } else { SYSTEM_FONT };
+
+/// Before the first window (`init_app`).
+#[cfg(target_os = "windows")]
+pub fn load_ui_font(cx: &gpui::App) {
+    let faces: [&'static [u8]; 4] = [include_bytes!("../web/fonts/Inter-Regular.ttf"), include_bytes!("../web/fonts/Inter-Medium.ttf"), include_bytes!("../web/fonts/Inter-SemiBold.ttf"), include_bytes!("../web/fonts/Inter-Bold.ttf")];
+    if let Err(e) = cx.text_system().add_fonts(faces.map(std::borrow::Cow::Borrowed).to_vec()) { log::warn!("interface font: {e}"); }
+}
 
 /// Labels drawn as part of a document rather than around it — list numbers,
 /// mentions, captions, a table's cells, a board: the platform's sans, which

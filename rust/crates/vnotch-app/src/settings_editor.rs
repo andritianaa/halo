@@ -61,7 +61,7 @@ mod tests {
         };
         let mut editor = Editor::new(&data, Section::Performance);
         editor.data.width = 270;
-        editor.committed(false);
+        editor.committed();
         assert!(editor.edit(Action::Slider(Slider::Width), 1.0));
         assert_eq!(editor.data.width, 400);
         assert_eq!(editor.cancel().width, 270);
@@ -110,7 +110,7 @@ mod tests {
         assert!(!editor.notices.restart_visible);
         assert!(editor.edit(Action::Select(Choice::Gpu, 2), 0.0));
         assert!(editor.notices.restart_visible);
-        editor.committed(false);
+        editor.committed();
         assert!(editor.edit(Action::Select(Choice::Gpu, 0), 0.0));
         assert!(!editor.notices.restart_visible);
     }
@@ -494,12 +494,12 @@ mod tests {
         let mut view = crate::settings_view::SettingsView::new(96)?;
         let mut editor = Editor::new(&NotchSettings::default(), Section::Translation);
         view.draw(&editor)?;
-        assert!(view.hit((345.0, 430.0)).is_none());
-        let (_, action) = view.hit((775.0, 222.0)).unwrap();
+        assert!(view.hit((345.0, 350.0)).is_none());
+        let (_, action) = view.hit((775.0, 142.0)).unwrap();
         editor.edit(action, 0.0);
         view.draw(&editor)?;
         assert!(matches!(
-            view.hit((345.0, 430.0)),
+            view.hit((345.0, 350.0)),
             Some((_, Action::Dropdown(Choice::Source)))
         ));
         editor.section = Section::Spotlight;
@@ -509,7 +509,7 @@ mod tests {
         editor.section = Section::Updates;
         editor.data.enable_local_only_mode = true;
         view.draw(&editor)?;
-        assert!(view.hit((755.0, 425.0)).is_none());
+        assert!(view.hit((755.0, 345.0)).is_none());
         Ok(())
     }
 
@@ -612,11 +612,11 @@ mod tests {
         let mut editor = Editor::new(&NotchSettings::default(), Section::System);
         let mut ui = crate::settings_view::SettingsView::new(120)?;
         ui.draw(&editor)?;
-        assert!(ui.hit((300.0, 470.0)).is_none());
-        let (_, toggle) = ui.hit((760.0, 355.0)).unwrap();
+        assert!(ui.hit((300.0, 390.0)).is_none());
+        let (_, toggle) = ui.hit((760.0, 275.0)).unwrap();
         assert!(editor.edit(toggle, 0.0));
         ui.draw(&editor)?;
-        let (_, focus) = ui.hit((300.0, 470.0)).unwrap();
+        let (_, focus) = ui.hit((300.0, 390.0)).unwrap();
         editor.edit(focus, 0.0);
         for ch in "Huếy\u{8}".chars() {
             editor.character(ch);
@@ -791,16 +791,16 @@ mod tests {
         let mut dialog = crate::settings_view::SettingsView::new(120)?;
         let mut editor = Editor::new(&NotchSettings::default(), Section::Privacy);
         dialog.draw(&editor)?;
-        let (_, local) = dialog.hit((770.0, 219.0)).unwrap();
-        assert!(dialog.hit((770.0, 370.0)).is_some());
+        let (_, local) = dialog.hit((770.0, 139.0)).unwrap();
+        assert!(dialog.hit((770.0, 290.0)).is_some());
         editor.edit(local, 0.0);
         dialog.draw(&editor)?;
         assert!(editor.data.enable_local_only_mode);
         assert!(editor.data.enable_online_artwork_lookup);
-        assert!(dialog.hit((770.0, 370.0)).is_none());
+        assert!(dialog.hit((770.0, 290.0)).is_none());
         editor.edit(local, 0.0);
         dialog.draw(&editor)?;
-        let (_, artwork) = dialog.hit((770.0, 370.0)).unwrap();
+        let (_, artwork) = dialog.hit((770.0, 290.0)).unwrap();
         editor.edit(artwork, 0.0);
         assert!(!editor.data.enable_online_artwork_lookup);
         assert!(editor.cancel().enable_online_artwork_lookup);
@@ -1019,10 +1019,10 @@ mod tests {
         let mut editor = Editor::new(&data, Section::Advanced);
         let mut ui = crate::settings_view::SettingsView::new(120)?;
         ui.draw(&editor)?;
-        let (_, second) = ui.hit((402.0, 465.0)).unwrap();
+        let (_, second) = ui.hit((402.0, 385.0)).unwrap();
         editor.edit(second, 0.0);
         ui.draw(&editor)?;
-        let (_, up) = ui.hit((752.0, 303.0)).unwrap();
+        let (_, up) = ui.hit((752.0, 223.0)).unwrap();
         assert!(editor.edit(up, 0.0));
         let lyrics = order(&editor.data, List::Lyrics);
         assert_eq!(lyrics.len(), 17);
@@ -1039,8 +1039,8 @@ mod tests {
         assert_eq!(editor.data.subtitle_priority, "native,english,auto");
         editor.edit(Action::Toggle(|s| &mut s.enable_spotify_lyrics), 0.0);
         ui.draw(&editor)?;
-        assert!(ui.hit((402.0, 465.0)).is_none());
-        assert!(ui.hit((791.0, 303.0)).is_none());
+        assert!(ui.hit((402.0, 385.0)).is_none());
+        assert!(ui.hit((791.0, 223.0)).is_none());
         assert_eq!(
             editor.cancel().lyrics_provider_priority,
             data.lyrics_provider_priority
@@ -1532,11 +1532,12 @@ pub enum Section {
     WifiKeys,
     Accent,
     MouseSpotlight,
+    Shortcuts,
 }
 
 /// Every page with the name shown in the menu. The notch's names are in `Locales`, those of
 /// Halo's pages in `halo-core`; `Section::title` reads the right one.
-pub const SECTIONS: [(Section, &str); 27] = [
+pub const SECTIONS: [(Section, &str); 28] = [
     (Section::Appearance, "settings.nav.appearance"),
     (Section::ControlCenter, "settings.nav.controlCenter"),
     (Section::Skins, "settings.nav.skins"),
@@ -1564,6 +1565,7 @@ pub const SECTIONS: [(Section, &str); 27] = [
     (Section::WifiKeys, "module.wifikeys"),
     (Section::Accent, "module.accent"),
     (Section::MouseSpotlight, "module.spotlight"),
+    (Section::Shortcuts, "keys.title"),
 ];
 /// The pages that the notch draws itself.
 pub const NATIVE: usize = SECTIONS.len() - crate::halo::tools::SECTIONS.len();
@@ -1627,6 +1629,7 @@ pub const GROUPS: [(&str, u32, &[Section]); 8] = [
         25,
         &[
             Section::System,
+            Section::Shortcuts,
             Section::Performance,
             Section::Advanced,
             Section::Updates,
@@ -1670,6 +1673,7 @@ impl Section {
             Tool::WifiKeys => 15,
             Tool::Accent => 16,
             Tool::Spotlight => 7,
+            Tool::Shortcuts => 26,
         })
     }
 
@@ -2268,7 +2272,6 @@ pub enum Entry {
     Number(usize),
     UsageColor(usize),
     City,
-    ClipboardHotkey,
     Youtube,
     AiKey,
     AiModel,
@@ -2351,8 +2354,6 @@ pub enum Action {
     Dropdown(Choice),
     Select(Choice, usize),
     Reset,
-    Dismiss,
-    Cpp26Details,
     Link(&'static str),
     Search,
     ClearSearch,
@@ -2443,7 +2444,6 @@ impl PostSave {
 pub struct Pending {
     pub result: Saved,
     pub close: bool,
-    pub dismiss: bool,
     pub canvas: bool,
     pub after: PostSave,
 }
@@ -3005,12 +3005,6 @@ impl TextCursor {
     }
 }
 
-#[derive(Default)]
-pub struct HotkeyNotices {
-    pub invisible_registered: bool,
-    pub spotlight_conflict: bool,
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum UndoTarget {
     Search,
@@ -3088,7 +3082,7 @@ impl TextUndo {
 pub struct Notices {
     pub restart_visible: bool,
     pub unseen_settings: std::collections::HashSet<&'static str>,
-    pub hotkeys: HotkeyNotices,
+    pub hotkeys: crate::halo::keys::Status,
     pub announcements: Vec<PinnedAnnouncement>,
     pub announcement_index: usize,
     pub cache_removed: Option<u32>,
@@ -3096,7 +3090,6 @@ pub struct Notices {
     pub log_cleared: Option<std::time::Instant>,
     pub backup_time: Option<String>,
     pub profile_status: Option<&'static str>,
-    pub hotkey_error: Option<&'static str>,
     pub transfer_status: Option<&'static str>,
 }
 
@@ -3806,23 +3799,13 @@ impl Editor {
 
     pub fn save(&mut self, store: &Preferences, action: Action) -> super::Result<()> {
         self.finish_input();
-        if matches!(action, Action::Save(_) | Action::RestartNow) {
-            self.data.clipboard_hotkey = self.data.clipboard_hotkey.trim().to_owned();
-            if self.input.entry == Some(Entry::ClipboardHotkey) {
-                self.input.entry = None;
-            }
-        }
-        let dismiss = matches!(action, Action::Dismiss | Action::Cpp26Details);
         let close = matches!(action, Action::Save(true));
         let canvas = matches!(action, Action::Canvas);
-        let mut snapshot = if canvas {
+        let snapshot = if canvas {
             self.canvas_baseline()
-        } else if dismiss {
-            self.session.baseline()
         } else {
             self.data.clone_clean()
         };
-        snapshot.has_seen_cpp26_notice |= dismiss;
         let result = match action {
             Action::Page(Section::Performance) => store.preset(&snapshot, None)?,
             Action::Preset(id) => store.preset(&snapshot, Some(id))?,
@@ -3831,7 +3814,6 @@ impl Editor {
         self.input.pending = Some(Pending {
             result,
             close,
-            dismiss,
             canvas,
             after: PostSave::from_restart(matches!(action, Action::RestartNow)),
         });
@@ -3872,7 +3854,6 @@ impl Editor {
         self.youtube_visible = false;
         self.eye_elapsed = 0.300;
         self.input.keyboard_focus = None;
-        self.notices.hotkey_error = None;
         self.notices.profile_status = None;
         self.reset_scroll();
         self.input.notch_drafts = [None, None];
@@ -3884,7 +3865,7 @@ impl Editor {
         self.input.text_undo.clear();
         self.data = data;
         self.provider = 0;
-        self.committed(false);
+        self.committed();
         self.edit(Action::Page(Section::System), 0.0);
         self.active_preset = vnotch_core::perf::match_preset(
             vnotch_core::settings::to_perf_preset_state(&self.data),
@@ -3893,14 +3874,9 @@ impl Editor {
         self.notices.transfer_status = Some("settings.import.success");
     }
 
-    pub fn committed(&mut self, dismiss: bool) {
-        if dismiss {
-            self.session.commit_cpp26_notice_seen();
-            self.data.has_seen_cpp26_notice = true;
-        } else {
-            // Applying a preset replaces the whole draft outside the normal preview path.
-            self.session.reset(&self.data);
-        }
+    pub fn committed(&mut self) {
+        // Applying a preset replaces the whole draft outside the normal preview path.
+        self.session.reset(&self.data);
     }
 
     pub fn transfer(
@@ -3934,17 +3910,6 @@ impl Editor {
             35..=45 => Some("settings.youtubeApi.statusValid"),
             _ => Some("settings.youtubeApi.statusUnexpectedLength"),
         }
-    }
-
-    pub fn hotkey_hint(&self) -> &'static str {
-        if self.input.entry != Some(Entry::ClipboardHotkey)
-            && let Err(error) = crate::tray_hotkey::parse(&self.data.clipboard_hotkey)
-        {
-            return error;
-        }
-        self.notices
-            .hotkey_error
-            .unwrap_or("settings.clipboardHotkey.hint")
     }
 
     fn ai_credentials(&self) -> (Option<&str>, &str) {
@@ -3985,7 +3950,6 @@ impl Editor {
                     })
             }
             Entry::City => &d.manual_city,
-            Entry::ClipboardHotkey => &d.clipboard_hotkey,
             Entry::Youtube => d.you_tube_api_key.as_deref().unwrap_or_default(),
             Entry::AiModel => model,
             Entry::AiKey => key.unwrap_or_default(),
@@ -4198,11 +4162,6 @@ impl Editor {
                 false
             }
             Entry::NotchColor(border) => self.restore_notch_color(border, text),
-            Entry::ClipboardHotkey => {
-                self.notices.hotkey_error = None;
-                self.data.clipboard_hotkey = text;
-                false
-            }
             Entry::AiKey | Entry::AiModel if self.data.enable_spotlight => {
                 *self.ai_field(field) = text;
                 self.session.preview(&self.data)
@@ -4378,10 +4337,6 @@ impl Editor {
     fn edit_value(&mut self, field: Entry, text: &str) -> bool {
         let mut cursor = self.input.entry_cursor;
         let buffer = match field {
-            Entry::ClipboardHotkey => {
-                self.notices.hotkey_error = None;
-                &mut self.data.clipboard_hotkey
-            }
             Entry::AiKey | Entry::AiModel if self.data.enable_spotlight => self.ai_field(field),
             Entry::ExcludedApps if self.data.enable_live_translation => {
                 &mut self.data.translation_excluded_apps
@@ -4394,7 +4349,7 @@ impl Editor {
         };
         cursor.edit(buffer, text, Some(field));
         self.input.entry_cursor = cursor;
-        field != Entry::ClipboardHotkey && self.session.preview(&self.data)
+        self.session.preview(&self.data)
     }
 
     fn edit_notch_color(&mut self, border: bool, text: &str) -> bool {
@@ -4710,7 +4665,6 @@ impl Editor {
             Action::Reset => {
                 self.youtube_visible = false;
                 self.eye_elapsed = 0.300;
-                self.notices.hotkey_error = None;
                 self.notices.profile_status = None;
                 self.notices.transfer_status = None;
                 self.input.notch_drafts = [None, None];

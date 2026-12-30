@@ -21,3 +21,7 @@ Les paroles, les pochettes et les vidéos d’ambiance viennent de services en l
 Ouvrez l’onglet « Mixeur audio » de l’encoche. Chaque application qui joue du son a son curseur. Vous pouvez aussi y choisir la sortie : casque, enceintes ou écran.
 
 Quand vous changez le volume du PC, l’encoche affiche le niveau à la place de la fenêtre de Windows.
+
+## Quand rien ne joue
+
+L’encoche vous dit bonjour et montre votre prochaine tâche. Trois boutons ouvrent Halo notes, lancent une session de concentration ou prennent une capture.

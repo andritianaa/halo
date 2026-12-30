@@ -1002,6 +1002,7 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
     match section {
         Section::Appearance => items.extend([
             ("settings.notchDock", Control::Dock),
+            ("settings.activeMonitor", Select(Choice::Monitor)),
             ("settings.accentColor", Control::Color(0)),
             ("settings.notchFill", Control::Color(1)),
             ("settings.notchBorder", Toggle(flag!(enable_notch_border))),
@@ -1027,7 +1028,6 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
             ("settings.idleAutoHideDelay", Range(Slider::IdleDelay)),
             ("settings.autoDismissNotify", Toggle(flag!(auto_dismiss_notifications))),
             ("settings.notificationDuration", Range(Slider::NotificationDuration)),
-            ("settings.clipboardHotkey", Input(Entry::ClipboardHotkey)),
         ]),
         Section::ControlCenter => {
             items.extend(CONTROL_FLAGS.map(|(key, flag)| (key, Toggle(flag))));
@@ -1044,7 +1044,6 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
             items.extend(crate::settings_glass::FIELDS.map(|field| (field.key(), Range(Slider::Glass(field)))));
         }
         Section::Devices => items.extend([
-            ("settings.activeMonitor", Select(Choice::Monitor)),
             ("settings.camera", Select(Choice::Camera)),
             ("settings.visualizerAudio", Select(Choice::Speaker)),
         ]),
@@ -1233,12 +1232,12 @@ impl Ui<'_> {
         let mut measured = Vec::with_capacity(matches.len());
         let mut extent = 34.0;
         for &item in matches {
-            let key = if matches!(item.control, Control::Input(Entry::ClipboardHotkey)) {
-                Cow::Owned(self.editor.hotkey_hint().to_owned())
+            let key = item.hint();
+            let text = if key == "settings.enableSpotlight.hint" {
+                self.search_hint()
             } else {
-                item.hint()
+                self.locale.get(&key)
             };
-            let text = self.locale.get(&key);
             let lines = if matches!(item.control, Control::Command(Action::Page(_))) {
                 // Says where the page is in the menu.
                 vec![self.locale.get(crate::settings_editor::GROUPS[item.section.group()].0)]

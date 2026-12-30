@@ -71,8 +71,8 @@ impl Pane {
 impl SettingsView {
     // SettingsPane starts 10 DIP above the scroll content. ChangelogPage has
     // its own 20,8,14,16 margin inside the same grid row.
-    fn history_bounds(&self, editor: &Editor) -> Rect {
-        let top = self.content_top(editor) - 2.0;
+    fn history_bounds(&self) -> Rect {
+        let top = crate::settings_view::CONTENT_TOP - 2.0;
         [229.0, top, 618.0, CONTENT_END - 2.0 - top]
     }
 
@@ -82,7 +82,7 @@ impl SettingsView {
     }
 
     pub fn show_history(&mut self, editor: &mut Editor, online: bool) -> Result<()> {
-        let bounds = self.history_bounds(editor);
+        let bounds = self.history_bounds();
         let mut pane = Pane {
             history: History::default(),
             view: self.history_view(bounds)?,
@@ -279,8 +279,8 @@ impl SettingsView {
         }
     }
 
-    fn history_resize(&self, editor: &Editor, pane: &Pane) -> (Rect, bool) {
-        let bounds = self.history_bounds(editor);
+    fn history_resize(&self, pane: &Pane) -> (Rect, bool) {
+        let bounds = self.history_bounds();
         let resized = (pane.bounds[1] - bounds[1]).abs() > f64::EPSILON
             || (pane.scale - self.scale).abs() > f64::EPSILON;
         (bounds, resized)
@@ -290,7 +290,7 @@ impl SettingsView {
         let Some(mut pane) = self.history.take() else {
             return Ok(());
         };
-        let (bounds, resized) = self.history_resize(editor, &pane);
+        let (bounds, resized) = self.history_resize(&pane);
         let dt = std::mem::take(&mut pane.elapsed);
         if pane.history.open {
             if resized {

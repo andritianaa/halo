@@ -384,6 +384,8 @@ pub(crate) fn init_app(cx: &mut App) {
     editor::emoji::load_font(cx);
     perf::timed("fonts.math", || rich_text::math::load_fonts(cx));
     perf::timed("fonts.downloads", || font_downloads::init(cx));
+    #[cfg(target_os = "windows")]
+    perf::timed("fonts.ui", || theme::load_ui_font(cx));
     perf::timed("fonts.board", || board::fonts::load(cx));
     editor::image::init_pictures(cx);
     let keys = perf::span("keys");

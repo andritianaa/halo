@@ -344,6 +344,11 @@ pub fn create_shortcuts(installed_exe: &Path, install_dir: &Path) -> Result<(), 
             installed_exe,
             install_dir,
         )?;
+        // Halo notes has its own window, so it can also be found by its name.
+        let notes = install_dir.join(NOTES_EXE_NAME);
+        if notes.is_file() {
+            create_single_shortcut(&start_dir.join("Halo notes.lnk"), &notes, install_dir)?;
+        }
     }
     Ok(())
 }
@@ -381,7 +386,11 @@ fn save_shell_link(
         .map_err(|e| VnCoreError::Failure(format!("ShellLink CoCreateInstance failed: {e}")))?;
     let target_h = HSTRING::from(target_path.as_os_str());
     let dir_h = HSTRING::from(working_dir.as_os_str());
-    let desc_h = HSTRING::from(APP_NAME);
+    let desc_h = HSTRING::from(
+        shortcut_path
+            .file_stem()
+            .unwrap_or_else(|| std::ffi::OsStr::new(APP_NAME)),
+    );
     let shortcut_h = HSTRING::from(shortcut_path.as_os_str());
     // SAFETY: `link` is a valid `IShellLinkW` COM pointer and HSTRINGs remain live across calls.
     unsafe {

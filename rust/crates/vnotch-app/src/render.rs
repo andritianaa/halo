@@ -579,7 +579,7 @@ fn blend_rgb_ink(pixel: &mut Rgba<u8>, color: [u8; 3], ink: f64, alpha: f64) {
     }
 }
 
-// TrackTitle uses the bundled Halo Rounded face (hhea ascent 1950,
+// TrackTitle uses the bundled Halo Sans face (hhea ascent 1950,
 // units per em 2048). The 4x atlas already rounded its baseline once.
 // Position that baseline at the destination pixel chosen for the live text.
 fn media_title_top(top: f64, scale: f64) -> f64 {
@@ -2908,6 +2908,7 @@ impl Renderer {
         }
         self.notification(frame, top, view.settings.enable_blur_effects)?;
         self.compact_music(frame, top, view)?;
+        self.recording(frame, top)?;
         if let Some(flying) = frame.flying_cover {
             self.draw_flying_cover((frame, flying), top, &view.playback.artwork);
         }
@@ -4531,7 +4532,7 @@ impl Renderer {
         if layer.lyrics_blend > 0.001 {
             self.lyrics_background(&layer, (top, clip), view);
         }
-        let result = self.media(&layer, top, view).and_then(|()| {
+        let result = self.media(&layer, top, (view, time.wHour)).and_then(|()| {
             if layer.widget && layer.widget_alpha > 0.0 {
                 self.calendar(&layer, top, (time, view))?;
             }
@@ -4864,12 +4865,32 @@ impl Renderer {
         });
     }
 
-    fn media(&mut self, frame: &Frame, top: f64, view: &MainView) -> super::Result<()> {
+    fn media(
+        &mut self,
+        frame: &Frame,
+        top: f64,
+        (view, hour): (&MainView, u16),
+    ) -> super::Result<()> {
         let player = &view.playback;
         let blur = view.settings.enable_blur_effects;
         // ExpandedContent tracks the live width tween when settled and stays at its rest width during morphs.
         let left = (f64::from(WIDTH) - media_content_width(frame, view)) / 2.0 + frame.media_x;
         let y = top + frame.content_y + if self.island { 3.5 } else { 0.0 };
+        if view.resting() {
+            let clip = self.clip(left, y + 28.0, (TRACK_LEFT + TRACK_WIDTH + 12.0, 112.0));
+            let font = match &mut self.media_font {
+                Some(font) => font,
+                None => self.media_font.insert(Font::new(self.dpi)?),
+            };
+            let target = Target {
+                clip,
+                image: &mut self.surface,
+                origin: (left, y + frame.playback_y - 4.0),
+                scale: self.scale,
+                opacity: frame.content_alpha * frame.playback_alpha,
+            };
+            return crate::halo::rest::draw(target, font, (&view.halo, hour));
+        }
         self.thumbnail(frame, (&player.artwork, blur), (left + 63.0, y + 78.5));
         let text_y = y + frame.playback_y + 24.735;
         let opacity = frame.content_alpha * frame.playback_alpha;
@@ -5022,6 +5043,24 @@ impl Renderer {
             opacity: 1.0,
         };
         view.paint_compact_title(frame, target, font)
+    }
+
+    fn recording(&mut self, frame: &Frame, top: f64) -> super::Result<()> {
+        let Some(pose) = frame.recording.filter(|pose| pose.alpha > 0.0) else {
+            return Ok(());
+        };
+        let left = (f64::from(WIDTH) - frame.width) * 0.5;
+        let clip = self.clip(left, top, (frame.width, frame.height));
+        let island = self.island;
+        let font = cached_bold_font(&mut self.compact_title_font, self.dpi)?;
+        let target = Target {
+            image: &mut self.surface,
+            clip,
+            origin: (left, top),
+            scale: self.scale,
+            opacity: pose.alpha,
+        };
+        crate::halo::recording::draw(target, font, (frame, island))
     }
 
     fn compact_music(&mut self, frame: &Frame, top: f64, view: &MainView) -> super::Result<()> {

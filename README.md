@@ -12,7 +12,7 @@ There is no account, no advertising and no telemetry.
 
 ## What it does
 
-**The notch.** It stays small until you move the mouse over it. It can sit in twelve places, along any edge of the screen, and shows up to eight icons that you choose. You can also turn it off and keep only the tools and their shortcuts.
+**The notch.** It stays small until you move the mouse over it. It can sit in twelve places, along any edge of the screen, and shows up to ten icons that you choose. You can also turn it off and keep only the tools and their shortcuts.
 
 **Music.** Cover, controls, lyrics and a volume slider for each app. It works with Spotify, browsers and any player that Windows recognises.
 

@@ -138,7 +138,7 @@ pub(crate) fn localize(text: &str, english: bool) -> &str {
         "倒计时" => "Countdown",
         "公式" => "Equation",
         "Craft for macOS 的文档样式：SF Pro 15 / 22，虚点分隔线，蓝色强调。" => "Craft-style typography: SF Pro 15 / 22, dotted dividers and blue accents.",
-        "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。" => "Feishu-style typography: 16 / 26 body text, medium headings and blue links.",
+        "正文 16 / 26，标题 Medium，蓝色链接。" => "16 / 26 body text, medium headings and blue links.",
         "Notion 的默认浅色页面：暖灰正文、紧凑的块、灰底红字的行内代码、深色引用竖线。" => "Warm gray text, compact blocks, red inline code and dark quote borders.",
         "Obsidian 默认主题的浅色模式：紫色强调、浅灰列表符号、更大的标题与段落间距。" => "Purple accents, subtle list markers and generous heading and paragraph spacing.",
         "阅读模式切回编辑" => "Switch from reading to editing",

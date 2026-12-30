@@ -59,3 +59,9 @@ Le plus simple reste de mettre votre dossier de notes dans OneDrive ou un servic
 [[Ctrl+Shift+D]] passe du clair au sombre. [[Ctrl+Shift+Entrée]] cache tout sauf le texte. Les polices et les thèmes sont dans les réglages, avec [[Ctrl+,]].
 
 ![Halo notes en version sombre](/static/img/note-dark.webp)
+
+Dans **Apparence**, la ligne **Couleur** propose huit teintes pastel pour la barre latérale, la sélection et les boutons. Tant que vous n’en choisissez pas, Halo notes prend la couleur d’accentuation de Halo.
+
+## Changer la langue
+
+Halo notes parle la même langue que Halo. Pour en choisir une autre, ouvrez ses réglages, puis Général. Il existe en français, anglais, espagnol, arabe, turc, vietnamien, chinois, japonais et coréen ; dans les autres langues, il s’affiche en anglais.

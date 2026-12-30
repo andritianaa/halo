@@ -10,11 +10,30 @@ download: Scarica questa versione
 - Due cursori in cima alle impostazioni di Vetro Liquido: l’opacità del notch e l’oscuramento dello sfondo. Mantengono la tua scelta con qualsiasi stile di vetro.
 - L’ombra attorno al notch è molto leggera. Le icone, i testi e la copertina non ne hanno più.
 
+### L’applicazione
+
+- Con più schermi, la scelta di quello che mostra il notch ora è in Aspetto, sotto la sua posizione.
+- Un nuovo carattere, più leggero.
+- L’annuncio su C++26 non appare più in cima alle impostazioni.
+- Una pagina Scorciatoie da tastiera riunisce tutte le scorciatoie. Fai clic, premi i tasti, fatto. Ogni strumento può avere la sua.
+- Halo avvisa quando una scorciatoia ne disturba un’altra: in Halo, in Windows, in un’altra app o con AltGr.
+- Gli appunti si aprono con [[Ctrl+Alt+V]].
+- Fino a dieci icone nella barra in alto, invece di otto.
+- Gli indicatori di privacy sono spiegati con i loro colori nelle impostazioni.
+- Quando non c’è musica, il notch ti saluta, mostra la prossima attività e offre tre pulsanti: Halo notes, una sessione di concentrazione e uno screenshot.
+- Quando fai uno screenshot, la scelta appare in alto sullo schermo: immagine, video o schermo intero.
+- Durante la registrazione di un video, il notch mostra un punto rosso, la durata e un pulsante per fermarla.
+
 ### Halo notes
 
 - La sincronizzazione online è rimossa per ora. Le tue note restano file sul tuo PC, come prima.
 - La cartella nascosta che conserva l’ordine, il cestino e le vecchie versioni ora si chiama `.halo`. Le note della 1.0.0 vi passano da sole.
 - I caratteri aggiuntivi si scaricano da halo.araylab.com.
+- La nota rapida si apre con [[Alt+Shift+Spazio]]: [[Alt+Spazio]] è la ricerca di Halo.
+- Halo notes è anche nel menu Start: cerca il suo nome in Windows.
+- Halo notes parla la stessa lingua di Halo. Un interruttore nelle sue impostazioni permette di sceglierne un’altra.
+- Una scelta di colore in Appearance: otto tinte pastello. Se non scegli, Halo notes usa il colore principale di Halo.
+- La finestra somiglia alle impostazioni di Halo: stesso carattere, stessi pulsanti rotondi, interruttori verdi.
 
 ## 1.0.0
 

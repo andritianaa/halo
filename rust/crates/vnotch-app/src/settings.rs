@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn clipboard_filters_follow_apply_cancel_save_and_restart() -> Result<()> {
-        use crate::settings_editor::{Action, Editor, Entry, Section};
+        use crate::settings_editor::{Action, Editor, Section};
         use crate::tray_capture::Monitor;
         let root = std::env::temp_dir().join(format!("VNotch-ClipSettings-{}", std::process::id()));
         let path = root.join("settings.json");
@@ -151,8 +151,7 @@ mod tests {
         editor.data.clipboard_retention_days = 60;
         editor.data.clipboard_encrypt_history_files = true;
         editor.edit(Action::Page(Section::Behavior), 0.0);
-        editor.edit(Action::Focus(Entry::ClipboardHotkey), 0.0);
-        editor.insert_text("  Ctrl+Alt+V  ");
+        editor.data.clipboard_hotkey = "Ctrl+Alt+V".into();
         assert!(prior.valid());
         let commit = |editor: &mut Editor, close: bool| -> Result<()> {
             editor.save(&writer, Action::Save(close))?;
@@ -161,7 +160,7 @@ mod tests {
             write
                 .result
                 .recv_timeout(std::time::Duration::from_secs(5))??;
-            editor.committed(write.dismiss);
+            editor.committed();
             Ok(())
         };
         commit(&mut editor, false)?;
@@ -564,7 +563,7 @@ mod tests {
         writer
             .save(&editor.data)?
             .recv_timeout(std::time::Duration::from_secs(5))??;
-        editor.committed(false);
+        editor.committed();
         assert_eq!(
             editor.cancel().custom_notch_position.as_ref(),
             Some(&placement.position)

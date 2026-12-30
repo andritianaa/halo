@@ -117,7 +117,7 @@ mod tests {
         view.settings.enable_local_only_mode = true;
         view.settings.monitor_device_id = "detached".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Devices, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Devices, true)?;
         dialog.editor.edit(Action::Dropdown(Choice::Monitor), 0.);
         assert!(dialog.editor.input.dropdown.is_some());
         let (tx, rx) = crossbeam_channel::bounded(1);
@@ -190,7 +190,7 @@ mod tests {
         })?;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Translation, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Translation, true)?;
         let manifest = vnotch_core::translation::custom_manifest::CustomManifest {
             name: "Custom GGUF".into(),
             size: 1024,
@@ -220,7 +220,7 @@ mod tests {
                 .is_some_and(|job| job.operation == Operation::Check && job.id == "custom-test")
         );
 
-        dialog.editor.committed(false);
+        dialog.editor.committed();
         let reset = dialog.finish_custom(
             Some(Operation::Remove),
             Some("custom-test".into()),
@@ -310,7 +310,7 @@ mod tests {
         view.settings.enable_spotify_lyrics = true;
         view.settings.language = "en".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Advanced, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Advanced, true)?;
         dialog.animate_navigation(3000.0)?;
         let tab = MSG {
             hwnd: dialog.hwnd,
@@ -358,7 +358,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.language = "en".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Advanced, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Advanced, true)?;
         dialog.animate_navigation(3000.0)?;
         let initial = order(&dialog.editor.data, List::Lyrics);
         let [x, y, w, h] = dialog
@@ -446,7 +446,7 @@ mod tests {
             .recv_timeout(Duration::from_secs(5))??;
         let saved = std::fs::read(&path)?;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::System, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::System, true)?;
         dialog.editor.edit(Action::Select(Choice::Gpu, 1), 0.0);
         let poll = |dialog: &mut Dialog| -> Result<Effect> {
             let deadline = Instant::now() + Duration::from_secs(5);
@@ -503,7 +503,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::System, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::System, true)?;
         dialog.animate_navigation(3000.0)?;
         dialog.surface.renderer.reduced_motion = false;
         dialog.editor.input.keyboard_focus = dialog
@@ -626,7 +626,7 @@ mod tests {
         view.settings.enable_local_only_mode = true;
         view.settings.enable_interaction_sounds = false;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         dialog.animate_navigation(4000.0)?;
         let hwnd = dialog.hwnd;
@@ -713,7 +713,7 @@ mod tests {
         view.settings.enable_local_only_mode = true;
         view.settings.gpu_preference = 0;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::System, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::System, true)?;
         dialog.animate_navigation(3000.0)?;
         dialog.editor.edit(Action::Select(Choice::Gpu, 1), 0.0);
         dialog.paint(false)?;
@@ -786,7 +786,7 @@ mod tests {
         view.settings.enable_weather = true;
         view.settings.manual_city = "🔎HàNội".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::System, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::System, true)?;
         dialog.animate_navigation(3000.0)?;
         let hwnd = dialog.hwnd;
         let scale = dialog.surface.scale;
@@ -897,7 +897,7 @@ mod tests {
         view.settings.enable_local_only_mode = true;
         view.settings.language = "en".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         let scale = dialog.surface.scale;
         let pixel = |dip| vnotch_core::platform::round_to_i32_ties_even(dip * scale);
@@ -960,7 +960,7 @@ mod tests {
         view.settings.enable_local_only_mode = true;
         view.settings.language = "en".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let result = Dialog::new(owner, &view, (Section::Updates, None), true);
+        let result = Dialog::new(owner, &view, Section::Updates, true);
         let mut dialog = result?;
         dialog.animate_navigation(3000.0)?;
         let renderer = &dialog.surface.renderer;
@@ -1018,7 +1018,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         let hwnd = dialog.hwnd;
         let msg = |message, w_param| MSG {
             hwnd,
@@ -1063,7 +1063,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         let hwnd = dialog.hwnd;
         let msg = |message, w_param| MSG {
             hwnd,
@@ -1115,7 +1115,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         let hwnd = dialog.hwnd;
         let mut msg = MSG::default();
         // SAFETY: Same-thread hidden test HWND receives synchronous IMM32 messages.
@@ -1173,10 +1173,10 @@ mod tests {
     #[test]
     fn unfocusing_a_shortcut_still_allows_the_same_press_to_move_the_dialog() {
         use crate::settings_editor::Entry;
-        let mut entry = Some(Entry::ClipboardHotkey);
+        let mut entry = Some(Entry::AiModel);
         assert!(background_press(&mut entry, 23.0).drag);
         assert!(entry.is_none());
-        entry = Some(Entry::ClipboardHotkey);
+        entry = Some(Entry::AiModel);
         let effect = background_press(&mut entry, 125.0);
         assert!(effect.drag && effect.repaint);
         assert!(entry.is_none());
@@ -1236,7 +1236,7 @@ mod tests {
         })?;
         view.settings.has_seen_cpp26_notice = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::ControlCenter, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::ControlCenter, true)?;
         dialog.animate_navigation(3000.0)?;
         let before = crate::settings_editor::order(&dialog.editor.data, List::Controls);
         dialog.editor.input.keyboard_focus =
@@ -1285,7 +1285,7 @@ mod tests {
         })?;
         view.settings.enable_you_tube_subtitles = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Advanced, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Advanced, true)?;
         let original = dialog.editor.data.subtitle_priority.clone();
         dialog.pointer.priority_drag = Some((List::Subtitles, 0));
         dialog.editor.begin_priority_drag(List::Subtitles, 0, 100.0);
@@ -1318,7 +1318,7 @@ mod tests {
         })?;
         view.settings.has_seen_cpp26_notice = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Performance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Performance, true)?;
         dialog.pointer.priority_drag = Some((List::Controls, 0));
         let esc = MSG {
             hwnd: dialog.hwnd,
@@ -1358,7 +1358,7 @@ mod tests {
         })?;
         view.settings.has_seen_cpp26_notice = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Performance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Performance, true)?;
         dialog.jobs.preset_query = Some((
             store.preset(&dialog.editor.data, None)?,
             Box::new(dialog.editor.data.clone_clean()),
@@ -1400,7 +1400,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.surface.renderer.reduced_motion = false;
         dialog.animate_navigation(3000.0)?;
         for (idx, &(section, _)) in crate::settings_editor::SECTIONS.iter().rev().enumerate() {
@@ -1430,7 +1430,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         dialog.begin_close(&view, 5000.0)?;
         assert!(dialog.closing && dialog.navigating() && !dialog.close_finished());
@@ -1468,7 +1468,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         dialog.animate_navigation(4000.0)?;
         assert!(!dialog.navigating() && dialog.surface.renderer.max_scroll > 0.0);
@@ -1503,7 +1503,7 @@ mod tests {
         view.settings.enable_interaction_sounds = false;
         view.settings.language = "en".into();
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         let renderer = &mut dialog.surface.renderer;
         dialog.editor.input.keyboard_focus =
@@ -1543,7 +1543,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.animate_navigation(3000.0)?;
         assert_eq!(dialog.cursor_at((115.0, 54.0)), CursorKind::IBeam);
         assert_eq!(dialog.cursor_at((823.0, 54.0)), CursorKind::Hand);
@@ -1574,7 +1574,7 @@ mod tests {
         view.settings.has_seen_cpp26_notice = true;
         view.settings.enable_local_only_mode = true;
         let owner = create(ptr::null_mut(), POINT::default())?;
-        let mut dialog = Dialog::new(owner, &view, (Section::Appearance, None), true)?;
+        let mut dialog = Dialog::new(owner, &view, Section::Appearance, true)?;
         dialog.surface.renderer.reduced_motion = false;
         dialog.animate_navigation(3000.0)?;
         dialog.animate_navigation(4000.0)?;
@@ -1638,7 +1638,7 @@ mod tests {
             view.settings.enable_interaction_sounds = false;
             view.settings.language = "en".into();
             let owner = create(ptr::null_mut(), POINT::default())?;
-            let mut dialog = Dialog::new(owner, &view, (section, None), true)?;
+            let mut dialog = Dialog::new(owner, &view, section, true)?;
             dialog.animate_navigation(3000.0)?;
             Ok(Self {
                 dialog,
@@ -2634,12 +2634,7 @@ enum Effect {
 }
 
 impl Dialog {
-    fn new(
-        owner: HWND,
-        view: &super::MainView,
-        (section, hotkey_error): (Section, Option<&'static str>),
-        probe: bool,
-    ) -> Result<Self> {
+    fn new(owner: HWND, view: &super::MainView, section: Section, probe: bool) -> Result<Self> {
         let data = &view.settings;
         let work = monitor_work(bounds(owner)?)?;
         let hwnd = create(owner, placement(work, SIZE::default(), None))?;
@@ -2666,18 +2661,12 @@ impl Dialog {
         };
         SETTINGS_HWND.set(hwnd as isize);
         SETTINGS_CURSOR.set(CursorKind::Arrow);
-        dialog.finish_open(work, view, (section, hotkey_error))?;
+        dialog.finish_open(work, view, section)?;
         Ok(dialog)
     }
 
-    fn finish_open(
-        &mut self,
-        work: RECT,
-        view: &super::MainView,
-        (section, hotkey_error): (Section, Option<&'static str>),
-    ) -> Result<()> {
+    fn finish_open(&mut self, work: RECT, view: &super::MainView, section: Section) -> Result<()> {
         let data = &view.settings;
-        self.editor.notices.hotkey_error = hotkey_error;
         if data.invisible_mode {
             super::apply_visibility(self.hwnd, true);
         }
@@ -2705,7 +2694,9 @@ impl Dialog {
             return Ok(());
         }
         match section {
-            Section::Devices if self.editor.devices.displays.is_empty() => self.discover()?,
+            Section::Appearance | Section::Devices if self.editor.devices.displays.is_empty() => {
+                self.discover()?
+            }
             Section::Translation => self.detect_hardware()?,
             Section::Performance => {
                 if let Some(store) = store {
@@ -3424,6 +3415,15 @@ impl Dialog {
         Ok(())
     }
 
+    /// Shown by the pages of the search and of privacy.
+    pub(super) fn shortcuts_changed(&mut self, status: crate::halo::keys::Status) -> Result<()> {
+        self.editor.notices.hotkeys = status;
+        if matches!(self.editor.section, Section::Spotlight | Section::Privacy) {
+            self.paint(false)?;
+        }
+        Ok(())
+    }
+
     fn devices_changed(&mut self, message: u32) -> Result<()> {
         if message == WM_DISPLAYCHANGE {
             self.editor.devices.displays.clear();
@@ -3448,7 +3448,7 @@ impl Dialog {
         if let Some(job) = &mut self.jobs.devices {
             job.stale = true;
         } else if !self.probe
-            && (self.editor.section == Section::Devices
+            && (matches!(self.editor.section, Section::Appearance | Section::Devices)
                 || self.editor.searching()
                 || self.jobs.loaded.search)
         {
@@ -3480,7 +3480,9 @@ impl Dialog {
             self.refresh_devices()?;
             return Ok(Effect::None);
         }
-        if self.editor.section == Section::Devices || self.editor.searching() {
+        if matches!(self.editor.section, Section::Appearance | Section::Devices)
+            || self.editor.searching()
+        {
             self.close_device_dropdown();
             Ok(Effect::Paint)
         } else {
@@ -3548,7 +3550,6 @@ impl Dialog {
             || self.surface.renderer.dropdown_moving()
             || self.surface.renderer.closing_dropdown_moving()
             || self.surface.renderer.shadow_moving()
-            || self.surface.renderer.notice.moving()
             || self.surface.renderer.restart.moving()
             || self.surface.renderer.announcement.moving()
             || self
@@ -3706,9 +3707,6 @@ impl Dialog {
     }
 
     fn present_animations(&mut self, elapsed: f64) -> Result<()> {
-        if self.surface.renderer.notice.moving() {
-            self.present_notice(elapsed)?;
-        }
         if self.surface.renderer.shadow_moving()
             && self
                 .surface
@@ -3831,7 +3829,6 @@ impl Dialog {
             && !r.closing_dropdown_moving()
             && self.editor.input.dropdown.is_none()
             && !r.dropdown_moving()
-            && !r.notice.moving()
             && !r.navigation.moving()
             && !r.shadow_moving()
     }
@@ -3879,17 +3876,6 @@ impl Dialog {
             self.animate_active(elapsed)?;
         }
         Ok(())
-    }
-
-    fn present_notice(&mut self, elapsed: f64) -> Result<()> {
-        let renderer = &mut self.surface.renderer;
-        let hiding = renderer.notice.leaving();
-        renderer.advance_notice(elapsed);
-        if (hiding && !renderer.notice.moving()) || self.editor.input.dropdown.is_some() {
-            return self.paint(false);
-        }
-        self.surface.upload(|r| (&r.image, r.notice_clip()))?;
-        self.show_current()
     }
 
     fn show_current(&self) -> Result<()> {
@@ -4492,11 +4478,7 @@ impl Dialog {
             }
             self.schedule_profile_status_hide();
         }
-        self.editor.committed(pending.dismiss);
-        if pending.dismiss {
-            self.surface.renderer.notice.dismiss();
-            return Effect::Paint;
-        }
+        self.editor.committed();
         Effect::Saved {
             close: pending.close,
             restart: pending.restarts(),
@@ -4873,11 +4855,7 @@ impl Dialog {
             return Ok(Effect::Paint);
         }
         let Some((rect, action)) = hit else {
-            if let Some(page) = self
-                .surface
-                .renderer
-                .main_scrollbar_page(&self.editor, point)
-            {
+            if let Some(page) = self.surface.renderer.main_scrollbar_page(point) {
                 self.editor.stop_scroll();
                 self.editor.scroll =
                     (self.editor.scroll + page).clamp(0.0, self.surface.renderer.max_scroll);
@@ -5029,18 +5007,9 @@ impl Dialog {
                 }
                 return Ok(Effect::Paint);
             }
-            Action::Save(_)
-            | Action::RestartNow
-            | Action::Dismiss
-            | Action::Cpp26Details
-            | Action::Preset(_) => {
+            Action::Save(_) | Action::RestartNow | Action::Preset(_) => {
                 if let Err(error) = self.start_save(store, action) {
                     self.failure(&error);
-                } else if matches!(action, Action::Cpp26Details) && !self.probe {
-                    open_link(
-                        self.hwnd,
-                        "https://github.com/andritianaa/halo/discussions/32",
-                    );
                 }
                 return Ok(Effect::None);
             }
@@ -5775,7 +5744,7 @@ impl Dialog {
             let look = crate::halo::tools::Look {
                 window: self.hwnd as isize,
                 scale: self.surface.scale,
-                top: renderer.content_top(&self.editor),
+                top: crate::settings_view::CONTENT_TOP,
                 accent: self.editor.data.accent_color.clone(),
                 reduced: renderer.reduced_motion,
                 mirrored: renderer.rtl,
@@ -6836,17 +6805,9 @@ impl Preview {
         if !self.probe {
             dialog.editor.notices.unseen_settings = self.preferences.unseen_settings();
         }
-        dialog.editor.notices.hotkeys.invisible_registered =
-            !self.probe && self.invisible_shortcut.matches(0x5650, (0x49 << 16) | 7);
-        dialog.editor.notices.hotkeys.spotlight_conflict = !self.probe
-            && self
-                .panels
-                .spotlight
-                .as_ref()
-                .is_some_and(|host| !host.hotkey_registered());
+        dialog.editor.notices.hotkeys = crate::halo::keys::status();
         dialog.ensure_section_data(section, Some(&self.preferences))?;
-        if (dialog.editor.notices.hotkeys.invisible_registered
-            || dialog.editor.notices.hotkeys.spotlight_conflict
+        if (dialog.editor.notices.hotkeys != crate::halo::keys::Status::default()
             || section == Section::Updates)
             && !dialog.surface.renderer.entering()
         {
@@ -6900,19 +6861,13 @@ impl Preview {
         self.hover_due = None;
         self.discard_closing_settings();
         if let Some(dialog) = &mut self.panels.settings_window {
-            dialog.editor.notices.hotkeys.invisible_registered =
-                !self.probe && self.invisible_shortcut.matches(0x5650, (0x49 << 16) | 7);
+            dialog.editor.notices.hotkeys = crate::halo::keys::status();
             if !self.probe && section == Section::AiUsage {
                 dialog.seed_usage(&self.view);
             }
             Self::resume_settings(dialog, &self.preferences, section, now)?;
         } else {
-            let mut dialog = Dialog::new(
-                self.hwnd,
-                &self.view,
-                (section, self.clipboard.shortcut.error),
-                self.probe,
-            )?;
+            let mut dialog = Dialog::new(self.hwnd, &self.view, section, self.probe)?;
             // Surface allocation and the first layout precede the visible animation.
             self.init_dialog_state(&mut dialog, section, now)?;
             self.panels.settings_window = Some(dialog);
@@ -7171,7 +7126,8 @@ impl Preview {
                 return Ok(false);
             }
         };
-        let hotkey_changed = self.sync_clipboard_settings(&data, &baseline, committed);
+        let clipboard = effective_clipboard_settings(&data, &baseline, committed);
+        self.clipboard.configure(self.hwnd, &clipboard, self.probe);
         let weather_online =
             committed || (!baseline.enable_local_only_mode && baseline.allow_online_weather);
         if committed
@@ -7205,33 +7161,9 @@ impl Preview {
         self.configure_updates(now, committed)?;
         let spotlight_data = effective_spotlight_settings(&data, &baseline, committed);
         self.configure_spotlight(&spotlight_data);
-        let spotlight_changed = self.sync_spotlight_conflict();
         self.configure_translation(&data);
         self.sync_live_usage(&baseline, committed, close_after)?;
-        if close_after.is_none()
-            && (hotkey_changed || spotlight_changed)
-            && let Some(dialog) = &mut self.panels.settings_window
-        {
-            dialog.paint(false)?;
-        }
         Ok(true)
-    }
-
-    fn sync_clipboard_settings(
-        &mut self,
-        data: &NotchSettings,
-        baseline: &NotchSettings,
-        committed: bool,
-    ) -> bool {
-        let effective = effective_clipboard_settings(data, baseline, committed);
-        self.clipboard.configure(self.hwnd, &effective, self.probe);
-        let error = self.clipboard.shortcut.error;
-        let Some(dialog) = &mut self.panels.settings_window else {
-            return false;
-        };
-        let changed = dialog.editor.notices.hotkey_error != error;
-        dialog.editor.notices.hotkey_error = error;
-        changed
     }
 
     fn sync_live_usage(
@@ -7255,21 +7187,6 @@ impl Preview {
             dialog.paint(false)?;
         }
         Ok(())
-    }
-
-    fn sync_spotlight_conflict(&mut self) -> bool {
-        let conflict = !self.probe
-            && self
-                .panels
-                .spotlight
-                .as_ref()
-                .is_some_and(|host| !host.hotkey_registered());
-        let Some(dialog) = &mut self.panels.settings_window else {
-            return false;
-        };
-        let changed = dialog.editor.notices.hotkeys.spotlight_conflict != conflict;
-        dialog.editor.notices.hotkeys.spotlight_conflict = conflict;
-        changed
     }
 
     fn banner_layout_changed(&self, data: &NotchSettings) -> bool {

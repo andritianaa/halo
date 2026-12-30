@@ -45,7 +45,6 @@ fn entry_key(entry: Entry) -> String {
         Entry::Number(index) => format!("entry.number.{index}"),
         Entry::UsageColor(index) => format!("entry.usageColor.{index}"),
         Entry::City => "entry.city".into(),
-        Entry::ClipboardHotkey => "entry.clipboardHotkey".into(),
         Entry::Youtube => "entry.youtube".into(),
         Entry::AiKey => "entry.aiKey".into(),
         Entry::AiModel => "entry.aiModel".into(),
@@ -178,8 +177,12 @@ const IDLE_FLAGS: [Row; 3] = [
     ("settings.idleWidget.hoverOnly", flag!(idle_hover_only)),
 ];
 
+const INDICATORS: &str = "settings.privacy.indicators";
+
 /// Height of the place picker, above the colours.
 pub(super) const DOCK_PICKER: f64 = 296.0;
+/// Height of the choice of the screen, under it, when there are several.
+const SCREEN_PICKER: f64 = 124.0;
 
 const TRAY_SLIDERS: [(&str, Slider); 2] = [
     ("settings.trayCaptureDelay", Slider::Delay),
@@ -309,7 +312,7 @@ fn rows(section: Section) -> &'static [Row] {
 impl Ui<'_> {
     pub(super) fn page_height(&self) -> f64 {
         match self.editor.section {
-            Section::Devices => 406.0,
+            Section::Devices => 282.0,
             Section::Skins => 202.64,
             _ => 500.0,
         }
@@ -515,7 +518,7 @@ impl Ui<'_> {
         self.component(y, 44.0, |ui| {
             let x = if matches!(entry, Entry::UsageColor(_)) {
                 338.0
-            } else if entry == Entry::ClipboardHotkey || ui.editor.searching() {
+            } else if ui.editor.searching() {
                 254.0
             } else {
                 282.0
@@ -613,23 +616,27 @@ impl Ui<'_> {
         Ok(())
     }
 
+    pub(super) fn search_hint(&self) -> String {
+        let chosen = self.editor.notices.hotkeys.search.as_deref();
+        let shortcut = crate::halo::keys::localized(chosen.unwrap_or("Alt + {space}"), self.locale);
+        self.locale
+            .get("settings.enableSpotlight.hint")
+            .replace("{shortcut}", &shortcut)
+    }
+
     pub(super) fn spotlight(&mut self, top: f64) -> Result<f64> {
-        let intro = self.wrap_lines(
-            &self.locale.get("settings.enableSpotlight.hint"),
-            551.2,
-            12.0,
-        )?;
-        let conflict = if self.editor.data.enable_spotlight
-            && self.editor.notices.hotkeys.spotlight_conflict
-        {
-            self.wrap_lines(
-                &self.locale.get("settings.enableSpotlight.conflict"),
-                551.2,
-                11.5,
-            )?
-        } else {
-            Vec::new()
-        };
+        let intro = self.search_hint();
+        let intro = self.wrap_lines(&intro, 551.2, 12.0)?;
+        let conflict =
+            if self.editor.data.enable_spotlight && self.editor.notices.hotkeys.search_taken {
+                self.wrap_lines(
+                    &self.locale.get("settings.enableSpotlight.conflict"),
+                    551.2,
+                    11.5,
+                )?
+            } else {
+                Vec::new()
+            };
         let conflict_h = if conflict.is_empty() {
             0.0
         } else {
@@ -1622,24 +1629,7 @@ impl Ui<'_> {
                 _ => {}
             }
         }
-        self.component(y - 19.4, 20.0, |ui| {
-            ui.canvas.menu_text(
-                &ui.locale.get("settings.clipboardHotkey"),
-                (254.0, y - 9.4, 551.2),
-                (14.0, TEXT),
-            )?;
-            Ok(())
-        })?;
-        self.field(Entry::ClipboardHotkey, y + 12.0)?;
-        let hint = self.wrapped(
-            self.editor.hotkey_hint(),
-            254.0,
-            y + 74.2,
-            551.2,
-            12.0,
-            18.0,
-        )?;
-        Ok(y + 117.0 + hint - top)
+        Ok(y + 3.0 - top)
     }
 
     fn branch(&mut self, x: f64, y: f64, height: f64) {
@@ -1840,6 +1830,32 @@ impl Ui<'_> {
         Ok(first + 10.0 + second)
     }
 
+    /// The colours of the privacy dot, the first one winning, from `top` down. Returns the
+    /// height they take, which is all it does without a place to draw them.
+    fn indicator_legend(&mut self, top: Option<f64>) -> Result<f64> {
+        const HEIGHT: f64 = 28.0;
+        let (mut x, mut y) = (254.0, 0.0);
+        for (name, color) in crate::privacy::LEGEND {
+            let label = self.locale.get(&format!("{INDICATORS}.{name}"));
+            let text = self.canvas.font.label(&label, 12.0)?.advance / self.canvas.target.scale;
+            let width = text + 38.0;
+            if x > 254.0 && x + width > 805.2 {
+                (x, y) = (254.0, y + HEIGHT + 8.0);
+            }
+            if let Some(top) = top {
+                let middle = top + y + HEIGHT / 2.0;
+                self.canvas
+                    .fill([x, top + y, width, HEIGHT], HEIGHT / 2.0, [32; 3]);
+                self.canvas
+                    .fill([x + 12.0, middle - 4.0, 8.0, 8.0], 4.0, color);
+                self.canvas
+                    .menu_text(&label, (x + 26.0, middle, text + 4.0), (12.0, TEXT))?;
+            }
+            x += width + 8.0;
+        }
+        Ok(y + HEIGHT + 6.0)
+    }
+
     pub(super) fn privacy(&mut self, top: f64) -> Result<f64> {
         let options = rows(Section::Privacy);
         let mut hints = Vec::with_capacity(options.len());
@@ -1847,14 +1863,21 @@ impl Ui<'_> {
         for &(key, _) in options {
             let mut text = self.locale.get(&format!("{key}.hint"));
             if key == "settings.privacy.invisible" {
+                const DEFAULT: &str = "Ctrl + Alt + Shift + I";
+                let chosen = self.editor.notices.hotkeys.invisible.as_deref();
+                let key = if chosen.is_some() {
+                    "settings.privacy.invisible.shortcut"
+                } else {
+                    "settings.privacy.invisible.shortcutUnavailable"
+                };
                 text.push(' ');
-                text.push_str(&self.locale.get(
-                    if self.editor.notices.hotkeys.invisible_registered {
-                        "settings.privacy.invisible.shortcut"
-                    } else {
-                        "settings.privacy.invisible.shortcutUnavailable"
-                    },
+                text.push_str(&self.locale.get(key).replace(
+                    DEFAULT,
+                    &crate::halo::keys::localized(chosen.unwrap_or(DEFAULT), self.locale),
                 ));
+            }
+            if key == INDICATORS {
+                height += self.indicator_legend(None)?;
             }
             let width = if hints.is_empty() { 521.2 } else { 551.2 };
             let lines = self.wrap_lines(&text, width, 12.0)?;
@@ -1926,7 +1949,11 @@ impl Ui<'_> {
             } else {
                 self.flag(key, 254.0, y, field)?;
             }
-            y += 72.0 + self.render_lines(&hints[i], (254.0, y + 32.1), 12.0, 18.0)?;
+            let hint = self.render_lines(&hints[i], (254.0, y + 32.1), 12.0, 18.0)?;
+            if key == INDICATORS {
+                y += self.indicator_legend(Some(y + 30.0 + hint))?;
+            }
+            y += 72.0 + hint;
         }
         for (x, key, action, cleared) in [
             (
@@ -2538,7 +2565,6 @@ impl Ui<'_> {
     fn devices(&mut self, top: f64) -> Result<()> {
         let mut y = top + 38.0;
         for (kind, key) in [
-            (Choice::Monitor, "settings.activeMonitor"),
             (Choice::Camera, "settings.camera"),
             (Choice::Speaker, "settings.visualizerAudio"),
         ] {
@@ -2768,11 +2794,7 @@ impl Ui<'_> {
         self.canvas.fill(
             [x - 26.0, y - 13.0, 52.0, 26.0],
             13.0,
-            tint(
-                track,
-                super::switch_color(&self.editor.data.accent_color),
-                on,
-            ),
+            tint(track, super::SWITCH_ON, on),
         );
         let thumb = x - 13.0 + offset;
         self.canvas.fill(
@@ -2799,6 +2821,26 @@ impl Ui<'_> {
         })
     }
 
+    /// The screen that shows the notch. Hidden while there is nothing to choose.
+    fn screen_picker(&mut self, start: f64) -> Result<f64> {
+        if Choice::Monitor.options(self.editor, self.locale).0.len() < 2 {
+            return Ok(0.0);
+        }
+        let width = self.control_right - 254.0;
+        let y = start + 38.0;
+        self.text("settings.activeMonitor", 254.0, y, width, 14.0, TEXT)?;
+        self.text(
+            "settings.activeMonitor.hint",
+            254.0,
+            y + 23.0,
+            width,
+            12.0,
+            MUTED,
+        )?;
+        self.combo([254.0, y + 39.0, width, 44.0], Choice::Monitor)?;
+        Ok(SCREEN_PICKER)
+    }
+
     fn dock_screen(&mut self, y: f64) {
         use crate::halo::dock::{Along, Edge, SPOTS, of};
         let width = self.control_right - 254.0;
@@ -2809,7 +2851,10 @@ impl Ui<'_> {
         // Dragged somewhere else, the notch is at none of them.
         let dragged = self.editor.data.custom_notch_position.is_some();
         let chosen = of(&self.editor.data);
-        let accent = super::switch_color(&self.editor.data.accent_color);
+        let accent = match super::accent_swatch(&self.editor.data.accent_color) {
+            ("default", ..) => super::SWITCH_ON,
+            (_, accent, _) => accent,
+        };
         for (index, (_, dock)) in SPOTS.into_iter().enumerate() {
             let (long, thin) = if dock.side() {
                 (34.0, 9.0)
@@ -2846,6 +2891,7 @@ impl Ui<'_> {
         self.dock_picker(start)?;
         let page = start;
         let start = start + DOCK_PICKER;
+        let start = start + self.screen_picker(start)?;
         let d = &self.editor.data;
         let name = self
             .locale

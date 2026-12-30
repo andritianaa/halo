@@ -94,7 +94,7 @@ pub fn alpha(mut h: Hsla, a: f32) -> Hsla { h.a *= a; h }
 /// Semantic colours: shadcn's theme variables (Neutral).
 ///
 /// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Halo notes's dark
-/// page is lighter (#1c1c1c), so popovers and cards go one step up (0.269) and `accent`, drawn on
+/// page is lighter (#131313), so popovers and cards go one step up (0.269) and `accent`, drawn on
 /// them, with them (0.371, shadcn's own dark accent on its site).
 pub mod color {
     use super::{alpha, hex, neutral::*, pick};
@@ -109,10 +109,18 @@ pub mod color {
     pub fn card() -> Hsla { popover() }
     pub fn primary() -> Hsla { pick(N900, N200) }
     pub fn primary_foreground() -> Hsla { pick(N50, N900) }
+    /// A ticked box, the main button of a dialog: the window's pastel (`theme::pastel`), dark ink on it.
+    pub fn fill() -> Hsla { crate::theme::pastel::fill() }
+    pub fn fill_hover() -> Hsla { crate::theme::pastel::fill_hover() }
+    pub fn fill_foreground() -> Hsla { hex(crate::theme::pastel::INK) }
+    /// A switch that is on: Halo's green, in both looks.
+    pub fn switch_on() -> Hsla { hex(0x30d158) }
     pub fn secondary() -> Hsla { pick(N100, N800) }
     pub fn secondary_foreground() -> Hsla { pick(N900, N50) }
     /// What is selected.
     pub fn muted() -> Hsla { pick(N100, N800) }
+    /// Under a segmented switch: `muted`, which in the dark is the card it sits on, so there the page.
+    pub fn track() -> Hsla { if crate::theme::dark() { background() } else { muted() } }
     /// Captions, icons, row numbers.
     pub fn muted_foreground() -> Hsla { pick(N500, N400) }
     /// Selected text in a field: Halo notes's blue at 24%, as in the document (`Theme::selection`).
@@ -362,7 +370,8 @@ pub mod radius {
     /// Badges and switches (`rounded-4xl` / `rounded-full`).
     pub const PILL: f32 = 999.;
     /// A sidebar row, and what is dragged as one (a block picked up in a note).
-    pub const ROW: f32 = 9.;
+    /// Half its height: a pill, as the picked page in Halo's settings.
+    pub const ROW: f32 = 15.;
 }
 
 /// Type sizes (Tailwind's text-sm / text-xs).
@@ -473,16 +482,16 @@ pub const R: f32 = 12.;
 /// `rounded-xl` p-6 gap-6; tables h-10 heads over p-2 cells; cards `rounded-xl`.
 pub const G: Geo = Geo {
     text: text::SM, text_xs: text::XS,
-    button_h: 36., button_r: R - 2., button_px: 10., button_sm_h: 32.,
+    button_h: 36., button_r: radius::PILL, button_px: 10., button_sm_h: 32.,
     field_h: 36., field_r: R - 2., field_sm_h: 32., field_sm_r: R - 2., field_px: 10.,
     area_r: R - 2., area_px: 10., area_py: 8.,
     menu_r: R - 2., menu_pad: 4., menu_row_h: 32., menu_row_r: R - 4., menu_row_px: 8., menu_gap: 8., rule_inset: 12., sidebar_gap: 1.,
     popover_pad: 16., popover_gap: 16., panel_gap: 8., label_gap: 12., field_group_gap: 28., section_gap: 32.,
     dialog_r: R + 4., dialog_pad: 24., dialog_gap: 24.,
     badge_h: 20., badge_r: radius::PILL, badge_px: 8.,
-    checkbox: 16., checkbox_r: 4., switch_w: 32., switch_h: 18.4, thumb: 16.,
+    checkbox: 16., checkbox_r: 4., switch_w: 40., switch_h: 23.2, thumb: 20.,
     tool_h: 28., tool_r: R - 2.,
-    seg_h: 36., seg_pad: 3., seg_r: R,
+    seg_h: 36., seg_pad: 3., seg_r: 18.,
     table_head: 40., row_short: 36., row_medium: 44., cell_px: 8., frame_r: R + 4., card_r: R + 4., item_px: 16., item_py: 14.,
     toast_r: R + 8., toast_px: 16., toast_py: 16., tip_r: R - 2., tip_px: 12., tip_py: 6.,
     add_row_h: 36., footer_h: 40., group_h: 36.,

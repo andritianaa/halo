@@ -445,7 +445,7 @@ impl Workspace {
             .child(div().h(px(1.)).mx(px(ROW_X)).when(rule, |d| d.bg(Theme::line_divider())))
             .child(div().id(("note-preview", i)).relative().px(px(ROW_X)).py(px(10.)).rounded(px(crate::sidebar::ROW_R)).cursor_control()
                 // the open note in the sidebar's selected grey, a step fainter by default
-                // (`NOTES_SELECTED`); kept when the focus leaves the column: it is the note open,
+                // (`Theme::notes_selected`); kept when the focus leaves the column: it is the note open,
                 // not a focus highlight (that is the ring), as Notes keeps its row lit
                 .when(selected, |d| d.bg(Theme::notes_selected()))
                 .when(menu && !selected, |d| d.bg(Theme::sidebar_selected()))

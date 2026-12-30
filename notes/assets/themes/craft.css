@@ -88,7 +88,6 @@
   --token-block-placeholder: #1f222540;
   --token-text-disabled: #1f22254d;
   --token-text-code: #303335;
-  --token-primary-500: #3a85f7;
   --token-primary-fill-1: #f0f5fe;
   --token-bg-overlay: #f7f7f7;
   --token-line-divider: #0000000f;
@@ -97,8 +96,6 @@
   --token-fill-hover-strong: #0000000f;
   --token-fill-pressed: #00000017;
   --token-fill-turninto-active: #e3edfd;
-  --token-block-hover: #3a85f714;
-  --token-block-selected: #3a85f724;
   --token-handle-active: #0000000f;
   --token-size-cell: #f7f7f7;
   --token-size-cell-border: #eaebeb;
@@ -107,8 +104,6 @@
   --token-swatch-border: #00000014;
   --token-block-bg-area: #00000008;
   --token-shadow: #00000014;
-  --token-code-hover-ring: #3a85f759;
-  --token-pinned: #3a85f7;
   --token-table-bar-hover: #dedfe0;
   --token-table-bar-selected: #c6dafc;
   --token-danger-bar: #ff6467;
@@ -116,18 +111,13 @@
   --token-danger: #e7000b;
   --token-sidebar-text: #1f2225d9;
   --token-sidebar-hover: #0000000b;
-  --token-sidebar-selected: #00000012;
   --token-sidebar-section: #333739;
   --token-button-border: #00000013;
   --token-code-gutter-line: #e8e8e8;
   --token-caption: #7e8287;
-  --token-menu-highlight: #3a85f7;
   --token-popover-bg: #fafafa;
   --token-spelling: #fb2c36;
   --token-grammar: #00c950;
-  --token-comment-bg: #3a85f71f;
-  --token-comment-bg-active: #3a85f733;
-  --token-comment-line: #3a85f7e6;
 }
 
 .page {
@@ -137,11 +127,11 @@
   font-size: 15px;
   line-height: 22px;
   max-width: 820px;
-  caret-color: #3a85f7;
+  caret-color: #5f7567;
 }
 
 ::selection {
-  background-color: #3a85f73d;
+  background-color: #92b49f6b;
 }
 
 p {
@@ -316,7 +306,7 @@ ol li::marker {
 }
 
 .task:checked {
-  background-color: #3a85f7;
+  background-color: #5f7567;
   color: #ffffff;
 }
 

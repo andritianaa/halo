@@ -73,11 +73,13 @@ impl Default for OverlayConfig {
 pub struct HotkeyConfig {
     /// Show / expand / collapse the overlay.
     pub toggle_overlay: String,
+    /// The global shortcuts the user has changed, by name; empty for none.
+    pub keys: BTreeMap<String, String>,
 }
 
 impl Default for HotkeyConfig {
     fn default() -> Self {
-        Self { toggle_overlay: "Ctrl+Alt+H".into() }
+        Self { toggle_overlay: "Ctrl+Alt+H".into(), keys: BTreeMap::new() }
     }
 }
 

@@ -1,15 +1,15 @@
 /*
- * Halo notes document theme: Feishu
+ * Halo notes document theme: Classic
  *
  * Each property shows its current value. Save edits to see them immediately.
  * See docs/THEMES.md for selectors and properties.
  */
 
 :root {
-  --theme-name: "飞书";
-  --theme-name-en: "Feishu";
+  --theme-name: "经典";
+  --theme-name-en: "Classic";
   --theme-author: "Halo notes";
-  --theme-description: "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。";
+  --theme-description: "正文 16 / 26，标题 Medium，蓝色链接。";
   /* Block rendering style: craft or feishu */
   --theme-base: feishu;
 
@@ -88,7 +88,6 @@
   --token-block-placeholder: #bbbfc4;
   --token-text-disabled: #bbbfc4;
   --token-text-code: #2b2f36;
-  --token-primary-500: #336df4;
   --token-primary-fill-1: #f0f4ff;
   --token-bg-overlay: #f5f6f7;
   --token-line-divider: #1f232926;
@@ -97,8 +96,6 @@
   --token-fill-hover-strong: #1f23291a;
   --token-fill-pressed: #1f23291f;
   --token-fill-turninto-active: #e0e9ff;
-  --token-block-hover: #1456f01a;
-  --token-block-selected: #1456f02e;
   --token-handle-active: #eff0f1;
   --token-size-cell: #f2f3f5;
   --token-size-cell-border: #eff0f1;
@@ -107,8 +104,6 @@
   --token-swatch-border: #1f232914;
   --token-block-bg-area: #646a730d;
   --token-shadow: #1f23291a;
-  --token-code-hover-ring: #c2d4ff;
-  --token-pinned: #10a893;
   --token-table-bar-hover: #dee0e3;
   --token-table-bar-selected: #c5d3fb;
   --token-danger-bar: #ff7570;
@@ -116,18 +111,13 @@
   --token-danger: #f54a45;
   --token-sidebar-text: #1f2225d9;
   --token-sidebar-hover: #0000000b;
-  --token-sidebar-selected: #00000012;
   --token-sidebar-section: #333739;
   --token-button-border: #00000013;
   --token-code-gutter-line: #e8e8e8;
   --token-caption: #7e8287;
-  --token-menu-highlight: #3a85f7;
   --token-popover-bg: #fafafa;
   --token-spelling: #f54a45;
   --token-grammar: #34c724;
-  --token-comment-bg: #3a85f71f;
-  --token-comment-bg-active: #3a85f733;
-  --token-comment-line: #3a85f7e6;
 }
 
 .page {
@@ -141,7 +131,7 @@
 }
 
 ::selection {
-  background-color: #1456f02e;
+  background-color: #92b49f6b;
 }
 
 p {
@@ -302,11 +292,11 @@ ul {
 }
 
 ul li::marker {
-  color: #1456f0;
+  color: #5f7567;
 }
 
 ol li::marker {
-  color: #1456f0;
+  color: #5f7567;
 }
 
 .task {
@@ -316,7 +306,7 @@ ol li::marker {
 }
 
 .task:checked {
-  color: #336df4;
+  color: #5f7567;
 }
 
 .task-done {

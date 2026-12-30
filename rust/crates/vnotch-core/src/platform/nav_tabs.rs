@@ -7,7 +7,7 @@ use crate::platform::geometry::round_to_i32_ties_even;
 pub const DEFAULT_NAV_TABS: &str = "Media,Secondary,Timer,AudioMixer,Camera,AiUsage,Halo,Notes";
 
 /// How many icons fit in the notch's top bar, pages and tools together.
-pub const MAX_NAV_TABS: usize = 8;
+pub const MAX_NAV_TABS: usize = 10;
 
 /// Canonical supported navigation tab keys in default order: the notch's pages, then its tools.
 pub const SUPPORTED_NAV_TAB_KEYS: [&str; 24] = [

@@ -530,16 +530,18 @@ fn delete_shortcut_dir(
     if !is_directory_attr(meta.attributes) {
         return Ok(());
     }
-    let shortcut = path.join("Halo.lnk");
-    if let Some(lnk_meta) = inspector.inspect_entry(&shortcut)?
-        && is_reparse_point_attr(lnk_meta.attributes)
-        && is_blocked_reparse_tag(lnk_meta.reparse_tag)
-    {
-        return Err(VnCoreError::Failure(
-            "shortcut is a blocked reparse point".to_owned(),
-        ));
+    for name in ["Halo.lnk", "Halo notes.lnk"] {
+        let shortcut = path.join(name);
+        if let Some(lnk_meta) = inspector.inspect_entry(&shortcut)?
+            && is_reparse_point_attr(lnk_meta.attributes)
+            && is_blocked_reparse_tag(lnk_meta.reparse_tag)
+        {
+            return Err(VnCoreError::Failure(
+                "shortcut is a blocked reparse point".to_owned(),
+            ));
+        }
+        remove_entry_if_present(&shortcut, false, inspector)?;
     }
-    remove_entry_if_present(&shortcut, false, inspector)?;
     let mut remaining = fs::read_dir(path).map_err(|e| VnCoreError::Failure(e.to_string()))?;
     if remaining.next().is_none() {
         remove_entry_if_present(path, true, inspector)?;

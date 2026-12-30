@@ -100,8 +100,8 @@ impl Theme {
     pub fn text_disabled() -> Hsla { if crate::theme::dark() { crate::theme::Theme::text_disabled() } else { c(ud::N400) } }
     pub fn text_code() -> Hsla { c(ud::N800) }
     pub fn link() -> Hsla { crate::theme::lift(c(ud::B500), 4.5) }
-    pub fn primary() -> Hsla { c(ud::B600) }
-    pub fn primary_500() -> Hsla { c(ud::B500) }
+    pub fn primary() -> Hsla { crate::theme::pastel::mark() }
+    pub fn primary_500() -> Hsla { crate::theme::pastel::mark() }
     /// `--primary-fill-solid-01`.
     pub fn primary_fill_1() -> Hsla { c(ud::B50) }
     pub fn bg_body() -> Hsla { c(ud::N00) }
@@ -114,12 +114,12 @@ impl Theme {
     pub fn fill_pressed() -> Hsla { ta(31, 35, 41, 0.12) }
     pub fn fill_active() -> Hsla { ta(20, 86, 240, 0.15) }
     pub fn fill_turninto_active() -> Hsla { c(ud::B100) }
-    pub fn selection() -> Hsla { ta(20, 86, 240, 0.18) }
+    pub fn selection() -> Hsla { crate::theme::Theme::selection() }
     /// `--ccmtoken-doc-block-bg-hover`: a block whose handle menu is open
     /// (`.block.hovered`, radius 8), a selected table's cells.
-    pub fn block_hover() -> Hsla { ta(20, 86, 240, 0.10) }
+    pub fn block_hover() -> Hsla { crate::theme::Theme::block_hover() }
     /// `--ccmtoken-doc-block-bg-selected`: selected blocks' `.selected-mask` (radius 6).
-    pub fn block_selected() -> Hsla { ta(20, 86, 240, 0.18) }
+    pub fn block_selected() -> Hsla { crate::theme::Theme::block_selected() }
     /// Handle while hovered / its menu is open (fill-hover over white, opaque).
     pub fn handle_active() -> Hsla { c(ud::N200) }
     /// Insert-size picker cells: `--bg-base` in a 2px `--N200` frame; picked
@@ -136,10 +136,10 @@ impl Theme {
     pub fn todo_done() -> Hsla { ta(100, 106, 115, 0.7) }
     pub fn shadow() -> Hsla { ta(31, 35, 41, 0.10) }
     /// `--B200`: ring of a code block / callout whose handle menu is open.
-    pub fn code_hover_ring() -> Hsla { c(ud::B200) }
+    pub fn code_hover_ring() -> Hsla { crate::theme::Theme::code_hover_ring() }
     pub fn quote_bar() -> Hsla { c(ud::N400) }
     pub fn caret() -> Hsla { c(ud::N900) }
-    pub fn pinned() -> Hsla { c(0x10a893) }
+    pub fn pinned() -> Hsla { crate::theme::Theme::pinned() }
     /// Table header row / column fill (N100).
     pub fn table_header() -> Hsla { c(ud::N100) }
     /// Table chrome bar hover (#dee0e3) and the will-delete reds.
@@ -244,7 +244,7 @@ impl Theme { pub fn sidebar_text() -> Hsla { ca(craft::N900, 0.85) } }
 
 impl Theme { pub fn sidebar_hover() -> Hsla { ca(craft::N1000, 0.045) } }
 
-impl Theme { pub fn sidebar_selected() -> Hsla { ca(craft::N1000, 0.072) } }
+impl Theme { pub fn sidebar_selected() -> Hsla { crate::theme::Theme::sidebar_selected() } }
 
 impl Theme { pub fn sidebar_section() -> Hsla { c(0x333739) } }
 
@@ -270,7 +270,7 @@ impl Theme { pub fn code_line_number() -> Hsla { c(0xc2c2c3) } }
 
 impl Theme { pub fn caption() -> Hsla { c(0x7e8287) } }
 
-impl Theme { pub fn menu_highlight() -> Hsla { c(craft::B500) } }
+impl Theme { pub fn menu_highlight() -> Hsla { crate::theme::pastel::mark() } }
 
 impl Theme { pub fn popover_bg() -> Hsla { c(0xfafafa) } }
 

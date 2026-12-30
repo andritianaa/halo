@@ -80,6 +80,8 @@ const TEXT: Color = [200; 3];
 const MUTED: Color = [155, 164, 174];
 const INK: Color = [34, 37, 45];
 const GITHUB_URL: &str = "https://github.com/andritianaa/halo";
+/// Where the pane starts, under the header.
+pub(crate) const CONTENT_TOP: f64 = 100.0;
 const CONTENT_END: f64 = 610.4;
 
 pub fn contains([x, y, w, h]: Rect, point: (f64, f64)) -> bool {
@@ -499,28 +501,6 @@ mod tests {
     }
 
     #[test]
-    fn discussion_glyph_keeps_the_padding_of_the_xaml_canvas() -> Result<()> {
-        let data = NotchSettings {
-            has_seen_cpp26_notice: false,
-            ..NotchSettings::default()
-        };
-        let mut view = SettingsView::new(120)?;
-        view.complete_entrance(false);
-        view.draw(&Editor::new(&data, Section::Advanced))?;
-        let mut blues = 0;
-        for y in 137..178 {
-            for x in 305..346 {
-                if view.image.get_pixel(x, y)[2] > 160 {
-                    assert!((308..345).contains(&x) && (142..178).contains(&y));
-                    blues += 1;
-                }
-            }
-        }
-        assert!((750..830).contains(&blues));
-        Ok(())
-    }
-
-    #[test]
     fn announcement_buttons_advance_in_order_above_restart() -> Result<()> {
         use vnotch_core::updater::PinnedAnnouncement;
         let item = |n: u64, title: &str| PinnedAnnouncement {
@@ -545,7 +525,7 @@ mod tests {
         assert_eq!(editor.notices.announcements.len(), 2);
         for dpi in [96, 120, 144] {
             let mut view = SettingsView::new(dpi)?;
-            view.complete_entrance(false);
+            view.complete_entrance();
             view.draw(&editor)?;
             view.restart.advance(0.5);
             view.announcement.advance(0.5);
@@ -686,7 +666,7 @@ mod tests {
                             continue;
                         }
                         let center = (x + w * 0.5, y + h * 0.5);
-                        assert!(center.1 < CONTENT_END && center.1 > view.content_top(&editor));
+                        assert!(center.1 < CONTENT_END && center.1 > crate::settings_view::CONTENT_TOP);
                         assert_eq!(view.hit(center).map(|hit| hit.0), Some([x, y, w, h]));
                         reachable += 1;
                     }
@@ -1106,7 +1086,7 @@ mod tests {
 
     #[test]
     fn search_localizes_unaccented_input_clips_rows_and_clears_the_empty_state() -> Result<()> {
-        use crate::settings_editor::{Choice, Entry};
+        use crate::settings_editor::Choice;
         let settings = NotchSettings {
             language: "vi".into(),
             has_seen_cpp26_notice: true,
@@ -1125,11 +1105,6 @@ mod tests {
         editor.input.query = "bo nho tam".into();
         view.draw(&editor)?;
         assert!(view.max_scroll > 240.0);
-        assert!(matches!(
-            view.hit((350.0, 600.0)),
-            Some((_, Action::Focus(Entry::ClipboardHotkey)))
-        ));
-        assert!(view.hit((350.0, 618.0)).is_none());
         editor.scroll = view.max_scroll;
         editor.insert_text("qxz913tt");
         view.draw(&editor)?;
@@ -1275,46 +1250,32 @@ mod tests {
     }
 
     #[test]
-    fn notice_follows_the_slide_for_hit_testing_and_collapses_after_dismiss() -> Result<()> {
-        let mut editor = Editor::new(&NotchSettings::default(), Section::Skins);
-        let mut view = SettingsView::new(120)?;
-        view.begin_entrance();
-        view.complete_entrance(true);
+    fn appearance_offers_the_screen_only_when_there_are_several() -> Result<()> {
+        use crate::settings_editor::Choice;
+        let mut editor = Editor::new(&NotchSettings::default(), Section::Appearance);
+        editor.scroll = 130.0;
+        let mut view = SettingsView::new(96)?;
+        let choice = |view: &SettingsView| {
+            view.hits
+                .iter()
+                .any(|(_, action)| matches!(action, Action::Dropdown(Choice::Monitor)))
+        };
+        let display = |id: &str| crate::devices::Display::sized(id, (1920, 1080), id == "one");
+        editor.devices.displays = vec![display("one")];
         view.draw(&editor)?;
-        assert!(view.notice.moving());
-        let height = view.viewport_height(&editor);
-        view.advance_notice(0.010);
-        assert!(view.hit((682.0, 115.0)).is_none());
-        assert!(matches!(
-            view.hit((682.0, 151.0)),
-            Some((_, Action::Dismiss))
-        ));
-        view.advance_notice(0.170);
-        assert!(view.notice.moving());
-        assert!(view.notice.offset() > 0.8 && view.notice.offset() < 1.0);
-        assert!(matches!(
-            view.hit((682.0, 115.0)),
-            Some((_, Action::Dismiss))
-        ));
-        view.advance_notice(0.170);
-        assert!(!view.notice.moving());
-        let settled = view.image.clone();
+        let alone = view.max_scroll;
+        assert!(!choice(&view));
+        editor.devices.displays.push(display("two"));
         view.draw(&editor)?;
-        assert!(view.image == settled);
-        editor.committed(true);
-        view.notice.dismiss();
-        view.draw(&editor)?;
-        view.advance_notice(0.24);
-        assert_eq!(height.to_bits(), view.viewport_height(&editor).to_bits());
-        view.advance_notice(0.012);
-        view.draw(&editor)?;
-        assert!(view.viewport_height(&editor) > height + 80.0);
-        assert!(view.hit((682.0, 115.0)).is_none());
+        assert!(choice(&view));
+        assert!(view.max_scroll > alone + 100.0);
+        editor.edit(Action::Select(Choice::Monitor, 1), 0.0);
+        assert_eq!(editor.data.monitor_device_id, "two");
         Ok(())
     }
 
     #[test]
-    fn search_preserves_the_post_entrance_banner_and_live_shadow_setting() -> Result<()> {
+    fn search_keeps_its_results_in_place_and_the_shadow_setting_live() -> Result<()> {
         let mut editor = Editor::new(&NotchSettings::default(), Section::System);
         editor.input.query = "bluetooth".into();
         let mut view = SettingsView::new(96)?;
@@ -1326,8 +1287,7 @@ mod tests {
             view.hit((400.0, 270.0)),
             Some((_, Action::Dropdown(_)))
         ));
-        view.complete_entrance(true);
-        view.advance_notice(0.350);
+        view.complete_entrance();
         view.draw(&editor)?;
         assert!(view.advance_shadow(0.018, true));
         let intermediate = view.image.get_pixel(17, 250)[3];
@@ -1335,11 +1295,7 @@ mod tests {
         assert!(view.advance_shadow(0.162, true));
         assert!(intermediate < view.image.get_pixel(17, 250)[3]);
         assert!(matches!(
-            view.hit((680.0, 118.0)),
-            Some((_, Action::Dismiss))
-        ));
-        assert!(matches!(
-            view.hit((400.0, 352.0)),
+            view.hit((400.0, 270.0)),
             Some((_, Action::Dropdown(_)))
         ));
         editor.data.enable_shadow = false;
@@ -1375,7 +1331,7 @@ mod tests {
                     .hit((650.0, rect[1] + rect[3] * 0.5))
                     .ok_or("missing battery hit")?;
                 assert!(matches!(hit.1, Action::Toggle(_)));
-                let extent = view.max_scroll + view.viewport_height(&editor);
+                let extent = view.max_scroll + view.viewport_height();
                 if dpi_i == 0 {
                     baseline[lang_i] = (rect[1], extent);
                 } else {
@@ -1431,39 +1387,6 @@ mod tests {
                 let (row, action) = view.hit((600.0, y + 18.0)).ok_or("missing drag switch")?;
                 assert!(matches!(action, Action::Toggle(_)));
                 assert!((row[1] - y).abs() < 0.01, "{language} {dpi} {row:?}");
-            }
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn behavior_scroll_exposes_the_entire_clipboard_shortcut_and_hint() -> Result<()> {
-        use crate::settings_editor::Entry;
-        for dpi in [96, 120, 144, 192] {
-            let mut view = SettingsView::new(dpi)?;
-            for language in ["en", "vi"] {
-                let data = NotchSettings {
-                    language: language.into(),
-                    ..NotchSettings::default()
-                };
-                let mut editor = Editor::new(&data, Section::Behavior);
-                view.draw(&editor)?;
-                editor.scroll = view.max_scroll;
-                view.draw(&editor)?;
-                let (rect, action) = view
-                    .hit((530.0, CONTENT_END - 85.0))
-                    .ok_or("missing shortcut input")?;
-                assert!(matches!(action, Action::Focus(Entry::ClipboardHotkey)));
-                assert!((rect[3] - 44.0).abs() < 0.01);
-                assert!((CONTENT_END - rect[1] - rect[3] - 79.0).abs() < 0.01);
-                editor.edit(action, 0.0);
-                editor.insert_text("Ctrl+Alt+");
-                editor.edit(Action::Search, 0.0);
-                assert_eq!(editor.hotkey_hint(), "clipboard.invalidHotkey");
-                editor.edit(action, 0.0);
-                editor.character('V');
-                assert_eq!(editor.entry_text(Entry::ClipboardHotkey), "Ctrl+Alt+V");
-                assert_eq!(editor.hotkey_hint(), "settings.clipboardHotkey.hint");
             }
         }
         Ok(())
@@ -1616,10 +1539,10 @@ mod tests {
         editor.scroll = view.max_scroll;
         view.draw(&editor)?;
         let unavailable = view.image.clone();
-        editor.notices.hotkeys.invisible_registered = true;
+        editor.notices.hotkeys.invisible = Some("Win + Alt + K".into());
         view.draw(&editor)?;
         assert!(view.image != unavailable);
-        editor.notices.hotkeys.invisible_registered = false;
+        editor.notices.hotkeys.invisible = None;
         view.draw(&editor)?;
         assert!(view.image == unavailable);
         Ok(())
@@ -1638,7 +1561,7 @@ mod tests {
         view.draw(&editor)?;
         let normal = view.image.clone();
         let normal_scroll = view.max_scroll;
-        editor.notices.hotkeys.spotlight_conflict = true;
+        editor.notices.hotkeys.search_taken = true;
         view.draw(&editor)?;
         assert!(view.image != normal);
         assert!(view.max_scroll > normal_scroll);
@@ -2147,11 +2070,11 @@ impl SettingsView {
         changed
     }
 
-    pub fn main_scrollbar_page(&self, editor: &Editor, point: (f64, f64)) -> Option<f64> {
+    pub fn main_scrollbar_page(&self, point: (f64, f64)) -> Option<f64> {
         if self.max_scroll <= 0.0 || point.0 < 843.0 || point.0 > 862.0 {
             return None;
         }
-        let top = self.content_top(editor);
+        let top = crate::settings_view::CONTENT_TOP;
         if point.1 < top || point.1 > CONTENT_END + 14.0 {
             return None;
         }
@@ -2180,7 +2103,7 @@ impl SettingsView {
             return Some(key);
         }
         if self.dropdowns.active.is_some()
-            || !(self.content_top(editor)..=CONTENT_END).contains(&point.1)
+            || !(crate::settings_view::CONTENT_TOP..=CONTENT_END).contains(&point.1)
         {
             return None;
         }
@@ -2214,7 +2137,6 @@ impl FrameFlags {
     const DRAWN: u8 = 1 << 0;
     const ANIMATED_SECTIONS: u8 = 1 << 1;
     const WAS_SEARCHING: u8 = 1 << 2;
-    const TOP_BANNER: u8 = 1 << 3;
     const ENTERED: u8 = 1 << 4;
     const SHADOW_HOLD: u8 = 1 << 5;
     const SHADOW_DEFERRED: u8 = 1 << 6;
@@ -2242,7 +2164,6 @@ pub struct SettingsView {
     search_index: Option<pages::search::Index>,
     pending_index: Option<pages::search::PendingIndex>,
     shadow: Vec<ShadowPixel>,
-    pub notice: notice::Notice,
     pub restart: notice::Prompt,
     pub announcement: notice::Prompt,
     frame_flags: FrameFlags,
@@ -2298,7 +2219,6 @@ impl SettingsView {
             search_index: None,
             pending_index: None,
             shadow,
-            notice: notice::Notice::default(),
             restart: notice::Prompt::default(),
             announcement: notice::Prompt::default(),
             entrance: None,
@@ -2343,7 +2263,6 @@ impl SettingsView {
         self.turn = previous.turn.take();
         self.history = previous.history.take();
         std::mem::swap(&mut self.header_icon, &mut previous.header_icon);
-        self.notice = std::mem::take(&mut previous.notice);
         self.restart = std::mem::take(&mut previous.restart);
         self.announcement = std::mem::take(&mut previous.announcement);
         self.shadow_progress = previous.shadow_progress;
@@ -2358,10 +2277,6 @@ impl SettingsView {
 
     fn enable_animated_sections(&mut self) {
         self.frame_flags.set(FrameFlags::ANIMATED_SECTIONS, true);
-    }
-
-    fn has_top_banner(&self) -> bool {
-        self.frame_flags.has(FrameFlags::TOP_BANNER)
     }
 
     fn prompt_banner_top(&self) -> Option<f64> {
@@ -2429,7 +2344,6 @@ impl SettingsView {
         self.frame_flags.set(FrameFlags::ENTERED, false);
         self.frame_flags.set(FrameFlags::SHADOW_HOLD, false);
         self.frame_flags.set(FrameFlags::SHADOW_DEFERRED, false);
-        self.notice = notice::Notice::default();
         self.shadow_progress = 0.0;
     }
 
@@ -2437,7 +2351,6 @@ impl SettingsView {
         self.frame_flags.set(FrameFlags::ENTERED, true);
         self.frame_flags.set(FrameFlags::SHADOW_HOLD, false);
         self.frame_flags.set(FrameFlags::SHADOW_DEFERRED, false);
-        self.notice = notice::Notice::default();
         self.shadow_progress = 1.0;
         self.advance_shadow(0.0, true);
     }
@@ -2449,19 +2362,15 @@ impl SettingsView {
         }
     }
 
-    pub fn complete_entrance(&mut self, show_notice: bool) {
+    pub fn complete_entrance(&mut self) {
         self.frame_flags.set(FrameFlags::ENTERED, true);
         if self.reduced_motion {
             self.frame_flags.set(FrameFlags::SHADOW_DEFERRED, false);
             self.shadow_progress = 1.0;
-            self.notice = notice::Notice::default();
             return;
         }
         if self.frame_flags.has(FrameFlags::SHADOW_HOLD) && self.shadow_progress <= 0.0 {
             self.frame_flags.set(FrameFlags::SHADOW_DEFERRED, true);
-        }
-        if show_notice {
-            self.notice.show();
         }
     }
 
@@ -2511,9 +2420,6 @@ impl SettingsView {
     pub fn hit(&self, p: (f64, f64)) -> Option<(Rect, Action)> {
         if let Some(popup) = &self.dropdowns.active {
             return popup.surface.hit(p, popup.state);
-        }
-        if p.0 >= 225.0 && (90.0..180.0).contains(&p.1) && self.notice.moving() {
-            return self.notice_hit(p);
         }
         self.hits
             .iter()
@@ -2623,7 +2529,7 @@ impl SettingsView {
         let Some(index) = self.hits.iter().position(|&(_, action)| matches(action)) else {
             return Ok(None);
         };
-        let top = self.content_top(editor);
+        let top = crate::settings_view::CONTENT_TOP;
         self.scroll_focus(editor, index, top)?;
         Ok(self
             .hits
@@ -2728,7 +2634,7 @@ impl SettingsView {
         let Some(start) = self.focus_start(current, reverse) else {
             return Ok(None);
         };
-        let top = self.content_top(editor);
+        let top = crate::settings_view::CONTENT_TOP;
         for distance in 1..=count {
             let step = if reverse { count - distance } else { distance };
             let index = (start + step) % count;
@@ -2750,8 +2656,8 @@ impl SettingsView {
         Ok(None)
     }
 
-    pub fn viewport_height(&self, editor: &Editor) -> f64 {
-        CONTENT_END - self.content_top(editor)
+    pub fn viewport_height(&self) -> f64 {
+        CONTENT_END - crate::settings_view::CONTENT_TOP
     }
 
     pub fn draw(&mut self, editor: &Editor) -> Result<()> {
@@ -2777,13 +2683,13 @@ impl SettingsView {
             && !self.history_open()
         {
             // Conditional fields and localized descriptions change the card's measured extent.
-            let measured = self.max_scroll + self.viewport_height(editor);
+            let measured = self.max_scroll + self.viewport_height();
             if (measured - self.card_height).abs() > 0.01 {
                 // Only the rounded bottom changes. Include one device pixel for antialiasing.
                 let trailing = pages::bottom_space(editor.section);
                 let bottom = self.card_height.min(measured) - trailing - pages::CARD_RADIUS;
                 self.card_height = measured;
-                if bottom < editor.scroll + self.viewport_height(editor) + 1.0 / self.scale {
+                if bottom < editor.scroll + self.viewport_height() + 1.0 / self.scale {
                     self.draw_page(editor)?;
                 }
             }
@@ -2929,8 +2835,7 @@ impl SettingsView {
         reason = "Bind borrowed drawing resources to the current frame"
     )]
     fn draw_page(&mut self, editor: &Editor) -> Result<()> {
-        let top = self.content_top(editor);
-        self.frame_flags.set(FrameFlags::TOP_BANNER, top > 100.0);
+        let top = crate::settings_view::CONTENT_TOP;
         let showing_history = self.history_open();
         self.image.copy_from_slice(&self.background);
         self.hits.clear();
@@ -3022,9 +2927,6 @@ impl SettingsView {
             self.draw_page(editor)?;
             return Ok(());
         }
-        if self.notice.moving() {
-            self.prepare_notice();
-        }
         Ok(())
     }
 }
@@ -3076,13 +2978,8 @@ pub fn dialog_palette(name: &str) -> [Color; 3] {
     [accent, hover, INK]
 }
 
-/// The colour of a switch that is on: green, or the accent once one is chosen.
-pub(crate) fn switch_color(name: &str) -> Color {
-    match accent_swatch(name) {
-        ("default", ..) => [48, 209, 88],
-        (_, accent, _) => accent,
-    }
-}
+/// The colour of a switch that is on.
+pub(crate) const SWITCH_ON: Color = [48, 209, 88];
 
 /// The settings window's frame and shadow, for other windows of the same size.
 pub(crate) fn window_shell(w: u32, h: u32, scale: f64) -> RgbaImage {
@@ -3217,15 +3114,6 @@ fn shell(x: f64, y: f64, scale: f64) -> (Rgba<u8>, u8) {
     )
 }
 
-impl SettingsView {
-    pub fn content_top(&self, editor: &Editor) -> f64 {
-        if self.entered() && (!editor.data.has_seen_cpp26_notice || self.notice.leaving()) {
-            180.0567
-        } else {
-            100.0
-        }
-    }
-}
 
 // DirectWrite clusters use UTF-16 offsets. Map each one back to the original
 // UTF-8 string even when the displayed run contains only password bullets.
@@ -3885,9 +3773,6 @@ impl Ui<'_> {
             Action::Save(true),
             true,
         )?;
-        if self.top > 100.0 {
-            self.banner()?;
-        }
         Ok(())
     }
 
@@ -3919,46 +3804,6 @@ impl Ui<'_> {
         self.hits
             .push(([39.0, 587.4, 154.0, 30.0], Action::Link(GITHUB_URL)));
         Ok(())
-    }
-
-    fn banner(&mut self) -> Result<()> {
-        let dismiss = self.locale.get("settings.cpp26Banner.dismiss");
-        let width = (self.canvas.font.label(&dismiss, 13.0)?.advance / self.canvas.target.scale
-            + 36.0)
-            .clamp(68.0, 160.0);
-        self.canvas
-            .fill([225.0, 90.0, 620.0, 72.06], 16.0, [13, 84, 157]);
-        self.canvas
-            .fill([226.0, 91.0, 618.0, 70.06], 15.0, [16, 22, 32]);
-        self.discussion_icon(126.03);
-        self.text(
-            "settings.cpp26Banner.title",
-            290.25,
-            111.3,
-            405.5 - width,
-            13.5,
-            TEXT,
-        )?;
-        self.wrapped(
-            "settings.cpp26Banner.message",
-            290.25,
-            128.22,
-            405.5 - width,
-            11.5,
-            13.723,
-        )?;
-        self.button(
-            [709.75 - width, 109.03, width, 34.0],
-            "settings.cpp26Banner.dismiss",
-            Action::Dismiss,
-            false,
-        )?;
-        self.button(
-            [717.75, 109.03, 110.0, 34.0],
-            "settings.cpp26Banner.details",
-            Action::Cpp26Details,
-            true,
-        )
     }
 
     fn content(&mut self, index: Option<&pages::search::Index>) -> Result<f64> {

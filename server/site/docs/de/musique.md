@@ -21,3 +21,7 @@ Liedtexte, Albumcover und Hintergrundvideos kommen von Onlinediensten. Halo send
 Öffnen Sie den Tab „Audiomixer“ in der Notch. Jede Anwendung, die Ton abspielt, hat dort ihren Regler. Sie können auch die Ausgabe wählen: Kopfhörer, Lautsprecher oder Bildschirm.
 
 Wenn Sie die Lautstärke des PCs ändern, zeigt die Notch den Pegel anstelle des Windows-Fensters an.
+
+## Wenn nichts läuft
+
+Die Notch begrüßt Sie und zeigt Ihre nächste Aufgabe. Drei Knöpfe öffnen Halo notes, starten eine Fokus-Sitzung oder machen einen Screenshot.

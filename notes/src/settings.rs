@@ -42,6 +42,7 @@ fn effects(p: &crate::prefs::Preferences, resorted: bool) {
     themes::set_code_font(&p.code_family);
     themes::set_fallback_font(&p.fallback_family);
     theme::set_ui_family(&p.ui_family);
+    theme::pastel::set(&if p.color.is_empty() { crate::prefs::halo_color().unwrap_or_default() } else { p.color.clone() });
     theme::set_window_prefs(p.opaque_window, &p.ui_font);
 }
 
@@ -182,7 +183,7 @@ impl FontTarget {
     fn recent(self, p: &Preferences) -> &Vec<String> { match self { FontTarget::Doc => &p.recent_doc_fonts, FontTarget::Code => &p.recent_code_fonts, FontTarget::Fallback => &p.recent_fallback_fonts, FontTarget::Ui => &p.recent_ui_fonts } }
     /// The first row of the list: put the setting back to the default.
     pub(crate) fn reset_label(self) -> &'static str {
-        match self { FontTarget::Doc | FontTarget::Code => tr("跟随主题", "Theme default"), FontTarget::Fallback => tr("跟随系统", "System default"), FontTarget::Ui => tr("跟随系统字体", "System font") }
+        match self { FontTarget::Doc | FontTarget::Code => tr("跟随主题", "Theme default"), FontTarget::Fallback => tr("跟随系统", "System default"), FontTarget::Ui => if cfg!(target_os = "windows") { tr("默认", "Default") } else { tr("跟随系统字体", "System font") } }
     }
     /// The family `family` is shown in for now (`Workspace::show_font`), or for good.
     pub(crate) fn show(self, family: &str) {

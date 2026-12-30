@@ -11,7 +11,7 @@ use vnotch_core::platform::SpotlightKeyboardConfig;
 use vnotch_core::platform::round_to_i32_ties_even;
 use vnotch_rust::{
     events::{EventQueue, ShellEvent},
-    sys::m04::{hooks, win32_misc},
+    sys::m04::hooks,
 };
 use windows_sys::{
     Win32::{
@@ -51,7 +51,6 @@ pub const WAKE: u32 = WM_APP + 201;
 pub const INPUT: u32 = WAKE + 1;
 pub const LOST: u32 = WAKE + 2;
 pub const SCALE: u32 = WAKE + 3;
-pub const HOTKEY: i32 = 0x564e;
 pub const DISMISS: u32 = WAKE + 4;
 pub const KEYS: u32 = WAKE + 5;
 pub const COMPOSITION: u32 = WAKE + 6;
@@ -153,7 +152,6 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
 pub struct Host {
     pub hwnd: HWND,
     pub edit: HWND,
-    registered: bool,
     hook: Option<i64>,
     previous_foreground: HWND,
     icon_applied: Cell<bool>,
@@ -220,7 +218,6 @@ impl Host {
         Self {
             hwnd,
             edit: null_mut(),
-            registered: false,
             hook: None,
             previous_foreground: null_mut(),
             icon_applied: Cell::new(false),
@@ -262,10 +259,6 @@ impl Host {
             Ok(host)
         }
     }
-    pub fn hotkey_registered(&self) -> bool {
-        self.registered
-    }
-
     pub fn composing(&self) -> bool {
         // SAFETY: This EDIT reserves its user data for the subclass's IME flag.
         unsafe { GetWindowLongPtrW(self.edit, GWLP_USERDATA) != 0 }
@@ -276,39 +269,23 @@ impl Host {
         unsafe { SetWindowLongPtrW(self.edit, GWLP_USERDATA, 0) };
     }
 
-    fn register(&mut self, enabled: bool) -> Result<()> {
-        if enabled && !self.registered && self.hook.is_none() {
-            match win32_misc::register_hotkey(self.hwnd as i64, HOTKEY, 0x4001, 32) {
-                Ok(()) => self.registered = true,
-                Err((_, 1409)) => {}
-                Err((e, _)) => return Err(e.into()),
-            }
-        }
-        if !enabled && self.registered {
-            if !win32_misc::unregister_hotkey(self.hwnd as i64, HOTKEY) {
-                return Err(io::Error::last_os_error().into());
-            }
-            self.registered = false;
-        }
-        Ok(())
-    }
-
     pub fn configure(&mut self, mode: Option<bool>) -> Result<()> {
         let enabled = mode.is_some();
         let open = mode.unwrap_or(false);
-        self.register(enabled)?;
-        if enabled && (!self.registered || open) {
+        // Another app has Alt+Space: the hook sees it first.
+        let fallback = crate::halo::keys::search_needs_hook();
+        if enabled && (fallback || open) {
             if let Some(h) = self.hook {
                 hooks::set_keyboard_spotlight_config(
                     h,
-                    1 | (u32::from(!self.registered) << 1) | (u32::from(open) << 2),
+                    1 | (u32::from(fallback) << 1) | (u32::from(open) << 2),
                 )?;
             } else {
                 self.hook = Some(hooks::install_keyboard_hook(
                     self.keys.clone(),
                     SpotlightKeyboardConfig {
                         enabled,
-                        fallback: !self.registered,
+                        fallback,
                         open,
                         escape_session: 0,
                     },

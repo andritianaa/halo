@@ -21,3 +21,7 @@ Lyrics, covers and background videos come from online services. Halo then sends 
 Open the “Audio mixer” tab of the notch. Every app that plays sound has its own slider. You can also choose the output there: headphones, speakers or monitor.
 
 When you change the volume of the PC, the notch shows the level instead of the Windows pop-up.
+
+## When nothing plays
+
+The notch greets you and shows your next task. Three buttons open Halo notes, start a focus session or take a screenshot.

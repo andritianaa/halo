@@ -226,6 +226,26 @@ pub struct Placement {
     pub position: NotchPosition,
 }
 
+#[cfg(test)]
+impl Display {
+    /// A screen of this size, for the pictures of the settings.
+    pub fn sized(id: &str, (right, bottom): (i32, i32), primary: bool) -> Self {
+        let bounds = RECT {
+            left: 0,
+            top: 0,
+            right,
+            bottom,
+        };
+        Self {
+            id: id.into(),
+            name: id.into(),
+            bounds,
+            work: bounds,
+            primary,
+        }
+    }
+}
+
 impl Placement {
     pub fn capture(displays: &[Display], point: POINT) -> Option<Self> {
         let (index, screen) = displays

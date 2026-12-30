@@ -11,6 +11,8 @@ lead: Tre scorciatoie da ricordare. Il resto si regola una volta sola.
 
 Per un’area, traccia un riquadro con il mouse. [[Esc]] annulla. L’immagine va negli appunti e nella cartella scelta.
 
+Una piccola barra in alto sullo schermo offre la scelta: **Immagine** o **Video**, poi l’area. **Schermo intero** prende tutto lo schermo con un clic.
+
 Puoi anche mettere un’icona Screenshot nel notch. [Ecco come](/docs/encoche#choisir-les-icones-du-haut).
 
 ![La pagina Acquisizione](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ Puoi anche mettere un’icona Screenshot nel notch. [Ecco come](/docs/encoche#ch
 ## Registrare un video o l’audio
 
 Avvia la registrazione con la scorciatoia o dalla pagina Acquisizione. La stessa scorciatoia la ferma. Il video è un file MP4. Puoi aggiungere l’audio del PC e il microfono, oppure registrare solo l’audio.
+
+Durante la registrazione, il notch chiuso mostra un punto rosso, la durata e un pulsante rosso. Fai clic per fermarla.
 
 ## Il contagocce
 

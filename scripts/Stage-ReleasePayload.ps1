@@ -147,7 +147,7 @@ foreach ($modelRel in @(
 }
 
 # 6. Optional runtime assets (translation metadata/licenses, click SFX).
-# Note: Fonts/HaloRounded-Heavy.ttf is embedded into Halo.exe via include_bytes! (text.rs), and the
+# Note: Fonts/HaloSans-Medium.ttf is embedded into Halo.exe via include_bytes! (text.rs), and the
 # icons use the Segoe font of Windows. Remove the font that earlier staging runs left here.
 $staleFont = Join-Path $OutputDirectory 'Fonts/SF-Pro-Rounded-Heavy.otf'
 if (Test-Path -LiteralPath $staleFont -PathType Leaf) {

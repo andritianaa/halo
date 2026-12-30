@@ -10,11 +10,30 @@ download: Télécharger cette version
 - Deux curseurs en haut des réglages Liquid Glass : l’opacité de l’encoche, et l’assombrissement du fond. Ils gardent votre choix quel que soit le style de verre.
 - L’ombre autour de l’encoche est très légère. Les icônes, les textes et la pochette n’en ont plus.
 
+### L’app
+
+- Avec plusieurs écrans, le choix de celui qui montre l’encoche est maintenant dans Apparence, sous sa position.
+- Une nouvelle police, plus fine.
+- L’annonce « Passage à C++26 » ne s’affiche plus en haut des réglages.
+- Une page Raccourcis clavier réunit tous les raccourcis. Cliquez, appuyez sur les touches, c’est choisi. Chaque outil peut avoir le sien.
+- Halo prévient quand un raccourci en gêne un autre : dans Halo, dans Windows, dans une autre application, ou avec AltGr.
+- Le presse-papiers s’ouvre avec [[Ctrl+Alt+V]].
+- Jusqu’à dix icônes dans la barre du haut, au lieu de huit.
+- Les indicateurs de confidentialité s’expliquent en couleurs dans les réglages.
+- Quand rien ne joue, l’encoche vous dit bonjour, montre votre prochaine tâche et propose trois boutons : Halo notes, une session de concentration et une capture.
+- Une capture, et le choix s’affiche en haut de l’écran : image, vidéo ou plein écran.
+- Pendant un enregistrement vidéo, l’encoche montre un point rouge, la durée et un bouton pour l’arrêter.
+
 ### Halo notes
 
 - La synchronisation en ligne est retirée pour le moment. Vos notes restent des fichiers sur votre PC, comme avant.
 - Le dossier caché qui garde l’ordre, la corbeille et les anciennes versions s’appelle maintenant `.halo`. Les notes de la 1.0.0 y passent toutes seules.
 - Les polices supplémentaires se téléchargent depuis halo.araylab.com.
+- La note rapide s’ouvre avec [[Alt+Shift+Espace]] : [[Alt+Espace]] est la recherche de Halo.
+- Halo notes est aussi dans le menu Démarrer : cherchez son nom dans Windows.
+- Halo notes parle la même langue que Halo. Un interrupteur, dans ses réglages, permet d’en choisir une autre.
+- Un choix de couleur dans Apparence : huit teintes pastel. Sans choix de votre part, Halo notes prend la couleur d’accentuation de Halo.
+- La fenêtre ressemble à celle des réglages de Halo : même police, mêmes boutons ronds, interrupteurs verts.
 
 ## 1.0.0
 

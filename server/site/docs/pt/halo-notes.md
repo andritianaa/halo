@@ -59,3 +59,9 @@ O mais simples ainda é colocar sua pasta de notas no OneDrive ou em um serviço
 [[Ctrl+Shift+D]] alterna entre claro e escuro. [[Ctrl+Shift+Enter]] esconde tudo, menos o texto. As fontes e os temas ficam nas configurações, com [[Ctrl+,]].
 
 ![Halo notes no visual escuro](/static/img/note-dark.webp)
+
+Em **Appearance**, a linha **Color** oferece oito tons pastel para a barra lateral, a seleção e os botões. Sem escolha sua, o Halo notes usa a cor de destaque do Halo.
+
+## Mudar o idioma
+
+O Halo notes fala o mesmo idioma que o Halo. Para escolher outro, abra os ajustes dele e depois General. Ele existe em inglês, francês, espanhol, árabe, turco, vietnamita, chinês, japonês e coreano; nos outros idiomas, inclusive em português, aparece em inglês.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds Fonts/HaloRounded-Heavy.ttf from the variable font of Inter.
+"""Builds Fonts/HaloSans-Medium.ttf from the variable font of Inter.
 
     pip install fonttools skia-pathops
-    python build_halo_rounded.py Inter[opsz,wght].ttf ../../Fonts/HaloRounded-Heavy.ttf
+    python build_halo_sans.py Inter[opsz,wght].ttf ../../Fonts/HaloSans-Medium.ttf
 
 Source: https://github.com/google/fonts/tree/main/ofl/inter (SIL Open Font License 1.1, no
 Reserved Font Name). The result is a modified version under the same licence, with its own
-name: a heavy weight, round corners, and the vertical metrics the interface of Halo is laid
+name: one weight, seven more signs, and the vertical metrics the interface of Halo is laid
 out on (ascent 1950, descent 494, 2048 units per em).
 """
 
@@ -27,16 +27,16 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph
 from fontTools.varLib.instancer import OverlapMode, instantiateVariableFont
 
 SOURCE_SHA256 = "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
-FAMILY, STYLE, VERSION = "Halo Rounded", "Heavy", "1.000"
-WEIGHT, OPTICAL_SIZE = 850, 16
+FAMILY, STYLE, VERSION = "Halo Sans", "Medium", "1.000"
+WEIGHT, OPTICAL_SIZE = 500, 16
 EM, ASCENT, DESCENT = 2048, 1950, 494
-SCALE = 0.978  # height of the capitals: 1457 units, round ends included
-# Added to the advances, so that lines are as long as the layout of Halo expects.
-TRACKING = -36
-TRACKING_DIGITS, TRACKING_TABULAR = 12, 40
-TRACKING_STOPS = -90  # . , : ; ' and the like
-SPACE = 1.1  # width of the space, next to the other advances
-RADIUS = 178  # half a stem: the end of a stroke becomes a half circle
+SCALE = 0.978  # height of the capitals: 1457 units
+# Added to the advances of the letters, the digits and the stops. Zero keeps the spacing of Inter.
+TRACKING = 0
+TRACKING_DIGITS, TRACKING_TABULAR = 0, 0
+TRACKING_STOPS = 0
+SPACE = 1.0  # width of the space, next to the other advances
+RADIUS = 0  # above 0, the corners of the letters are round
 SQUARE = 1.06  # above 1, a corner is a little fuller than a circle
 DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 STOPS = ("period", "comma", "colon", "semicolon", "ellipsis", "quotesingle", "quoteright", "periodcentered")
@@ -250,7 +250,7 @@ def signs():
     dome = pathops.Path()
     disc(dome, 900, 640, 680)
     dome = difference(dome, polygon((0, -200), (0, 640), (1800, 640), (1800, -200)))
-    stick = line(150, (900, 1340), (900, 100), (860, 20), (780, -10), (700, 20), (660, 110))
+    stick = line(110, (900, 1340), (900, 100), (860, 20), (780, -10), (700, 20), (660, 110))
     yield 0x2602, "umbrella", union(dome, stick), 1800, 40
 
     arms = []
@@ -258,14 +258,14 @@ def signs():
         angle = math.radians(60 * k + 30)
         def at(r, side=0.0, angle=angle):
             return (900 + r * math.cos(angle) - side * math.sin(angle), 720 + r * math.sin(angle) + side * math.cos(angle))
-        arms.append(line(140, (900, 720), at(660)))
-        arms.append(line(120, at(600, 190), at(400), at(600, -190)))
+        arms.append(line(100, (900, 720), at(660)))
+        arms.append(line(90, at(600, 190), at(400), at(600, -190)))
     yield 0x2744, "snowflake", union(*arms), 1800, 0
 
     box = polygon((200, 0), (200, 1360), (1560, 1360), (1560, 0))
-    hole = polygon((350, 150), (350, 1210), (1410, 1210), (1410, 150))
+    hole = polygon((310, 110), (310, 1250), (1450, 1250), (1450, 110))
     yield 0x2610, "ballotbox", difference(box, hole), 1760, 150
-    tick = line(190, (520, 690), (790, 410), (1260, 960))
+    tick = line(140, (520, 690), (790, 410), (1260, 960))
     yield 0x2611, "ballotboxwithcheck", difference(box, tick), 1760, 150
 
     yield 0x25B8, "smalltriangleright", polygon((240, 180), (240, 1140), (980, 660)), 1140, 90
@@ -388,7 +388,7 @@ def build(source, target):
     os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = ASCENT, -DESCENT, 0
     os2.usWinAscent, os2.usWinDescent = ASCENT, DESCENT
     os2.sCapHeight, os2.sxHeight = round(os2.sCapHeight * scale), round(os2.sxHeight * scale)
-    os2.usWeightClass = 800
+    os2.usWeightClass = WEIGHT
     os2.fsSelection = 1 << 6
     os2.achVendID = "HALO"
     post.underlinePosition, post.underlineThickness = round(post.underlinePosition * scale), round(post.underlineThickness * scale)
@@ -400,11 +400,11 @@ def build(source, target):
         0: f"{copyright}. Modified for Halo in 2026 as {FAMILY}.",
         1: f"{FAMILY} {STYLE}",
         2: "Regular",
-        3: f"{VERSION};HALO;HaloRounded-{STYLE}",
+        3: f"{VERSION};HALO;HaloSans-{STYLE}",
         4: f"{FAMILY} {STYLE}",
         5: f"Version {VERSION}",
-        6: f"HaloRounded-{STYLE}",
-        10: "A modified version of Inter, heavier and with round corners. Not made or endorsed by the authors of Inter.",
+        6: f"HaloSans-{STYLE}",
+        10: "A modified version of Inter, with its own metrics and a few more signs. Not made or endorsed by the authors of Inter.",
         13: "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         14: "https://openfontlicense.org",
         16: FAMILY,

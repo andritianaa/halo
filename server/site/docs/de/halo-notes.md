@@ -59,3 +59,9 @@ Am einfachsten ist es, Ihren Notizordner in OneDrive oder einen ähnlichen Diens
 [[Strg+Umschalt+D]] wechselt zwischen hell und dunkel. [[Strg+Umschalt+Eingabe]] blendet alles außer dem Text aus. Schriften und Designs finden Sie in den Einstellungen mit [[Strg+,]].
 
 ![Halo notes in der dunklen Ansicht](/static/img/note-dark.webp)
+
+Unter **Appearance** bietet die Zeile **Color** acht Pastelltöne für Seitenleiste, Auswahl und Knöpfe. Ohne eigene Wahl nimmt Halo notes die Akzentfarbe von Halo.
+
+## Die Sprache ändern
+
+Halo notes spricht dieselbe Sprache wie Halo. Eine andere wählen Sie in den Einstellungen unter „General“. Es gibt sie auf Englisch, Französisch, Spanisch, Arabisch, Türkisch, Vietnamesisch, Chinesisch, Japanisch und Koreanisch. In anderen Sprachen, auch auf Deutsch, erscheint sie auf Englisch.

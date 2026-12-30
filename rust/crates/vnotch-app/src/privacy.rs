@@ -10,6 +10,13 @@ const MIC: Color = [0xff, 0x95, 0x00];
 const CAMERA: Color = [0x30, 0xd1, 0x58];
 const LOCATION: Color = [0, 0xae, 0xef];
 const SCREEN: Color = [0xff, 0x3b, 0x30];
+/// What each colour means, in the order `active_color` prefers them.
+pub const LEGEND: [(&str, Color); 4] = [
+    ("recording", SCREEN),
+    ("microphone", MIC),
+    ("camera", CAMERA),
+    ("location", LOCATION),
+];
 
 #[cfg(test)]
 mod tests {

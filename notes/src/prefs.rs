@@ -156,6 +156,10 @@ pub struct Preferences {
     /// `Lang::code`; empty in files from before it, where `english` decides.
     #[serde(default)]
     pub language: String,
+    /// A language picked here for the notes alone; off, they speak Halo's (`halo_lang`).
+    pub own_language: bool,
+    /// 外观 › 颜色: one of `theme::pastel::ALL`; empty, the notes take Halo's accent (`halo_color`).
+    pub color: String,
     /// Fetch `http(s)` images referenced by documents.
     pub remote_images: bool,
     /// Older builds' 快速新建笔记 switch. Read once: off clears that shortcut's key instead
@@ -484,7 +488,7 @@ pub fn migrate_ask_due() -> bool { unix_now().saturating_sub(prefs().migrate_lat
 impl Default for Preferences {
     fn default() -> Self {
         let lang = crate::l10n::system_lang();
-        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), remote_images: true, quick_hotkey: true, auto_update: !cfg!(target_os = "windows"), usage_stats: Some(!cfg!(target_os = "windows")), crash_reports: !cfg!(target_os = "windows"), appearance: String::new(), seen_version: String::new(), update_offered: String::new(), close_to_tray: true, tray_hinted: false, motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, folder_name_unfolds: true, new_tab: false, outline_pinned: None, browser: String::new(), opaque_window: false, emoji_style: String::new(), hide_outline: false, outline_right: false, profile_name: String::new(), profile_avatar: String::new(), comment_pane: String::new(), sidebar_closed: false, three_pane: false, direct_notes_only: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), fallback_family: String::new(), doc_size: String::new(), line_height: String::new(), para_gap: String::new(), first_line_indent: false, title_size: String::new(), page_width: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], recent_fallback_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), picgo_endpoint: String::new(), picgo_auto: false, typewriter: false, paragraph_focus: false, insert_menu: String::new(), link_schemes: vec![], vim: false, vim_ime: true, spell_check: false, live_context: true, live_context_hinted: false, agent_open_on: String::new(), grammar_check: false, spell_lang: String::new(), doc_info: false, doc_props: false, smooth_caret: false, page_numbers: false, image_width: String::new(), image_align: String::new(), code_wrap: false, code_indent: String::new(), md_shortcuts: true, auto_pair: false, smart_punct: false, calc: false, paste_plain: false, link_requires_modifier: false, paste_url_as_link: false, outline_open: false, custom_colors: vec![], last_colors: None, pdf_colors: Default::default(), color_presets: vec![], board_top_picks: Default::default(), board: Default::default() }
+        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), own_language: false, color: String::new(), remote_images: true, quick_hotkey: true, auto_update: !cfg!(target_os = "windows"), usage_stats: Some(!cfg!(target_os = "windows")), crash_reports: !cfg!(target_os = "windows"), appearance: String::new(), seen_version: String::new(), update_offered: String::new(), close_to_tray: true, tray_hinted: false, motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, folder_name_unfolds: true, new_tab: false, outline_pinned: None, browser: String::new(), opaque_window: false, emoji_style: String::new(), hide_outline: false, outline_right: false, profile_name: String::new(), profile_avatar: String::new(), comment_pane: String::new(), sidebar_closed: false, three_pane: false, direct_notes_only: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), fallback_family: String::new(), doc_size: String::new(), line_height: String::new(), para_gap: String::new(), first_line_indent: false, title_size: String::new(), page_width: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], recent_fallback_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), picgo_endpoint: String::new(), picgo_auto: false, typewriter: false, paragraph_focus: false, insert_menu: String::new(), link_schemes: vec![], vim: false, vim_ime: true, spell_check: false, live_context: true, live_context_hinted: false, agent_open_on: String::new(), grammar_check: false, spell_lang: String::new(), doc_info: false, doc_props: false, smooth_caret: false, page_numbers: false, image_width: String::new(), image_align: String::new(), code_wrap: false, code_indent: String::new(), md_shortcuts: true, auto_pair: false, smart_punct: false, calc: false, paste_plain: false, link_requires_modifier: false, paste_url_as_link: false, outline_open: false, custom_colors: vec![], last_colors: None, pdf_colors: Default::default(), color_presets: vec![], board_top_picks: Default::default(), board: Default::default() }
     }
 }
 
@@ -507,6 +511,35 @@ impl Preferences {
 }
 
 fn path() -> std::path::PathBuf { fdl_core::app_settings::settings_dir().join("preferences.json") }
+
+/// Halo's own settings, on this PC only (the notes are installed with it).
+fn halo_settings() -> Option<std::path::PathBuf> {
+    if !cfg!(target_os = "windows") || cfg!(test) { return None }
+    std::env::var_os("LOCALAPPDATA").map(|d| std::path::Path::new(&d).join("HaloNotch").join("NativePreview").join("settings.json"))
+}
+
+/// The language in Halo's settings: English where the notes don't have it yet, as `tr` does for a string.
+fn lang_in_halo(settings: &[u8]) -> Option<Lang> {
+    let v: serde_json::Value = serde_json::from_slice(settings.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(settings)).ok()?;
+    let code = v.get("Language")?.as_str().filter(|c| !c.is_empty())?;
+    Some(crate::l10n::lang_for_locale(code).unwrap_or(Lang::En))
+}
+
+/// Halo's language, where Halo is on this PC and has settings.
+pub(crate) fn halo_lang() -> Option<Lang> { lang_in_halo(&std::fs::read(halo_settings()?).ok()?) }
+
+fn color_in_halo(settings: &[u8]) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(settings.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(settings)).ok()?;
+    Some(v.get("AccentColor")?.as_str()?.to_string())
+}
+
+/// The accent picked in Halo's settings, where Halo is on this PC and has settings.
+pub(crate) fn halo_color() -> Option<String> { color_in_halo(&std::fs::read(halo_settings()?).ok()?) }
+
+/// The notes speak Halo's language, unless one was picked for them.
+pub(crate) fn follow_halo(p: &mut Preferences) {
+    if !p.own_language && let Some(l) = halo_lang() { p.set_lang(l); }
+}
 
 /// Show the interface in `lang` without saving it (first launch, before the library exists).
 #[cfg(not(target_family = "wasm"))]
@@ -534,6 +567,7 @@ pub fn load() {
     // the preferences a `HALO_NOTES_HOME` holds; one that needs another language says so.
     #[cfg(test)]
     p.set_lang(Lang::En);
+    follow_halo(&mut p);
     apply(p);
 }
 
@@ -678,6 +712,13 @@ fn stamp() -> Option<std::time::SystemTime> {
     None
 }
 
+/// Whether Halo speaks another language than the notes that follow it (it was changed in Halo's settings).
+pub(crate) fn halo_moved_on() -> bool {
+    let (follows, now) = { let p = prefs(); (!p.own_language, p.lang()) };
+    let recoloured = prefs().color.is_empty() && halo_color().is_some_and(|c| crate::theme::pastel::find(&c).unwrap_or(0) != crate::theme::pastel::at());
+    recoloured || follows && halo_lang().is_some_and(|l| l != now)
+}
+
 /// Whether preferences.json changed since it was last read or written here (`halo-note-cli settings --set`).
 pub(crate) fn written_elsewhere() -> bool {
     let now = stamp();
@@ -744,6 +785,23 @@ mod preference_tests {
         assert_eq!(lang_for_locale("fr_FR.UTF-8"), Some(Lang::Fr));
         assert_eq!(lang_for_locale("tr-TR"), Some(Lang::Tr));
         assert_eq!(lang_for_locale("C.UTF-8"), None);
+    }
+
+    #[test]
+    fn the_language_comes_from_halos_settings() {
+        use super::{Lang, lang_in_halo};
+        for (json, expected) in [
+            (r#"{"Language":"fr","EnableShadow":true}"#, Some(Lang::Fr)),
+            ("\u{feff}{\"Language\":\"zh\"}", Some(Lang::Zh)),
+            (r#"{"Language":"de"}"#, Some(Lang::En)),
+            (r#"{"Language":""}"#, None),
+            (r#"{}"#, None),
+            ("half a fi", None),
+        ] {
+            assert_eq!(lang_in_halo(json.as_bytes()), expected, "{json}");
+        }
+        let older: Preferences = serde_json::from_str(r#"{"language":"es"}"#).unwrap();
+        assert!(!older.own_language, "notes from 1.0.0 follow Halo too");
     }
 
     /// `lang()` reads the stored discriminant back by its position in `ALL`.

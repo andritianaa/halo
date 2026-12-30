@@ -17,7 +17,7 @@ Les gestes et l’ouverture au survol se règlent dans Encoche, puis Comportemen
 
 ## Choisir sa position
 
-Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les douze places : trois en haut, trois en bas, trois de chaque côté. Cliquez sur celle que vous voulez, puis sur Enregistrer.
+Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les douze places : trois en haut, trois en bas, trois de chaque côté. Cliquez sur celle que vous voulez, puis sur Enregistrer. Avec plusieurs écrans, un menu juste en dessous choisit celui qui montre l’encoche.
 
 - En haut et en bas, l’encoche est couchée.
 - Sur les côtés, l’encoche fermée se tient debout. Elle s’allonge quand vous l’ouvrez.
@@ -31,9 +31,9 @@ Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis
 
 ## Choisir les icônes du haut
 
-La barre de l’encoche montre huit icônes au plus. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
+La barre de l’encoche montre dix icônes au plus. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
 
-La musique reste toujours. Une fois à huit, éteignez une icône pour en ajouter une autre.
+La musique reste toujours. Une fois à dix, éteignez une icône pour en ajouter une autre.
 
 ## Changer son apparence
 

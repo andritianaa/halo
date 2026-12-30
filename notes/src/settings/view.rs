@@ -711,9 +711,9 @@ impl SettingsView {
     /// switches once, straight to it, rather than to English meanwhile; the menu closes at once.
     fn pick_lang(&mut self, l: Lang, cx: &mut Context<Self>) {
         self.lang_menu = None;
-        if crate::l10n::ready(l) { return self.set_pref(|p| p.set_lang(l), cx) }
+        if crate::l10n::ready(l) { return self.set_pref(|p| { p.own_language = true; p.set_lang(l) }, cx) }
         cx.notify();
-        cx.spawn(async move |w, cx| { if crate::l10n::load(l).await { let _ = w.update(cx, |w, cx| w.set_pref(|p| p.set_lang(l), cx)); } }).detach();
+        cx.spawn(async move |w, cx| { if crate::l10n::load(l).await { let _ = w.update(cx, |w, cx| w.set_pref(|p| { p.own_language = true; p.set_lang(l) }, cx)); } }).detach();
     }
 
     /// Open the theme's stylesheet in the user's editor; a built-in theme is
@@ -861,6 +861,8 @@ impl SettingsView {
             // On the web a visit always opens on its folder's page and has no files opened alone.
             .child(group("group-general", Some(tr("基本", "Basics")), [
                 Some(row(tr("界面语言", "Interface language"), None, self.lang_select(p.lang(), cx)).into_any_element()),
+                crate::prefs::halo_lang().map(|_| row(tr("与 Halo 使用同一语言", "Same language as Halo"), desc(tr("在 Halo 中更改语言后，这里也会随之更改。", "Change it in Halo, and it changes here too.")),
+                    switch("pref-halo-language", !p.own_language).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| { p.own_language = !p.own_language; crate::prefs::follow_halo(p) }, cx)))).into_any_element()),
                 (!cfg!(target_family = "wasm")).then(|| row(tr("启动时打开", "On launch"), desc(tr("上次阅读的文档，或文档文件夹。", "The document read last, or the documents folder.")),
                     segmented("pref-start", &[tr("上次文档", "Last document"), tr("文档文件夹", "Documents folder")], p.start_folder as usize,
                         |w, i, cx| w.set_pref(|p| p.start_folder = i == 1, cx), cx)).into_any_element()),
@@ -1069,6 +1071,23 @@ impl SettingsView {
         })
     }
 
+    /// 外观 › 颜色: a dot for each of `theme::pastel::ALL`, a ring round the one in use.
+    fn color_dots(&self, cx: &mut Context<Self>) -> Div {
+        use crate::{design::Pointer, theme::pastel};
+        let names = [tr("绿色", "Green"), tr("青绿", "Teal"), tr("蓝色", "Blue"), tr("紫色", "Purple"), tr("粉红", "Pink"), tr("红色", "Red"), tr("橙色", "Orange"), tr("黄色", "Yellow")];
+        div().flex_none().flex().items_center().gap(px(4.)).children(pastel::ALL.iter().enumerate().map(|(i, (id, _))| {
+            let on = pastel::at() == i;
+            let dot = div().id(("color-dot", i)).size(px(28.)).rounded_full().flex().items_center().justify_center().cursor_control()
+                .border_2().border_color(if on { crate::design::color::foreground() } else { transparent_black() })
+                .child(div().size(px(20.)).rounded_full().bg(pastel::toward(i, 0xffffff, 0.12)));
+            crate::design::focus::focusable(dot, 14.).picked(on).tip(names[i], None).on_click(cx.listener(move |w, _, window, cx| {
+                w.set_pref(|p| p.color = id.to_string(), cx);
+                window.refresh();
+                cx.refresh_windows();
+            }))
+        }))
+    }
+
     fn appearance_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let current = prefs().theme_id();
         let list = themes::themes();
@@ -1103,6 +1122,8 @@ impl SettingsView {
                         segmented("appearance", &[tr("跟随系统", "System"), tr("浅色", "Light"), tr("深色", "Dark")], at,
                             |w, i, cx| w.set_pref(|p| p.appearance = ["", "light", "dark"][i].into(), cx), cx)
                     }).into_any_element()),
+                    // 颜色: Halo's own pastels, the one its settings are drawn in until one is picked here
+                    Some(row(tr("颜色", "Colour"), desc(tr("侧栏、选中项和按钮的颜色。选择之前，使用 Halo 的强调色。", "For the sidebar, the selection and the buttons. Until you pick one, it is Halo's accent colour.")), self.color_dots(cx)).into_any_element()),
                     Some(row(tr("动画", "Animation"), Some(tr("克制：切换即时，只有拖拽带动画。丰富：侧栏开合、展开收起、选中和悬停也带动画。", "Low: switching is instant, only dragging animates. High: showing the sidebar, folding, selection and hover animate too.").into()),
                         segmented("motion", &[tr("克制", "Low"), tr("丰富", "High")], usize::from(prefs().motion == "high"),
                             |w, i, cx| w.set_pref(|p| p.motion = ["", "high"][i].into(), cx), cx)).into_any_element()),

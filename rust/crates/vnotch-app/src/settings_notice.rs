@@ -1,14 +1,10 @@
-use super::{
-    Action, Clip, Editor, Result, SettingsView, TEXT, Ui, byte, icon, round_to_i32_ties_even,
-};
-use image::RgbaImage;
+use super::{Action, Editor, Result, SettingsView, TEXT, Ui, icon, round_to_i32_ties_even};
 
 #[derive(Default)]
-pub struct Notice {
+struct Notice {
     elapsed: f64,
     start: f64,
     phase: Phase,
-    surface: Option<RgbaImage>,
 }
 
 #[derive(Default, PartialEq)]
@@ -44,7 +40,7 @@ impl Notice {
     }
 
     fn opacity(&self) -> f64 {
-        // Both transforms use the same exponential ease as Cpp26PromptBanner.
+        // Both transforms use the same exponential ease as the original banner.
         match self.phase {
             Phase::Showing => {
                 let remaining = (1.0 - self.elapsed / self.duration()).clamp(0.0, 1.0);
@@ -68,8 +64,7 @@ impl Notice {
     }
 }
 
-// The restart prompt floats above the scrolling content. Its resting state
-// differs from the introductory notice, whose visibility belongs to the profile.
+// The restart prompt floats above the scrolling content.
 #[derive(Default)]
 pub struct Prompt {
     requested: bool,
@@ -139,88 +134,6 @@ impl SettingsView {
         }
         Ok(())
     }
-
-    pub fn notice_clip(&self) -> Clip {
-        let pixel = |dip: f64| round_to_i32_ties_even(dip * self.scale).unsigned_abs();
-        Clip {
-            left: pixel(224.0),
-            top: pixel(90.0),
-            right: pixel(846.0),
-            bottom: pixel(180.0),
-        }
-    }
-
-    // Cache only the freshly drawn banner. Each animation tick then blends a
-    // small strip without reshaping text or invalidating the settings list.
-    pub(super) fn prepare_notice(&mut self) {
-        let clip = self.notice_clip();
-        let height = round_to_i32_ties_even(73.0 * self.scale).unsigned_abs();
-        self.notice.surface = Some(
-            image::imageops::crop_imm(
-                &self.image,
-                clip.left,
-                clip.top,
-                clip.right - clip.left,
-                height,
-            )
-            .to_image(),
-        );
-        self.compose_notice();
-    }
-
-    pub fn advance_notice(&mut self, seconds: f64) {
-        if !self.notice.moving() {
-            return;
-        }
-        let finished = self.notice.advance(seconds);
-        self.compose_notice();
-        if finished {
-            self.notice = Notice::default();
-        }
-    }
-
-    fn compose_notice(&mut self) {
-        let Some(surface) = &self.notice.surface else {
-            return;
-        };
-        let clip = self.notice_clip();
-        let offset = round_to_i32_ties_even(self.notice.offset() * self.scale).unsigned_abs();
-        let opacity = u16::from(byte(self.notice.opacity() * 255.0));
-        let stride = self.image.width() as usize * 4;
-        let width = surface.width() as usize * 4;
-        for y in clip.top..clip.bottom {
-            let start = y as usize * stride + clip.left as usize * 4;
-            let dst = &mut self.image.as_mut()[start..start + width];
-            let bg = &self.background.as_raw()[start..start + width];
-            let source_y = y.checked_sub(clip.top + offset);
-            let Some(row) = source_y.filter(|&row| row < surface.height()) else {
-                dst.copy_from_slice(bg);
-                continue;
-            };
-            let pos = row as usize * width;
-            let src = &surface.as_raw()[pos..pos + width];
-            for ((value, &pixel), &base) in dst.iter_mut().zip(src).zip(bg) {
-                let mixed = u16::from(pixel) * opacity + u16::from(base) * (255 - opacity);
-                *value = ((mixed + 127) / 255).to_le_bytes()[0];
-            }
-        }
-    }
-
-    pub(super) fn notice_hit(&self, point: (f64, f64)) -> Option<(super::Rect, Action)> {
-        if self.notice.leaving() {
-            return None;
-        }
-        self.hits.iter().find_map(|&(mut rect, action)| {
-            if !matches!(action, Action::Dismiss | Action::Cpp26Details)
-                || rect[1] < 90.0
-                || rect[1] >= 162.0
-            {
-                return None;
-            }
-            rect[1] += self.notice.offset();
-            super::contains(rect, point).then_some((rect, action))
-        })
-    }
 }
 
 impl Ui<'_> {
@@ -288,13 +201,13 @@ impl Ui<'_> {
         let first = self.hits.len();
         self.draw_button(
             [x, center - 17.0, dismiss, 34.0],
-            "settings.cpp26Banner.dismiss",
+            "settings.announcement.dismiss",
             Action::Announcement(false),
             false,
         )?;
         self.draw_button(
             [827.75 - details, center - 17.0, details, 34.0],
-            "settings.cpp26Banner.details",
+            "settings.announcement.details",
             Action::Announcement(true),
             true,
         )?;
@@ -315,8 +228,8 @@ impl Ui<'_> {
         let Some(item) = items.get(index) else {
             return Ok(());
         };
-        let dismiss = self.button_width("settings.cpp26Banner.dismiss", 68.0, 18.0)?;
-        let details = self.button_width("settings.cpp26Banner.details", 110.0, 18.0)?;
+        let dismiss = self.button_width("settings.announcement.dismiss", 68.0, 18.0)?;
+        let details = self.button_width("settings.announcement.details", 110.0, 18.0)?;
         let x = 827.75 - details - 8.0 - dismiss;
         let width = x - 14.0 - 290.25;
         let lines = self.summary_lines(&item.summary, width, bottom)?;

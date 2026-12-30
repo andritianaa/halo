@@ -440,6 +440,26 @@ fn originals(folder: &Path) -> Result<()> {
             window.image.save(folder.join(format!("n-{name}.png")))?;
         }
     }
+    // With two screens, the Appearance page lets you choose one.
+    let mut editor =
+        crate::settings_editor::Editor::new(&settings, crate::settings_editor::Section::Appearance);
+    editor.devices.displays = vec![
+        crate::devices::Display::sized("one", (1920, 1080), true),
+        crate::devices::Display::sized("two", (2560, 1440), false),
+    ];
+    let mut window = SettingsView::new(dpi())?;
+    window.reduced_motion = true;
+    editor.scroll = 130.0;
+    window.draw(&editor)?;
+    window.image.save(folder.join("n-screens.png"))?;
+    let mut editor =
+        crate::settings_editor::Editor::new(&settings, crate::settings_editor::Section::Privacy);
+    let mut window = SettingsView::new(dpi())?;
+    window.reduced_motion = true;
+    window.draw(&editor)?;
+    editor.scroll = 760.0;
+    window.draw(&editor)?;
+    window.image.save(folder.join("n-privacy-dots.png"))?;
     let mut view = MainView::new(crate::Layout {
         island: false,
         widget: true,
@@ -454,10 +474,12 @@ fn originals(folder: &Path) -> Result<()> {
     let frame = view.frame(3000.0);
     notch.draw(&frame, &time, &view)?;
     notch.surface.save(folder.join("92-media.png"))?;
+    const TEN: &str =
+        "Media,Notes,Screenshot,Video,Color,ClipboardHistory,Halo,Vault,Timer,Network";
     // The same notch with another choice of icons, and a recording under way.
     let chosen = vnotch_core::settings::NotchSettings {
-        nav_tab_order: "Media,Notes,Screenshot,Video,Color,ClipboardHistory,Halo,Vault".into(),
-        visible_nav_tabs: "Media,Notes,Screenshot,Video,Color,ClipboardHistory,Halo,Vault".into(),
+        nav_tab_order: TEN.into(),
+        visible_nav_tabs: TEN.into(),
         hide_camera: true,
         ..settings
     };
@@ -466,6 +488,42 @@ fn originals(folder: &Path) -> Result<()> {
     let frame = view.frame(9000.0);
     notch.draw(&frame, &time, &view)?;
     notch.surface.save(folder.join("93-chosen.png"))?;
+    // The closed notch while the screen is being recorded.
+    view.toggle(9100.0);
+    view.frame(9200.0);
+    view.halo.data.video = Some(16);
+    let frame = view.frame(11000.0);
+    notch.draw(&frame, &time, &view)?;
+    notch.surface.save(folder.join("96-recording.png"))?;
+    view.halo.data.video = None;
+    view.toggle(11100.0);
+    view.frame(11200.0);
+    // Nothing plays: the greeting and its tools.
+    view.halo.update(notch_content());
+    let frame = view.frame(14000.0);
+    notch.draw(&frame, &TIME, &view)?;
+    notch.surface.save(folder.join("94-rest.png"))?;
+    Ok(())
+}
+
+/// The bar the area selector shows, over a dimmed desktop.
+fn capture_choice(folder: &Path) -> Result<()> {
+    let say = |key| halo_core::i18n::t(lang(), key).to_string();
+    let words = [
+        "capture.kind.image",
+        "capture.kind.video",
+        "capture.fullscreen",
+    ]
+    .map(say);
+    let hint = say("capture.region_hint");
+    let [bar, help] =
+        super::overlays::sample(2.0, (&words, &hint), super::overlays::Purpose::Video)?;
+    let mut picture = RgbaImage::from_pixel(1400, 420, image::Rgba([86, 98, 110, 255]));
+    for (part, top) in [(bar, 112), (help, 224)] {
+        let left = i64::from((1400 - part.width()) / 2);
+        image::imageops::overlay(&mut picture, &part, left, top);
+    }
+    picture.save(folder.join("95-capture.png"))?;
     Ok(())
 }
 
@@ -475,6 +533,7 @@ fn pictures() -> Result<()> {
     let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
     let folder = Path::new(&folder);
     notch_page(folder)?;
+    capture_choice(folder)?;
     site(folder)?;
     originals(folder)?;
     let mut core = Core::open();
@@ -502,7 +561,7 @@ fn pictures() -> Result<()> {
         let look = Look {
             window: 0,
             scale: window.scale,
-            top: window.content_top(&editor),
+            top: crate::settings_view::CONTENT_TOP,
             accent: settings.accent_color.clone(),
             reduced: true,
             mirrored: false,
@@ -512,6 +571,14 @@ fn pictures() -> Result<()> {
         // The page has finished appearing by the second picture.
         std::thread::sleep(Duration::from_millis(250));
         tools.refresh();
+        if page == super::tools::Section::Shortcuts {
+            use super::keys::{Answer, Chord};
+            // One shortcut waits for its keys, another one asks for those of a third.
+            let used = Chord::parse("Ctrl+Alt+S").ok_or("shortcut")?;
+            core.keys.record(4);
+            core.keys.answer = Some((1, Answer::Used(5, used)));
+            tools.refresh();
+        }
         window.tool = tools.tick(&mut core)?;
         window.draw(&editor)?;
         let name = format!("{:02}-{page:?}.png", index + 1).to_lowercase();

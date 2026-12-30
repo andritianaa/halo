@@ -11,6 +11,8 @@ lead: Trois raccourcis à retenir. Le reste se règle une fois.
 
 Pour une zone, tirez un cadre avec la souris. [[Échap]] annule. L’image part dans le presse-papiers et dans le dossier choisi.
 
+Une petite barre en haut de l’écran propose le choix : **Image** ou **Vidéo**, puis la zone à tirer. **Plein écran** prend tout l’écran d’un seul clic.
+
 Vous pouvez aussi mettre une icône Capture dans l’encoche. [Voir comment](/docs/encoche#choisir-les-icones-du-haut).
 
 ![La page Capture](/static/img/app-capture.webp)
@@ -18,6 +20,8 @@ Vous pouvez aussi mettre une icône Capture dans l’encoche. [Voir comment](/do
 ## Enregistrer une vidéo ou du son
 
 Lancez l’enregistrement avec le raccourci ou depuis la page Capture. Le même raccourci l’arrête. La vidéo est un fichier MP4. Vous pouvez y ajouter le son du PC et le micro, ou n’enregistrer que le son.
+
+Pendant l’enregistrement, l’encoche fermée montre un point rouge, la durée et un bouton rouge. Cliquez dessus pour arrêter.
 
 ## La pipette
 

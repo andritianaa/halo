@@ -9,6 +9,7 @@ lead: Estos atajos funcionan en todo Windows, incluso cuando Halo está oculto.
 | [[Ctrl+Alt+S]] | Capturar una zona |
 | [[Ctrl+Alt+R]] | Empezar o detener un vídeo |
 | [[Ctrl+Alt+C]] | Tomar un color |
+| [[Ctrl+Alt+V]] | Portapapeles en la muesca |
 | [[Ctrl+Alt+H]] | Abrir las herramientas de Halo |
 | [[Ctrl+Alt+Shift+I]] | Hacer invisible el notch en las capturas |
 | [[Shift]] dos veces | Traducir el texto seleccionado |
@@ -22,8 +23,19 @@ lead: Estos atajos funcionan en todo Windows, incluso cuando Halo está oculto.
 | [[Ctrl+Clic]] | Seleccionar varios archivos de la bandeja |
 | [[Supr]] | Quitar de la bandeja |
 
+## Cambiar un atajo
+
+En los ajustes, abre Aplicación y después Atajos de teclado. Haz clic en un atajo y pulsa las teclas que quieras: no hay nada que escribir. Retroceso lo quita, Esc cancela. Todas las herramientas de Halo pueden tener el suyo, incluso las que empiezan sin él.
+
+Halo comprueba cada elección y te avisa cuando:
+
+- otro atajo de Halo ya tiene esas teclas: tú eliges cuál las conserva;
+- Windows u otra aplicación las usa;
+- sirven para escribir un carácter con AltGr en tu teclado;
+- Halo notes también las usa.
+
 ## Un atajo no responde
 
-Seguramente otra aplicación ya lo usa. Ciérrala o cambia el atajo en la página de la herramienta correspondiente.
+Seguramente otra aplicación ya lo usa. La página Atajos de teclado lo dice en rojo. Cierra esa aplicación o elige otras teclas.
 
 Para las notas, consulta [los atajos de Halo notes](/docs/halo-notes-raccourcis).

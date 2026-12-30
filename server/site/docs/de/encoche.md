@@ -17,7 +17,7 @@ Die Gesten und das Öffnen beim Darüberfahren stellen Sie unter „Notch“ und
 
 ## Position wählen
 
-Öffnen Sie „Notch“ und dann „Aussehen“. Oben auf der Seite zeigt ein kleiner Bildschirm die zwölf Plätze: drei oben, drei unten und drei auf jeder Seite. Klicken Sie auf den gewünschten Platz und dann auf „Speichern“.
+Öffnen Sie „Notch“ und dann „Aussehen“. Oben auf der Seite zeigt ein kleiner Bildschirm die zwölf Plätze: drei oben, drei unten und drei auf jeder Seite. Klicken Sie auf den gewünschten Platz und dann auf „Speichern“. Bei mehreren Bildschirmen wählt ein Menü direkt darunter, welcher die Notch zeigt.
 
 - Oben und unten liegt die Notch quer.
 - An den Seiten steht die geschlossene Notch hochkant. Sie wird breiter, wenn Sie sie öffnen.
@@ -31,9 +31,9 @@ Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und zi
 
 ## Die Symbole oben auswählen
 
-Die Leiste der Notch zeigt höchstens acht Symbole. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern.
+Die Leiste der Notch zeigt höchstens zehn Symbole. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern.
 
-Die Musik bleibt immer da. Wenn Sie acht Symbole haben, schalten Sie eines aus, um ein anderes hinzuzufügen.
+Die Musik bleibt immer da. Wenn Sie zehn Symbole haben, schalten Sie eines aus, um ein anderes hinzuzufügen.
 
 ## Das Aussehen ändern
 

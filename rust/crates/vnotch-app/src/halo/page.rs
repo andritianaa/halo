@@ -68,6 +68,26 @@ impl Page {
         std::mem::replace(&mut self.hover, hover) != hover
     }
 
+    /// The control under the pointer on the media page, while nothing plays.
+    pub fn set_rest_hover(&mut self, point: Option<(f64, f64)>) -> bool {
+        let hover = point.and_then(super::rest::hit);
+        std::mem::replace(&mut self.hover, hover) != hover
+    }
+
+    /// The button that stops a recording, on the closed notch.
+    pub fn set_stop_hover(&mut self, hover: Option<Command>) -> bool {
+        std::mem::replace(&mut self.hover, hover) != hover
+    }
+
+    pub fn hovered(&self, command: Command) -> bool {
+        self.hover == Some(command)
+    }
+
+    /// The screen or the sound is being recorded.
+    pub fn recording(&self) -> bool {
+        self.data.video.is_some() || self.data.audio.is_some()
+    }
+
     /// Every control, in reading order.
     pub fn controls(&self) -> Vec<(Rect, Command)> {
         if !self.data.ready {
@@ -409,6 +429,9 @@ mod tests {
             "page.no_tasks",
             "page.copied",
             "capture.region_hint",
+            "capture.kind.image",
+            "capture.kind.video",
+            "capture.fullscreen",
             "capture.saved",
             "capture.video_saved",
             "capture.audio_saved",

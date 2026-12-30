@@ -63,10 +63,11 @@ pub enum Section {
     WifiKeys,
     Accent,
     Spotlight,
+    Shortcuts,
 }
 
 /// Every page, in the order of `Section`.
-pub const SECTIONS: [Section; 13] = [
+pub const SECTIONS: [Section; 14] = [
     Section::Productivity,
     Section::Clipboard,
     Section::System,
@@ -80,6 +81,7 @@ pub const SECTIONS: [Section; 13] = [
     Section::WifiKeys,
     Section::Accent,
     Section::Spotlight,
+    Section::Shortcuts,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -304,7 +306,6 @@ impl Tools {
         }
         let [accent, strong, _] = crate::settings_view::dialog_palette(&look.accent);
         self.accent = (accent, strong);
-        self.green = crate::settings_view::switch_color(&look.accent);
         self.look = Some(look);
         self.drawn = None;
         Ok(())
@@ -865,7 +866,7 @@ impl Ui<'_> {
         result
     }
 
-    fn button_width(&mut self, button: &Button) -> Result<f64> {
+    pub fn button_width(&mut self, button: &Button) -> Result<f64> {
         let text = if button.label.is_empty() {
             0.0
         } else {

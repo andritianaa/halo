@@ -10,11 +10,30 @@ download: Baixar esta versão
 - Dois controles no topo dos ajustes do Vidro Líquido: a opacidade do notch e o escurecimento do fundo. Eles mantêm sua escolha em qualquer estilo de vidro.
 - A sombra em volta do notch é muito leve. Os ícones, os textos e a capa não têm mais sombra.
 
+### O aplicativo
+
+- Com várias telas, a escolha daquela que mostra o notch agora fica em Aparência, abaixo da posição.
+- Uma nova fonte, mais leve.
+- O aviso sobre C++26 não aparece mais no topo dos ajustes.
+- Uma página Atalhos de teclado reúne todos os atalhos. Clique, pressione as teclas, pronto. Cada ferramenta pode ter o seu.
+- O Halo avisa quando um atalho atrapalha outro: no Halo, no Windows, em outro aplicativo ou com AltGr.
+- A área de transferência abre com [[Ctrl+Alt+V]].
+- Até dez ícones na barra do topo, em vez de oito.
+- Os indicadores de privacidade são explicados com suas cores nos ajustes.
+- Quando nada está tocando, o notch dá as boas-vindas, mostra sua próxima tarefa e oferece três botões: Halo notes, uma sessão de foco e uma captura.
+- Ao fazer uma captura, a escolha aparece no topo da tela: imagem, vídeo ou tela inteira.
+- Enquanto um vídeo é gravado, o notch mostra um ponto vermelho, a duração e um botão para parar.
+
 ### Halo notes
 
 - A sincronização online foi retirada por enquanto. Suas notas continuam sendo arquivos no seu PC, como antes.
 - A pasta oculta que guarda a ordem, a lixeira e as versões antigas agora se chama `.halo`. As notas da 1.0.0 passam para ela sozinhas.
 - As fontes adicionais são baixadas de halo.araylab.com.
+- A nota rápida abre com [[Alt+Shift+Espaço]]: [[Alt+Espaço]] é a pesquisa do Halo.
+- O Halo notes também está no menu Iniciar: procure o nome dele no Windows.
+- O Halo notes fala o mesmo idioma que o Halo. Uma chave nos ajustes dele permite escolher outro.
+- Uma escolha de cor em Appearance: oito tons pastel. Sem escolha sua, o Halo notes usa a cor de destaque do Halo.
+- A janela se parece com a dos ajustes do Halo: mesma fonte, mesmos botões redondos, chaves verdes.
 
 ## 1.0.0
 

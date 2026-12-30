@@ -23,7 +23,7 @@ mod tests {
             ("Dynamic Island", 4.0, -14.0, -20.0, 0.4),
             ("qxz913tt", 5.0, -14.0, -20.0, 1.0),
             ("bluetooth", 1.0, 0.0, 0.0, 1.0),
-            ("", 15.0, -14.0, -20.0, 1.0),
+            ("", 26.0, -14.0, -20.0, 1.0),
         ] {
             let change_page = editor.searching() == query.is_empty();
             view.apply_search(&mut editor, query.into())?;
@@ -109,7 +109,7 @@ mod tests {
         view.apply_search(&mut editor, "show".into())?;
         view.draw(&editor)?;
         view.advance_page(&editor, 2.0)?;
-        assert!(view.max_scroll > view.viewport_height(&editor));
+        assert!(view.max_scroll > view.viewport_height());
         let visible = view.page_pose()[1];
         editor.scroll = view.max_scroll;
         view.draw(&editor)?;
@@ -306,7 +306,7 @@ mod tests {
         view.draw(&editor)?;
         assert_eq!(
             view.page_pose(),
-            [0.0, 9.0, 0.0, -14.0, 0.0, -20.0, 0.0, 7.0]
+            [0.0, 10.0, 0.0, -14.0, 0.0, -20.0, 0.0, 7.0]
         );
         view.advance_page(&editor, 0.1)?;
         let pose = view.page_pose();
@@ -317,7 +317,7 @@ mod tests {
         resized.resume_motion(&mut view);
         resized.draw(&editor)?;
         assert_eq!(pose, resized.page_pose());
-        for _ in 0..60 {
+        for _ in 0..72 {
             resized.advance_page(&editor, 1.0 / 60.0)?;
         }
         assert!(!resized.turning_page());
@@ -335,7 +335,7 @@ mod tests {
         view.select_page(&editor, Section::Behavior)?;
         editor.edit(Action::Page(Section::Behavior), 0.0);
         view.draw(&editor)?;
-        assert_eq!(view.page_pose()[1], 8.0);
+        assert_eq!(view.page_pose()[1], 10.0);
         let first_toggle = |view: &SettingsView| {
             view.hits
                 .iter()
@@ -349,7 +349,7 @@ mod tests {
         editor.scroll = 310.0;
         view.draw(&editor)?;
         assert!(view.turning_page());
-        assert!(view.page_pose()[1] > 8.0);
+        assert!(view.page_pose()[1] > 10.0);
         view.advance_page(&editor, 1.2)?;
         editor.scroll = 0.0;
         view.draw(&editor)?;
@@ -399,7 +399,7 @@ mod tests {
         view.advance_page(&editor, 0.100)?;
         let pose = view.page_pose();
         assert_eq!(pose[0], 0.0);
-        assert_eq!(pose[1], 8.0);
+        assert_eq!(pose[1], 10.0);
         assert!(pose[2] > 0.0 && pose[7] < 0.0);
         view.reduced_motion = true;
         view.advance_page(&editor, 0.016)?;
@@ -722,7 +722,7 @@ impl Wave {
     const WIDTH: f64 = 652.0;
 
     fn capture(view: &mut SettingsView, editor: &Editor) -> Result<Self> {
-        let top = view.content_top(editor);
+        let top = crate::settings_view::CONTENT_TOP;
         let height = VIEWPORT_END - top;
         let ratio = view.scale.min((262_144.0 / (Self::WIDTH * height)).sqrt());
         let width_px = pixel((Self::WIDTH * ratio).ceil(), 1.0);
@@ -784,7 +784,7 @@ impl Wave {
             hits: &mut Vec::new(),
             accent,
             strong,
-            top: view.content_top(editor),
+            top: crate::settings_view::CONTENT_TOP,
             turn: view.turn.as_mut(),
             caret_visible: false,
             main_thumb_state: super::dropdown::ThumbState::Idle,
@@ -1020,7 +1020,6 @@ impl SettingsView {
         if self.shadow_moving() {
             self.advance_shadow(seconds, editor.data.enable_shadow);
         }
-        self.advance_notice(seconds);
         self.tick_dropdown(seconds);
         self.draw(editor)
     }
