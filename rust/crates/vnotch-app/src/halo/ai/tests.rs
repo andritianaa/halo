@@ -148,6 +148,7 @@ fn walk() -> Result<()> {
     let look = Look {
         window: 0,
         scale: 1.0,
+        layout: crate::settings_view::layout::Layout::default(),
         top: CONTENT_TOP,
         accent: settings.accent_color.clone(),
         reduced: true,

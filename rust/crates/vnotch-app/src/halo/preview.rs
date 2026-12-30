@@ -917,6 +917,7 @@ fn playlist_pictures() -> Result<()> {
     let look = Look {
         window: 0,
         scale: window.scale,
+        layout: window.layout,
         top: crate::settings_view::CONTENT_TOP,
         accent: settings.accent_color.clone(),
         reduced: true,
