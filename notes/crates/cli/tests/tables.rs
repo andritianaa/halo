@@ -1,4 +1,4 @@
-//! `quiet table …`: 数据表 read through views and conditions, and their
+//! `halo-note --cli table …`: 数据表 read through views and conditions, and their
 //! fields, views and tables changed, against libraries in temporary folders.
 
 use std::io::Write;
@@ -12,18 +12,18 @@ use serde_json::Value;
 
 
 fn library() -> TestDir {
-    let dir = TestDir::inside("quiet-tables-test", "lib");
+    let dir = TestDir::inside("halo-tables-test", "lib");
     Store::open_at(dir.to_path_buf()).unwrap();
     dir
 }
 
-fn quiet(lib: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").arg("--library").arg(lib).args(args).output().unwrap()
+fn halo(lib: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").arg("--library").arg(lib).args(args).output().unwrap()
 }
 
 fn ok(lib: &Path, args: &[&str]) -> String {
-    let o = quiet(lib, args);
-    assert!(o.status.success(), "quiet {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
+    let o = halo(lib, args);
+    assert!(o.status.success(), "halo-note-cli {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
     String::from_utf8(o.stdout).unwrap()
 }
 
@@ -35,10 +35,10 @@ fn json(lib: &Path, args: &[&str]) -> Value {
 
 /// The command fails with `code` and exit status `exit`; its message.
 fn fails(lib: &Path, args: &[&str], code: &str, exit: i32) -> String {
-    let o = quiet(lib, args);
+    let o = halo(lib, args);
     let err = String::from_utf8_lossy(&o.stderr).into_owned();
-    assert_eq!(o.status.code(), Some(exit), "quiet {args:?}: {err}");
-    assert!(err.starts_with(&format!("error[{code}]")), "quiet {args:?}: {err}");
+    assert_eq!(o.status.code(), Some(exit), "halo-note-cli {args:?}: {err}");
+    assert!(err.starts_with(&format!("error[{code}]")), "halo-note-cli {args:?}: {err}");
     err
 }
 
@@ -90,7 +90,7 @@ fn conditions_lay_over_a_view() {
     assert_eq!(col(&json(&lib, &["table", "书单", "--where", "作者 包含 余", "--any", "--where", "书名 等于 围城"]), "书名"), ["活着", "围城"]);
     assert_eq!(col(&json(&lib, &["table", "书单", "--where", "读完 为空", "--where", "状态 != 在读"]), "书名"), ["百年孤独", "红楼梦"]);
     // and in a script, as objects
-    let o = quiet(&lib, &["run", "-e", "return lib.doc('书单').table({ view: '好书', where: { field: '页数', op: '>', value: 1000 } }).rows.map(r => r.书名)"]);
+    let o = halo(&lib, &["run", "-e", "return lib.doc('书单').table({ view: '好书', where: { field: '页数', op: '>', value: 1000 } }).rows.map(r => r.书名)"]);
     assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "[\"红楼梦\"]", "{}", String::from_utf8_lossy(&o.stderr));
 }
 
@@ -349,7 +349,7 @@ fn rows_are_imported_by_column_name() {
     assert_eq!((col(&t, "书名"), col(&t, "出版社")), (vec!["红楼梦".to_string(), "平凡的世界".into(), "三国演义".into(), "水浒传".into()], vec!["".to_string(), "".into(), "人民文学".into(), "".into()]));
     // JSON rows, and CSV on standard input with a new 单选 option
     ok(&lib, &["table", "import", "书单", "--rows", r#"[{"书名":"西游记","状态":"弃读","_id":"r1"}]"#]);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").args(["--library", lib.to_str().unwrap(), "table", "import", "书单", "--csv", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").args(["--library", lib.to_str().unwrap(), "table", "import", "书单", "--csv", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all("书名\t评分\n聊斋\t8.8\n".as_bytes()).unwrap();
     let o = child.wait_with_output().unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
@@ -379,7 +379,7 @@ fn rows_are_updated_and_deleted_by_condition() {
     assert_eq!(col(&json(&lib, &["table", "书单"]), "书名"), ["三体", "活着", "百年孤独"]);
     fails(&lib, &["table", "delete", "书单"], "usage", 2);
     // a script's empty condition list is refused, not taken as every row
-    let o = quiet(&lib, &["run", "-e", "lib.doc('书单').deleteWhere([])"]);
+    let o = halo(&lib, &["run", "-e", "lib.doc('书单').deleteWhere([])"]);
     assert!(String::from_utf8_lossy(&o.stderr).contains("error[bad_args]: where: give at least one condition"));
     assert_eq!(json(&lib, &["table", "书单"])["total"], 3);
 }
@@ -389,7 +389,7 @@ fn a_file_changed_while_a_script_runs_stops_the_commit() {
     let lib = books();
     let lib_s = lib.to_str().unwrap().to_string();
     // the script reads and edits the table, then waits while the file changes under it
-    let child = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1")
+    let child = Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1")
         .args(["--library", &lib_s, "run", "-e", "const b = lib.doc('书单'); b.addField('备注', 'text'); const t = Date.now(); while (Date.now() - t < 3000) {}"])
         .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     std::thread::sleep(std::time::Duration::from_millis(1000));
@@ -424,7 +424,7 @@ const csv = b.table({ where: '标签 ~ 好', fields: '书名', as: 'csv' }).text
 b.removeTable('作家');
 return { updated: updated.length, gone, views, big, csv, tables: b.table().tables };
 "#;
-    let o = quiet(&lib, &["run", "-e", code]);
+    let o = halo(&lib, &["run", "-e", code]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let out = String::from_utf8_lossy(&o.stdout);
     let first: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
@@ -435,7 +435,7 @@ return { updated: updated.length, gone, views, big, csv, tables: b.table().table
     assert_eq!(first["csv"], "书名\n百年孤独\n红楼梦\n新书\n");
     assert_eq!(first["tables"], serde_json::json!(["书单"]));
     assert!(out.contains("saved 书单.sqlite") && out.contains("+ field 标签 (multi_select)"), "{out}");
-    // the same through `quiet call`, which reaches every operation by name
+    // the same through `halo-note --cli call`, which reaches every operation by name
     let c = json(&lib, &["call", "table_field_add", r#"{"doc":"书单","name":"备注","type":"文本"}"#]);
     assert_eq!((c["added"].as_str(), c["committed"].as_bool()), (Some("备注"), Some(true)));
     let v = json(&lib, &["call", "table", r#"{"doc":"书单","where":[{"field":"页数","op":">","value":1000}],"sort":["页数:desc"],"fields":["书名"]}"#]);

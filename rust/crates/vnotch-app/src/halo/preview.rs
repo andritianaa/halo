@@ -309,6 +309,102 @@ fn docks(folder: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The transparent notch over `HALO_PREVIEW_DESKTOP`, a picture of a whole screen at twice the size.
+fn glass(folder: &Path, desktop: &Path) -> Result<()> {
+    use crate::{
+        glass::{CpuLens, Placement, Plan, Plate},
+        render::Renderer,
+    };
+    use vnotch_core::platform::NotchView;
+    let screen = image::open(desktop)?.to_rgba8();
+    let (width, height) = screen.dimensions();
+    let mut view = playing()?;
+    let mut settings = site_settings();
+    settings.notch_style = "liquidglass".into();
+    // "opacity,darkening", from 0 to 1.
+    if let Ok(look) = std::env::var("HALO_PREVIEW_LOOK") {
+        let (veil, dim) = look.split_once(',').ok_or("HALO_PREVIEW_LOOK")?;
+        settings.liquid_glass.veil = veil.parse()?;
+        settings.liquid_glass.dim = dim.parse()?;
+    }
+    let page = crate::settings_editor::Section::Skins;
+    let mut window = crate::settings_view::SettingsView::new(dpi())?;
+    window.reduced_motion = true;
+    let mut editor = crate::settings_editor::Editor::new(&settings, page);
+    // Its second half as well: the sliders are below the choice of the skin.
+    for (name, scroll) in [("skin", 0.0), ("sliders", 330.0)] {
+        editor.scroll = scroll;
+        // Wine cannot draw this page.
+        match window.draw(&editor) {
+            Ok(()) => window
+                .image
+                .save(folder.join(format!("glass-{name}.png")))?,
+            Err(error) => println!("{page:?}: {error}"),
+        }
+    }
+    view.load_settings(&settings);
+    let mut now = 2000.0;
+    for (page, name) in [
+        (NotchView::Compact, "closed"),
+        (NotchView::Media, "media"),
+        (NotchView::Halo, "halo"),
+    ] {
+        let mut notch = Renderer::new(192, false)?;
+        notch.configure(&settings);
+        view.navigate(page, now);
+        let mut frame = view.frame(now + 100.0);
+        for step in 1..40 {
+            frame = view.frame(100.0f64.mul_add(f64::from(step), now + 100.0));
+            notch.draw(&frame, &TIME, &view)?;
+        }
+        let placement = Placement {
+            scale: 2.0,
+            center: (width.cast_signed() / 2, 0),
+            desktop: (0, 0, width.cast_signed(), height.cast_signed()),
+            island: false,
+        };
+        let config = &settings.liquid_glass;
+        let plan = Plan::new(&frame, config, placement)?;
+        let (left, top, wide, high) = plan.source;
+        let mut behind = Vec::with_capacity(plan.source_pixels()?);
+        for y in top..top + high {
+            for x in left..left + wide {
+                let at =
+                    |value: i32, size: u32| value.clamp(0, size.cast_signed() - 1).cast_unsigned();
+                let [r, g, b, _] = screen.get_pixel(at(x, width), at(y, height)).0;
+                behind.push(u32::from_le_bytes([b, g, r, 255]));
+            }
+        }
+        let bgra = CpuLens::default().render(&plan, config, &behind)?;
+        notch.set_glass(Some(Plate::from_bgra(&plan, config, bgra, false)?));
+        notch.draw(&frame, &TIME, &view)?;
+        let mut sheet = screen.clone();
+        let start = (width - notch.surface.width()) / 2;
+        for (x, y, over) in notch.surface.enumerate_pixels() {
+            if start + x < width && y < height {
+                let under = sheet.get_pixel_mut(start + x, y);
+                let keep = 255 - u16::from(over[3]);
+                for (channel, value) in under.0[..3].iter_mut().zip(&over.0[..3]) {
+                    let below = u16::from(*channel) * keep / 255;
+                    *channel = value.saturating_add(u8::try_from(below).unwrap_or(255));
+                }
+            }
+        }
+        sheet.save(folder.join(format!("glass-{name}.png")))?;
+        now += 6000.0;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn glass_pictures() -> Result<()> {
+    let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
+    let desktop =
+        std::env::var_os("HALO_PREVIEW_DESKTOP").ok_or("HALO_PREVIEW_DESKTOP is not set")?;
+    glass(Path::new(&folder), Path::new(&desktop))
+}
+
 #[test]
 #[ignore = "Writes pictures for people to look at"]
 fn dock_pictures() -> Result<()> {

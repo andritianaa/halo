@@ -1,4 +1,4 @@
-//! Opens halo-note (Quiet.md), the notes app shipped next to the notch, in its own window.
+//! Opens halo-note.exe, the notes app shipped next to the notch, in its own window.
 use crate::Result;
 use std::{
     path::{Path, PathBuf},
@@ -24,7 +24,7 @@ pub fn open() -> Result<()> {
     Command::new(notes)
         // Halo sends nothing anywhere, so halo-note's usage statistics stay off.
         .env("DO_NOT_TRACK", "1")
-        .env("QUIET_NO_TELEMETRY", "1")
+        .env("HALO_NOTES_NO_TELEMETRY", "1")
         .spawn()?;
     Ok(())
 }

@@ -22,7 +22,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-text-zoom-")
+work = scratch_dir("halo-text-zoom-")
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 W, H = 1200, 850
 

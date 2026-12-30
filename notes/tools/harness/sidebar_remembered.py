@@ -12,7 +12,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-sidebar-kept-")
+work = scratch_dir("halo-sidebar-kept-")
 source = work / "source"
 (source / "Inbox").mkdir(parents=True)
 (source / "Inbox" / "Start.xml").write_text("<title>Start</title>\n<p>x</p>\n")

@@ -10,7 +10,7 @@ index 1545cbdccb078d1955e4b9335eff1f9b1c77af67..3e424d3c82cb4718d6bd91a82decbd1a
      ) -> Result<LineLayout> {
 -        let tab_interval = if let Some(first_run) = font_runs.first() {
 -            let key = (first_run.font_id, font_size);
-+        // quiet.md: a tab stop is four spaces of the first run's font, or of the next run's that has
++        // Halo notes: a tab stop is four spaces of the first run's font, or of the next run's that has
 +        // a space. A font without one (the board's Xiaolai, CJK only: GetGlyphIndices gives glyph 0,
 +        // whose advance is 0) made a stop of 0, SetIncrementalTabStop failed with E_INVALIDARG and
 +        // the whole line was laid out empty: text starting with Chinese drew nothing (#813). With

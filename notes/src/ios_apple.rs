@@ -76,10 +76,10 @@ extern "C-unwind" fn failed(_this: &AnyObject, _sel: Sel, _controller: *mut AnyO
 
 extern "C-unwind" fn anchor(_this: &AnyObject, _sel: Sel, _controller: *mut AnyObject) -> *mut AnyObject { crate::ios_auth::key_window() }
 
-/// `QuietAppleSignIn`: the controller's delegate and presentation context.
+/// `HaloAppleSignIn`: the controller's delegate and presentation context.
 fn delegate_class() -> &'static AnyClass {
-    if let Some(c) = AnyClass::get(c"QuietAppleSignIn") { return c }
-    let mut b = ClassBuilder::new(c"QuietAppleSignIn", NSObject::class()).expect("QuietAppleSignIn");
+    if let Some(c) = AnyClass::get(c"HaloAppleSignIn") { return c }
+    let mut b = ClassBuilder::new(c"HaloAppleSignIn", NSObject::class()).expect("HaloAppleSignIn");
     for p in [c"ASAuthorizationControllerDelegate", c"ASAuthorizationControllerPresentationContextProviding"] {
         if let Some(p) = AnyProtocol::get(p) { b.add_protocol(p); }
     }

@@ -9,8 +9,8 @@ use crate::design::Pointer as _;
 use crate::design::tooltip::{TipExt, TipSide};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::{Error, Target};
-use quiet_pdf::edit::Markup;
+use halo_pdf::{Error, Target};
+use halo_pdf::edit::Markup;
 
 const SIZES: [f32; 7] = [0.5, 0.75, 1., 1.25, 1.5, 2., 4.];
 /// The selection's bar above it, or under when there is no room.

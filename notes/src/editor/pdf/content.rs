@@ -1,6 +1,6 @@
 //! A PDF's own words and pictures, changed (编辑内容): a paragraph picked, moved, made wider, dressed
 //! otherwise and typed in where it is; words and pictures added to the page; a picture moved, sized,
-//! turned, cropped, replaced. What it does to the file is `quiet_pdf::edit`'s `Reword`, `Write` and
+//! turned, cropped, replaced. What it does to the file is `halo_pdf::edit`'s `Reword`, `Write` and
 //! `Image`.
 
 use super::edit::{INKS, Rgb, SIZES, Seen, boxed, handles, inside, sized};
@@ -13,8 +13,8 @@ use crate::design::{Button, ButtonGroupSeparator, MenuItem, MenuSeparator, Point
 use crate::input::{TextField, TextFieldEvent};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::Rect;
-use quiet_pdf::edit::{Align, Alter, Contents, Edit, Image, Paragraph, Pt, Type};
+use halo_pdf::Rect;
+use halo_pdf::edit::{Align, Alter, Contents, Edit, Image, Paragraph, Pt, Type};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;

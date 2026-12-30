@@ -9,10 +9,10 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-equation-wrap-")
+work = scratch_dir("halo-equation-wrap-")
 src = work / "source"
-(src / ".quiet").mkdir(parents=True)
-(src / ".quiet/preferences.json").write_text(json.dumps({
+(src / ".halo").mkdir(parents=True)
+(src / ".halo/preferences.json").write_text(json.dumps({
     "language": "en", "appearance": "light", "seen_version": "9.9.9", "auto_update": False,
     "usage_stats": False, "quick_hotkey": False,
 }))

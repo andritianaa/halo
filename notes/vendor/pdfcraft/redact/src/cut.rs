@@ -1,4 +1,4 @@
-//! quiet: what a redaction leaves of a drawing. PdfCraft removes a path whole when any of it lies
+//! halo: what a redaction leaves of a drawing. PdfCraft removes a path whole when any of it lies
 //! under a mark, which takes a page's coloured ground, a table's rules or a chart with it. Here a
 //! path is cut: its fill clipped to the page less the marks, its lines broken where they enter one.
 //! What is written back holds only points outside the marks, so nothing of what was under them

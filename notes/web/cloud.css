@@ -11,7 +11,7 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 /* Laid out as src/sidebar.rs draws it, measured off the editor's frame at 1280×800: the header's two
    buttons centred 24 down at 32 and 66, a folder's heading every 30 + 1 + 12 (ROW_H, ROW_GAP, TOP_GAP) from 44,
    its name 8 in from SB_X in SemiBold #333739 (Theme::sidebar_section) with a 12px chevron after it. */
-.sk .side { width: 280px; flex: none; box-sizing: border-box; padding: 0 14px; overflow: hidden; color: rgba(31, 34, 37, 0.85); background: #eff0f1; display: flex; flex-direction: column; animation: sk-in 0.35s ease both; font: 400 13px/30px QuietInter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+.sk .side { width: 280px; flex: none; box-sizing: border-box; padding: 0 14px; overflow: hidden; color: rgba(31, 34, 37, 0.85); background: #eff0f1; display: flex; flex-direction: column; animation: sk-in 0.35s ease both; font: 400 13px/30px HaloInter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
 .sk .side.pic { padding: 0; animation-name: sk-fade; }
 .sk .side.pic::after { display: none; }
 .sk .head { height: 44px; flex: none; position: relative; }

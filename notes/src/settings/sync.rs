@@ -13,7 +13,7 @@ impl SettingsView {
         crate::cloud::ui::space::set_open_menu(self.pref_menu.as_ref().map(|m| m.id().clone()));
         // Not on iOS either: a phone's folders are the account's, added and removed in the cloud (no path, no 添加…).
         let local = (!web() && !crate::cloud::sync_first()).then(|| self.local_folders(cx));
-        // A made-up status (`QUIET_CLOUD_FAKE`) lends its states to this computer's folders, in
+        // A made-up status (`HALO_NOTES_CLOUD_FAKE`) lends its states to this computer's folders, in
         // order, so a harness run shows each one's place and ⋯ too.
         if cx.global::<Cloud>().fake && let Some(l) = &local {
             let mut s = Cloud::status(cx).clone();

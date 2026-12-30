@@ -1,4 +1,4 @@
-//! Quiet's PDF kernel. Opens a file (with its password), lists its pages, renders any region of a
+//! Halo notes's PDF kernel. Opens a file (with its password), lists its pages, renders any region of a
 //! page at any scale, reads its text with positions (for selection and search), its outline, links
 //! and existing annotations, and changes the file (`edit`: annotations, pages, forms, a password). No GPUI, and nothing of the engine underneath shows through: callers see this
 //! crate's types only, through `Reader`, so the engine can change without them knowing.

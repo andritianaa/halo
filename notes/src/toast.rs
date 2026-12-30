@@ -1,8 +1,8 @@
-//! A Windows toast for 日期提醒 (reminders.rs): Quiet is an unpackaged app, so its own
+//! A Windows toast for 日期提醒 (reminders.rs): Halo notes is an unpackaged app, so its own
 //! AppUserModelID is registered under the current user (HKCU\Software\Classes\AppUserModelId,
 //! a name and the app's icon) and the toast goes to a notifier for it. The process keeps the
 //! taskbar identity the installer's shortcuts give it (GPUI's `set_app_identity` would set one of
-//! its own and split a pinned Quiet from its windows). Focus assist (勿扰) and 设置 › 系统 › 通知
+//! its own and split a pinned Halo notes from its windows). Focus assist (勿扰) and 设置 › 系统 › 通知
 //! still decide whether it shows; it waits in the notification centre either way.
 
 const ID: &str = "andritianaa.halo-note";

@@ -1,6 +1,6 @@
 windows-font-family-names
 
-quiet.md: on Windows a font set matches a family by its name in the system's language only, so a family saved by its English name (Microsoft YaHei, SimSun) finds nothing on a Chinese system. When a name finds nothing, try the family's names in its other languages (IDWriteFontCollection::FindFamilyName, else every family's names). Also for font fallbacks.
+Halo notes: on Windows a font set matches a family by its name in the system's language only, so a family saved by its English name (Microsoft YaHei, SimSun) finds nothing on a Chinese system. When a name finds nothing, try the family's names in its other languages (IDWriteFontCollection::FindFamilyName, else every family's names). Also for font fallbacks.
 
 diff --git a/crates/gpui_platform_windows/src/direct_write.rs b/crates/gpui_platform_windows/src/direct_write.rs
 index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72e328e9b7 100644
@@ -20,7 +20,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
 -                    )
 -                    .log_err()
 -                else {
-+                // quiet.md: by any of the family's names (`matching_fonts`).
++                // Halo notes: by any of the family's names (`matching_fonts`).
 +                let Some((fonts, family_name)) = matching_fonts(
 +                    system_font_collection,
 +                    font_set,
@@ -45,7 +45,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
 -                    font_style_to_dwrite(style),
 -                )
 -                .log_err()?
-+        // quiet.md: by any of the family's names (`matching_fonts`).
++        // Halo notes: by any of the family's names (`matching_fonts`).
 +        let (font, font_family_h) = unsafe {
 +            matching_fonts(collection, &fontset, family.as_str(), font_weight_to_dwrite(weight), font_style_to_dwrite(style))?
          };
@@ -55,7 +55,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
  }
  
  #[inline]
-+/// quiet.md: the fonts of `family` in `fontset`, and the name that found
++/// Halo notes: the fonts of `family` in `fontset`, and the name that found
 +/// them. A font set matches a family by its name in this system's language
 +/// only, so on a Chinese Windows "Microsoft YaHei" finds nothing (微软雅黑
 +/// does), and a family saved on an English system or a Mac would quietly be
@@ -84,7 +84,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
 +        .find_map(|other| find(&other).map(|fonts| (fonts, other)))
 +}
 +
-+/// quiet.md: the other names, in every language, of the family one of whose
++/// Halo notes: the other names, in every language, of the family one of whose
 +/// names is `family` (`other_names`): the collection's own lookup first,
 +/// else every family's names.
 +unsafe fn family_names(collection: &IDWriteFontCollection1, family: &str) -> Vec<String> {
@@ -99,7 +99,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
 +    other_names(family, (0..count).filter_map(|i| unsafe { collection.GetFontFamily(i) }.ok()).map(names_of))
 +}
 +
-+/// quiet.md: every name in `names`, whatever its language.
++/// Halo notes: every name in `names`, whatever its language.
 +unsafe fn all_names(names: &IDWriteLocalizedStrings) -> Vec<String> {
 +    (0..unsafe { names.GetCount() })
 +        .filter_map(|i| {
@@ -111,7 +111,7 @@ index d3306f185dc25b56e8edd9f75cce02d7532a168f..cfba0dd06554c457182848afbc76db72
 +        .collect()
 +}
 +
-+/// quiet.md: of the families' names (each family's in all its languages),
++/// Halo notes: of the families' names (each family's in all its languages),
 +/// those of the first family `family` is one of, ignoring case, other than
 +/// `family` itself and each once: what to look for when `family` finds nothing.
 +fn other_names(family: &str, families: impl IntoIterator<Item = Vec<String>>) -> Vec<String> {

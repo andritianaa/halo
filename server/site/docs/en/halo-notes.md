@@ -50,7 +50,7 @@ They are files, in a folder on your PC. Copy that folder to make a backup. If yo
 
 ## Keeping your notes on several devices
 
-Sync is off at first and is not run by Halo. It goes through an outside service or through your own server: see the [privacy policy](/docs/confidentialite). Without it, nothing leaves your PC.
+Halo notes has no sync for now: your notes are files in a folder on your PC.
 
 The simplest way is still to put your notes folder in OneDrive or a similar service.
 

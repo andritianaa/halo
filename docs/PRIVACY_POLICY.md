@@ -1,6 +1,6 @@
 # Halo privacy policy
 
-**Applies to:** Halo 1.0.0 and Halo notes, the notes app installed with it
+**Applies to:** Halo 1.0.1 and Halo notes, the notes app installed with it
 **Contact:** [github.com/andritianaa/halo/issues](https://github.com/andritianaa/halo/issues) (public: never post a password or a private file there)
 
 [Tiếng Việt](PRIVACY_POLICY_VI.md)
@@ -82,9 +82,8 @@ Halo notes works without a connection and without an account. It sends no usage 
 It goes online in these cases:
 
 - **Images from the web.** A note that shows an image from a site loads it from that site. You can turn this off in its settings, under Network & Privacy.
-- **Fonts.** Choosing some fonts, or writing Chinese, Japanese or Korean on a board, downloads a font from `download.quiet.md`.
+- **Fonts.** Choosing some fonts, or writing Chinese, Japanese or Korean on a board, downloads a font from `halo.araylab.com`.
 - **Links, embeds and imports.** Opening a link, showing an embedded page or importing from an online service contacts that site.
-- **Sync.** Off at first. If you turn it on, your notes go through an outside service (`api.quiet.md`) or through your own server. We do not run that service. Read [its site](https://quiet.md) before you use it.
 
 Strict Local-Only Mode covers Halo, not Halo notes.
 

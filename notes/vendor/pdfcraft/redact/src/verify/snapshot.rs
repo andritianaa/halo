@@ -498,7 +498,7 @@ fn joined(removed: &[Removed]) -> Vec<Line> {
 }
 
 
-/// quiet: what is still under `areas` (page and box, in the page's own space) in `doc`, a redacted
+/// halo: what is still under `areas` (page and box, in the page's own space) in `doc`, a redacted
 /// file read back, each with why: letters, images, drawings, or something that can't be followed.
 /// `overlays` are the boxes' own streams, as `Report` has them, in `made`. Unlike `Snapshot`, it
 /// doesn't ask whether the words removed are said elsewhere: a name blacked out in one place may

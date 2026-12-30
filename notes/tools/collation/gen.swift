@@ -15,7 +15,7 @@ for c in UInt32(0x20)...UInt32(0xFFFF) where !(0x7F...0x9F).contains(c) && !(0xD
 for c in UInt32(0x1F000)...UInt32(0x1FAFF) { cps.append(c) }
 let strs = cps.map { String(Character(Unicode.Scalar($0)!)) }
 let opts: String.CompareOptions = [.caseInsensitive, .widthInsensitive, .diacriticInsensitive]
-// Quiet's interface languages (settings::Lang), by the locale the Finder would sort them in;
+// Halo notes's interface languages (settings::Lang), by the locale the Finder would sort them in;
 // French sorts as English does (the same table, checked when made), so it has none of its own.
 let langs = [("en", "en"), ("zh", "zh-Hans"), ("zh-TW", "zh-Hant"), ("ja", "ja"), ("ko", "ko"), ("es", "es"), ("ar", "ar"), ("tr", "tr"), ("vi", "vi")]
 for (code, loc) in langs {

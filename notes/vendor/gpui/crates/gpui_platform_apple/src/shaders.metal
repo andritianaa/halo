@@ -750,7 +750,7 @@ fragment float4 polychrome_sprite_fragment(
     texture2d<float> atlas_texture [[texture(SpriteInputIndex_AtlasTexture)]]) {
   constexpr sampler atlas_texture_sampler(mag_filter::linear,
                                           min_filter::linear);
-  // quiet.md: keep the linear filter inside the sprite's tile. An image drawn
+  // Halo notes: keep the linear filter inside the sprite's tile. An image drawn
   // larger than its pixels (a 2x SVG on a 3x screen) puts its edge pixels'
   // samples less than half a texel inside the tile, and the filter mixed in
   // the neighbouring tile's edge: a faint line along the image's side.

@@ -26,7 +26,7 @@ pub(crate) struct DirectManipulationHandler {
     window: HWND,
     scale_factor: Rc<Cell<f32>>,
     pending_events: Rc<RefCell<Vec<PlatformInput>>>,
-    /// quiet.md: a gesture is running or in inertia.
+    /// Halo notes: a gesture is running or in inertia.
     active: Rc<Cell<bool>>,
 }
 

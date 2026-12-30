@@ -411,7 +411,7 @@ impl Versions {
     }
 
     /// 撤回这一轮 / 撤回这次改动 on the selected cloud version: what it changed in this page undone,
-    /// later edits kept (history_ops::revert, as `quiet revert`); written back as one edit, so ⌘Z takes it back.
+    /// later edits kept (history_ops::revert, as `halo-note --cli revert`); written back as one edit, so ⌘Z takes it back.
     /// Where later edits touch the same blocks nothing is written until 仍然撤回 (`take`). The window has
     /// left the preview and saved what's typed first (`app::versions`): the page as it is now is what's merged with.
     #[cfg(not(target_family = "wasm"))]

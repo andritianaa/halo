@@ -187,7 +187,7 @@ mod tests {
         platform.add_fonts(vec![Cow::Borrowed(include_bytes!("../web/fonts/Inter-Regular.ttf"))]).unwrap();
         let font_id = platform.font_id(&gpui::font("Inter")).unwrap();
         let arabic = "ربنا لا تزغ قلوبنا بعد أن هديتنا وهب لنا من لدنك رحمة إنك أنت الوهاب";
-        for text in [arabic.to_string(), format!("{arabic} Quiet 2026 {arabic}"), format!("Latin first {arabic}")] {
+        for text in [arabic.to_string(), format!("{arabic} Halo notes 2026 {arabic}"), format!("Latin first {arabic}")] {
             let l = platform.layout_line(&text, px(16.), &[FontRun { font_id, len: text.len() }]);
             let xs: Vec<f32> = l.runs.iter().flat_map(|r| &r.glyphs).map(|g| f32::from(g.position.x)).collect();
             assert!(xs.len() > 20 && xs.windows(2).all(|w| w[0] <= w[1]), "{text}: {xs:?}");
@@ -218,8 +218,8 @@ mod tests {
         let english = "Two VMs on the same Unraid server can look like one PC, because the app identifies a PC by its processor";
         let arabic = "ربنا لا تزغ قلوبنا بعد أن هديتنا وهب لنا من لدنك رحمة إنك أنت الوهاب";
         let mixed = format!("<b>{english}.</b> Compare معرف الجهاز on both sign-in screens before");
-        let page = format!("<title>t</title><p>{mixed} you run <code>quiet sync</code>, as {english}</p><p align=\"justify\">{mixed} {english}</p>\
-            <p>{mixed} <latex>E=mc^2</latex> {english}</p><p>{arabic} <code>quiet</code> {arabic} {arabic}</p>");
+        let page = format!("<title>t</title><p>{mixed} you run <code>halo-note --cli sync</code>, as {english}</p><p align=\"justify\">{mixed} {english}</p>\
+            <p>{mixed} <latex>E=mc^2</latex> {english}</p><p>{arabic} <code>halo</code> {arabic} {arabic}</p>");
         let doc = fdl_core::docxml::parse(&page).unwrap();
         let blocks: Vec<_> = doc.blocks.iter().map(|b| (b.id, b.text.text.clone())).collect();
         let mut cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform);

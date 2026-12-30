@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Names for a `sample` report of a stripped Quiet build, from its dSYM (macOS).
+"""Names for a `sample` report of a stripped Halo notes build, from its dSYM (macOS).
 
-    python3 tools/perf/symbolize.py <sample.txt> <quiet_md.dSYM> > named.txt
-    python3 tools/perf/symbolize.py <sample.txt> <quiet_md.dSYM> --top 40 [--thread main]
+    python3 tools/perf/symbolize.py <sample.txt> <halo_notes.dSYM> > named.txt
+    python3 tools/perf/symbolize.py <sample.txt> <halo_notes.dSYM> --top 40 [--thread main]
 
 A dist build has no symbol table (Cargo.toml, profile.dist); `sample` then writes its frames as
-`???  (in quiet_md)  load address 0x… + 0x…`. This puts the function names (atos, from the dSYM
+`???  (in halo_notes)  load address 0x… + 0x…`. This puts the function names (atos, from the dSYM
 release.sh keeps beside the package) in their place. --top: the main thread's (or every thread's)
 functions by samples on top of the stack (self) and anywhere in it (total), named, nested calls
 of one function counted once.
 """
 import argparse, collections, re, subprocess, sys
 
-FRAME = re.compile(r'\?\?\?  \(in quiet_md\)  load address (0x[0-9a-f]+) \+ (0x[0-9a-f]+)  \[(0x[0-9a-f]+)\]')
+FRAME = re.compile(r'\?\?\?  \(in halo_notes\)  load address (0x[0-9a-f]+) \+ (0x[0-9a-f]+)  \[(0x[0-9a-f]+)\]')
 
 
 def names(dsym, load, addrs):
-    dwarf = dsym if not dsym.endswith('.dSYM') else f'{dsym}/Contents/Resources/DWARF/quiet_md'
+    dwarf = dsym if not dsym.endswith('.dSYM') else f'{dsym}/Contents/Resources/DWARF/halo_notes'
     p = subprocess.run(['atos', '-o', dwarf, '-l', load, *addrs], capture_output=True, text=True)
     if p.returncode: sys.exit(f'atos failed on {dwarf}: {p.stderr.strip()[:300]}')
     out = p.stdout.splitlines()
-    clean = lambda n: re.sub(r'::h[0-9a-f]{16}', '', re.sub(r' \(in quiet_md\)', '', n))
+    clean = lambda n: re.sub(r'::h[0-9a-f]{16}', '', re.sub(r' \(in halo_notes\)', '', n))
     return {a: clean(n) for a, n in zip(addrs, out)}
 
 
@@ -38,7 +38,7 @@ def main():
     named = {}
     for i in range(0, len(addrs), 2000):
         named.update(names(a.dsym, load, addrs[i:i + 2000]))
-    text = FRAME.sub(lambda m: named.get(m.group(3), m.group(0)) + '  (quiet_md)', text)
+    text = FRAME.sub(lambda m: named.get(m.group(3), m.group(0)) + '  (halo_notes)', text)
     if not a.top:
         sys.stdout.write(text); return
     # The call graph: `+ ` / `| ` / `! ` / `: ` indentation marks depth; a line's count is its subtree's.

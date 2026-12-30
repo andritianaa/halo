@@ -1,4 +1,4 @@
-//! A group of rows an app embedding Quiet adds to the sidebar, after the folders (agent-im's 与我共享,
+//! A group of rows an app embedding Halo notes adds to the sidebar, after the folders (agent-im's 与我共享,
 //! the documents shared with you on its server): a heading that folds them, as 置顶's does, and rows
 //! the host names; a click hands the row back to the host (`HostSection::open`). Unset, the sidebar
 //! is as ever. The host sets it with `set`; the sidebar draws it (`rows`), each row asking through
@@ -16,7 +16,7 @@ pub struct HostRow {
     pub id: String,
     /// Empty: 未命名文档.
     pub title: String,
-    /// An icon of Quiet's (`assets/icons`).
+    /// An icon of Halo notes's (`assets/icons`).
     pub icon: &'static str,
 }
 
@@ -36,7 +36,7 @@ impl Global for Host {}
 
 /// The host's section, or `None` to take it away; the windows redraw when what they show changed.
 /// True when it did (the title or the rows; a new `open` alone draws nothing new).
-#[allow(dead_code)] // the host's: Quiet itself sets none (devtools' `hostrows` does, to check it)
+#[allow(dead_code)] // the host's: Halo notes itself sets none (devtools' `hostrows` does, to check it)
 pub fn set(section: Option<HostSection>, cx: &mut App) -> bool {
     let changed = !same(cx.try_global::<Host>().and_then(|h| h.0.as_ref()), section.as_ref());
     cx.set_global(Host(section));

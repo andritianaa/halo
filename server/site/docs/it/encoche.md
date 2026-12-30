@@ -40,7 +40,7 @@ La musica resta sempre. Quando sono otto, spegni un’icona per aggiungerne un�
 - **Colore e bordo**: scegli un colore già pronto o scrivi un codice come #1F9D6B.
 - **Dimensioni**: larghezza, altezza, angoli e opacità hanno ciascuno il proprio cursore.
 - **Isola fluttuante**: l’opzione «Modalità Dynamic Island» stacca il notch dal bordo.
-- **Vetro liquido**: il tema Vetro Liquido lascia vedere cosa c’è dietro. Ai lati e in basso fluttua sempre, e resta orizzontale.
+- **Vetro liquido**: il tema Vetro Liquido lascia vedere cosa c’è dietro. Ai lati e in basso fluttua sempre, e resta orizzontale. Nelle impostazioni del tema, due cursori separati scelgono l’opacità e l’oscuramento dello sfondo.
 
 ## Farlo sparire
 

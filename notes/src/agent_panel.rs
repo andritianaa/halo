@@ -1,7 +1,7 @@
-//! Quiet in an agent's side panel (Codex's MCP App, integrations/codex/PANEL.md): what the app
-//! tells the agent's thread through the page's `window.quietHost` — the model context: the document
+//! Halo notes in an agent's side panel (Codex's MCP App, integrations/codex/PANEL.md): what the app
+//! tells the agent's thread through the page's `window.haloHost` — the model context: the document
 //! that is open, then what the user selected, each under its own label — and the page's way back in,
-//! `window.quietPanel` (open a document a tool result names, follow the host's theme). Anywhere
+//! `window.haloPanel` (open a document a tool result names, follow the host's theme). Anywhere
 //! but the panel there is no host: every call is a no-op and `available()` is false, so the
 //! desktop draws nothing of this.
 //!
@@ -33,13 +33,13 @@ fn blocks_json(blocks: &[Block]) -> String {
 #[cfg(target_family = "wasm")]
 mod host {
     use wasm_bindgen::{JsCast, JsValue};
-    /// `window.quietHost[name](arg)`, its answer as a bool; None when there is no such function.
+    /// `window.haloHost[name](arg)`, its answer as a bool; None when there is no such function.
     pub fn call(name: &str, arg: Option<&str>) -> Option<bool> {
         let w = web_sys::window()?;
-        let h = js_sys::Reflect::get(&w, &"quietHost".into()).ok().filter(|v| v.is_object())?;
+        let h = js_sys::Reflect::get(&w, &"haloHost".into()).ok().filter(|v| v.is_object())?;
         let f: js_sys::Function = js_sys::Reflect::get(&h, &name.into()).ok()?.dyn_into().ok()?;
         let r = match arg { Some(a) => f.call1(&h, &JsValue::from_str(a)), None => f.call0(&h) };
-        r.map_err(|e| log::warn!("quietHost.{name}: {e:?}")).ok().map(|v| v.is_truthy())
+        r.map_err(|e| log::warn!("haloHost.{name}: {e:?}")).ok().map(|v| v.is_truthy())
     }
 }
 #[cfg(not(target_family = "wasm"))]
@@ -193,9 +193,9 @@ pub fn bar_view(open: bool, items: &[(String, String)], host: &str, act: std::rc
 
 #[cfg(target_family = "wasm")]
 thread_local! {
-    /// Documents the page asked to open (`quietPanel.open`), waiting for the window.
+    /// Documents the page asked to open (`haloPanel.open`), waiting for the window.
     pub(crate) static TO_OPEN: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(vec![]) };
-    /// The host's theme (`quietPanel.theme`), waiting.
+    /// The host's theme (`haloPanel.theme`), waiting.
     pub(crate) static THEME: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(quoted(Lang::Zh, &doc, &two).title.as_deref(), Some("x"));
         let c = context_in(Lang::Zh, Some(&doc));
         assert_eq!(c.title.as_deref(), Some("Halo notes：周报"));
-        assert_eq!(c.text, "正在 Halo notes 里看《周报》\n文档（quiet CLI 路径）：工作/周报");
+        assert_eq!(c.text, "正在 Halo notes 里看《周报》\n文档（halo-note --cli CLI 路径）：工作/周报");
         assert_eq!(context_in(Lang::En, Some(&doc)).title.as_deref(), Some("Halo notes: 周报"));
         assert_eq!(super::blocks_json(&ask), r#"[{"text":"《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2","title":"第一行 第二行"}]"#);
         assert_eq!(cut(&"字".repeat(5), 3), "字字字…");

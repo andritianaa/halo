@@ -5,8 +5,8 @@
 //! Differs: upstream's links are the page's own URL with `?element=<id>`
 //! (`defaultGetElementLinkFromSelection`); ours are the app's links
 //! (`app_url`), which find the board in the library:
-//! `quietmd://open?doc=<doc>&block=<ref>&element=<id>` for a board block of a
-//! document, `quietmd://open?doc=<file>&element=<id>` for a standalone board
+//! `halonotes://open?doc=<doc>&block=<ref>&element=<id>` for a board block of a
+//! document, `halonotes://open?doc=<file>&element=<id>` for a standalone board
 //! file (its one board). excalidraw.com's `?element=` links are still read:
 //! they lead within the board they are in (`ElementLink::Web`).
 

@@ -99,7 +99,7 @@ impl PageImage {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-// quiet: public, with its fields, for copying a picture with what it is cut to
+// halo: public, with its fields, for copying a picture with what it is cut to
 pub struct ClipPath {
     pub path: Arc<BezPath>,
     pub even_odd: bool,

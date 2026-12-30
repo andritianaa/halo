@@ -16,7 +16,7 @@
 //!   (`前往目标元素` for a link to an element). Clicking it (press and release
 //!   on it, not dragged): the link opens. A link to an element of this board
 //!   goes there (fits it in view, no closer than 100%, and selects it); one to
-//!   another board or document, or another `quietmd://` link, goes to the
+//!   another board or document, or another `halonotes://` link, goes to the
 //!   window (`BoardEvent::OpenLink`); a relative one too (the document's file
 //!   is what it is relative to); anything else opens in the browser picked in
 //!   设置 (web pages and mail only, as the editor's links).

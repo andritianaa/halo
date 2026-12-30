@@ -1,4 +1,4 @@
-//! Android (docs/design/android.md): the app is a shared library that `QuietActivity`
+//! Android (docs/design/android.md): the app is a shared library that `HaloActivity`
 //! (packaging/android) loads; the Activity owns the run loop and calls in through JNI
 //! (vendor/gpui_android). `start` comes once, with the first surface: the app's own
 //! directories become HOME and TMPDIR (so `dirs`, the library, settings and the sync
@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-/// The Activity, for calls into QuietActivity from any thread.
+/// The Activity, for calls into HaloActivity from any thread.
 static HOST: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
 
 /// Called by `GpuiActivity` with its first surface; 1 when the app started. On Android this is the
@@ -41,7 +41,7 @@ pub extern "system" fn Java_org_holool_gpui_GpuiNative_start(mut env: JNIEnv, _:
     }
 }
 
-/// Where the top-level folders live (QuietActivity.documentsDir: the app's own `Documents`,
+/// Where the top-level folders live (HaloActivity.documentsDir: the app's own `Documents`,
 /// LibraryPlace.kt) becomes the Documents folder every
 /// part of the app asks `dirs::document_dir` for: the XDG pointer `dirs` reads on Android, in HOME.
 fn documents(env: &mut JNIEnv, activity: &JObject) {
@@ -72,12 +72,12 @@ pub(crate) fn string(env: &mut JNIEnv, activity: &JObject, method: &str) -> Opti
 }
 
 /// Variables a debug build's launcher passed in the intent's `env` extras (`KEY=value`
-/// lines): `QUIET_CLOUD_API` and the staging test sign-in for automated runs. Release
-/// builds ignore them (QuietActivity reads them only when debuggable).
+/// lines): `HALO_NOTES_CLOUD_API` and the staging test sign-in for automated runs. Release
+/// builds ignore them (HaloActivity reads them only when debuggable).
 fn env_extras(env: &mut JNIEnv, activity: &JObject) -> Vec<(String, String)> {
     string(env, activity, "launchEnv").unwrap_or_default().lines()
         .filter_map(|l| l.split_once('=')).map(|(k, v)| (k.trim().to_string(), v.to_string()))
-        .filter(|(k, _)| k.starts_with("QUIET_")).collect()
+        .filter(|(k, _)| k.starts_with("HALO_NOTES_")).collect()
 }
 
 /// The cloud session goes in the Android Keystore (SharedPreferences encrypted with a key
@@ -92,7 +92,7 @@ fn keystore(env: &mut JNIEnv, activity: &JObject) {
     }
 }
 
-/// End-to-end encryption's escrow key in Google's Block Store (QuietActivity.escrowGet / escrowPut /
+/// End-to-end encryption's escrow key in Google's Block Store (HaloActivity.escrowGet / escrowPut /
 /// escrowAvailable, BlockStore.kt), the core's [`fdl_core::remote::cloud::local::Escrow`]: a new phone on the
 /// same Google account unlocks with nothing asked (cloud-e2ee.md §6.2). Only where Block Store's cloud copy is
 /// end-to-end encrypted (a screen lock). What was read or written is remembered: the settings page asks whether it is there.
@@ -135,7 +135,7 @@ pub(crate) fn with_activity<T>(f: impl FnOnce(&mut JNIEnv, &JObject) -> jni::err
     }
 }
 
-/// Calls `QuietActivity.<method>` (a void method) from any thread.
+/// Calls `HaloActivity.<method>` (a void method) from any thread.
 fn call(method: &str, sig: &str, args: &[JValue]) -> bool {
     let Some((vm, activity)) = HOST.get() else { return false };
     let Ok(mut env) = vm.attach_current_thread() else { return false };
@@ -143,7 +143,7 @@ fn call(method: &str, sig: &str, args: &[JValue]) -> bool {
     true
 }
 
-/// Sign in with Google's answer, from the account sheet (QuietActivity.googleSignIn).
+/// Sign in with Google's answer, from the account sheet (HaloActivity.googleSignIn).
 static GOOGLE: Mutex<Option<Result<String, String>>> = Mutex::new(None);
 
 /// Opens the system's Google account sheet (Credential Manager); the id token, or why not
@@ -189,7 +189,7 @@ pub fn has_play_services() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
+pub extern "system" fn Java_com_araylab_halonotes_HaloNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
     let text = |env: &mut JNIEnv, s: &JString| if s.is_null() { None } else { env.get_string(s).ok().map(String::from) };
     let r = match (text(&mut env, &token), text(&mut env, &error)) {
         (Some(t), _) if !t.is_empty() => Ok(t),
@@ -198,10 +198,10 @@ pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIE
     *GOOGLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
 }
 
-/// The device is back on a network (QuietActivity's network callback): sync now, not at the next retry.
+/// The device is back on a network (HaloActivity's network callback): sync now, not at the next retry.
 static ONLINE: AtomicBool = AtomicBool::new(false);
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
+pub extern "system" fn Java_com_araylab_halonotes_HaloNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
 
 pub fn take_online() -> bool { ONLINE.swap(false, Ordering::Relaxed) }

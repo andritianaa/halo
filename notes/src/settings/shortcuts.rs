@@ -167,7 +167,7 @@ impl SettingsView {
         let global_group = crate::design::rows::group("shortcuts-global", Some(tr("全局", "Global")), vec![
             global_row("global", 1, tr("快速新建笔记", "Quick note"), global, GLOBAL_DEFAULT, cx),
             global_row(LAST_ID, 2, tr("打开上次使用的文档", "Open last used document"), last, LAST_DEFAULT, cx),
-            // #408: brings Quiet to the front, or hides it when it is in front; no key by default.
+            // #408: brings Halo notes to the front, or hides it when it is in front; no key by default.
             global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 Halo notes", "Show / hide Halo notes"), toggle, TOGGLE_DEFAULT, cx),
         ]);
         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))

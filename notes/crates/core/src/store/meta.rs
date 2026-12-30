@@ -1,5 +1,5 @@
 //! FORMAT 5 (sync.md 3.3): what the files cannot say, split by device. Each
-//! device writes only its own files in `.quiet/meta/`: FORMAT 5 one,
+//! device writes only its own files in `.halo/meta/`: FORMAT 5 one,
 //! `<device id>.json`; FORMAT 6 a folder, `<device id>/`, of `device.json`
 //! and 64 shards `00.json` … `3f.json`, each item in the one `shard_of` its
 //! id. Every field there is `[value, stamp]`, and reading takes, per (item,
@@ -22,7 +22,7 @@ pub(super) const DAY_MS: u64 = 86_400_000;
 /// How many files a device's metadata is split into (FORMAT 6).
 pub(super) const SHARDS: u8 = 64;
 
-/// The folder in `.quiet/` holding one file per device.
+/// The folder in `.halo/` holding one file per device.
 pub(super) const META: &str = "meta";
 /// The item holding the top-level folder's own settings (history limit, look …).
 pub(super) const FOLDER_ITEM: &str = "_root";
@@ -48,7 +48,7 @@ pub(super) fn shard_of(id: &str) -> u8 { sha1_smol::Sha1::from(id.as_bytes()).di
 
 fn shard_name(n: u8) -> String { format!("{n:02x}.json") }
 
-/// What a file in `.quiet/meta/` is, by its name there.
+/// What a file in `.halo/meta/` is, by its name there.
 #[derive(PartialEq)]
 enum Kind {
     /// `<id>.json`: a device's metadata in one file (FORMAT 5, and 6 before shards).
@@ -92,7 +92,7 @@ pub(super) struct Won { pub v: Value, pub ts: u64, pub dev: String }
 /// `files`: the folder as it was when read, so a later read can tell
 /// nothing changed (`refresh`). `read`: which read this is, a number no
 /// other read had, so the store can tell it has taken in what this one found.
-/// `last`: each file's device and latest stamp, by its name in `.quiet/meta/`.
+/// `last`: each file's device and latest stamp, by its name in `.halo/meta/`.
 /// `held`: the (item, field)s another device than the winner's still holds
 /// an older value for, in its files: the winner, a `null` above all, keeps
 /// it down until that device drops it (`clean`).
@@ -173,13 +173,13 @@ pub(super) fn still(p: &Path, last: &Option<Seen>) -> bool {
     }
 }
 
-/// The device files seen now, by their names in `.quiet/meta/` (`Kind`).
+/// The device files seen now, by their names in `.halo/meta/` (`Kind`).
 pub(super) fn files(root: &Path) -> Files {
     let at = web_time::SystemTime::now();
     listing(root).0.into_iter().map(|(rel, p)| { let m = crate::vfs::metadata(&p).ok(); (rel, seen(&p, stat(&p, m.as_ref()), at)) }).collect()
 }
 
-/// The files of `.quiet/meta/` by their names there (`Kind`), in order, and
+/// The files of `.halo/meta/` by their names there (`Kind`), in order, and
 /// the devices with a folder. Not a conversion's `<id>.tmp/`, nor its
 /// `.single` copy, backups or temporary files.
 fn listing(root: &Path) -> (Vec<(String, PathBuf)>, BTreeSet<String>) {
@@ -336,7 +336,7 @@ impl Merged {
         out
     }
 
-    /// The documents and folders by path as `.quiet/index.json` had them.
+    /// The documents and folders by path as `.halo/index.json` had them.
     /// Two ids claiming one path (renamed here while made there) become the
     /// older one, with the latest of each field from both.
     pub fn disk_index(&self) -> DiskIndex {
@@ -681,7 +681,7 @@ pub(super) fn own_in_cloud(root: &Path, me: &str) -> Vec<PathBuf> {
 
 fn sharded(root: &Path, me: &str) -> bool {
     if dir(root).join(me).fs_is_dir() { return true }
-    // No marker yet: `.quiet/` is made with the first write, as FORMAT 6.
+    // No marker yet: `.halo/` is made with the first write, as FORMAT 6.
     let format = Store::format_at(root);
     !dir(root).join(format!("{me}.json")).fs_exists() && (format == 0 || format >= 6)
 }
@@ -973,7 +973,7 @@ pub(super) fn makers(m: &Merged) -> HashMap<String, String> {
 }
 
 
-/// A device with a file in `.quiet/meta/`, for 移除已停用的设备.
+/// A device with a file in `.halo/meta/`, for 移除已停用的设备.
 #[derive(Clone, Debug)]
 pub struct DeviceInfo {
     pub device: Device,

@@ -1,5 +1,5 @@
 //! What sync keeps of Feishu (docs/design/feishu-sync.md §4.6, §6): this device's own
-//! (bases, the node map, the journal of a write under way) in `.quiet/local/<device id>/feishu/`
+//! (bases, the node map, the journal of a write under way) in `.halo/local/<device id>/feishu/`
 //! of the library, never synced; what every device needs to agree on (which folder goes with
 //! which node, which file with which document) in the library's metadata ([`PageLink`],
 //! [`Connection`]: the caller keeps them in Meta, every field `#[serde(default)]`); and what the
@@ -195,7 +195,7 @@ pub struct NodeBase {
 /// A folder's sync with a node tree, on this device.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TreeState {
-    /// The 「从 Quiet 删除」 node, once made.
+    /// The 「从 Halo notes 删除」 node, once made.
     #[serde(default)]
     pub trash: Option<String>,
     /// Node token → what both sides had.
@@ -211,7 +211,7 @@ pub struct TreeState {
 
 // ------------------------------------------------------------ on disk
 
-/// Where this device keeps a connection's state: `<library>/.quiet/local/<device>/feishu/<key>/`.
+/// Where this device keeps a connection's state: `<library>/.halo/local/<device>/feishu/<key>/`.
 #[derive(Clone, Debug)]
 pub struct StateDir(pub PathBuf);
 
@@ -237,7 +237,7 @@ fn name(id: &str) -> String { id.chars().map(|c| if c.is_ascii_alphanumeric() ||
 
 impl StateDir {
     /// The connection `key`'s folder in `library` for device `device`.
-    pub fn new(library: &Path, device: &str, key: &str) -> Self { StateDir(library.join(".quiet").join("local").join(name(device)).join("feishu").join(name(key))) }
+    pub fn new(library: &Path, device: &str, key: &str) -> Self { StateDir(library.join(".halo").join("local").join(name(device)).join("feishu").join(name(key))) }
     pub fn tree(&self) -> Result<TreeState> { load(&self.0.join("tree.json")) }
     pub fn save_tree(&self, t: &TreeState) -> Result<()> { save(&self.0.join("tree.json"), t) }
     fn doc_path(&self, doc: &str) -> PathBuf { self.0.join("docs").join(format!("{}.json", name(doc))) }
@@ -338,7 +338,7 @@ pub enum Reason {
     Gone,
     /// Feishu refused what was sent (too large, too deep): those blocks are listed, the rest synced.
     Unsyncable { items: Vec<String> },
-    /// Feishu speaks a newer protocol: update Quiet.
+    /// Feishu speaks a newer protocol: update Halo notes.
     Upgrade,
     /// The folder can't be read or written here.
     Local { message: String },

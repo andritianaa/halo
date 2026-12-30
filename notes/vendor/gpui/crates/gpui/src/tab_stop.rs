@@ -150,7 +150,7 @@ impl TabStopMap {
         self.sorted = true;
     }
 
-    /// quiet.md: every tab stop in tab order, each handle once (where it was inserted last), for a
+    /// Halo notes: every tab stop in tab order, each handle once (where it was inserted last), for a
     /// focus trap that cycles through the ones inside it.
     pub(crate) fn ordered(&mut self) -> Vec<FocusHandle> {
         self.ensure_sorted();

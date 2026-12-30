@@ -3,7 +3,7 @@
 # (src/editor/math.rs); `mermaid`: Mermaid blocks (fdl_core::diagram) and the board's Mermaid
 # dialog (fdl_core::board::mermaid). Natively the app links these crates itself.
 [package]
-name = "quiet_web_parts"
+name = "halo_web_parts"
 version = "0.2.9"
 edition = "2024"
 license = "MIT"

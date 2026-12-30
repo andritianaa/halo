@@ -7,7 +7,7 @@ diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_w
              return None;
          }
  
-+        // quiet.md: no frame at all on Windows 10 (`WindowsWindow::new`); maximized,
++        // Halo notes: no frame at all on Windows 10 (`WindowsWindow::new`); maximized,
 +        // the window still overhangs the screen by the frame, which the code below takes off.
 +        if self.frameless && !self.state.is_maximized() {
 +            return Some(0);
@@ -20,7 +20,7 @@ diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_w
          };
  
          unsafe { ScreenToClient(handle, &mut cursor_point).ok().log_err() };
-+        // quiet.md: a frameless window (Windows 10) has no resize border outside the client
++        // Halo notes: a frameless window (Windows 10) has no resize border outside the client
 +        // area: its edges are strips just inside it (`frameless_edge`).
 +        if self.frameless && !self.state.is_maximized() {
 +            let mut rect = RECT::default();
@@ -36,7 +36,7 @@ diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_w
      Capslock { on }
  }
 
-+/// quiet.md: how thick a frameless window's right and bottom edges are, in device pixels: 3 points.
++/// Halo notes: how thick a frameless window's right and bottom edges are, in device pixels: 3 points.
 +/// The page's scrollbars run flush along them (a 10pt bar, its thumb 1 to 8 in from the edge), and
 +/// a frame-wide strip (8pt) lay over the whole bar, so it showed the resize arrow and could not be
 +/// dragged (#841). Only the outer few points resize there, as an Electron frameless window's do.
@@ -44,7 +44,7 @@ diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_w
 +    ((3 * dpi as i32 + 48) / 96).max(2)
 +}
 +
-+/// quiet.md: the resize edge a point `(x, y)` in a frameless window's `w` × `h` client area is on:
++/// Halo notes: the resize edge a point `(x, y)` in a frameless window's `w` × `h` client area is on:
 +/// the frame-wide strips along the top and left, the `thin` ones along the right and bottom, where
 +/// the scrollbars are; a corner reaches the frame's width along either of its edges.
 +fn frameless_edge(x: i32, y: i32, w: i32, h: i32, frame_x: i32, frame_y: i32, thin: i32) -> Option<u32> {
@@ -73,7 +73,7 @@ index d38fe50bfcf8426c129797163b7632e50997a295..eea991700e33ef720a000e3777f7ae4e
      system_settings: WindowsSystemSettings,
      pub(crate) handle: AnyWindowHandle,
      pub(crate) hide_title_bar: bool,
-+    /// quiet.md: Windows 10 window without a system title bar: the client area covers the
++    /// Halo notes: Windows 10 window without a system title bar: the client area covers the
 +    /// whole window (see `WindowsWindow::new`).
 +    pub(crate) frameless: bool,
      pub(crate) is_movable: bool,
@@ -99,7 +99,7 @@ index d38fe50bfcf8426c129797163b7632e50997a295..eea991700e33ef720a000e3777f7ae4e
          .or_else(WindowsDisplay::primary_monitor)
          .context("failed to find any monitor")?;
          let appearance = system_appearance().unwrap_or_default();
-+        // quiet.md: Windows 10 draws its 1px window border only around the non-client frame. A
++        // Halo notes: Windows 10 draws its 1px window border only around the non-client frame. A
 +        // window that takes back just the caption's room keeps the frame on the left, right and
 +        // bottom, so the border shows on those three edges and not on top: dark lines on a dark
 +        // system theme (tauri#16304, zed#63812). There the client area covers the whole window
@@ -124,7 +124,7 @@ index d38fe50bfcf8426c129797163b7632e50997a295..eea991700e33ef720a000e3777f7ae4e
  
          register_drag_drop(&this)?;
 +        if frameless {
-+            // quiet.md: a one-pixel glass ring under the content keeps the DWM shadow
++            // Halo notes: a one-pixel glass ring under the content keeps the DWM shadow
 +            // of a window whose client area covers it all; the content hides the ring's lines.
 +            let margins = MARGINS { cxLeftWidth: 1, cxRightWidth: 1, cyTopHeight: 1, cyBottomHeight: 1 };
 +            unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.log_err();

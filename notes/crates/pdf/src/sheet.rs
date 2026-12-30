@@ -71,7 +71,7 @@ pub(crate) struct Glyph {
 
 /// The marked content around words moved, pasted or added by hand: a paragraph of their own, whatever
 /// they stand next to or over.
-const APART: &[u8] = b"QuietWords";
+const APART: &[u8] = b"HaloWords";
 /// `ops` in it; 0: as they are.
 pub(crate) fn apart(own: i64, ops: Vec<Op>) -> Vec<Op> {
     if own == 0 || ops.is_empty() { return ops }

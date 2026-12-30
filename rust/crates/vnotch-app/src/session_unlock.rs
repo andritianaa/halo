@@ -604,7 +604,6 @@ mod tests {
                 size: 60.0,
                 radius: 9.0,
                 alpha: 0.75,
-                shadow_opacity: 0.0,
                 pin_size: 15.0,
             }),
             ..Default::default()

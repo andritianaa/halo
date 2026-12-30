@@ -12,8 +12,8 @@ out.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     src = root/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         new_tab=True, start_folder=False, close_to_tray=True, opaque_window=True,
         seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
     for title in ['第一篇','第二篇']:
@@ -39,7 +39,7 @@ wait 1250
 showing 第二篇
 shot pinned
 """)
-    settings = lib/'.quiet/settings.json'
+    settings = lib/'.halo/settings.json'
     state = json.loads(settings.read_text())
     pane = state['tabs']
     assert len(pane['tabs']) == 2, pane
@@ -60,7 +60,7 @@ wait 6100
 shot restored
 {verify}record stop
 """)
-    saved = json.loads((again/'.quiet/settings.json').read_text())['tabs']
+    saved = json.loads((again/'.halo/settings.json').read_text())['tabs']
     assert 'listing in the background' in (out/'again-log').read_text(errors='replace')
     if os.environ.get('BASELINE'):
         assert len(saved['tabs']) == 1 and saved['tabs'][0]['target'].startswith('top:'), saved
@@ -70,10 +70,10 @@ shot restored
     for note in src.glob('*.md'):
         assert note.read_bytes() == (again/note.name).read_bytes()
     if not os.environ.get('BASELINE'):
-        prefs = lib/'.quiet/preferences.json'
+        prefs = lib/'.halo/preferences.json'
         prefs.write_text(json.dumps(dict(json.loads(prefs.read_text()), start_folder=True)))
         home = run(lib, 'home', 'wait 4200\nshot folder\n')
-        first = json.loads((home/'.quiet/settings.json').read_text())['tabs']
+        first = json.loads((home/'.halo/settings.json').read_text())['tabs']
         assert len(first['tabs']) == 1 and first['tabs'][0]['target'].startswith('top:'), first
         prefs.write_text(json.dumps(dict(json.loads(prefs.read_text()), start_folder=False)))
         # Repeat at the reporter's library size. Depending on the disk this can

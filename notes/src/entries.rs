@@ -88,7 +88,7 @@ impl Entries {
 }
 
 /// A folder path as one line, "工作 › 招商"; a long one keeps its first and last folders and gives
-/// way in the middle ("Quiet.md › … › 二期 › 项目"), as much of its end as fits in about 30 Latin letters
+/// way in the middle ("Halo.md › … › 二期 › 项目"), as much of its end as fits in about 30 Latin letters
 /// (a CJK character counts two).
 pub fn path_line(parts: &[String]) -> String {
     const ROOM: usize = 30;

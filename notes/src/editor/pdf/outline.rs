@@ -7,7 +7,7 @@ use crate::design::tooltip::{TipExt, TipSide};
 use crate::editor_theme::{self as theme, Theme};
 use crate::editor_ui::icon;
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::{OutlineItem, Target};
+use halo_pdf::{OutlineItem, Target};
 use std::rc::Rc;
 
 /// As the catalogue's (catalogue.rs).
@@ -179,7 +179,7 @@ impl PdfView {
 #[cfg(test)]
 mod tests {
     use super::{active, flat, rows};
-    use quiet_pdf::{Dest, OutlineItem, Target};
+    use halo_pdf::{Dest, OutlineItem, Target};
 
     fn item(title: &str, page: usize, y: f32, open: bool, children: Vec<OutlineItem>) -> OutlineItem {
         OutlineItem { title: title.into(), target: Some(Target::Page(Dest { page, x: None, y: Some(y), zoom: None })), open, children }

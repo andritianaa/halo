@@ -1,9 +1,9 @@
-//! A page an agent opens (`quiet open` without --focus, MCP `open_in_quiet`) is shown where the
-//! user can see it without taking what they are doing from them (the user, 2026-12-18): Quiet's
+//! A page an agent opens (`halo-note --cli open` without --focus, MCP `open_in_halo`) is shown where the
+//! user can see it without taking what they are doing from them (the user, 2026-12-18): Halo notes's
 //! window comes up in front, on a screen the user is not working on when there is one, but the
 //! app is not activated and the window does not take the keyboard, so typing in another app
 //! goes on there. 设置 › Agent › 打开文档时显示在 picks the screen: another one (the default), the
-//! one in use, or none (the window switches where it is, behind, as `quiet open` did first).
+//! one in use, or none (the window switches where it is, behind, as `halo-note --cli open` did first).
 
 use gpui::*;
 
@@ -39,7 +39,7 @@ pub fn present(window: &mut Window, on: On, cx: &mut App) {
         let screens: Vec<DisplayId> = screens(cx);
         let at = window.display(cx).map(|d| d.id());
         if let Some(to) = choose(on, &screens, at, &busy(&screens)) && let Some(d) = cx.find_display(to) {
-            // Centred in the screen's free area, as `quiet window center` does.
+            // Centred in the screen's free area, as `halo-note --cli window center` does.
             let (all, free, me) = (d.bounds(), d.visible_bounds(), window.bounds().size);
             let p = point(free.origin.x - all.origin.x + (free.size.width - me.width).max(px(0.)) / 2., free.origin.y - all.origin.y + (free.size.height - me.height).max(px(0.)) / 2.);
             window.move_to(p, Some(to));
@@ -138,7 +138,7 @@ fn raise(window: &Window) {
     }
 }
 
-/// For a script (devtools `aside`): the app in front, whether Quiet is active, and `window`'s
+/// For a script (devtools `aside`): the app in front, whether Halo notes is active, and `window`'s
 /// state — shown, key, in front of the other apps' windows, in the current Space, its screen.
 #[cfg(all(target_os = "macos", feature = "devtools"))]
 pub fn probe(window: &Window) -> String {
@@ -182,7 +182,7 @@ fn screens_of(_: &Window) -> Vec<DisplayId> {
     CGDisplay::active_displays().unwrap_or_default().into_iter().map(|d| DisplayId::new(d as u64)).collect()
 }
 
-/// The Dock icon bounces once (macOS, only while Quiet is not the app in front), the taskbar button
+/// The Dock icon bounces once (macOS, only while Halo notes is not the app in front), the taskbar button
 /// flashes until the window is looked at (Windows). Linux: nothing, rather than ask for the keyboard.
 #[allow(unused_variables)]
 pub fn nudge(window: &Window) {

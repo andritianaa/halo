@@ -6,7 +6,7 @@ Halo notes is the notes app that comes with [Halo](../README.md). Open it from t
 - No account, and nothing about you, what you do or crashes is sent anywhere.
 - It is installed with Halo and updated only by Halo. It never looks for updates by itself.
 - The notes of earlier Halo versions are copied once into the folder `Halo` of the library; the originals stay where they were.
-- Sync is optional and off until you sign in. It uses `api.quiet.md`, an outside service that is not part of Halo, or a server of your own.
+- No sync for now: your notes stay in their folder.
 
 For now it is built for Windows only.
 
@@ -19,7 +19,7 @@ cargo build --locked --profile dist --bin halo-note   # what Halo ships: target\
 cargo build --locked --profile quick --bin halo-note  # faster to build, for development
 ```
 
-Halo's own build script does the first one and puts `halo-note.exe` in the installer. Tests: `cargo test --locked --profile quick`. Set `QUIET_MD_HOME` to a temporary folder to try a build without touching your notes. Read [CLAUDE.md](CLAUDE.md) before changing the code.
+Halo's own build script does the first one and puts `halo-note.exe` in the installer. Tests: `cargo test --locked --profile quick`. Set `HALO_NOTES_HOME` to a temporary folder to try a build without touching your notes. Read [AGENTS.md](AGENTS.md) before changing the code.
 
 ## License
 

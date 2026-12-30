@@ -5,17 +5,17 @@ from their upstream releases.
 usage: python3 tools/fonts/stage.py [--out DIR] [--cache DIR] [--fill] [--only ID,…] [--official] [--serve PORT]
 
   --out    where the files go, named as the download site names them, with
-           each font's license as <id>-LICENSE.txt (default: /tmp/quiet-md-fonts)
-  --cache  where upstream downloads are kept between runs (default: $QUIET_MD_FONT_SOURCES or
-           ~/.cache/quiet-md-font-sources)
+           each font's license as <id>-LICENSE.txt (default: /tmp/halo-notes-fonts)
+  --cache  where upstream downloads are kept between runs (default: $HALO_NOTES_FONT_SOURCES or
+           ~/.cache/halo-notes-font-sources)
   --fill   write each file's name, sha256 and size into packaging/fonts.json
            (after adding or updating a font); without it every file must
            match the catalog, or the run fails. Either way a Chinese font
            (group cjk) must cover 通用规范汉字表's 3500 first-level characters
            (checked with fontTools)
   --only   just these fonts; --official: all but the ones marked trial
-  --serve  then serve --out on 127.0.0.1:PORT, for QUIET_MD_FONT_URL=http://127.0.0.1:PORT/
-           (a preview or a test build fetching from this machine instead of download.quiet.md)
+  --serve  then serve --out on 127.0.0.1:PORT, for HALO_NOTES_FONT_URL=http://127.0.0.1:PORT/
+           (a preview or a test build fetching from this machine instead of halo.araylab.com)
 
 A file's `from` is a URL, a URL#member of a zip archive, or repo:<path> in this
 checkout. Upstream archives are fetched with curl; nothing here runs code
@@ -67,8 +67,8 @@ def family_of(data):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="/tmp/quiet-md-fonts")
-    ap.add_argument("--cache", default=os.environ.get("QUIET_MD_FONT_SOURCES") or os.path.expanduser("~/.cache/quiet-md-font-sources"))
+    ap.add_argument("--out", default="/tmp/halo-notes-fonts")
+    ap.add_argument("--cache", default=os.environ.get("HALO_NOTES_FONT_SOURCES") or os.path.expanduser("~/.cache/halo-notes-font-sources"))
     ap.add_argument("--fill", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--official", action="store_true", help="leave out the fonts marked trial")

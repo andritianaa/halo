@@ -14,7 +14,7 @@ for ext in ("md", "xml"):
         with tempfile.TemporaryDirectory() as tmp:
             lib = Path(tmp)/"lib"
             lib.mkdir()
-            env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=tmp+"/cloud", QUIET_NO_TELEMETRY="1")
+            env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=tmp+"/cloud", HALO_NOTES_NO_TELEMETRY="1")
             def cli(*args, success=True):
                 r = subprocess.run([app, "--cli", "--library", lib, "--json", *args], env=env, capture_output=True, text=True, timeout=30)
                 assert (r.returncode==0)==success, (args,r.stdout,r.stderr)
@@ -25,7 +25,7 @@ for ext in ("md", "xml"):
             old = before if same else fmt.format("周日出发").encode()
             note.write_bytes(before)
             key = cli("ls")[0]["id"]
-            trash = lib/".quiet"/"trash"/(key+"."+ext)
+            trash = lib/".halo"/"trash"/(key+"."+ext)
             trash.parent.mkdir(exist_ok=True,parents=True)
             trash.write_bytes(old)
             result = cli("rm","日程",success=same)

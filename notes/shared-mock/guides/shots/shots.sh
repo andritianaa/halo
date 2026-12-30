@@ -9,17 +9,17 @@
 set -e
 cd "$(dirname "$0")/../../.."
 here=shared-mock/guides/shots
-work=$(mktemp -d /tmp/quiet-shots.XXXXXX)
+work=$(mktemp -d /tmp/halo-shots.XXXXXX)
 compose() { /usr/bin/python3 $here/compose.py "$@"; }
 ver=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-# Under QUIET_MD_HOME the settings live in the library's .quiet (Store::settings_dir);
+# Under HALO_NOTES_HOME the settings live in the library's .halo (Store::settings_dir);
 # seen_version: no 已更新到 card over the sidebar; light whatever this Mac's appearance is.
 # spell_check off: no red wavy lines under names; start_folder: a run opens on the folder page, not a note.
-prefs() { mkdir -p "$1/.quiet"; printf '{"english":true%s,"appearance":"light","spell_check":false,"seen_version":"%s"}\n' "$2" "$ver" > "$1/.quiet/preferences.json"; printf '{"sidebar_width":240}\n' > "$1/.quiet/settings.json"; }
+prefs() { mkdir -p "$1/.halo"; printf '{"english":true%s,"appearance":"light","spell_check":false,"seen_version":"%s"}\n' "$2" "$ver" > "$1/.halo/preferences.json"; printf '{"sidebar_width":240}\n' > "$1/.halo/settings.json"; }
 python3 shared-mock/guides/build.py "$work/lib" >/dev/null
 prefs "$work/lib" ',"theme":"feishu","feishu":true'
-# The copy is named as a new library's folder is, so the sidebar's heading reads Quiet Notes, not lib.
-FDL_LIB_NAME="Quiet Notes" python3 tools/harness/run.py $here/steps.txt "$work/lib" "$work/run" >/dev/null 2>&1 || true
+# The copy is named as a new library's folder is, so the sidebar's heading reads Halo notes, not lib.
+FDL_LIB_NAME="Halo notes" python3 tools/harness/run.py $here/steps.txt "$work/lib" "$work/run" >/dev/null 2>&1 || true
 for n in toolbar slash; do
   [ -f "$work/run/$n.png" ] || { echo "shots.sh: $n.png missing (see $work/run/log)" >&2; exit 1; }
   # 900×600 with 48pt of meadow around it

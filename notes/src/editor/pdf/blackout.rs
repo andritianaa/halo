@@ -1,5 +1,5 @@
 //! 涂黑: words and areas chosen on the pages, then taken out of the file for good, black in their
-//! place (`quiet_pdf::edit::Edit::Redact`). A mode, as 编辑内容 is: words are dragged over, anything
+//! place (`halo_pdf::edit::Edit::Redact`). A mode, as 编辑内容 is: words are dragged over, anything
 //! else has a box drawn round it, a click takes one back, 查找 chooses every hit. Nothing changes
 //! until 涂黑 is pressed and answered for.
 
@@ -10,8 +10,8 @@ use crate::design::tooltip::{TipExt, TipSide};
 use crate::design::{Button, ButtonGroupSeparator, Dialog, DialogFocus, color};
 use crate::l10n::{text, tr};
 use gpui::*;
-use quiet_pdf::Rect;
-use quiet_pdf::edit::{Edit, Pt};
+use halo_pdf::Rect;
+use halo_pdf::edit::{Edit, Pt};
 
 /// One thing chosen: the lines of some words, or a box.
 type Area = Vec<(usize, Rect)>;
@@ -190,7 +190,7 @@ impl PdfView {
     }
 
     /// It is done, or it couldn't be: what there is to say about it.
-    pub(super) fn blacked(&mut self, done: Result<&quiet_pdf::Edited, ()>, cx: &mut Context<Self>) {
+    pub(super) fn blacked(&mut self, done: Result<&halo_pdf::Edited, ()>, cx: &mut Context<Self>) {
         let (sent, said) = (std::mem::take(&mut self.black.sent), std::mem::take(&mut self.black.said));
         let Ok(done) = done else { (self.black.on, self.black.areas) = (true, sent); return };
         let again = |s: &str| { let s = solid(s); said.iter().any(|w| s.contains(w.as_str())) };

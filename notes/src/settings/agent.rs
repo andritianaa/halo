@@ -65,13 +65,13 @@ pub(crate) fn page(cx: &mut Context<SettingsView>) -> AnyElement {
             .into_any_element())
     };
     #[cfg(target_os = "windows")]
-    let platform = Some(small(tr("安装程序已把 quiet 加入 PATH，新开的终端里就能用。", "The installer puts quiet on your PATH; open a new terminal to use it.")).into_any_element());
+    let platform = Some(small(tr("安装程序已把 halo-note --cli 加入 PATH，新开的终端里就能用。", "The installer puts halo-note --cli on your PATH; open a new terminal to use it.")).into_any_element());
     #[cfg(target_os = "linux")]
-    let platform = Some(small(tr("quiet 在安装包的 bin 文件夹里，和 Halo notes 放在一起。", "quiet is in the package's bin folder, beside Halo notes.")).into_any_element());
+    let platform = Some(small(tr("halo-note --cli 在安装包的 bin 文件夹里，和 Halo notes 放在一起。", "halo-note --cli is in the package's bin folder, beside Halo notes.")).into_any_element());
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     let platform: Option<AnyElement> = None;
-    let cli_body = platform.into_iter().chain([code("copy-cli", tr("quiet ls\nquiet read 文件夹/文档\nquiet help", "quiet ls\nquiet read Folder/Note\nquiet help").into(), cx).into_any_element()]).collect();
-    let cli = part("CLI", None, tr("Skill 配套的命令行工具：在终端里用 quiet 命令列出、读写、搜索文档和数据库。", "The command the skill uses: list, read, write and search documents and databases with quiet."), cli_body);
+    let cli_body = platform.into_iter().chain([code("copy-cli", tr("halo-note --cli ls\nhalo-note --cli read 文件夹/文档\nhalo-note --cli help", "halo-note --cli ls\nhalo-note --cli read Folder/Note\nhalo-note --cli help").into(), cx).into_any_element()]).collect();
+    let cli = part("CLI", None, tr("Skill 配套的命令行工具：在终端里用 halo-note --cli 命令列出、读写、搜索文档和数据库。", "The command the skill uses: list, read, write and search documents and databases with halo-note-cli."), cli_body);
     // Where a page an agent opens shows (`show_aside`): seen, without taking the keyboard (2026-12-18).
     let now = crate::show_aside::On::from_pref(&crate::prefs::prefs().agent_open_on);
     let choice = crate::design::Segmented::new("agent-open-on").children(crate::show_aside::On::ALL.into_iter().enumerate().map(|(i, on)| {

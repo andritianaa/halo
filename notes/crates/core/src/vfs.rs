@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 pub use std::fs::*;
 
 // The calls that change a library tell `writers` who changed what (shadowing `std::fs`'s).
-// A file with 锁定's mark (`lock_flag`) is Quiet's own to change: what decides whether it may
+// A file with 锁定's mark (`lock_flag`) is Halo notes's own to change: what decides whether it may
 // is the library (`store::Locked`); here the mark is lifted for the change and put back after.
 #[cfg(not(target_family = "wasm"))]
 pub fn write<P: AsRef<Path>, C: AsRef<[u8]>>(p: P, contents: C) -> io::Result<()> {
@@ -301,7 +301,7 @@ pub fn settle(root: &Path) {
 }
 
 /// A test's own folder under [`temp_dir`], removed with everything in it when the guard drops (a
-/// failed test's too: unwinding drops it). Derefs to its path. `QUIET_KEEP_TEST_DIRS=1` keeps it and
+/// failed test's too: unwinding drops it). Derefs to its path. `HALO_NOTES_KEEP_TEST_DIRS=1` keeps it and
 /// prints where it is. Tests run all day on a shared machine, so none may leave its folder behind.
 pub struct TestDir { root: PathBuf, path: PathBuf, owned: bool }
 impl TestDir {
@@ -333,7 +333,7 @@ impl AsRef<std::ffi::OsStr> for TestDir { fn as_ref(&self) -> &std::ffi::OsStr {
 impl Drop for TestDir {
     fn drop(&mut self) {
         if !self.owned { return }
-        if std::env::var_os("QUIET_KEEP_TEST_DIRS").is_some_and(|v| v == "1") { eprintln!("kept test folder {}", self.root.display()); return }
+        if std::env::var_os("HALO_NOTES_KEEP_TEST_DIRS").is_some_and(|v| v == "1") { eprintln!("kept test folder {}", self.root.display()); return }
         // A library in it starts its history in the background: done first, or it puts the folder back.
         #[cfg(not(target_family = "wasm"))] settle(&self.root);
         // not `writers`' copy: nobody watches a test's end; a locked page's mark lifted when it is in the way

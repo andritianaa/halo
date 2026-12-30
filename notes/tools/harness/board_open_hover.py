@@ -1,4 +1,4 @@
-"""A board opened under a resting pointer (#688, 0.2.8 on macOS 26: Quiet quit as a board opened).
+"""A board opened under a resting pointer (#688, 0.2.8 on macOS 26: Halo notes quit as a board opened).
 The pointer over a shape asks for the move cursor, and AppKit's own one, the private
 `+[NSCursor _moveCursor]`, answers `respondsToSelector:` and then throws "unrecognized selector"
 inside `resetCursorRects`, which no Rust frame can catch: the app aborted. GPUI now draws its own
@@ -25,7 +25,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-board-hover-")
+work = scratch_dir("halo-board-hover-")
 lib = work / "source"
 shutil.copytree(here.parent.parent / "shared-mock" / "library", lib)
 (lib / "preferences.json").write_text(json.dumps({"appearance": "light", "english": True, "seen_version": "9.9.9"}))
@@ -50,7 +50,7 @@ BOARDS = {
     "Hover shape": [el("rectangle", **BIG)],
     "Hover frame": [el("frame", name="Everything", roughness=0, backgroundColor="transparent", roundness=None, **BIG)],
     "Hover sticky": [{**el("stickynote", **BIG), **{k: v for k, v in first("stickynote").items() if k not in ("id", "x", "y", "width", "height", "frameId", "boundElements", "index")}, "frameId": None, "boundElements": None}],
-    "Hover text": [{**copy.deepcopy(first("text")), "id": "hovertext", "x": -400, "y": -300, "fontSize": 400, "width": 3000, "height": 500, "text": "Quiet", "originalText": "Quiet", "containerId": None}],
+    "Hover text": [{**copy.deepcopy(first("text")), "id": "hovertext", "x": -400, "y": -300, "fontSize": 400, "width": 3000, "height": 500, "text": "Halo notes", "originalText": "Halo notes", "containerId": None}],
     "Hover locked": [el("rectangle", locked=True, **BIG)],
     "Hover ink": [el("freedraw", x=-600, y=-400, width=1200, height=800, backgroundColor="transparent", strokeWidth=40,
                      points=[[i * 12.0, (i * 37 % 800) * 1.0] for i in range(100)], pressures=[], simulatePressure=True, lastCommittedPoint=None)],

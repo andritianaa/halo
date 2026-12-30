@@ -35,7 +35,7 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-work = scratch_dir("quiet-folder-sort-")
+work = scratch_dir("halo-folder-sort-")
 PREFS = lambda look="light": json.dumps({"appearance": look, "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 PROBE = "row __rows__\n"
 # Every run starts with the tree as a new window has it (`run` drops what the last one left open): lib
@@ -47,8 +47,8 @@ OPEN_ALL = "row Beta\nwait 600\nrow Alpha\nwait 700\nrow Sub\nwait 700\n"
 def make_lib():
     """A legacy-layout library whose hand order (newest first) is the reverse of the title order."""
     lib = work / "lib"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(PREFS())
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(PREFS())
     for folder in ["Alpha/Sub", "Beta"]:
         (lib / folder).mkdir(parents=True)
     pages = {"Alpha/Apple": "Apple", "Alpha/Banana": "Banana", "Alpha/Cherry": "Cherry",
@@ -74,11 +74,11 @@ def run(name, script):
         kept.pop("tabs", None)
         tree = kept.get("sidebar_tree", {})
         tree["expanded"] = [k for k in tree.get("expanded", []) if k.startswith("top:")]
-        (work / "lib" / ".quiet" / "settings.json").write_text(json.dumps(kept))
+        (work / "lib" / ".halo" / "settings.json").write_text(json.dumps(kept))
     s = work / f"{name}.txt"
     s.write_text("resize 1300 850\nwait 400\nmove 700 500\nwait 1500\n" + script + PROBE, encoding="utf-8")
-    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / ("quiet_md.exe" if os.name == "nt" else "quiet_md"))
-    env = dict(os.environ, HOME=str(work / "home"), QUIET_MD_HOME=str(work / "lib"), FDL_SCRIPT=str(s),
+    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / ("halo_notes.exe" if os.name == "nt" else "halo_notes"))
+    env = dict(os.environ, HOME=str(work / "home"), HALO_NOTES_HOME=str(work / "lib"), FDL_SCRIPT=str(s),
                FDL_SHOTS=str(out), FDL_NOBLINK="1", FDL_ANIMATE="1")
     code = subprocess.run([exe], env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=300).returncode
     log = (out / "log").read_text(errors="replace")
@@ -88,7 +88,7 @@ def run(name, script):
 
 
 def settings():
-    path = work / "lib" / ".quiet" / "settings.json"
+    path = work / "lib" / ".halo" / "settings.json"
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
@@ -150,7 +150,7 @@ def case_shots(dest):
     """Alpha set on its own; its row's menu and its page's 显示 menu with the submenu open, both looks."""
     import shutil
     for look in ["light", "dark"]:
-        (work / "lib" / ".quiet" / "preferences.json").write_text(PREFS(look))
+        (work / "lib" / ".halo" / "preferences.json").write_text(PREFS(look))
         # set once: picking Title again would flip it
         first = "rrow Alpha\nwait 600\nhoverrow Sort\nwait 500\nrow Title\nwait 600\nkey escape\nwait 300\nkey escape\nwait 300\n" if look == "light" else ""
         script = (first + OPEN_ALL +
@@ -162,7 +162,7 @@ def case_shots(dest):
         assert rows == expected(True), rows
         for png in out.glob("*.png"):
             shutil.copy(png, Path(dest) / f"{look}-{png.name}")
-    (work / "lib" / ".quiet" / "preferences.json").write_text(PREFS())
+    (work / "lib" / ".halo" / "preferences.json").write_text(PREFS())
 
 
 make_lib()

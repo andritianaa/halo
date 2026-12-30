@@ -55,7 +55,7 @@ impl MoveDialog {
 }
 
 impl Render for MoveDialog {
-    /// Quiet selection fills, a 30pt search field, the modal buttons.
+    /// Halo notes selection fills, a 30pt search field, the modal buttons.
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dlg = &*self;
         let tree = Tree::new(&dlg.rows);

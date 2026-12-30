@@ -1,5 +1,5 @@
 //! The web client's sync worker (docs/design/cloud-sync.md §12): cloud sync
-//! for app.quiet.md, run in a Web Worker (`web/sync-worker.js`) beside the
+//! for app.halo.invalid, run in a Web Worker (`web/sync-worker.js`) beside the
 //! editor so the engine keeps its blocking shape. HTTP is the worker's
 //! synchronous XMLHttpRequest to the page's own origin, which carries the
 //! session cookie (`fetch` can't be waited on without SharedArrayBuffer and
@@ -53,9 +53,9 @@ mod bind {
         p.to_string_lossy().contains("/.assets/") && p.extension().is_some_and(|e| EXT.iter().any(|x| e.eq_ignore_ascii_case(x)))
     }
 
-    /// A file left in OPFS, read by the script's `quietRead(path)` (synchronously, in the worker).
+    /// A file left in OPFS, read by the script's `haloRead(path)` (synchronously, in the worker).
     fn load(key: &Path) -> Option<Vec<u8>> {
-        let f = Reflect::get(&js_sys::global(), &"quietRead".into()).ok()?.dyn_into::<js_sys::Function>().ok()?;
+        let f = Reflect::get(&js_sys::global(), &"haloRead".into()).ok()?.dyn_into::<js_sys::Function>().ok()?;
         let v = f.call1(&JsValue::NULL, &key.to_string_lossy().as_ref().into()).ok()?;
         if v.is_null() || v.is_undefined() { return None }
         Some(Uint8Array::new(&v).to_vec())
@@ -68,7 +68,7 @@ mod bind {
         vfs::unjournaled(|| { vfs::seed(Path::new(path), bytes.to_vec()); if let Some(t) = modified { let _ = vfs::set_modified(Path::new(path), (t / 1000.) as u64); } })
     }
     /// A big file kept in OPFS, left there (`len` bytes, `modified` ms): read from there when
-    /// asked for (`quietRead`), never held.
+    /// asked for (`haloRead`), never held.
     #[wasm_bindgen]
     pub fn seed_backed(path: &str, len: f64, modified: f64) {
         vfs::seed_backed(Path::new(path), Path::new(path), len as u64, modified as u64);
@@ -85,10 +85,10 @@ mod bind {
     #[wasm_bindgen]
     pub fn keychain_seed(account: &str, value: &str) { fdl_core::api::sync::cloud::local::web_keychain_seed(account, value) }
 
-    /// Each change to those keys goes to the script's `quietKeep(account, value | null)`, which seals and keeps it.
+    /// Each change to those keys goes to the script's `haloKeep(account, value | null)`, which seals and keeps it.
     fn keep_keys() {
         fdl_core::api::sync::cloud::local::set_web_keychain(Box::new(|account, value| {
-            let Some(f) = Reflect::get(&js_sys::global(), &"quietKeep".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return };
+            let Some(f) = Reflect::get(&js_sys::global(), &"haloKeep".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return };
             let _ = f.call2(&JsValue::NULL, &account.into(), &value.map(JsValue::from).unwrap_or(JsValue::NULL));
         }));
     }
@@ -97,19 +97,19 @@ mod bind {
     const ROOT: &str = "/Cloud";
 
     #[wasm_bindgen]
-    /// `requester`: the browser's id and this tab's mark, its requests' `Quiet-Device`.
-    pub struct QuietSync { w: Worker, requester: String }
+    /// `requester`: the browser's id and this tab's mark, its requests' `Halo-Device`.
+    pub struct HaloSync { w: Worker, requester: String }
 
     #[wasm_bindgen]
-    impl QuietSync {
-        /// `origin`: the page's origin (its `/v1` reaches Quiet's service with the session cookie),
+    impl HaloSync {
+        /// `origin`: the page's origin (its `/v1` reaches Halo notes's service with the session cookie),
         /// unless a server of the person's own is connected (`connect`): then that server, across
         /// origins, with the token kept here; `device`: this browser's name in commits (`Chrome on
         /// macOS`); `tab`: this tab's own mark, added to the browser's id in its requests and its live
         /// feeds, so that another tab of the same browser hears of this one's commits (the service
         /// echoes nothing to the device that made one).
         #[wasm_bindgen(constructor)]
-        pub fn new(origin: &str, device: &str, tab: &str) -> Result<QuietSync, JsValue> {
+        pub fn new(origin: &str, device: &str, tab: &str) -> Result<HaloSync, JsValue> {
             console_panics();
             vfs::set_loader(load);
             keep_keys();
@@ -122,7 +122,7 @@ mod bind {
             let id = Worker::new(&data, Path::new(ROOT), base, Arc::new(Xhr { device: String::new() }), device).map_err(|e| JsValue::from_str(&e.to_string()))?.device.id;
             let requester = format!("{id}-{tab}");
             let w = Worker::new(&data, Path::new(ROOT), base, Arc::new(Xhr { device: requester.clone() }), device).map_err(|e| JsValue::from_str(&e.to_string()))?;
-            Ok(QuietSync { w, requester })
+            Ok(HaloSync { w, requester })
         }
 
         /// Where the worker syncs: the page's origin, or a server of the person's own.
@@ -132,7 +132,7 @@ mod bind {
         #[wasm_bindgen(getter)]
         pub fn own(&self) -> bool { fdl_core::api::sync::cloud::local::selected(&self.w.home.data).is_some() }
         /// The session's token on a server of one's own (the live feed offers it as a subprotocol,
-        /// the page sends it with its own calls); none for Quiet's service, whose cookie the browser keeps.
+        /// the page sends it with its own calls); none for Halo notes's service, whose cookie the browser keeps.
         #[wasm_bindgen(getter)]
         pub fn token(&self) -> Option<String> { if self.own() { self.w.home.token() } else { None } }
 
@@ -249,7 +249,7 @@ mod bind {
         /// to fetch ahead) or `{error}`. Each answer goes to `take_ahead`.
         pub fn ahead(&self, id: &str, room: f64) -> String {
             match self.w.ahead(id, room as u64) {
-                Ok(mut a) => { if !a.groups.is_empty() { a.headers.push(("Quiet-Device".into(), self.requester.clone())) } serde_json::to_string(&a).expect("encodes") }
+                Ok(mut a) => { if !a.groups.is_empty() { a.headers.push(("Halo-Device".into(), self.requester.clone())) } serde_json::to_string(&a).expect("encodes") }
                 Err(e) => err(&e).to_string(),
             }
         }

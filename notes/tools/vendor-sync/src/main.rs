@@ -38,8 +38,8 @@ fn run() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root()?;
     let vendor = root.join("vendor/gpui");
-    let cache = std::env::var_os("QUIET_MD_GPUI_DIR").map(PathBuf::from)
-        .unwrap_or_else(|| dirs_home().join(".cache/quiet-md/gpui"));
+    let cache = std::env::var_os("HALO_NOTES_GPUI_DIR").map(PathBuf::from)
+        .unwrap_or_else(|| dirs_home().join(".cache/halo-notes/gpui"));
     let p = Paths { patches: vendor.join("patches"), scratch: root.join("target/vendor-sync"), vendor, cache, root };
     let mut cfg = read_config(&p.vendor.join("upstream.toml"))?;
     let flag = |name: &str| args.iter().any(|a| a == name);

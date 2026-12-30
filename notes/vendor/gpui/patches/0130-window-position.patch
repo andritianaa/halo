@@ -1,4 +1,4 @@
-quiet.md: Window::position_on_display / move_to: where a window is on its screen and putting it there, for `quiet window`
+Halo notes: Window::position_on_display / move_to: where a window is on its screen and putting it there, for `halo-note --cli window`
 
 diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
 index 6ebef802be964fc58c6e551954d32e8fe2b7ba9f..93153bd0c862e9b87cda2f4f9d36744c6cab130c 100644
@@ -8,12 +8,12 @@ index 6ebef802be964fc58c6e551954d32e8fe2b7ba9f..93153bd0c862e9b87cda2f4f9d36744c
          false
      }
      fn resize(&mut self, size: Size<Pixels>);
-+    /// quiet.md: the window's top-left from the top-left of the display it is on, in logical pixels
++    /// Halo notes: the window's top-left from the top-left of the display it is on, in logical pixels
 +    /// (its frame's on macOS, its client area's elsewhere); None where the system does not tell (Wayland).
 +    fn position_on_display(&self) -> Option<Point<Pixels>> {
 +        None
 +    }
-+    /// quiet.md: moves the window so its top-left is `origin` from the top-left of `display` (None: the
++    /// Halo notes: moves the window so its top-left is `origin` from the top-left of `display` (None: the
 +    /// one it is on), as `position_on_display` measures it; false where the system does not let an app
 +    /// place its windows (Wayland).
 +    fn move_to(&mut self, _origin: Point<Pixels>, _display: Option<DisplayId>) -> bool {
@@ -30,12 +30,12 @@ index cdf4e9f941705f1fa33996e852911657a15c7a40..12894656daa4438fc72e239f40ea49a9
          self.platform_window.resize(size);
      }
  
-+    /// quiet.md: the window's top-left from the top-left of its display (`PlatformWindow::position_on_display`).
++    /// Halo notes: the window's top-left from the top-left of its display (`PlatformWindow::position_on_display`).
 +    pub fn position_on_display(&self) -> Option<Point<Pixels>> {
 +        self.platform_window.position_on_display()
 +    }
 +
-+    /// quiet.md: moves the window to `origin` from the top-left of `display`, or of the one it is on
++    /// Halo notes: moves the window to `origin` from the top-left of `display`, or of the one it is on
 +    /// (`PlatformWindow::move_to`); false where the system does not allow it.
 +    pub fn move_to(&mut self, origin: Point<Pixels>, display: Option<DisplayId>) -> bool {
 +        self.platform_window.move_to(origin, display)

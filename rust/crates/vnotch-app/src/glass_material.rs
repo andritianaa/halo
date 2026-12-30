@@ -224,6 +224,10 @@ fn tint_opacity(config: &LiquidGlassConfig) -> f64 {
     }
 }
 
+/// The surface the notch turns into when nothing behind it may show.
+const SURFACE: [f64; 4] = [255.0, 36.0, 36.0, 38.0];
+const BLACK: [f64; 4] = [255.0, 0.0, 0.0, 0.0];
+
 // The host clips the backdrop to its layout slot before the shared contour.
 fn build_clip_lut(alpha: f64) -> Option<[u8; 256]> {
     (alpha < 1.0).then(|| {
@@ -303,6 +307,8 @@ pub(super) struct RowMaterial<'a> {
     grain: Option<&'static [u32]>,
     noise: f64,
     tint: f64,
+    veil: [u8; 4],
+    dim: [u8; 4],
     width: f64,
     height: f64,
     pw: u32,
@@ -343,6 +349,8 @@ impl<'a> RowMaterial<'a> {
             grain,
             noise,
             tint,
+            veil: brush(SURFACE, config.veil.clamp(0.0, 1.0)),
+            dim: brush(BLACK, config.dim.clamp(0.0, 1.0)),
             width,
             height,
             pw,
@@ -384,7 +392,9 @@ impl<'a> RowMaterial<'a> {
     pub(super) fn apply_row(&self, row: u32, line: &mut [[u8; 4]]) {
         let stride = line.len();
         let y = f64::from(row) + 0.5;
-        let base = brush(gradient(TINT, y / self.height), self.tint);
+        let mut base = brush(gradient(TINT, y / self.height), self.tint);
+        blend(&mut base, self.veil);
+        blend(&mut base, self.dim);
         let near_edge = y.min(self.height - y) <= self.band;
         let x_limit = if y < self.top_r + self.band || y > self.height - self.radius - self.band {
             self.radius + self.band

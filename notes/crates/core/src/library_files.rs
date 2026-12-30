@@ -1,5 +1,5 @@
 //! The files of a library folder as sync and the local history see them: which are synced
-//! ([`synced`]: documents, pictures and attachments, the shared parts of `.quiet/`), what stands for
+//! ([`synced`]: documents, pictures and attachments, the shared parts of `.halo/`), what stands for
 //! an empty folder ([`FOLDER_MARK`]) or an iCloud placeholder ([`placeholder`]), and the listing
 //! itself ([`list`]). Below the sync engine (`remote::engine`), which carries them to a remote.
 
@@ -15,11 +15,11 @@ pub fn placeholder(path: &str) -> Option<String> {
     Some(if dir.is_empty() { real.to_string() } else { format!("{dir}/{real}") })
 }
 
-/// Whether `path` (relative to the library, with `/`) is a file Quiet
+/// Whether `path` (relative to the library, with `/`) is a file Halo notes
 /// manages and so goes to the remote (D10): what a folder lists or a page shows,
 /// by the app's one list of file types (`crate::shown`: documents, and the pictures
 /// and PDFs pages show wherever they are, an Obsidian vault's `attachments/` as much
-/// as `.assets/`), `.assets/` but its thumbnails, and the shared parts of `.quiet/`
+/// as `.assets/`), `.assets/` but its thumbnails, and the shared parts of `.halo/`
 /// (format, per-device metadata, trash, themes). Never the history (D3), locks,
 /// temporary files, system litter, folders that never hold notes (`node_modules` …,
 /// `shown::skips_name`) or anything in a folder of another app (`.git/`, `.obsidian/` …)
@@ -33,17 +33,17 @@ pub fn synced(path: &str) -> bool {
     if matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini") || [".lock", ".tmp", ".sqlite-journal"].iter().any(|s| name.ends_with(s)) { return false }
     match parts[..] {
         [".gitignore"] => true,
-        [".quiet", "format.json"] => true,
+        [".halo", "format.json"] => true,
         // FORMAT 5's whole file per device; FORMAT 6's shards in a folder per
         // device. Not a conversion's `<id>.tmp/` or the `<id>.json.single` it keeps.
-        [".quiet", "meta", file] => file.ends_with(".json"),
-        [".quiet", "meta", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
+        [".halo", "meta", file] => file.ends_with(".json"),
+        [".halo", "meta", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
         // Markdown pages' 评论, a folder per device (comments.md 3).
-        [".quiet", "comments", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
+        [".halo", "comments", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
         // FORMAT 5's shared trash index and the copy FORMAT 6 keeps of it are this computer's.
-        [".quiet", "trash", "index.json" | "index.json.v5"] => false,
-        [".quiet", "trash" | "themes", _, ..] => true,
-        [".quiet", ..] => false,
+        [".halo", "trash", "index.json" | "index.json.v5"] => false,
+        [".halo", "trash" | "themes", _, ..] => true,
+        [".halo", ..] => false,
         [".assets", "thumbs", ..] => false,
         [".assets", _, ..] => true,
         // A page's own pictures and attachments (`周报.assets/`, store/doc_assets.rs), all of them, as `.assets/`'s.
@@ -53,12 +53,12 @@ pub fn synced(path: &str) -> bool {
     }
 }
 
-/// An empty folder goes to the remote as this file in it (`<folder>/.quiet-folder`, empty), so the
+/// An empty folder goes to the remote as this file in it (`<folder>/.halo-folder`, empty), so the
 /// folder is there on every device: git and the cloud keep files, not folders. On disk there is
 /// no such file ([`Dir`] lists one for each empty folder, writing it makes the folder, removing it
 /// takes the folder away if it is still empty); builds before it skip the name (a dot), leaving
 /// the remote's as it is.
-pub const FOLDER_MARK: &str = ".quiet-folder";
+pub const FOLDER_MARK: &str = ".halo-folder";
 
 /// The folder `path` marks ([`FOLDER_MARK`]), if it is one's mark.
 pub fn marked_folder(path: &str) -> Option<&str> { path.strip_suffix(FOLDER_MARK)?.strip_suffix('/').filter(|d| !d.is_empty()) }
@@ -70,8 +70,8 @@ pub(crate) fn litter(name: &str) -> bool { matches!(name, ".DS_Store" | "Thumbs.
 pub(crate) fn skipped_dir(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     match parts[..] {
-        [".quiet", "meta", dev, ..] if dev.ends_with(".tmp") => true,
-        [".quiet"] | [".assets"] | [".quiet", "meta" | "trash" | "themes" | "comments", ..] => false,
+        [".halo", "meta", dev, ..] if dev.ends_with(".tmp") => true,
+        [".halo"] | [".assets"] | [".halo", "meta" | "trash" | "themes" | "comments", ..] => false,
         [".assets", "thumbs", ..] => true,
         [".assets", ..] => false,
         // An Obsidian vault's settings, for its `app.json` alone.
@@ -108,7 +108,7 @@ pub fn list(root: &Path) -> Result<Vec<Local>, String> {
             // A link the user made to a document's file (`store::links`) goes as that file; one
             // to a folder, to nothing or to a file the library doesn't list is left.
             if kind.is_symlink() {
-                // Not in `.quiet`, `.assets` and the like: a link there is not one the user made.
+                // Not in `.halo`, `.assets` and the like: a link there is not one the user made.
                 let user = !path.split('/').any(|p| p.starts_with('.'));
                 if user && crate::doc_kind::DocKind::of_name(&path).is_some() && let Ok(m) = vfs::metadata(e.path()) && m.is_file() {
                     let modified = m.modified().ok().and_then(|t| t.duration_since(web_time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());

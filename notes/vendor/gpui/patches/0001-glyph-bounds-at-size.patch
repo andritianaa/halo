@@ -1,4 +1,4 @@
-quiet.md #2: measure glyph bounds with the CTFont that draws them
+Halo notes #2: measure glyph bounds with the CTFont that draws them
 
 font-kit takes raster bounds at its base size and scales them, but the system
 font switches optical size (SF Text -> SF Display) with the point size, so the
@@ -47,7 +47,7 @@ index 6df45cc683d89481f734672d183a0e5af274531a..f29201574e1dba76533572b9cc484f87
 -            HintingOptions::None,
 -            font_kit::canvas::RasterizationOptions::GrayscaleAa,
 -        )?);
-+        // quiet.md: measure with the same sized CTFont that rasterize_glyph
++        // Halo notes: measure with the same sized CTFont that rasterize_glyph
 +        // draws with. font-kit scales bounds taken at its base size, but the
 +        // system font switches optical size (SF Text → SF Display) with the
 +        // point size, so large title glyphs came out wider than their bitmap

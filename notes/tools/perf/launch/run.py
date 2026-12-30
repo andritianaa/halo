@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Launch, open and input-response timing for Quiet builds (README.md).
+"""Launch, open and input-response timing for Halo notes builds (README.md).
 
     python3 tools/perf/launch/run.py --fixtures <dir> --out <dir> \
         --app 0.1.14=<bundle.app> --app 0.2.1=<bundle.app> [--runs 5] [--capture 400] scenario ...
 
 Each run starts the app with qperf.dylib injected, its own library copy under $TMPDIR
-(QUIET_MD_HOME) and its own log folder, waits the scenario's seconds and quits it. Builds
+(HALO_NOTES_HOME) and its own log folder, waits the scenario's seconds and quits it. Builds
 alternate run by run. Output: <out>/runs.jsonl (one line per run) and a summary table.
 Times are ms since the process's exec (the kernel's start time).
 """
@@ -292,7 +292,7 @@ def frame_work(ev, t0, t1):
 
 
 def marks(path, start):
-    """QUIET_PERF_MARKS lines (fdl_core::perf), in ms since exec: the first of each mark, and each
+    """HALO_NOTES_PERF_MARKS lines (fdl_core::perf), in ms since exec: the first of each mark, and each
     span's start and length (a span seen more than once: its lengths summed, its first start)."""
     if not path.exists() or not start:
         return None
@@ -331,7 +331,7 @@ def footprint_categories(text):
 
 def xs(lib):
     """The x's in the library's documents: the typing probes' keys that reached one (`typed`)."""
-    return sum(f.read_text(errors='replace').count('x') for f in lib.rglob('*') if f.suffix in ('.xml', '.md') and '.quiet' not in f.parts)
+    return sum(f.read_text(errors='replace').count('x') for f in lib.rglob('*') if f.suffix in ('.xml', '.md') and '.halo' not in f.parts)
 
 
 def evict(files):
@@ -339,7 +339,7 @@ def evict(files):
     but 1.5 GiB of it, then given back. Returns evict.py's report (cached_pct: 0 when it worked)."""
     total = int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, text=True).stdout) / 2**30
     # A binary new to the system stays partly cached for a while after its first launch, whatever
-    # the pressure (a third of Quiet's, copied here minutes before: the system's own look at it):
+    # the pressure (a third of Halo notes's, copied here minutes before: the system's own look at it):
     # tried again for up to two minutes.
     run = lambda cap: json.loads(subprocess.run([sys.executable, str(HERE / 'evict.py'), str(cap), *map(str, files)], capture_output=True, text=True, check=True).stdout)
     for _ in range(4):
@@ -357,7 +357,7 @@ def evict(files):
 
 
 def prefs(lib, version, extra=None):
-    q = lib / '.quiet'
+    q = lib / '.halo'
     q.mkdir(parents=True, exist_ok=True)
     p = q / 'preferences.json'
     d = json.loads(p.read_text()) if p.exists() else {}
@@ -367,12 +367,12 @@ def prefs(lib, version, extra=None):
 
 def one(args, label, app, name, sc, lib, work, tools, usage, keep_png):
     work.mkdir(parents=True, exist_ok=True)
-    exe = Path(app.rsplit('@', 1)[0]) / 'Contents/MacOS/quiet_md'
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'QUIET_'))}
+    exe = Path(app.rsplit('@', 1)[0]) / 'Contents/MacOS/halo_notes'
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'HALO_NOTES_'))}
     capture = args.force_capture if args.force_capture is not None else sc.get('capture', args.capture)
     marks_log = work / 'marks.log'
     if marks_log.exists(): marks_log.unlink()
-    env.update(QUIET_MD_HOME=str(lib), QUIET_NO_TELEMETRY='1', DO_NOT_TRACK='1', QUIET_MD_LOG_DIR=str(work / 'logs'), QUIET_PERF_MARKS=str(marks_log),
+    env.update(HALO_NOTES_HOME=str(lib), HALO_NOTES_NO_TELEMETRY='1', DO_NOT_TRACK='1', HALO_NOTES_LOG_DIR=str(work / 'logs'), HALO_NOTES_PERF_MARKS=str(marks_log),
                QPERF_LOG=str(work / 'qperf.log'), QPERF_DIR=str(work), QPERF_CAPTURE=str(capture),
                DYLD_INSERT_LIBRARIES=str(tools['dylib']), QPERF_FRONT='1')
     park = app.rsplit('@', 1)[1] if '@' in app else args.park
@@ -454,7 +454,7 @@ def one(args, label, app, name, sc, lib, work, tools, usage, keep_png):
         # Covered when the run ended (the screen locked, most often): nothing was drawn to time.
         res['occluded'] = True
         print(f'warning: {label} {name}: the window was covered (screen locked?): no frame timings', file=sys.stderr)
-    meta = [f.stat().st_mtime for f in (lib / '.quiet' / 'meta').rglob('*') if f.is_file()] if (lib / '.quiet' / 'meta').is_dir() else []
+    meta = [f.stat().st_mtime for f in (lib / '.halo' / 'meta').rglob('*') if f.is_file()] if (lib / '.halo' / 'meta').is_dir() else []
     if start and meta and max(meta) > start:
         # The last metadata write of the run (a first open ends by writing every note's shard):
         # timed from the files, so it holds behind a lock screen too.
@@ -565,7 +565,7 @@ def main():
                  thumbdiff=tool(args.out, 'thumbdiff', 'thumbdiff.c', []))
     usage = Usage()
     results = args.out / 'runs.jsonl'
-    scratch = Path(tempfile.mkdtemp(prefix='quiet-perf-'))  # under $TMPDIR: the apps keep their local data in it too
+    scratch = Path(tempfile.mkdtemp(prefix='halo-perf-'))  # under $TMPDIR: the apps keep their local data in it too
     try:
         if args.check or not args.scenarios:
             label, app = apps[0]
@@ -599,7 +599,7 @@ def main():
                     if sc.get('cold') == 'evict':
                         # the binary, and the library's biggest files (its index, the largest notes) as its sample
                         big = sorted((f for f in lib.rglob('*') if f.is_file()), key=lambda f: -f.stat().st_size)[:20]
-                        cached = evict([Path(app.rsplit('@', 1)[0]) / 'Contents/MacOS/quiet_md', *big])
+                        cached = evict([Path(app.rsplit('@', 1)[0]) / 'Contents/MacOS/halo_notes', *big])
                     elif sc.get('cold') == 'new':
                         bundle, _, place = app.partition('@')
                         fresh = scratch / f'new-{label}' / Path(bundle).name

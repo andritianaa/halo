@@ -1,4 +1,4 @@
-//! quiet: takes the XFA packets out of a form being redacted, after PdfCraft's `pdfcraft_xfa::strip`
+//! halo: takes the XFA packets out of a form being redacted, after PdfCraft's `pdfcraft_xfa::strip`
 //! (MIT OR Apache-2.0) without what only its own layout of such forms leaves behind.
 use pdfcraft_cos::{CosError, Document, Object, ObjRef};
 

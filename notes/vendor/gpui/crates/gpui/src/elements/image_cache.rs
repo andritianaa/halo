@@ -44,7 +44,7 @@ impl<I: ImageCache> From<Entity<I>> for AnyImageCache {
 }
 
 impl AnyImageCache {
-    /// quiet.md: read a cached result without loading or marking it used.
+    /// Halo notes: read a cached result without loading or marking it used.
     pub fn peek(
         &self,
         resource: &Resource,
@@ -207,7 +207,7 @@ impl ImageCacheItem {
 /// An object that can handle the caching and unloading of images.
 /// Implementations of this trait should ensure that images are removed from all windows when they are no longer needed.
 pub trait ImageCache: 'static {
-    /// quiet.md: inspect a cached result without starting a load or updating
+    /// Halo notes: inspect a cached result without starting a load or updating
     /// its last use.
     fn peek(&self, _resource: &Resource) -> Option<Result<Arc<RenderImage>, ImageCacheError>> {
         None

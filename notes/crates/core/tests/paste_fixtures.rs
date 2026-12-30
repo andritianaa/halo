@@ -256,7 +256,7 @@ fn windows_line_ends_paste_the_same() {
 }
 
 /// `PASTE_REPORT=<dir> cargo test -p fdl_core --test paste_fixtures report -- --ignored`: each
-/// capture's outline into `<dir>/<source>-<how>.quiet` (`PASTE_OLD_GATE=1`: as 0.2.9 chose, the
+/// capture's outline into `<dir>/<source>-<how>.halo` (`PASTE_OLD_GATE=1`: as 0.2.9 chose, the
 /// text whenever it held a formula), for comparing with other apps' pastes.
 #[test]
 #[ignore]
@@ -268,6 +268,6 @@ fn report() {
         let blocks = pasted(html.as_deref(), text.as_deref());
         let mut o = String::new();
         outline(&blocks, 0, &mut o);
-        std::fs::write(dir.join(format!("{}.quiet", name.replace('/', "-"))), o).unwrap();
+        std::fs::write(dir.join(format!("{}.halo", name.replace('/', "-"))), o).unwrap();
     }
 }

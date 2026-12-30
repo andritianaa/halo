@@ -26,7 +26,7 @@ here = Path(__file__).resolve().parent
 repo = here.parent.parent
 font = repo / "assets/fonts/excalidraw/Xiaolai-Regular.ttf.zlib"
 name = next(e for e in json.loads((repo / "packaging/fonts.json").read_text())["fonts"] if e["id"] == "xiaolai")["files"][0]["name"]
-work = Path(os.environ.get("BOARD_TEXT_OUT") or scratch_dir("quiet-board-text-"))
+work = Path(os.environ.get("BOARD_TEXT_OUT") or scratch_dir("halo-board-text-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`): the properties panel's Nunito and sharp
@@ -67,7 +67,7 @@ def run(tag, appearance, cache):
     out.mkdir(exist_ok=True)
     (out / "script.txt").write_text(script(tag))
     # nothing listens at the URL: Xiaolai comes from the cache
-    env = {**os.environ, "QUIET_MD_FONT_URL": "http://127.0.0.1:9/", "QUIET_MD_FONT_DIR": str(cache), "FDL_NOBLINK": "1"}
+    env = {**os.environ, "HALO_NOTES_FONT_URL": "http://127.0.0.1:9/", "HALO_NOTES_FONT_DIR": str(cache), "FDL_NOBLINK": "1"}
     subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(lib), str(out)], env=env, check=True)
     return out
 

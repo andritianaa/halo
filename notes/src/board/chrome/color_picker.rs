@@ -11,7 +11,7 @@
 //! `design::Field`, its error under it (`ColorInput.tsx`).
 //!
 //! The keyboard (`keyboardNavHandlers.ts`): the picker takes the keys when it
-//! opens (`key_context("QuietColorPicker")`, not GPUI Kit's "ColorPicker", the board's own keys give way) and
+//! opens (`key_context("HaloColorPicker")`, not GPUI Kit's "ColorPicker", the board's own keys give way) and
 //! hands them back when it shuts (`focus::took`). Tab / ⇧Tab go round its
 //! sections (custom, colors, shades, hex), the arrows move in one (wrapping,
 //! 5 a row) and pick at once, as upstream; the palette's q…b at the active
@@ -498,7 +498,7 @@ fn picker(id: &'static str, p: Pop, current: Option<&str>, action: fn(String) ->
         .when(pinned, |d| d.child("·").child(design::Button::link((id, 960usize)).sized(design::ButtonSize::Xs).label(tr("重置", "Reset")).ex_tip(tr("恢复默认常用颜色", "Reset to default top picks"), None)
             .on_click(cx.listener(move |_, _, _, cx| pin(slot, None, cx))))));
     let content = super::panel((id, 999usize)).padded().gap(px(12.)).w(px(5. * 28. + 4. * 4. + 2. * design::geo().popover_pad))
-        .track_focus(&root).key_context("QuietColorPicker")
+        .track_focus(&root).key_context("HaloColorPicker")
         .on_key_down(cx.listener(move |me, ev: &KeyDownEvent, window, cx| if nav(me, p, ev, window, cx) { cx.stop_propagation(); design::focus::show(window); }))
         // ⌥ down opens the eye dropper to stay while held, up shuts it (`onEyeDropperToggle(true / false)`)
         .on_modifiers_changed(cx.listener(move |me, ev: &ModifiersChangedEvent, window, cx| if !hex_focused(window, cx) {

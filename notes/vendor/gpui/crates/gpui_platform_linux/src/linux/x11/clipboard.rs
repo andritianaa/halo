@@ -995,7 +995,7 @@ impl Clipboard {
         self.inner.write(data, selection, wait)
     }
 
-    /// quiet.md: the text with a `text/html` target beside it.
+    /// Halo notes: the text with a `text/html` target beside it.
     pub(crate) fn set_text_html(
         &self,
         message: String,
@@ -1088,7 +1088,7 @@ impl Clipboard {
         } else {
             String::from_utf8(result.bytes).map_err(|_| Error::ConversionFailure)?
         };
-        // quiet.md: the formatted version beside the text, when the owner has one.
+        // Halo notes: the formatted version beside the text, when the owner has one.
         let html = self.inner.read(&[self.inner.atoms.HTML], selection).ok().and_then(|d| crate::linux::platform::clipboard_html(&d.bytes));
         let mut string = gpui::ClipboardString::new(text);
         string.html = html;

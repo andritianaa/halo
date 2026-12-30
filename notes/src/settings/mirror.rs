@@ -39,7 +39,7 @@ impl SettingsView {
     }
 
     /// 保存并推送: the address made `https://…/name.git`, the token into the keychain, then a push. A
-    /// new address or branch starts the local copy over (as `quiet sync mirror URL`).
+    /// new address or branch starts the local copy over (as `halo-note --cli sync mirror URL`).
     fn save_mirror(&mut self, key: &str, cx: &mut Context<Self>) {
         let Some(place) = Cloud::mirror_place(cx) else { return };
         let Some(f) = cx.global::<Mirrors>().form.as_ref().filter(|f| f.key == key) else { return };

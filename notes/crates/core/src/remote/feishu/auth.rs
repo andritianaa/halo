@@ -7,7 +7,7 @@
 //!   with Basic `app_id:secret`, then `oauth/v3/token`).
 //! - Route C: the person's own app; [`Browser`] signs in with an authorisation code and PKCE,
 //!   caught on a 127.0.0.1 port the app's console lists as its redirect ([`redirect_uri`]).
-//! - Route A: Quiet's store app; the server holds the refresh token, the session asks it ([`Exchange`]).
+//! - Route A: Halo notes's store app; the server holds the refresh token, the session asks it ([`Exchange`]).
 //!
 //! The access token lasts 7200 s, the refresh token 7 days and works once (Feishu hands a new
 //! one with every refresh). The app secret and the grant live in [`Secrets`]: the system
@@ -28,7 +28,7 @@ use std::time::Duration;
 pub const SCOPES: &str = "docx:document docx:document:readonly docx:document:create docx:document:write_only docs:document.media:upload docs:document.media:download wiki:wiki wiki:wiki:readonly wiki:node:create wiki:node:move wiki:space:read drive:drive drive:drive:readonly docs:doc docs:event:subscribe space:document:delete board:whiteboard:node:read board:whiteboard:node:create bitable:app offline_access";
 
 /// Which of [`SCOPES`] a grant doesn't have (`granted`: the token's `scope`, space-separated). A
-/// sign-in from before a scope was added lacks it until the person allows Quiet again; empty when
+/// sign-in from before a scope was added lacks it until the person allows Halo notes again; empty when
 /// Feishu said nothing (an old grant): nothing is known to be missing.
 pub fn lacking(granted: &str) -> Vec<&'static str> {
     if granted.trim().is_empty() { return vec![] }
@@ -36,7 +36,7 @@ pub fn lacking(granted: &str) -> Vec<&'static str> {
     SCOPES.split_whitespace().filter(|s| !have.contains(s)).collect()
 }
 
-/// Whether an error is Feishu's 「no scope for this」 (99991679): the sign-in is fine, it was given less than Quiet asks now.
+/// Whether an error is Feishu's 「no scope for this」 (99991679): the sign-in is fine, it was given less than Halo notes asks now.
 pub fn is_scope(e: &super::Error) -> bool { matches!(e, super::Error::Auth(m) if m.contains("99991679")) }
 
 /// A route B or C app: its id and secret.
@@ -334,7 +334,7 @@ pub fn keep_app(secrets: &dyn Secrets, app: &App) -> Result<()> { secrets.set(&a
 /// A kept app, by its id.
 pub fn kept_app(secrets: &dyn Secrets, brand: Brand, app_id: &str) -> Option<App> { secrets.get(&app_key(brand, app_id)).map(|secret| App { brand, id: app_id.into(), secret }) }
 
-/// Route A: Quiet's server refreshes the user's token and hands the new access token on.
+/// Route A: Halo notes's server refreshes the user's token and hands the new access token on.
 pub trait Exchange: Send + Sync { fn refresh(&self, link: &Link) -> Result<Grant>; }
 
 /// Whoever refreshes the grant.
@@ -361,7 +361,7 @@ impl Session {
     pub fn resume(http: Arc<dyn Http + Send + Sync>, clock: Arc<dyn Clock>, secrets: Arc<dyn Secrets>, link: Link) -> Result<Option<Session>> {
         let Some(grant) = secrets.get(&grant_key(&link)).and_then(|s| serde_json::from_str::<Grant>(&s).ok()) else { return Ok(None) };
         let refresher = match &link.app {
-            AppSource::Store => return Err(Error::Other("the Quiet Feishu app's sign-in comes from the server: use Session::start with Refresher::Server".into())),
+            AppSource::Store => return Err(Error::Other("the Halo notes Feishu app's sign-in comes from the server: use Session::start with Refresher::Server".into())),
             AppSource::Registered { app_id } | AppSource::Custom { app_id } => Refresher::App(kept_app(&*secrets, link.brand, app_id).ok_or_else(|| Error::Auth("connect Feishu again: this app's secret is gone from the keychain".into()))?),
         };
         Ok(Some(Session { http, clock, secrets, link, refresher, grant: Mutex::new(grant) }))

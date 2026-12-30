@@ -8,8 +8,8 @@ use super::edit::{self, At, INKS, Of, STAMP_H, Seen, Style, TICK, Tool, moves};
 use super::pages::{Job, TILE, pixels};
 use super::{Moving, PdfView};
 use gpui::*;
-use quiet_pdf::edit::{Alter, Edit, Look, Pt, Shape, Type};
-use quiet_pdf::{Bitmap, Rect, Region};
+use halo_pdf::edit::{Alter, Edit, Look, Pt, Shape, Type};
+use halo_pdf::{Bitmap, Rect, Region};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -94,9 +94,9 @@ pub(super) fn image_of(mut b: Bitmap) -> Option<Arc<RenderImage>> {
 }
 
 /// The two pictures, off the main thread.
-pub(super) fn take_off(doc: &dyn quiet_pdf::Reader, t: &Taking, size: (f32, f32)) -> Result<(Arc<RenderImage>, Arc<RenderImage>), quiet_pdf::Error> {
-    let (own, under) = doc.lift(&t.remove, &quiet_pdf::RenderRequest::page(t.page, t.w as f32 / size.0.max(0.01)).region(t.region))?;
-    image_of(own).zip(image_of(under)).ok_or(quiet_pdf::Error::TooLarge)
+pub(super) fn take_off(doc: &dyn halo_pdf::Reader, t: &Taking, size: (f32, f32)) -> Result<(Arc<RenderImage>, Arc<RenderImage>), halo_pdf::Error> {
+    let (own, under) = doc.lift(&t.remove, &halo_pdf::RenderRequest::page(t.page, t.w as f32 / size.0.max(0.01)).region(t.region))?;
+    image_of(own).zip(image_of(under)).ok_or(halo_pdf::Error::TooLarge)
 }
 
 impl Lifted {

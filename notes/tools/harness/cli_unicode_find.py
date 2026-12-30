@@ -11,9 +11,9 @@ with tempfile.TemporaryDirectory() as tmp:
     lib.mkdir()
     body = 'İ' * 90 + '路线图\n\n预算一\n\n预算二\n\n预算三\n'
     (lib/'计划.md').write_text(body,encoding='utf-8')
-    env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=str(Path(tmp)/'cloud'), QUIET_NO_TELEMETRY='1')
+    env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=str(Path(tmp)/'cloud'), HALO_NOTES_NO_TELEMETRY='1')
     binary = Path(env['FDL_BIN']).resolve()
-    command = [binary] if binary.stem == 'quiet' else [binary, '--cli']
+    command = [binary] if binary.stem == 'halo-note-cli' else [binary, '--cli']
     for word in ('路线图', '预算'):
         result = subprocess.run([*command, '--library', lib, 'find', word], env=env, capture_output=True, text=True, timeout=30)
         (out/(word+'.txt')).write_text(result.stdout+result.stderr)

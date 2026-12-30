@@ -2,9 +2,9 @@
 
 Build with --release --features devtools, then run this file. Needs Pillow.
 FDL_BIN selects another build. The fonts come from a local, deliberately
-slow HTTP server (QUIET_MD_FONT_URL) serving tools/fonts/stage.py's output
-(FONT_STAGE, default /tmp/quiet-md-fonts: staged on first use, which fetches
-the upstream releases); the cache is a temporary folder (QUIET_MD_FONT_DIR).
+slow HTTP server (HALO_NOTES_FONT_URL) serving tools/fonts/stage.py's output
+(FONT_STAGE, default /tmp/halo-notes-fonts: staged on first use, which fetches
+the upstream releases); the cache is a temporary folder (HALO_NOTES_FONT_DIR).
 Screenshots land in the work folder printed at the end (or DOC_FONTS_OUT).
 
 1. Pick 霞鹜文楷: it downloads with progress in the list, becomes the
@@ -34,9 +34,9 @@ from hlib import scratch_dir
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
 catalog = json.loads((repo / "packaging/fonts.json").read_text())["fonts"]
-work = Path(os.environ.get("DOC_FONTS_OUT") or scratch_dir("quiet-doc-fonts-"))
+work = Path(os.environ.get("DOC_FONTS_OUT") or scratch_dir("halo-doc-fonts-"))
 work.mkdir(parents=True, exist_ok=True)
-stage = Path(os.environ.get("FONT_STAGE", "/tmp/quiet-md-fonts"))
+stage = Path(os.environ.get("FONT_STAGE", "/tmp/halo-notes-fonts"))
 hits = []
 RATE = 8 << 20  # bytes per second: slow enough to see progress
 
@@ -48,7 +48,7 @@ ARTICLE = """# 阅读字体样张 Reading Sample
 
 ## 二、中英混排
 
-Quiet.md 是一款**安静的本地笔记应用**，*Notes live as plain files* on your disk。它支持 `Markdown`、画板和飞书 DocxXML；“引号”‘单引号’（括号）《书名号》——破折号……省略号。
+Halo notes 是一款**安静的本地笔记应用**，*Notes live as plain files* on your disk。它支持 `Markdown`、画板和飞书 DocxXML；“引号”‘单引号’（括号）《书名号》——破折号……省略号。
 
 The quick brown fox jumps over the lazy dog. **Bold text** and *italic text* sit beside 0123456789.
 
@@ -88,14 +88,14 @@ def run(tag, script, lib, cache, url):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     (out / "script.txt").write_text(script)
-    env = {**os.environ, "QUIET_MD_FONT_URL": url, "QUIET_MD_FONT_DIR": str(cache), "QUIET_MD_TRIAL_FONTS": "1"}
+    env = {**os.environ, "HALO_NOTES_FONT_URL": url, "HALO_NOTES_FONT_DIR": str(cache), "HALO_NOTES_TRIAL_FONTS": "1"}
     subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(lib), str(out)], env=env, check=True)
     assert "panicked" not in (out / "log").read_text(errors="replace"), f"{tag}: panic"
     return out
 
 
 def prefs(lib):
-    return json.loads((lib / ".quiet/preferences.json").read_text())
+    return json.loads((lib / ".halo/preferences.json").read_text())
 
 
 def doc_family(lib):
@@ -103,7 +103,7 @@ def doc_family(lib):
     (settings.rs `load`, W21): the newest `look.` fields of `_root` in the
     devices' meta files, when there are any, else preferences.json."""
     look = {}
-    for f in (lib / ".quiet/meta").glob("*.json"):
+    for f in (lib / ".halo/meta").glob("*.json"):
         for k, (v, t) in json.loads(f.read_text()).get("items", {}).get("_root", {}).items():
             if k.startswith("look.") and t >= look.get(k, (None, -1))[1]:
                 look[k] = (v, t)
@@ -118,10 +118,10 @@ def base_library():
         return src
     first = run("migrate", "wait 1500\n", here / "lib_clean", work / "no-cache", "http://127.0.0.1:9/")
     shutil.copytree(first / "lib", src)
-    shutil.rmtree(src / ".quiet/before-folders-4", ignore_errors=True)
+    shutil.rmtree(src / ".halo/before-folders-4", ignore_errors=True)
     for p in src.glob("*.xml"):
         p.unlink()
-    p = src / ".quiet/preferences.json"
+    p = src / ".halo/preferences.json"
     p.write_text(json.dumps({**prefs(src), "language": "zh-CN", "english": False}, ensure_ascii=False, indent=2))
     (src / "阅读字体样张.md").write_text(ARTICLE, encoding="utf-8")
     return src
@@ -131,7 +131,7 @@ def with_prefs(lib, name, **kv):
     dst = work / name
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(lib, dst)
-    p = dst / ".quiet/preferences.json"
+    p = dst / ".halo/preferences.json"
     p.write_text(json.dumps({**prefs(dst), **kv}, ensure_ascii=False, indent=2))
     return dst
 

@@ -15,7 +15,7 @@ from hlib import doc_file, docs, scratch_dir
 from PIL import Image, ImageChops
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-scroll-intent-")
+work = scratch_dir("halo-scroll-intent-")
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 marker = "CARET_MARKER"
 

@@ -1,10 +1,10 @@
 //! Signing in from the app (cloud-sync.md §4.2), and adding a way to sign in to the account
 //! (Settings › Sync › 登录方式): Google's page in the system browser with the answer on a loopback
 //! port (iOS: the system's sheet with the app's own client), or Sign in with Apple (iOS: the
-//! system's sheet; elsewhere app.quiet.md's page, which hands Apple's answer on to a loopback
+//! system's sheet; elsewhere app.halo.invalid's page, which hands Apple's answer on to a loopback
 //! port, Apple answering only to an https address). `fdl_core::remote::cloud::{signin, local}`
-//! do the work, shared with `quiet sync login`. With `QUIET_CLOUD_TEST_SECRET` and
-//! `QUIET_CLOUD_TEST_EMAIL` set, Google is the service's test sign-in instead (staging only),
+//! do the work, shared with `halo-note --cli sync login`. With `HALO_NOTES_CLOUD_TEST_SECRET` and
+//! `HALO_NOTES_CLOUD_TEST_EMAIL` set, Google is the service's test sign-in instead (staging only),
 //! which is how automated runs sign in.
 
 use super::Provider;
@@ -34,7 +34,7 @@ fn begin(provider: Provider, home: &Home, http: &Arc<dyn Http + Send + Sync>) ->
     // iOS's own sheet trades with it; the browser's code goes to the service.
     #[cfg(not(target_os = "ios"))]
     let _ = http;
-    // The website's "you can go back to Quiet" (iOS: the sheet closes on its own scheme, `ios_auth`).
+    // The website's "you can go back to Halo notes" (iOS: the sheet closes on its own scheme, `ios_auth`).
     #[cfg(target_os = "ios")]
     let signed_in = crate::ios_auth::DONE_URL.to_string();
     #[cfg(not(target_os = "ios"))]
@@ -172,11 +172,11 @@ pub fn link(provider: Provider, home: Home, http: Arc<dyn Http + Send + Sync>, t
 }
 
 /// An error to show: when a server couldn't be reached, `unreachable:google:<what was said>` or
-/// `unreachable:quiet:…` (Google's sign-in servers, or Quiet's), which the page puts in words
+/// `unreachable:halo:…` (Google's sign-in servers, or Halo notes's), which the page puts in words
 /// with what to try ([`super::ui::page::unreachable_text`]); else as it is.
 fn unreachable(e: Error) -> String {
     match e {
-        Error::Offline(m) => format!("unreachable:{}:{m}", if m.starts_with("oauth2.googleapis.com") || m.starts_with("accounts.google.com") || m.starts_with("www.googleapis.com") { "google" } else { "quiet" }),
+        Error::Offline(m) => format!("unreachable:{}:{m}", if m.starts_with("oauth2.googleapis.com") || m.starts_with("accounts.google.com") || m.starts_with("www.googleapis.com") { "google" } else { "halo" }),
         e => e.to_string(),
     }
 }

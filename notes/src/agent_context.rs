@@ -1,5 +1,5 @@
 //! What an agent is told of a selection (`agent_panel`, the side panel's model context): the open
-//! document as the quiet CLI names it, and text, a 数据表's rows or a 画板's elements quoted under a
+//! document as the CLI names it, and text, a 数据表's rows or a 画板's elements quoted under a
 //! label of their own. Plain data and words: the views make their picks into these, the panel
 //! sends them.
 
@@ -21,7 +21,7 @@ pub struct Block { pub title: Option<String>, pub text: String }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Doc {
     pub title: String,
-    /// Its path as the `quiet` CLI takes it: the top-level folder's name, then the path in it
+    /// Its path as the `halo-note --cli` CLI takes it: the top-level folder's name, then the path in it
     /// without the extension (`工作/周报`).
     pub path: String,
 }
@@ -153,7 +153,7 @@ pub fn context_block(doc: Option<&Doc>) -> Block { context_in(crate::l10n::lang(
 pub(crate) fn context_in(l: Lang, doc: Option<&Doc>) -> Block {
     match doc {
         None => Block { title: Some("Halo notes".into()), text: say!(l, "Halo notes：没有打开文档", "Halo notes: no document open") },
-        Some(doc) => Block { title: Some(say!(l, "Halo notes：{}", "Halo notes: {}", doc.title)), text: say!(l, "正在 Halo notes 里看《{}》\n文档（quiet CLI 路径）：{}", "Open in Halo notes: “{}”\nDocument (quiet CLI path): {}", doc.title, doc.path) },
+        Some(doc) => Block { title: Some(say!(l, "Halo notes：{}", "Halo notes: {}", doc.title)), text: say!(l, "正在 Halo notes 里看《{}》\n文档（halo-note --cli CLI 路径）：{}", "Open in Halo notes: “{}”\nDocument (halo-note --cli CLI path): {}", doc.title, doc.path) },
     }
 }
 

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiet</title>
-<!-- The panel's page (integrations/codex/PANEL.md, "The page and the app"): `quiet mcp --app` serves it as
-     ui://quiet/panel with {{ORIGIN}} (its 127.0.0.1 server) and {{TOKEN}} filled in. It boots the web build
+<title>Halo notes</title>
+<!-- The panel's page (integrations/codex/PANEL.md, "The page and the app"): `halo-note --cli mcp --app` serves it as
+     ui://halo/panel with {{ORIGIN}} (its 127.0.0.1 server) and {{TOKEN}} filled in. It boots the web build
      from that server and is the app's bridge to the host (MCP Apps: JSON-RPC 2.0 over postMessage). -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f5f4; }
@@ -27,12 +27,12 @@
 <script>
 (() => {
   const ORIGIN = "{{ORIGIN}}", WEB = ORIGIN + "/web/";
-  window.QUIET_MD_EMBED = true;
-  window.QUIET_MD_PANEL = { origin: ORIGIN, token: "{{TOKEN}}" };
+  window.HALO_NOTES_EMBED = true;
+  window.HALO_NOTES_PANEL = { origin: ORIGIN, token: "{{TOKEN}}" };
   // Kept for a look from DevTools (integrations/codex/dev/shoot.mjs), never shown.
-  window.quietErrors = [];
+  window.haloErrors = [];
   const err = console.error.bind(console);
-  console.error = (...a) => { window.quietErrors.push(a.map(String).join(" ").slice(0, 600)); err(...a); };
+  console.error = (...a) => { window.haloErrors.push(a.map(String).join(" ").slice(0, 600)); err(...a); };
   // The page is a srcdoc (or about:blank) document: `<base href>` doesn't reach the module's
   // fetches, so a relative URL (`fonts/Inter-Regular.ttf`) is the web build's, a rooted one the server's.
   const resolve = (u) => typeof u !== "string" || /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : u.startsWith("/") ? ORIGIN + u : WEB + u.replace(/^\.\//, "");
@@ -53,11 +53,11 @@
   });
   const notify = (method, params) => post({ method, params });
 
-  // ---- the app (window.quietPanel, set by src/agent_panel.rs once it is up): asks wait for it
+  // ---- the app (window.haloPanel, set by src/agent_panel.rs once it is up): asks wait for it
   const asks = [];
   const ask = (name, arg) => { asks.push([name, arg]); flush(); };
   const flush = () => {
-    const p = window.quietPanel;
+    const p = window.haloPanel;
     if (!p) return void setTimeout(flush, 200);
     while (asks.length) { const [name, arg] = asks.shift(); try { p[name] && p[name](arg); } catch (e) { console.error(e); } }
   };
@@ -119,18 +119,18 @@
     request("ui/update-model-context", { content: blocks(lastContext, true).concat(quote ? blocks(quote, true) : []) }).catch((e) => console.error("ui/update-model-context", e));
     return true;
   };
-  window.quietHost = {
+  window.haloHost = {
     available: () => host.ready,
     isClaude: () => host.ready && isClaude(),
     draft: (t) => { if (drafts()) return message(t, false); if (!host.ready || !isClaude()) return false; quote = t; return pushContext() || (lastContext = "[]", pushContext()); },
     send: (t) => message(t, true),
     context: (t) => { lastContext = t; return pushContext(); },
-    openApp: (target) => { if (!host.ready) return false; request("tools/call", { name: "open_in_quiet", arguments: { path: String(target) } }).catch((e) => console.error("open_in_quiet", e)); return true; },
+    openApp: (target) => { if (!host.ready) return false; request("tools/call", { name: "open_in_halo", arguments: { path: String(target) } }).catch((e) => console.error("open_in_halo", e)); return true; },
   };
 
   if (parent !== window) {
     request("ui/initialize", {
-      appInfo: { name: "Quiet", version: "1" },
+      appInfo: { name: "Halo notes", version: "1" },
       appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
       protocolVersion: "2026-01-26",
     }).then((r) => {
@@ -142,10 +142,10 @@
     }, (e) => console.error("ui/initialize", e));
   }
 
-  // ---- boot: the web build, once it is here (the first time, `quiet` fetches it: web.rs; how far it has got, shown)
+  // ---- boot: the web build, once it is here (the first time, `halo-note --cli` fetches it: web.rs; how far it has got, shown)
   const zh = /^zh/i.test(navigator.language || "");
   // the parts fetched when first needed (src/web_parts.rs): KaTeX, Mermaid
-  window.quietPart = (name) => import(WEB + `quiet_${name}.js`).then(async (m) => { await m.default({ module_or_path: WEB + `quiet_${name}_bg.wasm` }); return m; });
+  window.haloPart = (name) => import(WEB + `halo_${name}.js`).then(async (m) => { await m.default({ module_or_path: WEB + `halo_${name}_bg.wasm` }); return m; });
   const $ = (id) => document.getElementById(id);
   const status = (t, s = {}) => {
     $("msg").textContent = t;
@@ -162,7 +162,7 @@
       try { s = await server("/web-status"); } catch (e) { s = { state: "failed", error: String(e && e.message || e) }; }
       if (s.state === "ready") return;
       if (s.state === "failed") {
-        status(zh ? "没能下载 Quiet" : "Quiet couldn't be downloaded", { detail: s.error, retry: true });
+        status(zh ? "没能下载 Halo notes" : "Halo notes couldn't be downloaded", { detail: s.error, retry: true });
         await new Promise((ok) => { $("retry").onclick = ok; });
         status(zh ? "正在重试…" : "Trying again…");
         await server("/web-retry", { method: "POST" }).catch(() => {});
@@ -171,7 +171,7 @@
       if (s.state === "fetching") {
         const pct = s.total ? Math.min(1, s.got / s.total) : null;
         const detail = s.total ? `${mb(s.got)} / ${mb(s.total)} MB · ${Math.floor(pct * 100)}%${left(s.eta)}` : `${mb(s.got)} MB`;
-        status(zh ? "正在下载 Quiet（只有第一次需要）" : "Downloading Quiet (only the first time)", { bar: pct || 0, detail });
+        status(zh ? "正在下载 Halo notes（只有第一次需要）" : "Downloading Halo notes (only the first time)", { bar: pct || 0, detail });
       }
       await new Promise((ok) => setTimeout(ok, 250));
     }
@@ -180,10 +180,10 @@
     // one line again, the app's from here (src/web.rs `status`: emptied once it has drawn, or an error)
     $("status").textContent = "Loading…";
     const pre = document.createElement("link");
-    Object.assign(pre, { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: WEB + "quiet_md_bg.wasm", type: "application/wasm" });
+    Object.assign(pre, { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: WEB + "halo_notes_bg.wasm", type: "application/wasm" });
     document.head.appendChild(pre);
-    return import(WEB + "quiet_md.js").then(({ default: init }) => init({ module_or_path: WEB + "quiet_md_bg.wasm" }));
-  }).catch((e) => { console.error(e); $("status").textContent = (zh ? "Quiet 无法在这里启动：" : "Quiet could not start here: ") + (e && e.message || e); });
+    return import(WEB + "halo_notes.js").then(({ default: init }) => init({ module_or_path: WEB + "halo_notes_bg.wasm" }));
+  }).catch((e) => { console.error(e); $("status").textContent = (zh ? "Halo notes 无法在这里启动：" : "Halo notes could not start here: ") + (e && e.message || e); });
 })();
 </script>
 </body>

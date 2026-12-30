@@ -1,6 +1,6 @@
 //! The 数据表 file: a plain SQLite database in which every table is a SQL
 //! table under its own name, with the columns and the values the app shows,
-//! so `sqlite3` or an agent reads and edits it without knowing Quiet.
+//! so `sqlite3` or an agent reads and edits it without knowing Halo notes.
 //! What only the app needs (field types, options, views) sits in four `_`
 //! tables beside them. Each call opens the file, works and closes it: no
 //! connection is held, so the file can be renamed or moved in between.
@@ -320,7 +320,7 @@ fn write_meta(conn: &Connection, base: &Base, names: &[String]) -> Result<()> {
         }
     }
     let mut meta = conn.prepare("INSERT INTO _meta VALUES (?, ?)")?;
-    for (k, v) in [("format", FORMAT.to_string()), ("app", "Quiet.md".to_string()), ("readme", README.to_string())] { meta.execute(params![k, v])?; }
+    for (k, v) in [("format", FORMAT.to_string()), ("app", "Halo notes".to_string()), ("readme", README.to_string())] { meta.execute(params![k, v])?; }
     Ok(())
 }
 
@@ -755,7 +755,7 @@ mod tests {
     impl Tmp {
         fn new(tag: &str) -> Tmp {
             static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            let dir = std::env::temp_dir().join(format!("quiet-md-table-{}-{}-{tag}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+            let dir = std::env::temp_dir().join(format!("halo-notes-table-{}-{}-{tag}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Tmp(dir)
@@ -957,7 +957,7 @@ mod tests {
         assert_eq!(grid(&conn, "select type, options from _fields where name = '开始'")[0], [t("date"), t(r#"{"date":"cn","time":true}"#)]);
         assert_eq!(grid(&conn, "select table_name, type from _views where name = '看板'")[0], [t("读书清单"), t("kanban")]);
         assert_eq!(grid(&conn, "select * from _tables order by position"), [[Sql::Integer(base_ids[0]), t("读书清单"), Sql::Integer(0), Sql::Integer(30)], [Sql::Integer(base_ids[1]), t("作者"), Sql::Integer(1), Sql::Integer(14)]]);
-        assert_eq!(grid(&conn, "select key, value from _meta where key != 'readme' order by key"), [[t("app"), t("Quiet.md")], [t("format"), t("2")]]);
+        assert_eq!(grid(&conn, "select key, value from _meta where key != 'readme' order by key"), [[t("app"), t("Halo notes")], [t("format"), t("2")]]);
         assert!(text(&grid(&conn, "select value from _meta where key = 'readme'")[0][0]).contains("_order"));
         let config: serde_json::Value = serde_json::from_str(&text(&grid(&conn, "select config from _views where name = '在读'")[0][0])).unwrap();
         assert_eq!(config["folded"], serde_json::json!(["", "想读\u{1f}x", "读完"]));
@@ -1333,7 +1333,7 @@ mod tests {
         CREATE TABLE _views (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, config TEXT);
         INSERT INTO _views VALUES (4, 1, '书', '表格', 0, 'grid', '{"frozen":1}'), (8, 5, '人', '表格', 0, 'grid', '{"frozen":1}');
         CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT);
-        INSERT INTO _meta VALUES ('format', '1'), ('app', 'Quiet.md'), ('next_id', '8');
+        INSERT INTO _meta VALUES ('format', '1'), ('app', 'Halo notes'), ('next_id', '8');
     "#;
 
     #[test]
@@ -1390,7 +1390,7 @@ mod tests {
         CREATE TABLE _views (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, config TEXT);
         INSERT INTO _views VALUES (104, 101, '书', '表格', 0, 'grid', '{"frozen":1}');
         CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT);
-        INSERT INTO _meta VALUES ('format', '2'), ('app', 'Quiet.md');
+        INSERT INTO _meta VALUES ('format', '2'), ('app', 'Halo notes');
     "#;
 
     #[test]

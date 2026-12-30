@@ -22,7 +22,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-math-frac-")
+work = scratch_dir("halo-math-frac-")
 
 # numerator and denominator (and what comes first) in red: a bar keeps the text's own colour, so it is
 # the only ink of that colour on the page and each one is counted on its own

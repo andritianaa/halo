@@ -1,4 +1,4 @@
-//! Quiet's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
+//! Halo notes's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
 //! **Nova's colours** — the Neutral theme, fields on a hairline, `accent` under the pointer, `muted`
 //! for what is selected — on **Vega's geometry**: 36pt controls at `rounded-md`, `rounded-md` menus
 //! over `rounded-sm` rows of 32, popovers padded 16, a 40pt table head over 8pt cell padding; all
@@ -7,7 +7,7 @@
 //! shadow.
 //!
 //! Tokens live here; the components built from them in the submodules (docs/design/COMPONENTS.md),
-//! all of them live in the 组件库 panel (`crate::gallery`, `quiet_md --components`). Every token reads `theme::dark()` when called.
+//! all of them live in the 组件库 panel (`crate::gallery`, `halo_notes --components`). Every token reads `theme::dark()` when called.
 //! shadcn's colours are OKLCH; the hex here is their sRGB.
 
 // A token set: the whole of it is kept, ahead of the components that will use each token.
@@ -93,7 +93,7 @@ pub fn alpha(mut h: Hsla, a: f32) -> Hsla { h.a *= a; h }
 
 /// Semantic colours: shadcn's theme variables (Neutral).
 ///
-/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Quiet's dark
+/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Halo notes's dark
 /// page is lighter (#1c1c1c), so popovers and cards go one step up (0.269) and `accent`, drawn on
 /// them, with them (0.371, shadcn's own dark accent on its site).
 pub mod color {
@@ -115,7 +115,7 @@ pub mod color {
     pub fn muted() -> Hsla { pick(N100, N800) }
     /// Captions, icons, row numbers.
     pub fn muted_foreground() -> Hsla { pick(N500, N400) }
-    /// Selected text in a field: Quiet's blue at 24%, as in the document (`Theme::selection`).
+    /// Selected text in a field: Halo notes's blue at 24%, as in the document (`Theme::selection`).
     pub fn selection() -> Hsla { crate::theme::Theme::selection() }
     /// Placeholders: shadcn's `muted-foreground`.
     pub fn placeholder() -> Hsla { muted_foreground() }
@@ -173,8 +173,8 @@ pub mod color {
     /// shadcn's overlay under a dialog: `black/10`.
     pub fn overlay() -> Hsla { crate::theme::rgbaf(0, 0, 0, 0.1) }
 
-    // shadcn's sidebar names (themes.ts `sidebar-*`), over what Quiet's sidebar does draw: it sits
-    // on the window's own ground (`theme.rs`, CLAUDE.md), so these are `Theme`'s, not shadcn's values.
+    // shadcn's sidebar names (themes.ts `sidebar-*`), over what Halo notes's sidebar does draw: it sits
+    // on the window's own ground (`theme.rs`, AGENTS.md), so these are `Theme`'s, not shadcn's values.
     /// `sidebar`: the window's ground the sidebar sits on.
     pub fn sidebar() -> Hsla { crate::theme::Theme::window() }
     /// `sidebar-foreground`: a row's label.
@@ -296,14 +296,14 @@ pub mod chip {
 /// system's corner cut it thin and crooked: group report, 2026-12-10). 0 where the window has
 /// none: full screen; on Windows also maximized.
 /// - macOS: what AppKit rounds this window by, read from the window itself (`-[NSWindow
-///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for Quiet's window, with or
+///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for Halo notes's window, with or
 ///   without a toolbar (read and measured from a `winshot`, 2026-12-10). Where AppKit doesn't
 ///   answer: 16 from macOS 26 (the same reading on 27; 26's titled windows without a toolbar),
 ///   10 before (macOS 11–15's titled windows, the long-standing value; not read here).
 /// - Windows: 8 on Windows 11 (build 22000 on), DWM's `DWMWCP_ROUND`, the default for a window
 ///   with a frame (Microsoft Learn, "Apply rounded corners in desktop apps for Windows 11"; 4 is
-///   `DWMWCP_ROUNDSMALL`, which Quiet doesn't ask for); 0 on Windows 10, whose windows are square.
-/// - Linux: 0, Quiet draws its own frame square (`WindowDecorations::Client`).
+///   `DWMWCP_ROUNDSMALL`, which Halo notes doesn't ask for); 0 on Windows 10, whose windows are square.
+/// - Linux: 0, Halo notes draws its own frame square (`WindowDecorations::Client`).
 pub fn window_radius(window: &Window) -> f32 {
     if window.is_fullscreen() { return 0. }
     #[cfg(target_os = "macos")]

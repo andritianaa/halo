@@ -2,7 +2,7 @@
 //! siyuan-note/siyuan) as 数据表: each database a table, databases related to
 //! each other one file (a 关联 points within its file), a row bound to an
 //! imported document a 笔记 to it. Fields, options, views (columns, widths,
-//! 筛选, 排序, 分组, 统计) carry over where Quiet has the same thing; what
+//! 筛选, 排序, 分组, 统计) carry over where Halo notes has the same thing; what
 //! has none is the nearest one and is counted in [`Report::table_losses`].
 
 use super::Report;

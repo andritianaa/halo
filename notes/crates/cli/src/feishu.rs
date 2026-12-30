@@ -1,4 +1,4 @@
-//! `quiet feishu …`: two-way sync with Feishu (Lark) docs and wiki from the command line
+//! `halo-note --cli feishu …`: two-way sync with Feishu (Lark) docs and wiki from the command line
 //! (docs/design/feishu-sync.md §7, §9 L8). The CLI and the app on one computer are one device:
 //! the same account (`remote::feishu::local::Home`, its secrets in the keychain), the same
 //! connections (in the library's metadata) and per-device state, and a lock per connection so
@@ -73,11 +73,11 @@ impl Remote for Real {
 
 fn err(e: Error) -> Fail {
     match e {
-        Error::Auth(m) => fail("signed_out", format!("Feishu: {m}")).hint("`quiet feishu login` connects Feishu"),
+        Error::Auth(m) => fail("signed_out", format!("Feishu: {m}")).hint("`halo-note --cli feishu login` connects Feishu"),
         Error::Offline(m) => fail("offline", format!("can't reach Feishu: {m}")).hint("check the network; edits stay here and go up on the next sync"),
         Error::NotFound(m) => fail("not_found", format!("Feishu: {m}")).hint("check the address, and that this account can open it"),
         Error::RateLimited { .. } => fail("rate_limited", "Feishu is limiting requests just now").hint("try again in a minute"),
-        Error::Upgrade => fail("upgrade", "Feishu needs a newer Quiet").hint("update Quiet"),
+        Error::Upgrade => fail("upgrade", "Feishu needs a newer Halo notes").hint("update Halo notes"),
         Error::Local(m) => fail("io", m),
         e => fail("feishu", e.to_string()),
     }
@@ -85,7 +85,7 @@ fn err(e: Error) -> Fail {
 
 fn real(home: &Home) -> R<Real> {
     let no_bases = home.lacking(local::http()).contains(&"bitable:app");
-    if no_bases { eprintln!("quiet: this Feishu sign-in can't reach 多维表格 yet, so data tables wait; `quiet feishu login` again to allow it") }
+    if no_bases { eprintln!("halo-note: this Feishu sign-in can't reach 多维表格 yet, so data tables wait; `halo-note --cli feishu login` again to allow it") }
     Ok(Real::new(home.api(local::http()).map_err(err)?, home.account().filter(|_| Home::given_token().is_none()).map(|l| l.user_open_id).unwrap_or_default(), no_bases))
 }
 
@@ -107,7 +107,7 @@ fn open(top: &TopFolderEntry) -> R<Lib> {
     Ok(Lib { top: top.clone(), pages: StorePages::new(s) })
 }
 
-/// The top-level folders: `--library DIR` alone, else every one Quiet has open.
+/// The top-level folders: `--library DIR` alone, else every one Halo notes has open.
 fn tops(a: &Args) -> R<Vec<TopFolderEntry>> {
     #[cfg(test)]
     if let Some(t) = tests::TOPS.with(|t| t.borrow().clone()) { return Ok(t) }
@@ -115,7 +115,7 @@ fn tops(a: &Args) -> R<Vec<TopFolderEntry>> {
         Some(d) => vec![TopFolderEntry { key: "library".into(), path: PathBuf::from(d), bookmark: None, added: 0 }],
         None => TopFolders::entries().0,
     };
-    if t.is_empty() { return Err(fail("no_library", "Quiet has no folders open on this computer").hint("`quiet folders add PATH`, or pass --library DIR")) }
+    if t.is_empty() { return Err(fail("no_library", "Halo notes has no folders open on this computer").hint("`halo-note --cli folders add PATH`, or pass --library DIR")) }
     Ok(t)
 }
 
@@ -138,7 +138,7 @@ fn locate(a: &Args, spec: &str) -> R<(Lib, Spot)> {
         let (first, rest) = spec.split_once('/').unwrap_or((spec, ""));
         if let Some(t) = tops.iter().find(|t| t.key == first || name_of(&t.path).eq_ignore_ascii_case(first)) { break 'f (t.clone(), rest.to_string()) }
         if tops.len() == 1 { break 'f (tops[0].clone(), spec.to_string()) }
-        return Err(fail("not_found", format!("no top-level folder for {spec:?}")).hint("`quiet folders` lists them; or pass a path on disk"));
+        return Err(fail("not_found", format!("no top-level folder for {spec:?}")).hint("`halo-note --cli folders` lists them; or pass a path on disk"));
     };
     let lib = open(&top)?;
     if rel.is_empty() { return Ok((lib, Spot::Folder(None))) }
@@ -151,7 +151,7 @@ fn locate(a: &Args, spec: &str) -> R<(Lib, Spot)> {
             let hits: Vec<_> = entries.iter().filter(|e| !e.meta.local() && e.meta.folder.is_none() && e.title == last && e.meta.rel.rsplit_once('/').map_or("", |x| x.0) == dir).collect();
             (hits.len() == 1).then(|| Spot::Doc(hits[0].id.clone()))
         });
-    match found { Some(s) => Ok((lib, s)), None => Err(fail("not_found", format!("nothing at {rel:?} in {}", name_of(&top.path))).hint("`quiet ls FOLDER` lists what is there")) }
+    match found { Some(s) => Ok((lib, s)), None => Err(fail("not_found", format!("nothing at {rel:?} in {}", name_of(&top.path))).hint("`halo-note --cli ls FOLDER` lists what is there")) }
 }
 
 /// The folder's path as shown: the top-level folder's name and the rest.
@@ -191,7 +191,7 @@ fn place(f: &dyn Remote, spec: &str) -> R<Place> {
         Target::Node(tok) => node_place(f, &tok),
         Target::Folder(tok) => Ok(Place { url: if tok.is_empty() { String::new() } else { format!("{}/drive/folder/{tok}", web(f.brand())) }, title: if tok.is_empty() { "My Space".into() } else { tok.clone() }, root: Parent::Folder(tok) }),
         Target::Token(tok) => node_place(f, &tok).or_else(|_| Ok(Place { url: format!("{}/drive/folder/{tok}", web(f.brand())), title: tok.clone(), root: Parent::Folder(tok) })),
-        Target::Doc(_) => Err(fail("bad_args", "that is a single document").hint("`quiet feishu pull URL [FOLDER]` makes a document from it and keeps it synced")),
+        Target::Doc(_) => Err(fail("bad_args", "that is a single document").hint("`halo-note --cli feishu pull URL [FOLDER]` makes a document from it and keeps it synced")),
     }
 }
 
@@ -250,11 +250,11 @@ fn state_line(s: &SyncState) -> String {
 
 fn reason(r: &Reason) -> String {
     match r {
-        Reason::SignIn => "connect Feishu again (`quiet feishu login`)".into(),
+        Reason::SignIn => "connect Feishu again (`halo-note --cli feishu login`)".into(),
         Reason::ReadOnly => "this account may only read it: changes come down, none go up".into(),
         Reason::Gone => "it is gone from Feishu, or hidden from this account".into(),
         Reason::Unsyncable { items } => format!("Feishu refused: {}", items.join("; ")),
-        Reason::Upgrade => "update Quiet".into(),
+        Reason::Upgrade => "update Halo notes".into(),
         Reason::Local { message } | Reason::Other { message } => message.clone(),
     }
 }
@@ -284,14 +284,14 @@ fn rich<T>(f: &dyn Remote, lib: &Lib, dir: &fdl_core::api::feishu::state::StateD
 /// How a sync tells its progress on stderr: `folder: 120/10135` lines, JSON Lines with --json
 /// (`{"event":"progress",…}`; stdout keeps only the result), nothing with --quiet.
 #[derive(Clone, Copy)]
-enum Tell { Lines, Json, Quiet }
-impl Tell { fn of(a: &crate::Args) -> Tell { if a.has("quiet") { Tell::Quiet } else if a.has("json") { Tell::Json } else { Tell::Lines } } }
+enum Tell { Lines, Json, Silent }
+impl Tell { fn of(a: &crate::Args) -> Tell { if a.has("quiet") { Tell::Silent } else if a.has("json") { Tell::Json } else { Tell::Lines } } }
 
 fn sync_one(home: &Home, f: &dyn Remote, lib: &Lib, l: &Linked, tell: Tell) -> R<Value> {
     let name = shown(lib, &l.rel);
     // The app takes the same lock: the two never sync it at once.
     let Some(_lock) = home.lock(&format!("{}-{}", lib.top.key, l.key), false).map_err(err)? else {
-        return Ok(json!({ "folder": name, "skipped": "Quiet is syncing it right now" }));
+        return Ok(json!({ "folder": name, "skipped": "Halo notes is syncing it right now" }));
     };
     let dir = local::state_dir(&lib.store(), &l.key);
     let assets_dir = FolderAssets { root: lib.top.path.clone() };
@@ -313,7 +313,7 @@ fn sync_one(home: &Home, f: &dyn Remote, lib: &Lib, l: &Linked, tell: Tell) -> R
             let last = std::cell::Cell::new(u64::MAX);
             let progress = |done: u64, total: u64| if total > 20 && done != last.get() && (done.is_multiple_of(10) || done == total) {
                 last.set(done);
-                match tell { Tell::Lines => eprintln!("{name}: {done}/{total}"), Tell::Json => eprintln!("{}", json!({ "event": "progress", "folder": name, "done": done, "total": total })), Tell::Quiet => {} }
+                match tell { Tell::Lines => eprintln!("{name}: {done}/{total}"), Tell::Json => eprintln!("{}", json!({ "event": "progress", "folder": name, "done": done, "total": total })), Tell::Silent => {} }
             };
             rich(f, lib, &dir, |boards, tables| engine::sync_tree(f, f, &lib.pages, &dir, &root, &TreeOptions { now, token: &token, progress: &progress, delete_on_feishu: conn.delete_on_feishu, assets: assets(), boards, tables, web: web.as_deref() })).map(|o| {
                 for (k, n) in [("pulled", o.pulled), ("pushed", o.pushed), ("renamed", o.renamed), ("moved", o.moved), ("trashed_here", o.trashed_here), ("trashed_there", o.trashed_there), ("docs", o.docs), ("waiting", o.waiting)] { v[k] = json!(n) }
@@ -333,9 +333,9 @@ fn sync_one(home: &Home, f: &dyn Remote, lib: &Lib, l: &Linked, tell: Tell) -> R
 }
 
 /// The app whose event feed `--watch` listens to: the signed-in one (routes B and C), or for
-/// scripts with QUIET_FEISHU_TOKEN, QUIET_FEISHU_APP_ID with QUIET_FEISHU_APP_SECRET.
+/// scripts with HALO_NOTES_FEISHU_TOKEN, HALO_NOTES_FEISHU_APP_ID with HALO_NOTES_FEISHU_APP_SECRET.
 fn feed_app(home: &Home) -> Option<App> {
-    if let (Ok(id), Ok(secret)) = (std::env::var("QUIET_FEISHU_APP_ID"), std::env::var("QUIET_FEISHU_APP_SECRET")) {
+    if let (Ok(id), Ok(secret)) = (std::env::var("HALO_NOTES_FEISHU_APP_ID"), std::env::var("HALO_NOTES_FEISHU_APP_SECRET")) {
         let brand = Home::given_token().map(|t| t.1).unwrap_or_default();
         return Some(App { brand, id, secret });
     }
@@ -354,12 +354,12 @@ fn linked_docs(a: &Args) -> Vec<(String, u128)> {
 fn sync_text(v: &Value) -> String {
     if let Some(s) = v["skipped"].as_str() { return format!("{}\tskipped: {s}\n", v["folder"].as_str().unwrap_or("")) }
     let mut parts = vec![];
-    for (k, label) in [("pulled", "new here"), ("pushed", "new on Feishu"), ("docs", "changed"), ("renamed", "renamed"), ("moved", "moved"), ("trashed_here", "to Quiet's trash"), ("trashed_there", "to 从 Quiet 删除"), ("pushed_ops", "")] {
+    for (k, label) in [("pulled", "new here"), ("pushed", "new on Feishu"), ("docs", "changed"), ("renamed", "renamed"), ("moved", "moved"), ("trashed_here", "to Halo notes's trash"), ("trashed_there", "to 从 Halo notes 删除"), ("pushed_ops", "")] {
         if let Some(n) = v[k].as_u64().filter(|n| *n > 0) && !label.is_empty() { parts.push(format!("{n} {label}")) }
     }
     if v["wrote"] == true { parts.push("took Feishu's changes".into()) }
     if v["pushed"].is_u64() && v["document"].is_string() && v["pushed"].as_u64() > Some(0) { parts.retain(|p| !p.ends_with("new on Feishu")); parts.push("sent changes".into()) }
-    if let Some(n) = v["conflicts"].as_u64().filter(|n| *n > 0) { parts.push(format!("{n} conflict(s) kept for you to pick in Quiet")) }
+    if let Some(n) = v["conflicts"].as_u64().filter(|n| *n > 0) { parts.push(format!("{n} conflict(s) kept for you to pick in Halo notes")) }
     if let Some(n) = v["failed"].as_array().map(Vec::len).filter(|n| *n > 0) { parts.push(format!("{n} failed")) }
     let mut s = format!("{}\tsynced{}\n", v["folder"].as_str().unwrap_or(""), if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) });
     for x in v["failed"].as_array().into_iter().flatten() { s += &format!("  {}: {}\n", x["path"].as_str().unwrap_or(""), x["error"].as_str().unwrap_or("")) }
@@ -412,7 +412,7 @@ fn login(home: &Home, a: &Args, json_out: bool) -> R<Link> {
                     s.trim().to_string()
                 }
             };
-            if secret.is_empty() { return Err(fail("usage", "this needs the app's App Secret").hint("pipe it in: quiet feishu login --app ID --secret-stdin < secret.txt")) }
+            if secret.is_empty() { return Err(fail("usage", "this needs the app's App Secret").hint("pipe it in: halo-note --cli feishu login --app ID --secret-stdin < secret.txt")) }
             (App { brand, id: id.into(), secret }, AppSource::Custom { app_id: id.into() }, String::new())
         }
         // Route B: the personal app made for this person before (as the app does: its open_id, and so
@@ -423,7 +423,7 @@ fn login(home: &Home, a: &Args, json_out: bool) -> R<Link> {
         }
         None => {
             let mut reg = Registration::begin(&*http, brand).map_err(err)?;
-            show("Make Quiet's app in your Feishu", &reg.shown.url, &reg.shown.user_code, json_out);
+            show("Make Halo notes's app in your Feishu", &reg.shown.url, &reg.shown.user_code, json_out);
             let expires = reg.shown.expires_in;
             let done = auth::wait(&clock, expires, &never, || { let p = reg.poll(&*http)?; Ok((p, reg.interval)) }).map_err(err)?;
             auth::keep_app(&*secrets, &done.app).map_err(err)?;
@@ -440,7 +440,7 @@ fn login(home: &Home, a: &Args, json_out: bool) -> R<Link> {
         b.wait(&*http, &clock, &never).map_err(err)?
     } else {
         let mut d = DeviceFlow::begin(&*http, &app, auth::SCOPES).map_err(err)?;
-        show("Allow Quiet to use your Feishu docs", &d.shown.url, &d.shown.user_code, json_out);
+        show("Allow Halo notes to use your Feishu docs", &d.shown.url, &d.shown.user_code, json_out);
         let expires = d.shown.expires_in;
         auth::wait(&clock, expires, &never, || { let p = d.poll(&*http, fdl_core::api::sync::cloud::now() / 1000)?; Ok((p, d.interval)) }).map_err(err)?
     };
@@ -458,22 +458,22 @@ fn account_json(l: &Link) -> Value {
 
 // ------------------------------------------------------------ the commands
 
-/// `quiet feishu SUBCOMMAND …`.
+/// `halo-note --cli feishu SUBCOMMAND …`.
 pub fn feishu(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
     let json_out = a.has("json");
     let sub = a.pos.first().map(String::as_str).unwrap_or("status");
     match sub {
         "login" => {
-            if Home::given_token().is_some() { return Err(fail("token_given", "QUIET_FEISHU_TOKEN gives a token: there is nothing to sign in to").hint("unset it to sign in")) }
+            if Home::given_token().is_some() { return Err(fail("token_given", "HALO_NOTES_FEISHU_TOKEN gives a token: there is nothing to sign in to").hint("unset it to sign in")) }
             let l = login(&home, a, json_out)?;
-            *out += &if json_out { format!("{}\n", account_json(&l)) } else { format!("connected to {} as {}\nnext: `quiet feishu spaces`, then `quiet feishu link FOLDER FEISHU-ADDRESS`\n", if l.brand == Brand::Lark { "Lark" } else { "Feishu" }, l.user_name) };
+            *out += &if json_out { format!("{}\n", account_json(&l)) } else { format!("connected to {} as {}\nnext: `halo-note --cli feishu spaces`, then `halo-note --cli feishu link FOLDER FEISHU-ADDRESS`\n", if l.brand == Brand::Lark { "Lark" } else { "Feishu" }, l.user_name) };
             Ok(())
         }
         "logout" => {
             let Some(l) = home.account() else { *out += if json_out { "{\"signed_out\":false}\n" } else { "not connected to Feishu\n" }; return Ok(()) };
             home.forget(&l).map_err(err)?;
-            *out += &if json_out { format!("{}\n", json!({ "signed_out": true, "name": l.user_name })) } else { format!("disconnected {} (connected folders keep their settings; `quiet feishu login` picks them up again)\n", l.user_name) };
+            *out += &if json_out { format!("{}\n", json!({ "signed_out": true, "name": l.user_name })) } else { format!("disconnected {} (connected folders keep their settings; `halo-note --cli feishu login` picks them up again)\n", l.user_name) };
             Ok(())
         }
         "whoami" => {
@@ -483,7 +483,7 @@ pub fn feishu(a: &Args, out: &mut String) -> R<()> {
             let u = auth::user_info(&*http, brand, &access).map_err(err)?;
             let kept = home.account();
             let v = json!({ "brand": brand, "name": u.name, "open_id": u.open_id, "tenant": u.tenant, "app": kept.as_ref().map(|k| json!(k.app)), "token_given": Home::given_token().is_some() });
-            *out += &if json_out { format!("{v}\n") } else { format!("{} ({}){}\n", u.name, if brand == Brand::Lark { "Lark" } else { "Feishu" }, if Home::given_token().is_some() { ", token from QUIET_FEISHU_TOKEN" } else { "" }) };
+            *out += &if json_out { format!("{v}\n") } else { format!("{} ({}){}\n", u.name, if brand == Brand::Lark { "Lark" } else { "Feishu" }, if Home::given_token().is_some() { ", token from HALO_NOTES_FEISHU_TOKEN" } else { "" }) };
             Ok(())
         }
         _ => {
@@ -497,7 +497,7 @@ pub fn feishu(a: &Args, out: &mut String) -> R<()> {
 pub fn run(home: &Home, f: &dyn Remote, a: &Args, out: &mut String) -> R<()> {
     let json_out = a.has("json");
     let sub = a.pos.first().map(String::as_str).unwrap_or("status");
-    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help feishu` shows how to call it"));
+    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`halo-note --cli help feishu` shows how to call it"));
     match sub {
         "spaces" => {
             let ss = f.spaces().map_err(err)?;
@@ -570,7 +570,7 @@ pub fn run(home: &Home, f: &dyn Remote, a: &Args, out: &mut String) -> R<()> {
         "status" => {
             let v = status(home, a)?;
             if json_out { *out += &format!("{v}\n"); return Ok(()) }
-            *out += &match v["account"].as_object() { Some(acc) => format!("connected to {} as {}\n", if acc["brand"] == "lark" { "Lark" } else { "Feishu" }, acc["name"].as_str().unwrap_or("")), None if v["token_given"] == true => "token from QUIET_FEISHU_TOKEN\n".into(), None => "not connected to Feishu (`quiet feishu login`)\n".into() };
+            *out += &match v["account"].as_object() { Some(acc) => format!("connected to {} as {}\n", if acc["brand"] == "lark" { "Lark" } else { "Feishu" }, acc["name"].as_str().unwrap_or("")), None if v["token_given"] == true => "token from HALO_NOTES_FEISHU_TOKEN\n".into(), None => "not connected to Feishu (`halo-note --cli feishu login`)\n".into() };
             for c in v["connections"].as_array().into_iter().flatten() {
                 let st: SyncState = serde_json::from_value(c["state"].clone()).unwrap_or_default();
                 let n = c["conflicts"].as_u64().unwrap_or(0);
@@ -581,7 +581,7 @@ pub fn run(home: &Home, f: &dyn Remote, a: &Args, out: &mut String) -> R<()> {
         "pull" | "clone" => {
             let url = arg(1, "a Feishu document's address")?;
             let v = pull(home, f, a, url, a.pos.get(2).map(String::as_str))?;
-            *out += &if json_out { format!("{v}\n") } else { format!("{}\tfrom {} (kept in sync; `quiet feishu sync` brings changes)\n", v["document"].as_str().unwrap_or(""), v["feishu"].as_str().unwrap_or("")) };
+            *out += &if json_out { format!("{v}\n") } else { format!("{}\tfrom {} (kept in sync; `halo-note --cli feishu sync` brings changes)\n", v["document"].as_str().unwrap_or(""), v["feishu"].as_str().unwrap_or("")) };
             Ok(())
         }
         "open" | "url" => {
@@ -590,19 +590,19 @@ pub fn run(home: &Home, f: &dyn Remote, a: &Args, out: &mut String) -> R<()> {
                 let (lib, spot) = locate(a, spec)?;
                 let id = match spot { Spot::Doc(id) => id, Spot::Folder(Some(id)) => lib.store().note_of(&id).unwrap_or(id), Spot::Folder(None) => {
                     let url = lib.connection().map(|c| c.url).filter(|u| !u.is_empty());
-                    let url = url.ok_or_else(|| fail("not_linked", format!("{spec} isn't synced with Feishu")).hint("`quiet feishu link FOLDER FEISHU-ADDRESS`"))?;
+                    let url = url.ok_or_else(|| fail("not_linked", format!("{spec} isn't synced with Feishu")).hint("`halo-note --cli feishu link FOLDER FEISHU-ADDRESS`"))?;
                     results.push(json!({ "path": spec, "url": url })); continue;
                 } };
                 let link = lib.entries().into_iter().find(|e| e.id == id).and_then(|e| e.meta.feishu);
                 let url = link.map(|l| page_url(&lib, &l)).filter(|u| !u.is_empty())
-                    .ok_or_else(|| fail("not_linked", format!("{spec} isn't on Feishu (yet)")).hint("`quiet feishu sync` makes its Feishu document when its folder is linked"))?;
+                    .ok_or_else(|| fail("not_linked", format!("{spec} isn't on Feishu (yet)")).hint("`halo-note --cli feishu sync` makes its Feishu document when its folder is linked"))?;
                 results.push(json!({ "path": spec, "url": url }));
             }
             if a.has("browser") { for r in &results { open_browser(r["url"].as_str().unwrap_or("")) } }
             *out += &if json_out { format!("{}\n", if results.len() == 1 { results.pop().unwrap() } else { json!(results) }) } else { results.iter().map(|r| format!("{}\n", r["url"].as_str().unwrap_or(""))).collect() };
             Ok(())
         }
-        x => Err(fail("usage", format!("unknown feishu command {x:?}")).hint("`quiet help feishu` lists them")),
+        x => Err(fail("usage", format!("unknown feishu command {x:?}")).hint("`halo-note --cli help feishu` lists them")),
     }
 }
 
@@ -615,7 +615,7 @@ fn link_pairs(a: &Args) -> R<Vec<(String, String)>> {
         return list.iter().enumerate().map(|(i, x)| match (x["folder"].as_str(), x["to"].as_str()) { (Some(f), Some(t)) => Ok((f.to_string(), t.to_string())), _ => Err(fail("bad_args", format!("--batch item {i}: needs \"folder\" and \"to\""))) }).collect();
     }
     let rest = &a.pos[1..];
-    if rest.is_empty() || !rest.len().is_multiple_of(2) { return Err(fail("usage", "link takes a local folder and a Feishu place, as pairs").hint("quiet feishu link Notes https://….feishu.cn/wiki/space/7… [MORE PLACE …]")) }
+    if rest.is_empty() || !rest.len().is_multiple_of(2) { return Err(fail("usage", "link takes a local folder and a Feishu place, as pairs").hint("halo-note --cli feishu link Notes https://….feishu.cn/wiki/space/7… [MORE PLACE …]")) }
     Ok(rest.chunks(2).map(|c| (c[0].clone(), c[1].clone())).collect())
 }
 
@@ -623,14 +623,14 @@ fn link(home: &Home, f: &dyn Remote, a: &Args, folder: &str, to: &str) -> R<Valu
     let (lib, spot) = locate(a, folder)?;
     match spot {
         Spot::Folder(None) => {}
-        Spot::Folder(Some(_)) => return Err(fail("bad_args", format!("{folder} is inside a top-level folder; a whole top-level folder syncs with one Feishu place")).hint("link its top-level folder, or `quiet folders add` this folder as one of its own")),
-        Spot::Doc(_) => return Err(fail("bad_args", format!("{folder} is a document; link takes a top-level folder")).hint("`quiet feishu pull URL` links one document")),
+        Spot::Folder(Some(_)) => return Err(fail("bad_args", format!("{folder} is inside a top-level folder; a whole top-level folder syncs with one Feishu place")).hint("link its top-level folder, or `halo-note --cli folders add` this folder as one of its own")),
+        Spot::Doc(_) => return Err(fail("bad_args", format!("{folder} is a document; link takes a top-level folder")).hint("`halo-note --cli feishu pull URL` links one document")),
     }
     let p = place(f, to)?;
     let name = shown(&lib, "");
-    if let Some(c) = lib.connection() { return Err(fail("already_linked", format!("{name} already syncs with {}", if c.url.is_empty() { "Feishu" } else { &c.url })).hint(format!("`quiet feishu unlink {folder}` first"))) }
+    if let Some(c) = lib.connection() { return Err(fail("already_linked", format!("{name} already syncs with {}", if c.url.is_empty() { "Feishu" } else { &c.url })).hint(format!("`halo-note --cli feishu unlink {folder}` first"))) }
     let lone: Vec<String> = linked(&lib).into_iter().filter(|l| l.lone.is_some()).map(|l| shown(&lib, &l.rel)).collect();
-    if !lone.is_empty() { return Err(fail("already_linked", format!("{} in {name} already sync(s) with Feishu on their own: {}", lone.len(), lone.join(", "))).hint("`quiet feishu unlink DOCUMENT` them first")) }
+    if !lone.is_empty() { return Err(fail("already_linked", format!("{} in {name} already sync(s) with Feishu on their own: {}", lone.len(), lone.join(", "))).hint("`halo-note --cli feishu unlink DOCUMENT` them first")) }
     // What would happen.
     let remote = nodes(f, &p.root, 0).map_err(err)?;
     let here = lib.pages.list().map_err(err)?;
@@ -664,7 +664,7 @@ fn link_text(v: &Value) -> String {
         s += &format!("  {} document(s) have what Feishu can't hold (the files here keep it):\n", lossy.len());
         for x in &lossy { s += &format!("  {}: {}\n", x["path"].as_str().unwrap_or(""), x["losses"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default()) }
     }
-    if let Some(sync) = v.get("sync") { s += &if sync.get("error").is_some() { format!("  first sync failed: {} (`quiet feishu sync` tries again)\n", sync["error"]["message"].as_str().unwrap_or("")) } else { format!("  {}", sync_text(sync)) } }
+    if let Some(sync) = v.get("sync") { s += &if sync.get("error").is_some() { format!("  first sync failed: {} (`halo-note --cli feishu sync` tries again)\n", sync["error"]["message"].as_str().unwrap_or("")) } else { format!("  {}", sync_text(sync)) } }
     s
 }
 
@@ -675,7 +675,7 @@ fn unlink(a: &Args, spec: &str, dry: bool) -> R<Value> {
         Spot::Folder(None) => ls.into_iter().find(|l| l.conn.is_some()),
         Spot::Doc(id) => ls.into_iter().find(|l| l.lone.as_ref().is_some_and(|(i, _)| i == id)),
         Spot::Folder(Some(_)) => None,
-    }.ok_or_else(|| fail("not_linked", format!("{spec} doesn't sync with Feishu on its own")).hint("`quiet feishu status` lists what does"))?;
+    }.ok_or_else(|| fail("not_linked", format!("{spec} doesn't sync with Feishu on its own")).hint("`halo-note --cli feishu status` lists what does"))?;
     let v = json!({ "folder": shown(&lib, &l.rel), "feishu": l.url, "dry_run": dry });
     if dry { return Ok(v) }
     match &l.lone {
@@ -700,14 +700,14 @@ fn sync_all(home: &Home, f: &dyn Remote, a: &Args) -> R<(Vec<Value>, Option<Fail
             let lib = std::rc::Rc::new(lib);
             for l in ls { todo.push((lib.clone(), l)) }
         }
-        if todo.is_empty() { return Err(fail("not_linked", "nothing here syncs with Feishu").hint("`quiet feishu link FOLDER FEISHU-ADDRESS`")) }
+        if todo.is_empty() { return Err(fail("not_linked", "nothing here syncs with Feishu").hint("`halo-note --cli feishu link FOLDER FEISHU-ADDRESS`")) }
     } else {
         for spec in specs {
             let (lib, spot) = locate(a, spec)?;
             let ls = linked(&lib);
             // The folder's connection, or the document's own.
             let l = ls.iter().find(|l| l.conn.is_some()).or_else(|| match &spot { Spot::Doc(id) => ls.iter().find(|l| l.lone.as_ref().is_some_and(|(i, _)| i == id)), _ => None })
-                .cloned().ok_or_else(|| fail("not_linked", format!("{spec} doesn't sync with Feishu")).hint("`quiet feishu link FOLDER FEISHU-ADDRESS`"))?;
+                .cloned().ok_or_else(|| fail("not_linked", format!("{spec} doesn't sync with Feishu")).hint("`halo-note --cli feishu link FOLDER FEISHU-ADDRESS`"))?;
             if todo.iter().any(|(x, y)| x.top.key == lib.top.key && y.key == l.key) { continue }
             todo.push((std::rc::Rc::new(lib), l));
         }
@@ -743,11 +743,11 @@ fn pull(home: &Home, f: &dyn Remote, a: &Args, url: &str, dest: Option<&str>) ->
         Target::Doc(d) => (d.clone(), String::new(), if url.starts_with("http") { url.split(['?', '#']).next().unwrap_or(url).to_string() } else { local::doc_url(f.brand(), &d) }),
         Target::Node(n) | Target::Token(n) => {
             let (_, node) = f.wiki_node(&n).map_err(err)?;
-            if node.kind != NodeKind::Docx { return Err(fail("bad_args", format!("{} is a {} on Feishu; Quiet syncs documents", node.title, kind_name(&node.kind)))) }
+            if node.kind != NodeKind::Docx { return Err(fail("bad_args", format!("{} is a {} on Feishu; Halo notes syncs documents", node.title, kind_name(&node.kind)))) }
             let u = if node.url.is_empty() { format!("{}/wiki/{}", web(f.brand()), node.token) } else { node.url.clone() };
             (node.obj.clone(), node.token.clone(), u)
         }
-        _ => return Err(fail("bad_args", "that is a space or folder").hint("`quiet feishu link FOLDER ADDRESS` syncs a whole space or folder")),
+        _ => return Err(fail("bad_args", "that is a space or folder").hint("`halo-note --cli feishu link FOLDER ADDRESS` syncs a whole space or folder")),
     };
     let (lib, spot) = match dest { Some(d) => locate(a, d)?, None => { let t = tops(a)?.into_iter().next().unwrap(); (open(&t)?, Spot::Folder(None)) } };
     let folder = match spot { Spot::Folder(id) => id, Spot::Doc(_) => return Err(fail("bad_args", "pull puts the document in a folder; that is a document")) };
@@ -757,7 +757,7 @@ fn pull(home: &Home, f: &dyn Remote, a: &Args, url: &str, dest: Option<&str>) ->
     }
     // Already here: sync it instead of making another.
     if let Some(e) = lib.entries().into_iter().find(|e| e.meta.feishu.as_ref().is_some_and(|l| l.obj == obj)) {
-        return Err(fail("already_linked", format!("{} is already here, synced with it", e.title)).hint("`quiet feishu sync` brings its changes"));
+        return Err(fail("already_linked", format!("{} is already here, synced with it", e.title)).hint("`halo-note --cli feishu sync` brings its changes"));
     }
     let fetched = f.fetch(&obj).map_err(err)?;
     let title = engine::read_tagged(&fetched.xml).map(|t| t.doc.title.plain_text()).unwrap_or_default();

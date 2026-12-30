@@ -1,8 +1,8 @@
 //! The live feed and the shared runtime support against staging. Ignored by default; run with
 //!
 //! ```sh
-//! QUIET_CLOUD_API=https://staging.api.quiet.md \
-//! QUIET_CLOUD_TEST_SECRET="$(cat ~/.config/quiet/staging-test-secret)" \
+//! HALO_NOTES_CLOUD_API=https://staging.api.halo.invalid \
+//! HALO_NOTES_CLOUD_TEST_SECRET="$(cat ~/.config/halo/staging-test-secret)" \
 //!   cargo test -p fdl_core --test cloud_live_staging -- --ignored
 //! ```
 
@@ -12,7 +12,7 @@ use fdl_core::remote::cloud::local::{self, Home, Run};
 use std::time::{Duration, Instant};
 
 fn temp(what: &str) -> std::path::PathBuf {
-    let p = std::env::temp_dir().join(format!("quiet-live-e2e-{what}-{}", uuid::Uuid::new_v4().simple()));
+    let p = std::env::temp_dir().join(format!("halo-live-e2e-{what}-{}", uuid::Uuid::new_v4().simple()));
     std::fs::create_dir_all(&p).unwrap();
     p
 }
@@ -21,9 +21,9 @@ fn temp(what: &str) -> std::path::PathBuf {
 #[ignore]
 fn another_device_moving_the_head_is_pushed_live() {
     let base = local::api_base();
-    assert!(base.contains("staging"), "set QUIET_CLOUD_API to staging");
-    let secret = std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET");
-    let email = format!("live-{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..12]);
+    assert!(base.contains("staging"), "set HALO_NOTES_CLOUD_API to staging");
+    let secret = std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").expect("HALO_NOTES_CLOUD_TEST_SECRET");
+    let email = format!("live-{}@test.halo.invalid", &uuid::Uuid::new_v4().simple().to_string()[..12]);
     let token = format!("test:{secret}:{email}");
     let (a, b) = (Home::at(&temp("a"), &base), Home::at(&temp("b"), &base));
     let http = local::http_for(&base, None);
@@ -63,9 +63,9 @@ fn another_device_moving_the_head_is_pushed_live() {
 #[ignore]
 fn latency_of_an_edit_reaching_another_device() {
     let base = local::api_base();
-    assert!(base.contains("staging"), "set QUIET_CLOUD_API to staging");
-    let secret = std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET");
-    let email = format!("lat-{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..12]);
+    assert!(base.contains("staging"), "set HALO_NOTES_CLOUD_API to staging");
+    let secret = std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").expect("HALO_NOTES_CLOUD_TEST_SECRET");
+    let email = format!("lat-{}@test.halo.invalid", &uuid::Uuid::new_v4().simple().to_string()[..12]);
     let token = format!("test:{secret}:{email}");
     let (a, b) = (Home::at(&temp("a"), &base), Home::at(&temp("b"), &base));
     let http = local::http_for(&base, None);
@@ -105,17 +105,17 @@ fn latency_of_an_edit_reaching_another_device() {
     for d in [&ra, &rb] { let _ = std::fs::remove_dir_all(d); }
 }
 
-/// What a commit costs the server in rows: `QUIET_ROWS_COMMITS` (default 60) one-file edits from
+/// What a commit costs the server in rows: `HALO_NOTES_ROWS_COMMITS` (default 60) one-file edits from
 /// one device, a second apart, their start and end printed in UTC to read the staging namespaces'
 /// and D1's `rowsWritten` for those minutes from Cloudflare's GraphQL analytics (history-and-sync.md §1.3).
 #[test]
 #[ignore]
 fn rows_written_per_commit() {
     let base = local::api_base();
-    assert!(base.contains("staging"), "set QUIET_CLOUD_API to staging");
-    let secret = std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET");
-    let n: usize = std::env::var("QUIET_ROWS_COMMITS").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
-    let email = format!("rows-{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..12]);
+    assert!(base.contains("staging"), "set HALO_NOTES_CLOUD_API to staging");
+    let secret = std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").expect("HALO_NOTES_CLOUD_TEST_SECRET");
+    let n: usize = std::env::var("HALO_NOTES_ROWS_COMMITS").ok().and_then(|s| s.parse().ok()).unwrap_or(60);
+    let email = format!("rows-{}@test.halo.invalid", &uuid::Uuid::new_v4().simple().to_string()[..12]);
     let a = Home::at(&temp("rows"), &base);
     let http = local::http_for(&base, None);
     let ua = local::sign_in(&a, http.clone(), &format!("test:{secret}:{email}"), "cli").unwrap();
@@ -147,9 +147,9 @@ fn now_secs() -> u64 { std::time::SystemTime::now().duration_since(std::time::UN
 #[ignore]
 fn signing_in_with_apple_and_deleting_the_account() {
     let base = local::api_base();
-    assert!(base.contains("staging"), "set QUIET_CLOUD_API to staging");
-    let secret = std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET");
-    let email = format!("apple-{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..12]);
+    assert!(base.contains("staging"), "set HALO_NOTES_CLOUD_API to staging");
+    let secret = std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").expect("HALO_NOTES_CLOUD_TEST_SECRET");
+    let email = format!("apple-{}@test.halo.invalid", &uuid::Uuid::new_v4().simple().to_string()[..12]);
     let home = Home::at(&temp("apple"), &base);
     let http = local::http_for(&base, None);
     let (nonce, _) = fdl_core::remote::cloud::signin::apple_nonce();

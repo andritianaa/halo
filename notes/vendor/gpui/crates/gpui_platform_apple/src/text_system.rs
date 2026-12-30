@@ -78,7 +78,7 @@ struct AppleTextSystemState {
     system_source: SystemSource,
     fonts: Vec<FontKitFont>,
     font_selections: FxHashMap<Font, FontId>,
-    /// quiet.md: several faces can share a PostScript name with different
+    /// Halo notes: several faces can share a PostScript name with different
     /// glyph tables (CoreText's fallback copy of PingFang SC vs. the family
     /// in PingFang.ttc), so keep them all and tell them apart by glyph count.
     font_ids_by_postscript_name: FxHashMap<String, SmallVec<[FontId; 2]>>,
@@ -88,18 +88,18 @@ struct AppleTextSystemState {
     /// CoreText rebuilds its glyph advance cache for every new `CTFont`, so `layout_line`
     /// keeps the fonts it sets instead of making a fresh one for each run of each line.
     sized_fonts: FxHashMap<(FontId, u32), CTFont>,
-    /// quiet.md: synthetic italics. Twins of upright faces that draw sheared,
+    /// Halo notes: synthetic italics. Twins of upright faces that draw sheared,
     /// for italic text in a family without an italic face (PingFang), as
     /// browsers do.
     oblique: FxHashSet<FontId>,
     oblique_twins: FxHashMap<FontId, FontId>,
-    /// quiet.md: synthetic bold. Twins that draw with their outline stroked
+    /// Halo notes: synthetic bold. Twins that draw with their outline stroked
     /// as well as filled, for bold text in a family whose heaviest face is
     /// well short of it (霞鹜文楷 stops at Medium; 小赖, 朱雀仿宋 have only a
     /// Regular), as browsers and Word do.
     embolden: FxHashSet<FontId>,
     bold_twins: FxHashMap<FontId, FontId>,
-    /// quiet.md: the face CoreText fell back to for a CJK character a sized
+    /// Halo notes: the face CoreText fell back to for a CJK character a sized
     /// font has no glyph for, as CoreText made it (weight and all), given to
     /// later lines instead of letting it fall back again: every line made new
     /// fallback CTFonts and set up their shaping tables again, a quarter of
@@ -107,7 +107,7 @@ struct AppleTextSystemState {
     cjk_fallbacks: FxHashMap<(FontId, u32, char), CTFont>,
 }
 
-/// quiet.md: characters whose fallback face is kept (`cjk_fallbacks`): Han,
+/// Halo notes: characters whose fallback face is kept (`cjk_fallbacks`): Han,
 /// kana, CJK and full-width punctuation. They stand alone (no combining
 /// marks, variation selectors or emoji sequences, which are left to CoreText).
 fn is_cjk_char(ch: char) -> bool {
@@ -120,11 +120,11 @@ const MAX_SIZED_FONTS: usize = 256;
 /// WebKit's synthetic oblique, 14°.
 const OBLIQUE_SKEW: f32 = 0.2493;
 
-/// quiet.md: a face this much lighter than the weight asked for is drawn
+/// Halo notes: a face this much lighter than the weight asked for is drawn
 /// emboldened (`embolden`): Medium (500) for Bold (700), not for Semibold.
 const SYNTHETIC_BOLD_GAP: f32 = 150.;
 
-/// quiet.md: how much a synthetic bold glyph's outline is stroked, in points
+/// Halo notes: how much a synthetic bold glyph's outline is stroked, in points
 /// (the stroke straddles the outline, so it grows by half of it all round):
 /// Skia's fake bold, 1/24 of the size at 9pt down to 1/32 at 36pt.
 fn synthetic_bold_stroke(size: f32) -> f32 {
@@ -161,7 +161,7 @@ impl Default for AppleTextSystem {
 }
 
 impl PlatformTextSystem for AppleTextSystem {
-    // quiet.md: outlines for the board's CPU renderer (synthetic italics
+    // Halo notes: outlines for the board's CPU renderer (synthetic italics
     // sheared like their raster).
     fn glyph_outline(&self, font_id: FontId, glyph_id: GlyphId) -> Option<Vec<gpui::GlyphOutlineCmd>> {
         use font_kit::{hinting::HintingOptions, outline::OutlineSink};
@@ -330,7 +330,7 @@ impl PlatformTextSystem for AppleTextSystem {
 
     #[cfg(target_os = "macos")]
     fn glyph_dilation_for_color(&self, _color: Hsla) -> u8 {
-        // quiet.md: one darkening level for every colour (see rasterize_glyph),
+        // Halo notes: one darkening level for every colour (see rasterize_glyph),
         // so glyphs of any colour share one rasterization.
         0
     }
@@ -413,10 +413,10 @@ impl AppleTextSystemState {
                 // but we need to be able to load it for rendering Windows icons in
                 // the Storybook (on macOS).
                 let is_segoe_fluent_icons = font.full_name() == "Segoe Fluent Icons";
-                // quiet.md: KaTeX's symbol faces (Size1-4, AMS, Caligraphic,
+                // Halo notes: KaTeX's symbol faces (Size1-4, AMS, Caligraphic,
                 // Script) have no lowercase letters.
                 let is_katex = font.full_name().starts_with("KaTeX_");
-                // quiet.md: nor does the board's CJK-only Xiaolai.
+                // Halo notes: nor does the board's CJK-only Xiaolai.
                 let is_xiaolai = font.full_name().starts_with("Xiaolai");
 
                 if !has_m_glyph && !is_segoe_fluent_icons && !is_katex && !is_xiaolai {
@@ -434,7 +434,7 @@ impl AppleTextSystemState {
             // We've seen a number of panics in production caused by calling font.properties()
             // which unwraps a downcast to CFNumber. This is an attempt to avoid the panic,
             // and to try and identify the incalcitrant font.
-            // quiet.md: font.properties() unwraps four trait numbers. iOS leaves
+            // Halo notes: font.properties() unwraps four trait numbers. iOS leaves
             // some out (Helvetica, Arial), so they are read with defaults
             // (font_properties) instead of skipping the face.
             if font.native_font().all_traits().get(unsafe { kCTFontSymbolicTrait }).downcast::<CFNumber>().is_none() {
@@ -524,7 +524,7 @@ impl AppleTextSystemState {
         twin
     }
 
-    /// quiet.md: the face drawn emboldened (`embolden`), as `oblique_twin`.
+    /// Halo notes: the face drawn emboldened (`embolden`), as `oblique_twin`.
     fn bold_twin(&mut self, font_id: FontId) -> FontId {
         if let Some(&twin) = self.bold_twins.get(&font_id) {
             return twin;
@@ -545,7 +545,7 @@ impl AppleTextSystemState {
     }
 
     fn is_italic(&self, font_id: FontId) -> bool {
-        // quiet.md: font_properties, not font-kit's properties(): iOS leaves the
+        // Halo notes: font_properties, not font-kit's properties(): iOS leaves the
         // slant number out of some fallback faces' traits and properties() unwraps it.
         self.oblique.contains(&font_id) || font_properties(&self.fonts[font_id.0]).style != FontkitStyle::Normal
     }
@@ -558,7 +558,7 @@ impl AppleTextSystemState {
     }
 
     fn raster_bounds(&self, params: &RenderGlyphParams) -> Result<Bounds<DevicePixels>> {
-        // quiet.md: measure with the same sized CTFont that rasterize_glyph
+        // Halo notes: measure with the same sized CTFont that rasterize_glyph
         // draws with. font-kit scales bounds taken at its base size, but the
         // system font switches optical size (SF Text → SF Display) with the
         // point size, so large title glyphs came out wider than their bitmap
@@ -657,7 +657,7 @@ impl AppleTextSystemState {
             cx.set_allows_font_subpixel_quantization(false);
             cx.set_should_subpixel_quantize_fonts(false);
 
-            // quiet.md: every colour is smoothed (stem darkening) at the
+            // Halo notes: every colour is smoothed (stem darkening) at the
             // darkest level, as the app measured against native AppKit /
             // Catalyst text; only the user's AppleFontSmoothing = 0 turns it off.
             #[cfg(target_os = "macos")]
@@ -718,7 +718,7 @@ impl AppleTextSystemState {
         // UTF-16 ends of the runs that ask for italics.
         let mut italic_ranges: SmallVec<[(isize, isize); 4]> = SmallVec::new();
         let mut bold_ranges: SmallVec<[(isize, isize); 4]> = SmallVec::new();
-        // quiet.md: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
+        // Halo notes: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
         let mut sized_ranges: SmallVec<[(isize, isize, FontId, u32, CTFont); 4]> = SmallVec::new();
         // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
         let mut string = CFMutableAttributedString::new();
@@ -856,7 +856,7 @@ impl AppleTextSystemState {
                     .downcast::<CTFont>()
                     .unwrap()
             };
-            // quiet.md: CoreText fell back from the run's font: keep the face for its CJK characters.
+            // Halo notes: CoreText fell back from the run's font: keep the face for its CJK characters.
             let first16 = run.string_indices().first().copied().unwrap_or(-1);
             let fell_back = sized_ranges
                 .iter()
@@ -866,7 +866,7 @@ impl AppleTextSystemState {
             let mut font_id = self.id_for_native_font(font.clone());
             // A fallback face for italic text that has no italic of its own.
             let first = run.string_indices().first().copied().unwrap_or(-1);
-            // quiet.md: emboldened text: its own face (which CoreText hands back as the
+            // Halo notes: emboldened text: its own face (which CoreText hands back as the
             // plain one) and a fallback face lighter than bold are drawn emboldened too.
             if !self.embolden.contains(&font_id)
                 && !self.is_emoji(font_id)
@@ -1030,7 +1030,7 @@ fn fontkit_weight(value: FontWeight) -> FontkitWeight {
     FontkitWeight(value.0)
 }
 
-/// quiet.md: font-kit's `Font::properties` without its unwraps: a missing
+/// Halo notes: font-kit's `Font::properties` without its unwraps: a missing
 /// trait reads as regular (iOS omits some, see load_family).
 fn font_properties(font: &FontKitFont) -> font_kit::properties::Properties {
     let ct = font.native_font();
@@ -1038,7 +1038,7 @@ fn font_properties(font: &FontKitFont) -> font_kit::properties::Properties {
     let number = |key| traits.find(key).and_then(|v| v.downcast::<CFNumber>()).and_then(|n| n.to_f64());
     let italic = ct.symbolic_traits() & kCTFontItalicTrait != 0 || number(unsafe { kCTFontSlantTrait }).is_some_and(|s| s.abs() > 0.01);
     // Core Text weights at the CSS hundreds: AppKit's NSFontWeight constants
-    // (ultraLight … black), as WebKit maps them. quiet.md: font-kit's table
+    // (ultraLight … black), as WebKit maps them. Halo notes: font-kit's table
     // (-0.7, -0.5, -0.23, 0, 0.2, 0.3, 0.4, 0.6, 0.8) put SF Medium (0.23) at
     // 530, so 500 fell back to Regular, and 800 took Black (0.62) over Heavy.
     const W: [f64; 9] = [-0.8, -0.6, -0.4, 0.0, 0.23, 0.3, 0.4, 0.56, 0.62];
@@ -1052,7 +1052,7 @@ fn font_properties(font: &FontKitFont) -> font_kit::properties::Properties {
     font_kit::properties::Properties {
         style: if italic { FontkitStyle::Italic } else { FontkitStyle::Normal },
         weight: FontkitWeight(weight as f32),
-        // quiet.md: the width trait, as font-kit reads it. Without it every
+        // Halo notes: the width trait, as font-kit reads it. Without it every
         // face read as normal width and SF's SemiCondensed faces, weighted
         // like the normal ones, could be picked by collection order.
         stretch: {

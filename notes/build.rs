@@ -82,8 +82,8 @@ BEGIN
   END
 END
 "#);
-    let source = out.join("quiet-md.rc");
-    let resource = out.join("quiet-md.res");
+    let source = out.join("halo-notes.rc");
+    let resource = out.join("halo-notes.res");
     std::fs::write(&source, rc).unwrap();
     let status = std::process::Command::new("rc.exe").arg("/nologo").arg("/fo").arg(&resource).arg(&source).status().expect("Windows SDK rc.exe is required; build from a Visual Studio developer shell");
     assert!(status.success(), "Windows resource compilation failed");

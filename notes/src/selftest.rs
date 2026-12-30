@@ -1,11 +1,11 @@
-//! 发版自检: `quiet_md --self-test <empty dir> [report.json]` checks a shipped
+//! 发版自检: `halo_notes --self-test <empty dir> [report.json]` checks a shipped
 //! build end to end. Unlike `devtools` (FDL_SCRIPT, development builds only) it
 //! takes no script: the scenarios are compiled in, so a release can run them
 //! and nothing else. See tools/harness/README.md › Release self-test.
 //!
 //! The command itself opens no window. It makes a library in `<dir>`, then
-//! launches this executable twice with `QUIET_MD_SELF_TEST=1|2` and
-//! `QUIET_MD_HOME` pointing there (the real library is never opened). Each
+//! launches this executable twice with `HALO_NOTES_SELF_TEST=1|2` and
+//! `HALO_NOTES_HOME` pointing there (the real library is never opened). Each
 //! launch starts the app as usual (GPU, window, fonts, assets) and runs its
 //! scenarios in-process, waiting on library files and app state, never on a
 //! fixed delay or on pixels. Launch 1 quits through the app's own quit path;
@@ -21,9 +21,9 @@ use std::time::Duration;
 use web_time::Instant;
 
 use crate::devtools::SELFTEST_PHASE_ENV as PHASE_ENV;
-const DIR_ENV: &str = "QUIET_MD_SELF_TEST_DIR";
+const DIR_ENV: &str = "HALO_NOTES_SELF_TEST_DIR";
 /// Seconds one launch may take before it counts as hung (default 180).
-const TIMEOUT_ENV: &str = "QUIET_MD_SELF_TEST_TIMEOUT";
+const TIMEOUT_ENV: &str = "HALO_NOTES_SELF_TEST_TIMEOUT";
 
 /// Words the scenarios look for; unique enough not to occur in the guides.
 const TITLE: &str = "Self-test 自检";
@@ -65,7 +65,7 @@ pub fn command() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
     if args.next()? != "--self-test" { return None }
     let Some(dir) = args.next().map(PathBuf::from) else {
-        eprintln!("usage: quiet_md --self-test <empty directory> [report.json]");
+        eprintln!("usage: halo_notes --self-test <empty directory> [report.json]");
         return Some(2);
     };
     let report = args.next().map(PathBuf::from).unwrap_or_else(|| dir.join("report.json"));
@@ -92,9 +92,9 @@ fn drive(dir: &Path, report: &Path) -> anyhow::Result<bool> {
         let file = dir.join(format!("phase-{phase}.json"));
         let out = std::fs::File::create(dir.join(format!("phase-{phase}.log")))?;
         let mut child = std::process::Command::new(&exe)
-            .env(PHASE_ENV, phase.to_string()).env(DIR_ENV, &dir).env("QUIET_MD_HOME", &library)
-            .env("QUIET_MD_LOG_DIR", dir.join("logs"))
-            .env_remove("FDL_SCRIPT").env_remove("QUIET_MD_UPDATE_URL")
+            .env(PHASE_ENV, phase.to_string()).env(DIR_ENV, &dir).env("HALO_NOTES_HOME", &library)
+            .env("HALO_NOTES_LOG_DIR", dir.join("logs"))
+            .env_remove("FDL_SCRIPT").env_remove("HALO_NOTES_UPDATE_URL")
             .stdin(std::process::Stdio::null()).stdout(out.try_clone()?).stderr(out)
             .spawn()?;
         let t0 = Instant::now();
@@ -117,7 +117,7 @@ fn drive(dir: &Path, report: &Path) -> anyhow::Result<bool> {
         if !clean { break }
     }
     let json = serde_json::json!({
-        "app": "quiet.md", "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
+        "app": "Halo notes", "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH,
         "exe": exe, "library": library, "ok": ok, "ms": start.elapsed().as_millis() as u64, "scenarios": all,
     });
     if let Some(p) = report.parent() { std::fs::create_dir_all(p)?; }
@@ -131,7 +131,7 @@ fn drive(dir: &Path, report: &Path) -> anyhow::Result<bool> {
 
 /// The end of the app's log (a panic's message and place are written there).
 fn log_tail(logs: &Path) -> String {
-    let text = std::fs::read_to_string(logs.join("quiet-md.log")).unwrap_or_default();
+    let text = std::fs::read_to_string(logs.join("halo-notes.log")).unwrap_or_default();
     let lines: Vec<&str> = text.lines().collect();
     // From the last panic's message, else the last lines.
     let from = lines.iter().rposition(|l| l.contains("PANIC ")).unwrap_or(lines.len().saturating_sub(20));
@@ -457,7 +457,7 @@ impl Run {
     /// underline drawn with the keys lands in the file, which still opens.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     async fn pdf(&mut self) -> Step {
-        use quiet_pdf::Reader as _;
+        use halo_pdf::Reader as _;
         let file = crate::store::Store::active_dir().join("自检 Self-test.pdf");
         std::fs::write(&file, one_page_pdf()).map_err(|e| e.to_string())?;
         let find = |w: &mut Workspace| w.entries.iter().find(|e| e.meta.pdf()).map(|e| e.id.clone());
@@ -473,7 +473,7 @@ impl Run {
         self.key(all)?;
         self.key(line)?;
         let marked = |file: &Path| -> Result<bool, String> {
-            let d = quiet_pdf::worker::Local::open(std::fs::read(file).map_err(|e| e.to_string())?, None, Default::default()).map_err(|e| format!("the changed file: {e:?}"))?;
+            let d = halo_pdf::worker::Local::open(std::fs::read(file).map_err(|e| e.to_string())?, None, Default::default()).map_err(|e| format!("the changed file: {e:?}"))?;
             Ok(d.marks().map_err(|e| format!("{e:?}"))?.iter().any(|m| m.kind == "Underline"))
         };
         let mut on = Ok(false);
@@ -561,16 +561,16 @@ fn one_page_pdf() -> Vec<u8> {
 // ---- the update server
 
 const UPDATE_VERSION: &str = "99.0.0";
-const UPDATE_PACKAGE: &[u8] = b"quiet.md self-test package\n";
+const UPDATE_PACKAGE: &[u8] = b"Halo notes self-test package\n";
 /// A throwaway minisign key (not the release key) and its signatures of
 /// `UPDATE_PACKAGE` under each platform's package name for `UPDATE_VERSION`.
-const UPDATE_KEY: &str = "RWSAXatwncDz4nQwcTTXRM1RbeEkn/+LQLg5kPbhNrWytmawPGQTB7ha";
-const UPDATE_SIG: &str = "RUSAXatwncDz4j6nKamMtjGoHaCy11n2Iv+Ny4fuFOFJDVqup2A7n8yKuJ6ZWJKR3hU/sTtSUyC9G3PqntbEdU3nIpsmkajAsQc=";
+const UPDATE_KEY: &str = "RWR7HEuJKgsRWrMj5NgWJorokJYtP3+cn0co1lshi7xBRQgmL3741KtF";
+const UPDATE_SIG: &str = "RUR7HEuJKgsRWhuacQTGAlmyDHq8gNUjIoWSW4CSKF3A/827vjzr3eqX0Xof0YxrTO/41TZ6wAZPECduFMBPYI8al5IWTa/VmwI=";
 const UPDATE_GLOBAL: &[(&str, &str)] = &[
-    ("quiet-md-99.0.0-macos-arm64.zip", "RTMt7kbuSwZqUNc9Aqh3hasvD8vHz6kLEzykSVnF4UVRAStTBZB8weX87n+yzsLCNLOtPJTwgwXyBdYDJZ4KAw=="),
-    ("quiet-md-99.0.0-macos-x86_64.zip", "GjUIl9SPa5CJmv6cvRiXilWjKyTGcuAnZYAXWa8MfH9bqWxESYu4/wa2f1qOSWZsKNNtrtsQ2r9VjL8PNk/LDg=="),
-    ("quiet-md-99.0.0-windows-x64-setup.exe", "eufYxDk9CukTSPEeaoeMcgVauDpJis4/2ef0MLOBi87Xm3sRvwu7GcaXTxR5p3yosrrcmwKSb/frX7ew37EPDg=="),
-    ("quiet-md-99.0.0-x86_64.AppImage", "bR7dVffRIGbO0y0RBIpHtFqnhlADJcZF8fBkpYc0atxmO3ZIkbTXxITZJhHa+im0vx9rq7z9IcEftZXzGAe+Bg=="),
+    ("halo-notes-99.0.0-macos-arm64.zip", "T+VAJ2jOon15TI0vKxdjKLIAhGu1ERBqJMf9NeTg1xvogd60tEK2xWjOCW+rZNoMB+yf+1Hmaocvie8zHd/jBw=="),
+    ("halo-notes-99.0.0-macos-x86_64.zip", "4npflUj6bLMnxKgtkAy7LnCfTzS0az/IxMfnQCvyDSVCbiCdPOd6sPI/gsCxO8UAJLB171TPqWz+WDwhMc1WAA=="),
+    ("halo-notes-99.0.0-windows-x64-setup.exe", "UL9/HXbk9izpK9BpcT4FXB6g4qz8+9c2V02bkuHjH7QSi/8GiAAxbnd3dOGYnktZ5xS0qI7mmXVyd3WmjlyoAg=="),
+    ("halo-notes-99.0.0-x86_64.AppImage", "E3DxdjsBRAlYmx4d2p+mpym31Nupk5361o0l98Y21Jp6n7/H3feNZDhFYAgVKU+n5d4hti1ZXG47VloOlzbbCg=="),
 ];
 
 fn update_signature(name: &str) -> Option<String> {

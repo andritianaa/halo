@@ -1,6 +1,6 @@
 """macOS process CPU, physical footprint, window launch and disk-change latency.
 
-Example: python3 tools/perf/idle_probe.py target/release/quiet_md stress multi --warmup 60 --seconds 75
+Example: python3 tools/perf/idle_probe.py target/release/halo_notes stress multi --warmup 60 --seconds 75
 Each scene gets a fresh synthetic library. Output is JSON lines. CPU 100% is one core.
 No script driver runs while measuring idle. Window visibility/activation is observed.
 """
@@ -41,8 +41,8 @@ class Usage:
 
 def fixture(work, scene):
     library = work / 'library'
-    (library / '.quiet').mkdir(parents=True)
-    (library / '.quiet/preferences.json').write_text(json.dumps({
+    (library / '.halo').mkdir(parents=True)
+    (library / '.halo/preferences.json').write_text(json.dumps({
         'seen_version': '0.2.0', 'start_folder': False, 'auto_update': False,
     }))
     if scene == 'board':
@@ -98,8 +98,8 @@ def wait_for(check, timeout, description):
 
 def run(args, scene, work, helper, usage):
     library, paths = fixture(work, scene)
-    env = dict(os.environ, QUIET_MD_HOME=str(library), QUIET_NO_TELEMETRY='1')
-    for key in ('QUIET_MD_FOLDERS', 'FDL_SCRIPT', 'FDL_FRAMES', 'FDL_NOBLINK', 'FDL_ANIMATE'):
+    env = dict(os.environ, HALO_NOTES_HOME=str(library), HALO_NOTES_NO_TELEMETRY='1')
+    for key in ('HALO_NOTES_FOLDERS', 'FDL_SCRIPT', 'FDL_FRAMES', 'FDL_NOBLINK', 'FDL_ANIMATE'):
         env.pop(key, None)
     start = time.monotonic()
     with (work / 'app.log').open('w') as log:
@@ -124,7 +124,7 @@ def run(args, scene, work, helper, usage):
             report('visible', args.seconds, tick)
             if scene == 'stress':
                 # Measure when the app has indexed an external change, independently of rendering.
-                index, = library.glob('.quiet/local/*/files.json')
+                index, = library.glob('.halo/local/*/files.json')
                 note = library / 'group-00' / 'external-probe.md'
                 note.write_text('External writer.\n')
                 def indexed(name):
@@ -157,7 +157,7 @@ def main():
         parser.error('Requires macOS and positive sampling intervals')
     args.binary = args.binary.resolve(strict=True)
     usage = Usage()
-    with tempfile.TemporaryDirectory(prefix='quiet-idle-') as temp:
+    with tempfile.TemporaryDirectory(prefix='halo-idle-') as temp:
         root = Path(temp)
         helper = root / 'windows'
         subprocess.run(['clang', '-fobjc-arc', '-framework', 'Cocoa', HERE / 'idle_window.m', '-o', helper], check=True)

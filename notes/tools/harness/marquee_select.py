@@ -18,7 +18,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-marquee-")
+work = scratch_dir("halo-marquee-")
 PAGE = "<title>Start</title>\n<p>one</p>\n<p>two</p>\n<p>three</p>\n<p>four</p>\n<p>five</p>\n"
 # Window points at 1400 wide: the text column runs from x 428 to about 1150, the paragraphs' lines at
 # y 186 (one), 220, 254, 288 and 322 (five); the sidebar ends at 280 and the handles' lane starts near 380.

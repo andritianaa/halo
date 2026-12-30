@@ -91,7 +91,7 @@ pub struct D3D11Renderer {
     /// meaning we lost all the allocated gpu textures and scene resources.
     skip_draws: bool,
 
-    /// quiet.md: the devices a failed device-lost recovery was given; the
+    /// Halo notes: the devices a failed device-lost recovery was given; the
     /// next draw tries again with them (at the window's current size) instead
     /// of the app crashing, and draws nothing until it works.
     pending_recovery: Option<DirectXDevices>,
@@ -330,7 +330,7 @@ impl D3D11Renderer {
             self.handle_device_lost_impl(directx_devices)
                 .context("D3D11Renderer handling device lost")
         });
-        // quiet.md: retry on the next draw instead of giving up.
+        // Halo notes: retry on the next draw instead of giving up.
         self.pending_recovery = result.is_err().then(|| directx_devices.clone());
         result
     }
@@ -529,7 +529,7 @@ impl D3D11Renderer {
     /// goes through MetalRenderer; this is the Windows analogue). Draws into
     /// the existing render target, copies it into a `D3D11_USAGE_STAGING`
     /// texture, maps it, and converts BGRA to RGBA.
-    // quiet.md: also outside tests, for the release self-test and scripted captures.
+    // Halo notes: also outside tests, for the release self-test and scripted captures.
     pub fn render_to_image(
         &mut self,
         scene: &Scene,
@@ -649,7 +649,7 @@ impl D3D11Renderer {
         }
         self.width = width;
         self.height = height;
-        // quiet.md: while recovering from device lost there is no swap chain;
+        // Halo notes: while recovering from device lost there is no swap chain;
         // recovery builds one at this size.
         if self.pending_recovery.is_some() || self.devices.is_none() || self.resources.is_none() {
             return Ok(());

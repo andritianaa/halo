@@ -18,14 +18,14 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-host-rows-")
+work = scratch_dir("halo-host-rows-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 SET = "hostrows Shared with me|Plan|Notes\nwait 500\n"
 
 
 def library(root):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(PREFS)
     (root / "Project").mkdir()
     (root / "Project" / "Alpha.xml").write_text("<title>Alpha</title>\n<p>alpha</p>\n")
     (root / "Loose.xml").write_text("<title>Loose</title>\n<p>loose</p>\n")

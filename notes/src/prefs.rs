@@ -1,4 +1,4 @@
-//! Preferences (`.quiet/preferences.json` in the library, the look in the top-level folder in front):
+//! Preferences (`.halo/preferences.json` in the library, the look in the top-level folder in front):
 //! the data, reading and writing it, and the switches read on every key and frame. The bottom of
 //! the app: what they change in the window is `settings::effects`, the page that sets them `settings`.
 
@@ -163,7 +163,7 @@ pub struct Preferences {
     pub quick_hotkey: bool,
     /// Look for a new version now and then (update.rs).
     pub auto_update: bool,
-    /// 匿名使用统计 (usage.rs; the `quiet` command line tool's crates/cli/src/usage.rs reads it too):
+    /// 匿名使用统计 (usage.rs; the `halo-note --cli` command line tool's crates/cli/src/usage.rs reads it too):
     /// its own switch, on in a new install. None only in a file from before it stood alone (#771),
     /// where it followed 自动检查更新 until touched: `load` fixes it once to that and writes it back.
     /// Missing reads None (the field's own default), not the new install's Some(true).
@@ -180,7 +180,7 @@ pub struct Preferences {
     pub update_offered: String,
     /// 关闭窗口后在系统托盘中继续运行 (Windows, Linux; tray.rs).
     pub close_to_tray: bool,
-    /// The notice that Quiet went on running in the tray was shown (once).
+    /// The notice that Halo notes went on running in the tray was shown (once).
     pub tray_hinted: bool,
     /// 动画: "high" animates folding, the selection and hover; empty keeps them instant.
     pub motion: String,
@@ -362,7 +362,7 @@ pub struct Preferences {
     pub doc_info: bool,
     /// 外观 › 文档属性: the properties panel under the title and the header's 添加属性, off unless
     /// turned on (2026-12-13). Off, a page's front matter is kept and read as before (search,
-    /// 数据表, `quiet props`); only the panel is gone.
+    /// 数据表, `halo-note --cli props`); only the panel is gone.
     pub doc_props: bool,
     /// 编辑 › 插入图片的默认宽度: "" a new picture keeps its own size (no wider than the page),
     /// "25", "half" (50), "75" or "fit" (100): that share of the page's width.
@@ -388,7 +388,7 @@ pub struct Preferences {
     /// `=` typed after a sum brings its answer (#570).
     pub calc: bool,
     /// 编辑 › 粘贴其他应用的内容: off keeps its formatting (the default), on pastes only its text,
-    /// as ⌘⇧V does; copies from Quiet and pictures paste as they are either way.
+    /// as ⌘⇧V does; copies from Halo notes and pictures paste as they are either way.
     pub paste_plain: bool,
     pub paste_url_as_link: bool,
     /// Colours of one's own (`#rrggbb`, #606) picked for text, highlights and block fills,
@@ -531,7 +531,7 @@ pub fn load() {
         p.doc_size = look.doc_size.unwrap_or(d.doc_size);
     }
     // Tests read the interface in English, whatever the machine's language or
-    // the preferences a `QUIET_MD_HOME` holds; one that needs another language says so.
+    // the preferences a `HALO_NOTES_HOME` holds; one that needs another language says so.
     #[cfg(test)]
     p.set_lang(Lang::En);
     apply(p);
@@ -678,7 +678,7 @@ fn stamp() -> Option<std::time::SystemTime> {
     None
 }
 
-/// Whether preferences.json changed since it was last read or written here (`quiet settings --set`).
+/// Whether preferences.json changed since it was last read or written here (`halo-note-cli settings --set`).
 pub(crate) fn written_elsewhere() -> bool {
     let now = stamp();
     now.is_some() && *STAMP.lock().unwrap() != now

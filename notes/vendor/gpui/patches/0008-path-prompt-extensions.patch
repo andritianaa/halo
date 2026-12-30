@@ -1,4 +1,4 @@
-quiet.md #8: PathPromptOptions.extensions
+Halo notes #8: PathPromptOptions.extensions
 
 Limit the files an open panel offers to the given extensions (macOS
 NSOpenPanel allowedFileTypes; other platforms ignore it). The import dialog
@@ -32,7 +32,7 @@ index 5607135c957c8cdea4416833bf61834366b82fdf..3fa4c54094c0596de3962b701c9333a9
      pub multiple: bool,
      /// The prompt to show to a user when selecting a path
      pub prompt: Option<SharedString>,
-+    /// quiet.md: file extensions (without the dot) the prompt lets the user
++    /// Halo notes: file extensions (without the dot) the prompt lets the user
 +    /// pick; `None` allows any file. Only honoured on macOS.
 +    pub extensions: Option<Vec<SharedString>>,
  }

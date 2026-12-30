@@ -13,13 +13,13 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-lock-shots-")
+work = scratch_dir("halo-lock-shots-")
 SHOTS = ["menu", "locked", "typed", "delete", "rowmenu", "foldermenu", "held"]
 
 
 def library(root, look):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": look, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(json.dumps({"appearance": look, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (root / "工作").mkdir()
     (root / "工作" / "合同.md").write_text("# 合同\n\n甲方与乙方就项目合作达成如下约定。\n\n1. 交付时间：2027 年 1 月 15 日\n2. 付款方式：分两期支付\n")
     (root / "工作" / "周报.md").write_text("# 周报\n\n本周完成了三项任务。\n")
@@ -37,7 +37,7 @@ def run(look):
              "row 周报", "wait 600", "clickat doc-more", "wait 500", "shot held", "key escape", "quit"]
     (work / f"{look}.txt").write_text("\n".join(steps) + "\n")
     r = subprocess.run([sys.executable, str(here / "run.py"), str(work / f"{look}.txt"), str(library(work / f"src-{look}", look)), str(out)],
-                       env=dict(os.environ, FDL_NOBLINK="1", FDL_LIB_NAME="Quiet Notes"), timeout=240)
+                       env=dict(os.environ, FDL_NOBLINK="1", FDL_LIB_NAME="Halo notes"), timeout=240)
     log = (out / "log").read_text(errors="replace") if (out / "log").exists() else ""
     assert r.returncode == 0 and "PANIC" not in log, log[-1500:]
     if os.environ.get("SHOTS_DIR"):

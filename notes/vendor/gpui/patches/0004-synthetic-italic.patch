@@ -1,4 +1,4 @@
-quiet.md #12: synthetic italics for faces without an italic
+Halo notes #12: synthetic italics for faces without an italic
 
 When italic text asks for a family with no italic face (PingFang), or CoreText
 falls back to such a face, use an "oblique twin" FontId of the upright face
@@ -14,7 +14,7 @@ index de67fefb458af44a860994fb406e3d27b4ef42be..1405cf62a78108fb142baaeb456909ab
      /// CoreText rebuilds its glyph advance cache for every new `CTFont`, so `layout_line`
      /// keeps the fonts it sets instead of making a fresh one for each run of each line.
      sized_fonts: FxHashMap<(FontId, u32), CTFont>,
-+    /// quiet.md: synthetic italics. Twins of upright faces that draw sheared,
++    /// Halo notes: synthetic italics. Twins of upright faces that draw sheared,
 +    /// for italic text in a family without an italic face (PingFang), as
 +    /// browsers do.
 +    oblique: FxHashSet<FontId>,

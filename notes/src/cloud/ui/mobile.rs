@@ -128,7 +128,7 @@ pub fn sign_in_page(ready: bool, mark: ImageSource, email: Option<AnyView>, on: 
         .children(error.map(|e| div().pb(px(16.)).max_w(px(col)).text_center().text_size(px(text(15.))).line_height(px(text(20.))).text_color(color::destructive())
             .child(if e == fdl_core::remote::cloud::api::CLOSED_BETA {
                 // Google or Apple: the account, not the provider
-                tr("api.quiet.md 云同步正在封闭测试，这个账号还不在测试名单里。", "api.quiet.md sync is in a closed beta, and this account isn’t on the list yet.").to_string()
+                tr("api.halo.invalid 云同步正在封闭测试，这个账号还不在测试名单里。", "api.halo.invalid sync is in a closed beta, and this account isn’t on the list yet.").to_string()
             } else { crate::cloud::ui::page::unreachable_text(&e, false).unwrap_or_else(|| crate::localized_format!("没能登录：{}", "Couldn’t sign in: {}", e)) })))
         .child(buttons)
         .when(!signing && !emailing && crate::cloud::selfhost_entries(), |d| d.child(own_server(col, cx)))

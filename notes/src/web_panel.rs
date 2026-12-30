@@ -1,5 +1,5 @@
 //! The web build in an agent's side panel (integrations/codex/PANEL.md): the library is the user's
-//! real one. `quiet mcp --app` serves it on 127.0.0.1; the memory file system (`fdl_core::vfs`)
+//! real one. `halo-note --cli mcp --app` serves it on 127.0.0.1; the memory file system (`fdl_core::vfs`)
 //! mirrors it, and every change under it is made there first (sync requests: a vfs call returns
 //! when the file is on disk, or fails as a save on the desktop fails when the file changed).
 //! Locks are the real ones; what changed meanwhile comes with each lock and through `/changes`.
@@ -23,10 +23,10 @@ thread_local! {
 /// Set when the server's changes were applied: the windows redraw (the app's own look follows).
 pub static CHANGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// `window.QUIET_MD_PANEL = { origin, token }`, set by the panel's page.
+/// `window.HALO_NOTES_PANEL = { origin, token }`, set by the panel's page.
 pub fn config() -> Option<(String, String)> {
     let w = web_sys::window()?;
-    let p = js_sys::Reflect::get(&w, &"QUIET_MD_PANEL".into()).ok().filter(|v| v.is_object())?;
+    let p = js_sys::Reflect::get(&w, &"HALO_NOTES_PANEL".into()).ok().filter(|v| v.is_object())?;
     let get = |k: &str| js_sys::Reflect::get(&p, &k.into()).ok().and_then(|v| v.as_string());
     Some((get("origin")?, get("token")?))
 }

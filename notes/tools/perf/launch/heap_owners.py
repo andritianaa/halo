@@ -3,7 +3,7 @@
 
     python3 tools/perf/launch/heap_owners.py <run>/malloc_history.txt [depth] [top]
 
-Each live allocation's stack is attributed to its innermost frame in the app's own code (quiet_md,
+Each live allocation's stack is attributed to its innermost frame in the app's own code (halo_notes,
 fdl_core, gpui) that is not generic plumbing (alloc, core, std, hashbrown, serde): with depth 2,
 that frame and its caller. Prints MB and blocks per owner, largest first.
 """
@@ -13,7 +13,7 @@ from collections import defaultdict
 GENERIC = re.compile(r'(alloc[0-9]|core[0-9]|std[0-9]|hashbrown|serde|smallvec|indexmap|_\$LT\$alloc|__rust|DYLD-STUB|'
                      r'malloc|calloc|realloc|operator new|Rc|Arc|clone|Clone|from_iter|FromIterator|extend|Extend|collect|to_owned|to_string|'
                      r'into_iter|IntoIter|SpecFrom|reserve|grow|insert|push|Vec|String|BTree|HashMap|RawTable|Entry)')
-OWN = re.compile(r'(quiet_md|fdl_core|gpui)')
+OWN = re.compile(r'(halo_notes|fdl_core|gpui)')
 
 
 def short(frame):

@@ -33,7 +33,7 @@ The complete list, service by service, is [with the code](https://github.com/and
 
 ## Halo notes
 
-Halo notes works without a connection and without an account. It goes online if a note shows an image from the web, if you choose a font to download or if you open a link. Its sync is off at first. If you turn it on, your notes go through an outside service (api.quiet.md) that we do not run, or through your own server.
+Halo notes works without a connection and without an account. It goes online if a note shows an image from the web, if you choose a font to download or if you open a link.
 
 ## This site
 

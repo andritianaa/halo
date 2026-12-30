@@ -1,4 +1,4 @@
-quiet.md: App::hide_cursor_until_mouse_moves
+Halo notes: App::hide_cursor_until_mouse_moves
 
 Upstream dropped CursorStyle::None and hides the pointer itself on typing
 (CursorHideMode). The app hides it where it decides to (typing in the editor
@@ -13,7 +13,7 @@ index f1a55cb5ca1072fa240d45749ed747b538642663..043e06eb29a714504cd5493fbf0303a0
          self.cursor_hide_mode = mode;
      }
  
-+    /// quiet.md: hide the mouse cursor until the mouse next moves (what
++    /// Halo notes: hide the mouse cursor until the mouse next moves (what
 +    /// [`CursorHideMode`] does on typing), for apps that decide when.
 +    pub fn hide_cursor_until_mouse_moves(&self) {
 +        self.platform.hide_cursor_until_mouse_moves();

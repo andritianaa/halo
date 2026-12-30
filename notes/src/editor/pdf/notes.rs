@@ -12,8 +12,8 @@ use crate::editor::comments::{CARD_GAP, CARD_H, CARD_W, COLUMN, COLUMN_MIN_PANE,
 use crate::editor_ui::TipExt;
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::Rect;
-use quiet_pdf::edit::{Edit, Mark};
+use halo_pdf::Rect;
+use halo_pdf::edit::{Edit, Mark};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;

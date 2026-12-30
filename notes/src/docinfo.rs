@@ -143,7 +143,7 @@ impl Render for DocInfo {
     }
 }
 
-/// 字数, 字符数 and the text they run over: `fdl_core::doc_stats`, which `quiet info` counts with too.
+/// 字数, 字符数 and the text they run over: `fdl_core::doc_stats`, which `halo-note --cli info` counts with too.
 pub use fdl_core::doc_stats::{char_count, doc_text, word_count};
 
 pub fn format_size(n: u64) -> String {

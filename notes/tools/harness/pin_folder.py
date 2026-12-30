@@ -4,7 +4,7 @@ does, 置顶 then lists it with a folder's icon, and a click on that row opens t
 Each case (light, dark) runs in a temporary library: Work (Plan, Draft) and Notes. The steps:
 right-click Work (shot `menu`), Pin (shot `pinned`), open Notes, then click Work's row in 置顶
 (shot `opened`: Work's page). Build with --release --features devtools, then run this file;
-QUIET_KEEP_TEST_DIRS=1 keeps the screenshots. `PLACE="x y"` puts the window there first.
+HALO_NOTES_KEEP_TEST_DIRS=1 keeps the screenshots. `PLACE="x y"` puts the window there first.
 """
 import json
 import os
@@ -14,13 +14,13 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-pin-folder-")
+work = scratch_dir("halo-pin-folder-")
 PLACE = os.environ.get("PLACE", "1935 -300")
 
 
 def library(root, look):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": look, "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(json.dumps({"appearance": look, "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (root / "Work").mkdir()
     (root / "Work" / "Plan.md").write_text("# Plan\n")
     (root / "Work" / "Draft.md").write_text("# Draft\n")

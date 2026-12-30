@@ -8,7 +8,7 @@ index 701d9361a2a34f953ce6bb926bc260e50952d571..b02381d38374e3eade9946124f6c0c7e
      static PASTE_SEQ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
  }
  
-+/// Quiet: a paste's text with its HTML flavor, if it brought either.
++/// Halo notes: a paste's text with its HTML flavor, if it brought either.
 +fn pasted_string(text: Option<String>, html: Option<String>) -> Option<ClipboardString> {
 +    if text.is_none() && html.is_none() { return None }
 +    let s = ClipboardString::new(text.unwrap_or_default());
@@ -22,7 +22,7 @@ index 701d9361a2a34f953ce6bb926bc260e50952d571..b02381d38374e3eade9946124f6c0c7e
                  .get_data("text/plain")
                  .ok()
                  .filter(|text| !text.is_empty());
-+            // Quiet: the HTML flavor rides with the text (`ClipboardString::html`), as on the
++            // Halo notes: the HTML flavor rides with the text (`ClipboardString::html`), as on the
 +            // desktop, so a paste from a web page, Word or Feishu keeps its formatting; HTML alone
 +            // comes with empty text (qhhonx, #449).
 +            let html = clipboard_data

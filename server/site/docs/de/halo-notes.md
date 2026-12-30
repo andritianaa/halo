@@ -50,7 +50,7 @@ Es sind Dateien in einem Ordner auf Ihrem PC. Kopieren Sie diesen Ordner, um ein
 
 ## Notizen auf mehreren Geräten
 
-Die Synchronisierung ist anfangs ausgeschaltet und wird nicht von Halo betrieben. Sie läuft über einen externen Dienst oder über Ihren eigenen Server: siehe die [Datenschutzerklärung](/docs/confidentialite). Ohne sie verlässt nichts Ihren PC.
+Halo notes hat vorerst keine Synchronisierung: Ihre Notizen sind Dateien in einem Ordner auf Ihrem PC.
 
 Am einfachsten ist es, Ihren Notizordner in OneDrive oder einen ähnlichen Dienst zu legen.
 

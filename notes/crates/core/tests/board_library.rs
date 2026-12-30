@@ -59,18 +59,18 @@ mod board {
         a.status = LibraryStatus::Published;
         a.extra.insert("error".into(), serde_json::json!("x"));
         let b = item("item-b", vec![rect("r2", 0., 0., 10., 10.), rect("r3", 20., 0., 10., 10.)]);
-        let s = serialize_library_as_json(&[a.clone(), b.clone()], "https://quiet.md");
+        let s = serialize_library_as_json(&[a.clone(), b.clone()], "https://halo.araylab.com");
         let v: serde_json::Value = serde_json::from_str(&s).unwrap();
-        assert_eq!((v["type"].as_str(), v["version"].as_i64(), v["source"].as_str()), (Some("excalidrawlib"), Some(2), Some("https://quiet.md")));
+        assert_eq!((v["type"].as_str(), v["version"].as_i64(), v["source"].as_str()), (Some("excalidrawlib"), Some(2), Some("https://halo.araylab.com")));
         assert!(s.starts_with("{\n  \"type\": \"excalidrawlib\",\n  \"version\": 2,"));
         let back = parse_library_json(&s, LibraryStatus::Unpublished).unwrap();
         let shape = |v: &[LibraryItem]| v.iter().map(|i| (i.id.clone(), i.status, i.created, i.name.clone(), i.extra.clone(), i.elements.iter().map(|e| (e.id.clone(), e.x, e.y, e.width, e.seed)).collect::<Vec<_>>())).collect::<Vec<_>>();
         assert_eq!(shape(&back), shape(&[a, b]));
         // restored once (versions, indices), it goes round as it is
-        let s2 = serialize_library_as_json(&back, "https://quiet.md");
+        let s2 = serialize_library_as_json(&back, "https://halo.araylab.com");
         let again = parse_library_json(&s2, LibraryStatus::Unpublished).unwrap();
         assert_eq!(again, back);
-        assert_eq!(serialize_library_as_json(&again, "https://quiet.md"), s2);
+        assert_eq!(serialize_library_as_json(&again, "https://halo.araylab.com"), s2);
         // v2 with v1-style bare arrays
         let mixed = r#"{"type":"excalidrawlib","version":2,"libraryItems":[[{"type":"ellipse","id":"e","x":0,"y":0,"width":5,"height":5}]]}"#;
         let m = parse_library_json(mixed, LibraryStatus::Unpublished).unwrap();

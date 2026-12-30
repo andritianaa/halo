@@ -1,4 +1,4 @@
-quiet.md #22: read text and one image from the macOS pasteboard
+Halo notes #22: read text and one image from the macOS pasteboard
 
 Upstream returns the first kind it recognises (files, then a string, then an
 image). Screenshot tools put both an image and a text fallback on the
@@ -15,7 +15,7 @@ index e9565b7b0daec21e6b32a42f4afe6610636f91a7..95fafd41ad2568b7c277fbf265c808e2
              }
  
 -            // Next, check for a plain string.
-+            // quiet.md: screenshot tools can supply both an image and a text
++            // Halo notes: screenshot tools can supply both an image and a text
 +            // fallback. Keep both, so the receiving view can choose: a plain
 +            // string, then one image representation (the most likely format
 +            // first: PNG before TIFF).
@@ -47,7 +47,7 @@ index e9565b7b0daec21e6b32a42f4afe6610636f91a7..95fafd41ad2568b7c277fbf265c808e2
          let types = self.inner.types()?;
          if types.containsObject(ut_type.inner()) {
 -            self.data_for_type(ut_type.inner()).map(|bytes| {
-+            // quiet.md: an empty image representation is skipped.
++            // Halo notes: an empty image representation is skipped.
 +            self.data_for_type(ut_type.inner()).filter(|bytes| !bytes.is_empty()).map(|bytes| {
                  let id = hash(&bytes);
  
@@ -56,7 +56,7 @@ index e9565b7b0daec21e6b32a42f4afe6610636f91a7..95fafd41ad2568b7c277fbf265c808e2
  
      use super::*;
  
-+    // quiet.md: a private pasteboard, never the user's clipboard.
++    // Halo notes: a private pasteboard, never the user's clipboard.
 +    fn add_image(pasteboard: &Pasteboard, image: &Image) {
 +        let bytes = NSData::with_bytes(&image.bytes);
 +        pasteboard.inner.setData_forType(Some(&bytes), UTType::from(image.format).inner());

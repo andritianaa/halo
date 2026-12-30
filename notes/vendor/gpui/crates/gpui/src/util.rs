@@ -150,7 +150,7 @@ pub(crate) fn round_stroke_to_device_pixel(logical: f32, scale_factor: f32) -> f
     }
 }
 
-/// quiet.md: a length (a width or height) on whole device pixels, at least one when it is positive,
+/// Halo notes: a length (a width or height) on whole device pixels, at least one when it is positive,
 /// as browsers keep a 0.5px box and Apple a hairline: 0.5pt at 1x rounded to nothing (#500).
 #[inline]
 pub(crate) fn round_extent_to_device_pixel(logical: f32, scale_factor: f32) -> f32 {
@@ -158,7 +158,7 @@ pub(crate) fn round_extent_to_device_pixel(logical: f32, scale_factor: f32) -> f
     if logical > 0.0 { snapped.max(1.0) } else { snapped }
 }
 
-/// quiet.md: a span `near..far` already in device pixels, its edges rounded to the nearest pixel.
+/// Halo notes: a span `near..far` already in device pixels, its edges rounded to the nearest pixel.
 /// A span that covers some of a pixel but rounds to nothing keeps one: the pixel its middle is
 /// nearer to, so it moves less than half a pixel (#500). Widths that round to one or more pixels
 /// are left as plain edge rounding gives them.
@@ -239,7 +239,7 @@ mod tests {
         assert_eq!(ceil_to_device_pixel(2.0, 2.0), 4.0);
     }
 
-    /// quiet.md (#500): a 0.5pt rule keeps a device pixel at every scale and offset, and any span
+    /// Halo notes (#500): a 0.5pt rule keeps a device pixel at every scale and offset, and any span
     /// that plain edge rounding kept is unchanged (so 2x, where 0.5pt is already one pixel, is too).
     #[test]
     fn test_snap_device_span_keeps_hairlines() {

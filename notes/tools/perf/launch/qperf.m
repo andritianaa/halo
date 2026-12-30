@@ -1,4 +1,4 @@
-// qperf: frame and input timing injected into any Quiet build (DYLD_INSERT_LIBRARIES), so
+// qperf: frame and input timing injected into any Halo notes build (DYLD_INSERT_LIBRARIES), so
 // release builds of every version are measured the same way without devtools. See README.md.
 //
 // Times are milliseconds since the process started (the kernel's exec time), written as
@@ -630,7 +630,7 @@ static void write_profile(const char *out) {
     fprintf(f, "qperf-profile 2\n");
     for (uint32_t i = 0; i < _dyld_image_count(); i++) {
         const char *n = _dyld_get_image_name(i);
-        if (strstr(n, "/quiet_md")) fprintf(f, "img %s 0x%lx\n", n, (uintptr_t)_dyld_get_image_header(i));
+        if (strstr(n, "/halo_notes")) fprintf(f, "img %s 0x%lx\n", n, (uintptr_t)_dyld_get_image_header(i));
     }
     fprintf(f, "thread %llx main\n", main_tid);
     for (int i = 0; i < pnamed; i++) if (pnames[i].tid != main_tid) fprintf(f, "thread %llx %s\n", pnames[i].tid, pnames[i].name[0] ? pnames[i].name : "-");
@@ -645,7 +645,7 @@ static void write_profile(const char *out) {
         Dl_info di; uintptr_t pc = a.unsignedLongValue;
         if (dladdr((void *)pc, &di) && di.dli_fname) {
             const char *base = strrchr(di.dli_fname, '/'); base = base ? base + 1 : di.dli_fname;
-            fprintf(f, "a %lx %s %s\n", pc, base, di.dli_sname && !strstr(di.dli_fname, "/quiet_md") ? di.dli_sname : "?");
+            fprintf(f, "a %lx %s %s\n", pc, base, di.dli_sname && !strstr(di.dli_fname, "/halo_notes") ? di.dli_sname : "?");
         }
     }
     fclose(f);

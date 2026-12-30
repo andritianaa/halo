@@ -1,4 +1,4 @@
-//! `quiet sync …`: Quiet's cloud sync from the command line (cloud-sync.md
+//! `halo-note --cli sync …`: Halo notes's cloud sync from the command line (cloud-sync.md
 //! §8). The CLI and the app on one computer are one device: the same session
 //! in the keychain, the same links and sync state (`remote::cloud::local`),
 //! and a lock per folder so they never sync it at the same time.
@@ -24,10 +24,10 @@ const PLATFORM: &str = "cli";
 pub(crate) fn err(e: Error) -> Fail {
     match e {
         Error::Auth(m) if m == api::CLOSED_BETA => fail("closed_beta", m).hint("sign in with another Google account, or ask to join the beta"),
-        Error::Auth(m) => fail("signed_out", format!("not signed in: {m}")).hint("`quiet sync login` signs in"),
+        Error::Auth(m) => fail("signed_out", format!("not signed in: {m}")).hint("`halo-note --cli sync login` signs in"),
         Error::Offline(m) => fail("offline", format!("can't connect: {m}")).hint("check the network; edits stay here and go up on the next sync"),
-        Error::Quota(m) => fail("quota", format!("the cloud space is full: {m}")).hint("free some space at the account page (app.quiet.md/account)"),
-        Error::Upgrade => fail("upgrade", "this version of Quiet is too old for the cloud").hint("update Quiet"),
+        Error::Quota(m) => fail("quota", format!("the cloud space is full: {m}")).hint("free some space at the account page (app.halo.invalid/account)"),
+        Error::Upgrade => fail("upgrade", "this version of Halo notes is too old for the cloud").hint("update Halo notes"),
         Error::NotFound(m) => fail("not_found", m),
         Error::RateLimited { .. } => fail("rate_limited", "too many requests just now").hint("try again in a minute"),
         e => fail("sync", e.to_string()),
@@ -64,7 +64,7 @@ fn read_stdin(what: &str) -> R<String> {
 
 /// This computer syncs with a server of the person's own, or "this is for those".
 fn own(home: &Home) -> R<()> {
-    if home.self_hosted() { Ok(()) } else { Err(fail("not_own_server", "this computer syncs with Quiet's service, not a server of your own").hint("`quiet sync deploy` sets one up; `quiet sync connect LINK` connects to one")) }
+    if home.self_hosted() { Ok(()) } else { Err(fail("not_own_server", "this computer syncs with Halo notes's service, not a server of your own").hint("`halo-note --cli sync deploy` sets one up; `halo-note --cli sync connect LINK` connects to one")) }
 }
 
 fn step_text(s: Step) -> &'static str {
@@ -93,8 +93,8 @@ pub(crate) fn api(home: &Home) -> Api { home.api(http(home), PLATFORM) }
 /// The session's run, or "sign in".
 pub(crate) fn run(home: &Home) -> R<Run<'_>> {
     let c = home.load();
-    let (Some(token), Some(user)) = (home.token(), c.user) else { return Err(fail("signed_out", "not signed in to Quiet's cloud").hint("`quiet sync login` signs in")) };
-    if c.expired { return Err(fail("signed_out", format!("the sign-in of {} ran out", user.email)).hint("`quiet sync login` signs in again")) }
+    let (Some(token), Some(user)) = (home.token(), c.user) else { return Err(fail("signed_out", "not signed in to Halo notes's cloud").hint("`halo-note --cli sync login` signs in")) };
+    if c.expired { return Err(fail("signed_out", format!("the sign-in of {} ran out", user.email)).hint("`halo-note --cli sync login` signs in again")) }
     Ok(Run { home, http: http(home), token, user: user.id, device: home.device().map_err(err)?, stop: None, app: local::app_header(PLATFORM) })
 }
 
@@ -114,7 +114,7 @@ fn top(spec: &str) -> R<TopFolderEntry> {
     if hits.is_empty() { hits = entries.iter().filter(|e| name_of(&e.path).to_lowercase() == spec.trim_end_matches(['/', '\\']).to_lowercase()).collect(); }
     match hits.as_slice() {
         [e] => Ok((*e).clone()),
-        [] => Err(fail("not_found", format!("no top-level folder {spec:?}")).hint("`quiet folders` lists them")),
+        [] => Err(fail("not_found", format!("no top-level folder {spec:?}")).hint("`halo-note --cli folders` lists them")),
         _ => Err(fail("ambiguous", format!("several folders are called {spec:?}")).hint("pass its path or key instead")),
     }
 }
@@ -148,11 +148,11 @@ fn reason(r: &Reason) -> String {
         Reason::TooLarge { files } => format!("{} file(s) over 1 GB not uploaded: {}", files.len(), files.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>().join(", ")),
         Reason::Missing { files } => format!("{} file(s) couldn't be downloaded (retried later): {}", files.len(), files.iter().map(|(p, w)| format!("{p} ({w:?})")).collect::<Vec<_>>().join(", ")),
         Reason::BadNames { files } => format!("{} file(s) with names this system can't use not downloaded: {}", files.len(), files.join(", ")),
-        Reason::SignIn => "sign in again (`quiet sync login`)".into(),
-        Reason::Locked => "an older Quiet encrypted it and this device can't open it: update Quiet on the other devices, or `quiet sync enter-code`".into(),
-        Reason::Upgrade => "update Quiet".into(),
-        Reason::FirstChoice => "both this folder and the cloud have files: `quiet sync now FOLDER --merge` puts them together, or `quiet sync clone` downloads into a new folder".into(),
-        Reason::LibraryGone => "its cloud copy was removed (restorable for 30 days at app.quiet.md/account)".into(),
+        Reason::SignIn => "sign in again (`halo-note --cli sync login`)".into(),
+        Reason::Locked => "an older Halo notes encrypted it and this device can't open it: update Halo notes on the other devices, or `halo-note --cli sync enter-code`".into(),
+        Reason::Upgrade => "update Halo notes".into(),
+        Reason::FirstChoice => "both this folder and the cloud have files: `halo-note --cli sync now FOLDER --merge` puts them together, or `halo-note --cli sync clone` downloads into a new folder".into(),
+        Reason::LibraryGone => "its cloud copy was removed (restorable for 30 days at app.halo.invalid/account)".into(),
         Reason::OtherSync => "this folder also syncs with GitHub".into(),
         Reason::LocalOnly => "this folder is only on this device".into(),
         Reason::Local { message } | Reason::Other { message } => message.clone(),
@@ -181,7 +181,7 @@ pub(crate) fn sync_one(run: &Run, link: &Link, out: &mut String) -> R<SyncState>
             if !o.uploaded.is_empty() { parts.push(format!("{} up", o.uploaded.len())) }
             if !o.downloaded.is_empty() { parts.push(format!("{} down", o.downloaded.len())) }
             if !o.merged.is_empty() { parts.push(format!("{} merged", o.merged.len())) }
-            if !o.conflicts.is_empty() { parts.push(format!("{} conflict(s) kept for you to pick in Quiet", o.conflicts.len())) }
+            if !o.conflicts.is_empty() { parts.push(format!("{} conflict(s) kept for you to pick in Halo notes", o.conflicts.len())) }
             *out += &format!("{name}\t{}{}\n", state_line(&state), if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) });
             Ok(state)
         }
@@ -198,21 +198,21 @@ fn ask(prompt: &str) -> Option<String> {
     (std::io::stdin().read_line(&mut s).ok()? > 0).then(|| s.trim().to_string())
 }
 
-/// `quiet sync login --email [ADDRESS] [--code CODE]`: a code sent to the address, then typed here (five tries).
-/// Without a terminal (a script, `quiet mcp`) it only sends the code, and `--code` signs in with it afterwards.
+/// `halo-note --cli sync login --email [ADDRESS] [--code CODE]`: a code sent to the address, then typed here (five tries).
+/// Without a terminal (a script, `halo-note --cli mcp`) it only sends the code, and `--code` signs in with it afterwards.
 fn email_login(home: &Home, a: &Args) -> R<api::User> {
     use std::io::IsTerminal;
     let tty = std::io::stdin().is_terminal();
     let email = match a.get("email") {
         Some(e) => e.trim().to_string(),
         None if tty => ask("Email: ").unwrap_or_default(),
-        None => return Err(fail("usage", "--email needs an address here").hint("quiet sync login --email you@example.com")),
+        None => return Err(fail("usage", "--email needs an address here").hint("halo-note --cli sync login --email you@example.com")),
     };
     if email.is_empty() { return Err(fail("usage", "no email address")) }
     let signed_in = |code: &str| local::sign_in_email(home, http(home), &email, &local::clean_code(code), PLATFORM);
     if let Some(code) = a.get("code") { return signed_in(code).map_err(code_err) }
     let sent = api(home).email_start(&email).map_err(err)?;
-    if !tty { return Err(fail("code_sent", format!("a code was sent to {email}; it works for {} minutes", sent.expires_in / 60)).hint(format!("quiet sync login --email {email} --code CODE"))) }
+    if !tty { return Err(fail("code_sent", format!("a code was sent to {email}; it works for {} minutes", sent.expires_in / 60)).hint(format!("halo-note --cli sync login --email {email} --code CODE"))) }
     eprintln!("A 6-digit code was sent to {email}. It works for {} minutes; look in spam if it doesn't arrive.", sent.expires_in / 60);
     loop {
         let Some(code) = ask("Code: ") else { return Err(fail("cancelled", "no code entered")) };
@@ -226,13 +226,13 @@ fn email_login(home: &Home, a: &Args) -> R<api::User> {
 
 fn code_err(e: Error) -> Fail {
     match e {
-        Error::Auth(m) if m == api::EMAIL_CODE_EXPIRED => fail("code_expired", "that code has expired or was used").hint("`quiet sync login --email ADDRESS` sends a new one"),
+        Error::Auth(m) if m == api::EMAIL_CODE_EXPIRED => fail("code_expired", "that code has expired or was used").hint("`halo-note --cli sync login --email ADDRESS` sends a new one"),
         Error::Auth(m) if m == api::EMAIL_CODE_WRONG => fail("code_wrong", "that code isn't right"),
         e => err(e),
     }
 }
 
-/// `quiet sync enter-code [--code CODE]`: a folder an older Quiet encrypted that no device here can open
+/// `halo-note --cli sync enter-code [--code CODE]`: a folder an older Halo notes encrypted that no device here can open
 /// (cloud-e2ee-removal.md): the recovery code opens the keys for this run, nothing kept, and those folders are
 /// synced now, so made plaintext (devices still on an older version update to sync them again).
 fn enter_code(home: &Home, a: &Args, out: &mut String) -> R<()> {
@@ -248,15 +248,15 @@ fn enter_code(home: &Home, a: &Args, out: &mut String) -> R<()> {
     Ok(())
 }
 
-/// `quiet sync SUBCOMMAND …`.
+/// `halo-note --cli sync SUBCOMMAND …`.
 pub fn sync(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
     let json_out = a.has("json");
     let sub = a.pos.first().map(String::as_str).unwrap_or("status");
-    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help sync` shows how to call it"));
+    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`halo-note --cli help sync` shows how to call it"));
     match sub {
         "login" if home.self_hosted() => Err(fail("own_server", format!("this computer syncs with your own server, {}", fdl_core::api::util::app_url::host(&home.base)))
-            .hint("`quiet sync server official` goes back to Quiet's service")),
+            .hint("`halo-note --cli sync server official` goes back to Halo notes's service")),
         "deploy" => {
             let token = cf_token(a)?;
             let mut o = Options::new(env!("CARGO_PKG_VERSION"));
@@ -270,10 +270,10 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let d = deploy::deploy(&*cf, &token, &o, &|st| eprintln!("{}", step_text(st))).map_err(deploy_err)?;
             // The key is in the link alone: a connection that fails still leaves it with the person.
             let (home, _) = local::connect(http_for(&d.connection.base), &d.connection, PLATFORM)
-                .map_err(|e| { let f = err(e); let h = format!("the server is up; connect to it with `quiet sync connect {}` (keep the link to yourself)", d.connection.link()); f.hint(h) })?;
+                .map_err(|e| { let f = err(e); let h = format!("the server is up; connect to it with `halo-note --cli sync connect {}` (keep the link to yourself)", d.connection.link()); f.hint(h) })?;
             home.update(|c| c.worker = Some(d.name.clone())).map_err(err)?;
             *out += &if json_out { format!("{}\n", json!({ "server": home.base, "workers_dev": d.workers_dev, "account": d.account, "name": d.name, "storage": d.storage, "region": d.region, "link": d.connection.link() })) } else {
-                format!("Your server is up at {} and this computer syncs with it.\nThe link below connects any device (keep it to yourself; `quiet sync rotate-key` makes a new one):\n{}\n\nNext: `quiet sync on FOLDER`; on a phone, `quiet sync pair` shows a code to scan.\n", home.base, d.connection.link())
+                format!("Your server is up at {} and this computer syncs with it.\nThe link below connects any device (keep it to yourself; `halo-note --cli sync rotate-key` makes a new one):\n{}\n\nNext: `halo-note --cli sync on FOLDER`; on a phone, `halo-note --cli sync pair` shows a code to scan.\n", home.base, d.connection.link())
             };
             Ok(())
         }
@@ -284,14 +284,14 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                 (Some(l), None) => l.to_string(),
             };
             let c = Connection::parse(&text).ok_or_else(|| match local::address_only(&text) {
-                Some(b) => fail("key_missing", format!("{b} is the server's address; connecting also takes its key")).hint(format!("`quiet sync pair` on a connected device gives a link with one; with none connected, `quiet sync recover {b}` makes a new key with the Cloudflare account it runs on")),
+                Some(b) => fail("key_missing", format!("{b} is the server's address; connecting also takes its key")).hint(format!("`halo-note --cli sync pair` on a connected device gives a link with one; with none connected, `halo-note --cli sync recover {b}` makes a new key with the Cloudflare account it runs on")),
                 None => fail("bad_args", "that isn't a connection link").hint("paste the whole link, https://…/pair#…, or the address and the key"),
             })?;
             let (home, _) = local::connect(http_for(&c.base), &c, PLATFORM).map_err(|e| match e {
-                Error::Auth(m) => fail("bad_key", m).hint("the key may have been replaced, or the code used or run out: `quiet sync pair` on a connected device gives a new one"),
+                Error::Auth(m) => fail("bad_key", m).hint("the key may have been replaced, or the code used or run out: `halo-note --cli sync pair` on a connected device gives a new one"),
                 e => err(e),
             })?;
-            *out += &if json_out { format!("{}\n", json!({ "server": home.base })) } else { format!("connected to {}; this computer syncs with it from now on (`quiet sync on FOLDER`)\n", fdl_core::api::util::app_url::host(&home.base).replace('_', ":")) };
+            *out += &if json_out { format!("{}\n", json!({ "server": home.base })) } else { format!("connected to {}; this computer syncs with it from now on (`halo-note --cli sync on FOLDER`)\n", fdl_core::api::util::app_url::host(&home.base).replace('_', ":")) };
             Ok(())
         }
         // A new key made with the Cloudflare account the server runs on (the link lost, no device connected), then connected.
@@ -305,7 +305,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                 e => deploy_err(e),
             })?;
             let (home, _) = local::connect(http_for(&c.base), &c, PLATFORM)
-                .map_err(|e| { let h = format!("the new key is made; connect with `quiet sync connect {}` (keep the link to yourself)", c.link()); err(e).hint(h) })?;
+                .map_err(|e| { let h = format!("the new key is made; connect with `halo-note --cli sync connect {}` (keep the link to yourself)", c.link()); err(e).hint(h) })?;
             let _ = home.set_cloudflare_token(&token);
             *out += &if json_out { format!("{}\n", json!({ "server": home.base, "link": c.link() })) } else {
                 format!("A new key is made and this computer syncs with {} again.\nThe old key and links no longer connect anything; devices already connected stay connected.\nThe new link (keep it; it connects any device):\n{}\n", fdl_core::api::util::app_url::host(&home.base).replace('_', ":"), c.link())
@@ -315,14 +315,14 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
         "server" => {
             let data = home.data.clone();
             match a.pos.get(1).map(String::as_str) {
-                None => { *out += &if json_out { format!("{}\n", json!({ "server": home.base, "own": home.self_hosted() })) } else { format!("{}{}\n", home.base, if home.self_hosted() { " (your own)" } else { " (Quiet's service)" }) }; }
+                None => { *out += &if json_out { format!("{}\n", json!({ "server": home.base, "own": home.self_hosted() })) } else { format!("{}{}\n", home.base, if home.self_hosted() { " (your own)" } else { " (Halo notes's service)" }) }; }
                 Some("official") => {
                     local::select(&data, None).map_err(err)?;
-                    *out += &format!("this computer syncs with Quiet's service again ({})\n", local::official_base());
+                    *out += &format!("this computer syncs with Halo notes's service again ({})\n", local::official_base());
                 }
                 Some(addr) => {
                     let base = fdl_core::api::util::app_url::server_base(addr).ok_or_else(|| fail("bad_args", format!("{addr:?} isn't a server address")))?;
-                    if Home::for_base(&base).token().is_none() { return Err(fail("not_connected", format!("this computer hasn't connected to {base}")).hint("`quiet sync connect LINK` connects with its link")) }
+                    if Home::for_base(&base).token().is_none() { return Err(fail("not_connected", format!("this computer hasn't connected to {base}")).hint("`halo-note --cli sync connect LINK` connects with its link")) }
                     local::select(&data, Some(&base)).map_err(err)?;
                     *out += &format!("this computer syncs with {base} again\n");
                 }
@@ -335,7 +335,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let p = api(&home).pair_code().map_err(|e| noting(&home, e))?;
             let c = Connection::parse(&p.link).ok_or_else(|| fail("sync", "the server sent a link this version can't read"))?;
             if json_out { *out += &format!("{}\n", json!({ "link": p.link, "app_link": c.app_link(), "expires": p.expires })); return Ok(()) }
-            *out += &format!("{}\nScan it with the phone's camera and choose Open in Quiet, or paste this link in Quiet on the other device (Settings › Sync › Your own server):\n{}\nIt works once, until {}.\n", local::qr_text(&c.app_link()), p.link, fmt_time(p.expires));
+            *out += &format!("{}\nScan it with the phone's camera and choose Open in Halo notes, or paste this link in Halo notes on the other device (Settings › Sync › Your own server):\n{}\nIt works once, until {}.\n", local::qr_text(&c.app_link()), p.link, fmt_time(p.expires));
             Ok(())
         }
         "rotate-key" => {
@@ -351,7 +351,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let token = cf_token(a)?;
             let cf = local::http_for(deploy::API, None);
             deploy::upgrade(&*cf, &token, a.get("account"), &name, env!("CARGO_PKG_VERSION")).map_err(deploy_err)?;
-            *out += &format!("{name} now runs the server of Quiet {}\n", env!("CARGO_PKG_VERSION"));
+            *out += &format!("{name} now runs the server of Halo notes {}\n", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
         "login" if a.has("email") || a.get("email").is_some() => {
@@ -369,7 +369,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                     local::sign_in(&home, http(&home), &t, PLATFORM).map_err(reach)?
                 }
                 None => {
-                    let p = signin::begin().map_err(|e| err(e).hint("set QUIET_GOOGLE_DESKTOP_CLIENT_ID, or use a build that has it"))?;
+                    let p = signin::begin().map_err(|e| err(e).hint("set HALO_NOTES_GOOGLE_DESKTOP_CLIENT_ID, or use a build that has it"))?;
                     open_browser(&p.url);
                     let c = p.wait_code(&format!("{}/signed-in", local::web_base(&home.base)), &|| false).map_err(err)?;
                     let h = http(&home);
@@ -385,7 +385,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             *out += &if json_out { "{\"signed_out\":true}\n".into() } else { "signed out; the folders stay as they are on this computer\n".to_string() };
             Ok(())
         }
-        // Which proxy sync goes through, and whether Quiet's server and Google's sign-in can be reached through it.
+        // Which proxy sync goes through, and whether Halo notes's server and Google's sign-in can be reached through it.
         "check" => {
             use fdl_core::api::sync::proxy;
             use fdl_core::api::sync::remote::{Http, Request, UreqHttp};
@@ -398,19 +398,19 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                 let ms = t.elapsed().as_millis() as u64;
                 match res { Ok(x) => json!({ "ok": true, "status": x.status, "ms": ms, "via": h.way().flatten().unwrap_or_else(|| "direct".into()) }), Err(e) => json!({ "ok": false, "error": e.to_string(), "ms": ms }) }
             };
-            let quiet = probe(format!("{}/v1/status", home.base.trim_end_matches('/')));
+            let halo = probe(format!("{}/v1/status", home.base.trim_end_matches('/')));
             let google = probe("https://oauth2.googleapis.com/".into());
             let own = home.self_hosted();
             let host = home.base.split("://").nth(1).unwrap_or(&home.base).trim_end_matches('/').to_string();
             // what to try when the server can't be reached: the proxy; for workers.dev, a domain of one's own
-            let hint = (quiet["ok"] != true).then(|| format!("{}{}",
-                if r.proxies.is_empty() { "no proxy is in use: if the browser reaches it through a proxy, give Quiet the proxy's address (Settings › Network & Privacy › Proxy, or HTTPS_PROXY) or turn on the proxy app's TUN mode" } else { "the proxy above didn't get through: check that it is running and that it can reach the server" },
-                if host.ends_with(".workers.dev") { "; workers.dev addresses are unreliable in some regions (mainland China): add a custom domain to the Worker on Cloudflare and connect with the link's address replaced by it (or `quiet sync deploy --domain HOST`)" } else { "" }));
-            let v = json!({ "proxy": { "from": from, "proxies": r.proxies, "direct": r.direct }, "server": { "host": host, "own": own }, "quiet": quiet, "google": google, "hint": hint });
+            let hint = (halo["ok"] != true).then(|| format!("{}{}",
+                if r.proxies.is_empty() { "no proxy is in use: if the browser reaches it through a proxy, give Halo notes the proxy's address (Settings › Network & Privacy › Proxy, or HTTPS_PROXY) or turn on the proxy app's TUN mode" } else { "the proxy above didn't get through: check that it is running and that it can reach the server" },
+                if host.ends_with(".workers.dev") { "; workers.dev addresses are unreliable in some regions (mainland China): add a custom domain to the Worker on Cloudflare and connect with the link's address replaced by it (or `halo-note --cli sync deploy --domain HOST`)" } else { "" }));
+            let v = json!({ "proxy": { "from": from, "proxies": r.proxies, "direct": r.direct }, "server": { "host": host, "own": own }, "halo": halo, "google": google, "hint": hint });
             if json_out { *out += &format!("{v}\n"); return Ok(()) }
             *out += &format!("proxy: {from}{}\n", if r.proxies.is_empty() { String::new() } else { format!(": {}{}", r.proxies.join(", "), if r.direct { ", then direct" } else { "" }) });
             let name = if own { format!("{host} (your own server)") } else { host.clone() };
-            for (name, x) in [(name, &v["quiet"]), ("oauth2.googleapis.com (Google sign-in)".into(), &v["google"])] {
+            for (name, x) in [(name, &v["halo"]), ("oauth2.googleapis.com (Google sign-in)".into(), &v["google"])] {
                 *out += &if x["ok"] == true { format!("{name}: reachable via {} ({} ms)\n", x["via"].as_str().unwrap_or(""), x["ms"]) } else { format!("{name}: can't connect: {}\n", x["error"].as_str().unwrap_or("")) };
             }
             if let Some(h) = v["hint"].as_str() { *out += &format!("hint: {h}\n"); }
@@ -422,24 +422,24 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let own = s.server.as_ref().map(|v| fdl_core::api::util::app_url::host(&v.base).replace('_', ":"));
             *out += &match &s.account {
                 AccountState::SignedIn { .. } if let Some(h) = &own => format!("connected to your server {h}{}\n", s.usage.map(|u| format!(", {} of {} used", size(u.current + u.history), size(u.quota))).unwrap_or_default()),
-                AccountState::SignedOut | AccountState::SigningIn | AccountState::Expired { .. } if let Some(h) = &own => format!("not connected to your server {h} (`quiet sync connect LINK`, or `quiet sync server official`)\n"),
-                AccountState::SignedOut | AccountState::SigningIn => "not signed in (`quiet sync login`)\n".to_string(),
+                AccountState::SignedOut | AccountState::SigningIn | AccountState::Expired { .. } if let Some(h) = &own => format!("not connected to your server {h} (`halo-note --cli sync connect LINK`, or `halo-note --cli sync server official`)\n"),
+                AccountState::SignedOut | AccountState::SigningIn => "not signed in (`halo-note --cli sync login`)\n".to_string(),
                 AccountState::SignedIn { email, .. } => format!("signed in as {email}{}\n", s.usage.map(|u| format!(", {} of {} used", size(u.current + u.history), size(u.quota))).unwrap_or_default()),
-                AccountState::Expired { email } => format!("the sign-in of {email} ran out (`quiet sync login`)\n"),
+                AccountState::Expired { email } => format!("the sign-in of {email} ran out (`halo-note --cli sync login`)\n"),
             };
-            if local::switched_off(&home.data) { *out += "cloud sync is off on this device; the folders here don't sync (`quiet sync on`)\n"; return Ok(()) }
+            if local::switched_off(&home.data) { *out += "cloud sync is off on this device; the folders here don't sync (`halo-note --cli sync on`)\n"; return Ok(()) }
             for f in &s.folders {
                 let c = if f.conflicts > 0 { format!(", {} conflict(s)", f.conflicts) } else { String::new() };
                 *out += &format!("{}\t{}{c}\n", f.name, state_line(&f.state));
             }
-            for l in &s.elsewhere { *out += &format!("{}\tin the cloud only (`quiet sync clone {} DEST`)\n", l.name, l.id); }
+            for l in &s.elsewhere { *out += &format!("{}\tin the cloud only (`halo-note --cli sync clone {} DEST`)\n", l.name, l.id); }
             Ok(())
         }
         // 设置 › 同步's 云同步 switch, this device's every folder at once (no folder named)
         "on" | "off" if a.pos.get(1).is_none() => {
             let on = sub == "on";
             local::set_switch(&home.data, on).map_err(|e| fail("local", e.to_string()))?;
-            *out += &if json_out { format!("{}\n", json!({ "sync": on })) } else if on { "cloud sync is on; the folders here sync again (Quiet takes it up when it comes forward)\n".to_string() } else { "cloud sync is off on this device: no folder syncs, the files here and in the cloud stay, and you stay signed in (`quiet sync on`)\n".to_string() };
+            *out += &if json_out { format!("{}\n", json!({ "sync": on })) } else if on { "cloud sync is on; the folders here sync again (Halo notes takes it up when it comes forward)\n".to_string() } else { "cloud sync is off on this device: no folder syncs, the files here and in the cloud stay, and you stay signed in (`halo-note --cli sync on`)\n".to_string() };
             Ok(())
         }
         "on" => {
@@ -453,7 +453,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                 (Some(lib), true) => {
                     let mut libs = api.libraries().map_err(|e| noting(&home, e))?;
                     home.open_names(&api, &mut libs, &mut Default::default());
-                    let id = libs.iter().find(|l| l.id == lib || l.name == lib).map(|l| l.id.clone()).ok_or_else(|| fail("not_found", format!("no cloud folder {lib}")).hint("`quiet sync list-remote` lists them"))?;
+                    let id = libs.iter().find(|l| l.id == lib || l.name == lib).map(|l| l.id.clone()).ok_or_else(|| fail("not_found", format!("no cloud folder {lib}")).hint("`halo-note --cli sync list-remote` lists them"))?;
                     let (link, shot) = local::merge_into(&home, &api, &t.key, &t.path, &name_of(&t.path), &id).map_err(|e| noting(&home, e))?;
                     if !json_out { *out += &format!("{} put together with the cloud folder {id}; a copy of it as it was is at {}\n", name_of(&t.path), shot.display()); }
                     link
@@ -468,7 +468,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                         home.open_names(&api, &mut libs, &mut Default::default());
                         let name = name_of(&t.path);
                         if let Some(o) = libs.iter().find(|l| l.id != link.library && l.name == name && !home.load().folders.iter().any(|f| f.library == l.id)) {
-                            *out += &format!("the cloud has another {name} ({}); this one went up apart. To put the two together: quiet sync on {name} --join {} --merge\n", o.id, o.id);
+                            *out += &format!("the cloud has another {name} ({}); this one went up apart. To put the two together: halo-note --cli sync on {name} --join {} --merge\n", o.id, o.id);
                         }
                     }
                     link
@@ -486,7 +486,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             Ok(())
         }
         "now" => {
-            if local::switched_off(&home.data) { return Err(fail("sync_off", "cloud sync is off on this device").hint("`quiet sync on` turns it on")) }
+            if local::switched_off(&home.data) { return Err(fail("sync_off", "cloud sync is off on this device").hint("`halo-note --cli sync on` turns it on")) }
             let run = run(&home)?;
             let keys: Vec<String> = match a.pos.get(1) {
                 Some(spec) => {
@@ -495,14 +495,14 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
                         // Synced before (signed out since): `on` connects it to that cloud folder again, not a new one.
                         let before = fdl_core::api::sync::engine::State::load(&home.state_dir(&t.key)).is_ok_and(|s| !s.repo.is_empty());
                         let what = if before { "connects it to its cloud folder again" } else { "turns it on" };
-                        return Err(fail("not_synced", format!("{} doesn't sync", name_of(&t.path))).hint(format!("`quiet sync on {spec}` {what}")))
+                        return Err(fail("not_synced", format!("{} doesn't sync", name_of(&t.path))).hint(format!("`halo-note --cli sync on {spec}` {what}")))
                     }
                     if a.has("merge") { home.update(|c| if let Some(l) = c.link_mut(&t.key) { l.merge = true }).map_err(err)?; }
                     vec![t.key]
                 }
                 None => home.load().folders.iter().map(|l| l.key.clone()).collect(),
             };
-            if keys.is_empty() { *out += "no folder syncs yet (`quiet sync on FOLDER`)\n"; return Ok(()) }
+            if keys.is_empty() { *out += "no folder syncs yet (`halo-note --cli sync on FOLDER`)\n"; return Ok(()) }
             let all = a.pos.get(1).is_none();
             let mut states = serde_json::Map::new();
             let mut text = String::new();
@@ -545,21 +545,21 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
         }
         "clone" => {
             let run = run(&home)?;
-            let lib = library(&home, arg(1, "a library (`quiet sync list-remote`)")?)?;
+            let lib = library(&home, arg(1, "a library (`halo-note --cli sync list-remote`)")?)?;
             let dest = std::path::absolute(arg(2, "where to put it")?).map_err(|e| fail("bad_args", e.to_string()))?;
             let (entries, fixed) = TopFolders::entries();
-            if fixed { return Err(fail("fixed", "this run's folder list is fixed (QUIET_MD_HOME is set)").hint("set QUIET_MD_FOLDERS too, or unset QUIET_MD_HOME")) }
+            if fixed { return Err(fail("fixed", "this run's folder list is fixed (HALO_NOTES_HOME is set)").hint("set HALO_NOTES_FOLDERS too, or unset HALO_NOTES_HOME")) }
             let key = clone(&run, &lib, &dest, entries).map_err(|e| noting(&home, e))?;
-            *out += &if json_out { format!("{}\n", json!({ "library": lib.id, "path": dest, "key": key })) } else { format!("{} downloaded to {} and added to Quiet's folders; it syncs from now on\n", lib.name, dest.display()) };
+            *out += &if json_out { format!("{}\n", json!({ "library": lib.id, "path": dest, "key": key })) } else { format!("{} downloaded to {} and added to Halo notes's folders; it syncs from now on\n", lib.name, dest.display()) };
             Ok(())
         }
         "devices" => {
             run(&home)?;
             if a.pos.get(1).map(String::as_str) == Some("sign-out") {
-                let id = arg(2, "a device's id (from `quiet sync devices`)")?;
+                let id = arg(2, "a device's id (from `halo-note --cli sync devices`)")?;
                 let ds = api(&home).sessions().map_err(|e| noting(&home, e))?;
-                let d = ds.iter().find(|d| d.id.starts_with(id) && !id.is_empty()).ok_or_else(|| fail("not_found", format!("no device {id:?}")).hint("`quiet sync devices` lists them"))?;
-                if d.current { return Err(fail("usage", "that is this computer").hint("`quiet sync logout` signs it out")) }
+                let d = ds.iter().find(|d| d.id.starts_with(id) && !id.is_empty()).ok_or_else(|| fail("not_found", format!("no device {id:?}")).hint("`halo-note --cli sync devices` lists them"))?;
+                if d.current { return Err(fail("usage", "that is this computer").hint("`halo-note --cli sync logout` signs it out")) }
                 api(&home).revoke(Some(&d.id)).map_err(|e| noting(&home, e))?;
                 *out += &if json_out { format!("{}\n", json!({ "signed_out": d.id })) } else { format!("signed out {}; its folders stay on it\n", d.device_name) };
                 return Ok(());
@@ -596,10 +596,10 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let (link, rel) = doc(&home, arg(1, "a document")?)?;
             let pick = match a.get("keep") {
                 Some("mine") => Pick::Mine, Some("theirs") => Pick::Theirs, Some("both") => Pick::Both,
-                _ => return Err(fail("usage", "--keep mine, theirs or both").hint("quiet sync resolve FOLDER/doc.xml --keep both")),
+                _ => return Err(fail("usage", "--keep mine, theirs or both").hint("halo-note --cli sync resolve FOLDER/doc.xml --keep both")),
             };
             let records: Vec<_> = conflict::pending(&home.data, &link.key, &link.path).into_iter().filter(|p| p.path == rel).collect();
-            if records.is_empty() { return Err(fail("not_found", format!("{rel} has nothing to review")).hint("`quiet sync conflicts` lists what has")) }
+            if records.is_empty() { return Err(fail("not_found", format!("{rel} has nothing to review")).hint("`halo-note --cli sync conflicts` lists what has")) }
             for p in &records { conflict::settle(&link.path, &p.record, pick).map_err(err)? }
             *out += &if json_out { format!("{}\n", json!({ "folder": name_of(&link.path), "path": rel, "settled": records.len() })) }
                 else { format!("{}/{rel}: kept {}{}\n", name_of(&link.path), match pick { Pick::Mine => "this device's", Pick::Theirs => "theirs", Pick::Both => "both" }, if records.len() > 1 { format!(" ({} records)", records.len()) } else { String::new() }) };
@@ -620,11 +620,11 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
         "restore" => {
             let run = run(&home)?;
             let (link, rel) = doc(&home, arg(1, "a document")?)?;
-            let which = arg(2, "a version (from `quiet sync history DOC`)")?;
+            let which = arg(2, "a version (from `halo-note --cli sync history DOC`)")?;
             let vs = api(&home).history(&link.library, &rel).map_err(|e| noting(&home, e))?;
             let v: &FileVersion = match which.parse::<usize>() {
                 Ok(n) if n >= 1 && n <= vs.len() && which.len() < 6 => &vs[n - 1],
-                _ => vs.iter().find(|v| v.commit.starts_with(which)).ok_or_else(|| fail("not_found", format!("no version {which:?} of {rel}")).hint("`quiet sync history DOC` lists them"))?,
+                _ => vs.iter().find(|v| v.commit.starts_with(which)).ok_or_else(|| fail("not_found", format!("no version {which:?} of {rel}")).hint("`halo-note --cli sync history DOC` lists them"))?,
             };
             if v.sha.is_none() { return Err(fail("bad_args", "that version is the file's removal").hint("pick an earlier one")) }
             let bytes = local::version(&run, &link.library, &v.commit, &rel).map_err(|e| noting(&home, e))?;
@@ -655,26 +655,26 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             run(&home)?;
             space(&home, a, json_out, out)
         }
-        x => Err(fail("usage", format!("unknown sync command {x:?}")).hint("`quiet help sync` lists them")),
+        x => Err(fail("usage", format!("unknown sync command {x:?}")).hint("`halo-note --cli help sync` lists them")),
     }
 }
 
 
-/// `quiet sync space …` (docs/design/cloud-space.md): the account's space and each folder's share; one folder's
-/// files, history or duplicates; clearing history (all, older than, deleted files', `.quiet/`'s, some files');
+/// `halo-note --cli sync space …` (docs/design/cloud-space.md): the account's space and each folder's share; one folder's
+/// files, history or duplicates; clearing history (all, older than, deleted files', `.halo/`'s, some files');
 /// deleting a library from the cloud (`remove`, 30 days to bring it back) or for good (`purge`).
 fn space(home: &Home, a: &Args, json_out: bool, out: &mut String) -> R<()> {
     let ap = api(home);
     let sp = ap.space().map_err(|e| noting(home, e))?;
-    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help sync` shows how to call it"));
+    let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`halo-note --cli help sync` shows how to call it"));
     let find = |spec: &str, gone: bool| -> R<api::LibrarySpace> {
         let pool = if gone { &sp.deleted } else { &sp.libraries };
         let hits: Vec<&api::LibrarySpace> = pool.iter().filter(|l| l.id == spec || l.name.eq_ignore_ascii_case(spec)).collect();
         match hits.len() {
             1 => Ok(hits[0].clone()),
-            0 if gone => Err(fail("not_found", format!("no library {spec:?} removed from the cloud")).hint("`quiet sync space` lists them")),
-            0 => Err(fail("not_found", format!("no library {spec:?} in the cloud")).hint("`quiet sync space` lists them")),
-            _ => Err(fail("ambiguous", format!("several libraries are called {spec:?}")).hint("pass its id (`quiet sync space --json`)")),
+            0 if gone => Err(fail("not_found", format!("no library {spec:?} removed from the cloud")).hint("`halo-note --cli sync space` lists them")),
+            0 => Err(fail("not_found", format!("no library {spec:?} in the cloud")).hint("`halo-note --cli sync space` lists them")),
+            _ => Err(fail("ambiguous", format!("several libraries are called {spec:?}")).hint("pass its id (`halo-note --cli sync space --json`)")),
         }
     };
     match a.pos.get(1).map(String::as_str) {
@@ -692,17 +692,17 @@ fn space(home: &Home, a: &Args, json_out: bool, out: &mut String) -> R<()> {
                     if x.files > 0 { *out += &format!("    {what}\t{} in {}\n", size_b(x.bytes), x.files) }
                 }
                 *out += &format!("  version history\t{}\n", size_b(l.history.bytes));
-                if l.history_deleted.bytes > 0 { *out += &format!("    of deleted files\t{} (`quiet sync space clear {} --deleted`)\n", size_b(l.history_deleted.bytes), l.name) }
+                if l.history_deleted.bytes > 0 { *out += &format!("    of deleted files\t{} (`halo-note --cli sync space clear {} --deleted`)\n", size_b(l.history_deleted.bytes), l.name) }
                 let ag = l.history_age;
                 for (d, b) in [(7, ag.d7), (30, ag.d30), (90, ag.d90)] { if b > 0 { *out += &format!("    older than {d} days\tabout {} (`--older-than {d}d`)\n", size_b(b)) } }
                 if l.duplicates.groups > 0 { *out += &format!("  duplicates\t{} files in {} groups, {} (stored once in the cloud)\n", l.duplicates.files, l.duplicates.groups, size_b(l.duplicates.bytes)) }
             }
-            if !sp.deleted.is_empty() { *out += "\nremoved from the cloud (`quiet sync space purge LIBRARY` deletes one for good):\n" }
+            if !sp.deleted.is_empty() { *out += "\nremoved from the cloud (`halo-note --cli sync space purge LIBRARY` deletes one for good):\n" }
             for l in &sp.deleted { *out += &format!("{}\t{}\t{}\tremoved {}\n", l.name, l.id, size_b(l.current.bytes + l.history.bytes), l.deleted.map(fmt_time).unwrap_or_default()) }
             Ok(())
         }
         Some("clear") => {
-            let l = find(arg(2, "a library (`quiet sync space`)")?, false)?;
+            let l = find(arg(2, "a library (`halo-note --cli sync space`)")?, false)?;
             let mut what = api::ClearHistory { paths: a.all("path").to_vec(), deleted: a.has("deleted"), internal: a.has("internal"), ..Default::default() };
             if let Some(o) = a.get("older-than") {
                 if !what.all() { return Err(fail("usage", "--older-than goes alone").hint("clear files' history in a second call")) }
@@ -716,14 +716,14 @@ fn space(home: &Home, a: &Args, json_out: bool, out: &mut String) -> R<()> {
             Ok(())
         }
         Some("remove") => {
-            let l = find(arg(2, "a library (`quiet sync space`)")?, false)?;
-            if home.load().folders.iter().any(|f| f.library == l.id) { return Err(fail("synced_here", format!("{} syncs with a folder on this computer", l.name)).hint("`quiet sync off FOLDER` first")) }
+            let l = find(arg(2, "a library (`halo-note --cli sync space`)")?, false)?;
+            if home.load().folders.iter().any(|f| f.library == l.id) { return Err(fail("synced_here", format!("{} syncs with a folder on this computer", l.name)).hint("`halo-note --cli sync off FOLDER` first")) }
             ap.remove(&l.id).map_err(|e| noting(home, e))?;
             *out += &if json_out { format!("{}\n", json!({ "removed": l.id })) } else { format!("{} is removed from the cloud; it can be brought back for 30 days\n", l.name) };
             Ok(())
         }
         Some("purge") => {
-            let l = find(arg(2, "a library removed from the cloud (`quiet sync space`)")?, true)?;
+            let l = find(arg(2, "a library removed from the cloud (`halo-note --cli sync space`)")?, true)?;
             ap.purge(&l.id).map_err(|e| noting(home, e))?;
             *out += &if json_out { format!("{}\n", json!({ "purged": l.id })) } else { format!("{} is deleted for good\n", l.name) };
             Ok(())
@@ -783,8 +783,8 @@ fn library(home: &Home, spec: &str) -> R<Library> {
     let hits: Vec<Library> = libs.into_iter().filter(|l| l.id == spec || l.name == spec).collect();
     match hits.len() {
         1 => Ok(hits.into_iter().next().unwrap()),
-        0 => Err(fail("not_found", format!("no library {spec:?} in the cloud")).hint("`quiet sync list-remote` lists them")),
-        _ => Err(fail("ambiguous", format!("several libraries are called {spec:?}")).hint("pass its id (`quiet sync list-remote`)")),
+        0 => Err(fail("not_found", format!("no library {spec:?} in the cloud")).hint("`halo-note --cli sync list-remote` lists them")),
+        _ => Err(fail("ambiguous", format!("several libraries are called {spec:?}")).hint("pass its id (`halo-note --cli sync list-remote`)")),
     }
 }
 
@@ -806,8 +806,8 @@ fn doc(home: &Home, spec: &str) -> R<(Link, String)> {
     Err(fail("not_found", format!("{spec:?} isn't in a synced folder")).hint("write it as FOLDER/path/to/doc.xml, or give its path on disk"))
 }
 
-/// Downloads `lib` into `dest` (new or empty), then adds it to the folders Quiet lists and links it: synced
-/// first under a stand-in key, so the folder's `.quiet/` is the library's own when Quiet opens it.
+/// Downloads `lib` into `dest` (new or empty), then adds it to the folders Halo notes lists and links it: synced
+/// first under a stand-in key, so the folder's `.halo/` is the library's own when Halo notes opens it.
 fn clone(run: &Run, lib: &Library, dest: &Path, entries: Vec<TopFolderEntry>) -> Result<String, Error> {
     local::empty_dest(dest)?;
     let temp = format!("clone-{}", uuid::Uuid::new_v4().simple());
@@ -825,7 +825,7 @@ fn clone(run: &Run, lib: &Library, dest: &Path, entries: Vec<TopFolderEntry>) ->
     Ok(key)
 }
 
-/// The status as `quiet sync status --json` and the app show it.
+/// The status as `halo-note --cli sync status --json` and the app show it.
 pub fn status(home: &Home) -> CloudStatus {
     let c = home.load();
     let account = match (&c.user, home.token()) {

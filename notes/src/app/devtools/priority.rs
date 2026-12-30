@@ -22,7 +22,7 @@ pub(super) fn step(phase: &str, ws: &mut Workspace, window: &mut Window, cx: &mu
         "wiki" | "relative" => {
             let link = ws.editor.as_ref().unwrap().read(cx).core.doc.blocks.iter()
                 .flat_map(|b| &b.text.runs).filter_map(|r| r.marks.link.as_deref())
-                .find(|s| s.starts_with("quiet-wiki:") == (phase == "wiki")).unwrap().to_owned();
+                .find(|s| s.starts_with("halo-wiki:") == (phase == "wiki")).unwrap().to_owned();
             // Dispatch the editor's internal navigation event. No system URL handler.
             ws.editor.as_ref().unwrap().update(cx, |_, cx| cx.emit(crate::editor::view::EditorEvent::OpenRelative(link, crate::shell::OpenIn::Here)));
         }

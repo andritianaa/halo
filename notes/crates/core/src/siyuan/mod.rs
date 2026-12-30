@@ -193,7 +193,7 @@ pub fn open(path: &Path) -> anyhow::Result<Source> {
     let mut src = Source { notebooks: vec![], assets: vec![], avs: vec![], unpacked: None };
     if path.fs_is_file() {
         let bytes = crate::vfs::read_bounded(path, ZIP_LIMIT)?;
-        let dir = crate::vfs::temp_dir().join(format!("quiet-md-siyuan-{}", uuid::Uuid::new_v4()));
+        let dir = crate::vfs::temp_dir().join(format!("halo-notes-siyuan-{}", uuid::Uuid::new_v4()));
         src.unpacked = Some(dir.clone());
         zip::unpack(&bytes, &dir)?;
         // The export's one folder (`<notebook or document>/`), else the zip's top.

@@ -41,9 +41,9 @@ fn text(z: &BTreeMap<String, Vec<u8>>, name: &str) -> String { String::from_utf8
 /// in a visible `assets/` and the page points at it, from the zip's folder (DocxXML) or the file (Markdown).
 #[test]
 fn a_folder_takes_the_pictures_its_pages_use() {
-    let d = crate::vfs::TestDir::new("quiet-zip-export");
+    let d = crate::vfs::TestDir::new("halo-zip-export");
     let top = d.path().join("库");
-    put(&top, ".quiet/format.json", b"{}");
+    put(&top, ".halo/format.json", b"{}");
     put(&top, ".assets/p 1.png", b"PNGDATA1");
     put(&top, ".assets/cover.jpg", b"JPEG");
     put(&top, ".assets/q.png", b"PNGQ");
@@ -55,7 +55,7 @@ fn a_folder_takes_the_pictures_its_pages_use() {
     put(&top, "方案/深/m.md", b"![x](../../.assets/q.png)\n");
     put(&top, "方案/板.excalidraw", br#"{"type":"excalidraw","version":2,"elements":[],"files":{"f1":{"id":"f1","mimeType":"image/png","path":".assets/q.png","created":1}}}"#);
     put(&top, "方案/.DS_Store", b"x");
-    put(&top, "方案/.quiet/meta.json", b"{}");
+    put(&top, "方案/.halo/meta.json", b"{}");
     put(&top, "其他.md", b"![](.assets/unused.png)");
     let out = d.path().join("方案.zip");
     let done = export(&top, &top.join("方案"), &out).unwrap();
@@ -67,7 +67,7 @@ fn a_folder_takes_the_pictures_its_pages_use() {
     for (n, b) in [("方案/assets/p 1.png", &b"PNGDATA1"[..]), ("方案/assets/cover.jpg", b"JPEG"), ("方案/assets/q.png", b"PNGQ"), ("方案/assets/files/abc123/报告.pdf", b"%PDF"), ("方案/own.png", b"OWN")] {
         assert_eq!(z.get(n).map(Vec::as_slice), Some(b), "{n}");
     }
-    assert!(!names.iter().any(|n| n.contains("unused") || n.contains(".DS_Store") || n.contains(".quiet") || n.contains("其他")), "{names:?}");
+    assert!(!names.iter().any(|n| n.contains("unused") || n.contains(".DS_Store") || n.contains(".halo") || n.contains("其他")), "{names:?}");
     assert_eq!(done.copied, 4);
     // DocxXML: from the zip's folder
     let page = text(&z, "方案/页.xml");
@@ -93,7 +93,7 @@ fn a_folder_takes_the_pictures_its_pages_use() {
 /// A folder of its own named `assets` keeps its files, and a copy of the same name takes another.
 #[test]
 fn a_top_level_folder_shows_its_pictures() {
-    let d = crate::vfs::TestDir::new("quiet-zip-top");
+    let d = crate::vfs::TestDir::new("halo-zip-top");
     let top = d.path().join("Notes");
     put(&top, ".assets/a.png", b"HIDDEN");
     put(&top, "assets/a.png", b"VISIBLE");
@@ -114,7 +114,7 @@ fn a_top_level_folder_shows_its_pictures() {
 #[test]
 fn tables_bring_their_attachments() {
     if !crate::table::sqlite::available() { return }
-    let d = crate::vfs::TestDir::new("quiet-zip-table");
+    let d = crate::vfs::TestDir::new("halo-zip-table");
     let top = d.path().join("T");
     put(&top, ".assets/files/u1/合同.pdf", b"%PDF-1");
     std::fs::create_dir_all(top.join("F")).unwrap();
@@ -141,7 +141,7 @@ fn tables_bring_their_attachments() {
 /// A picture named but not there stays as written and is reported; a link is not a file.
 #[test]
 fn missing_sources_are_left_and_named() {
-    let d = crate::vfs::TestDir::new("quiet-zip-missing");
+    let d = crate::vfs::TestDir::new("halo-zip-missing");
     let top = d.path().join("T");
     put(&top, "F/a.md", b"![](../.assets/gone.png) [site](https://example.com) ![](https://example.com/x.png)\n");
     let plan = plan(&top, &top.join("F")).unwrap();
@@ -152,7 +152,7 @@ fn missing_sources_are_left_and_named() {
 /// Deflated and stored entries both read back, and the zip replaces nothing until whole.
 #[test]
 fn the_zip_reads_back() {
-    let d = crate::vfs::TestDir::new("quiet-zip-write");
+    let d = crate::vfs::TestDir::new("halo-zip-write");
     let src = d.path().join("big.txt");
     std::fs::write(&src, "重复的内容 ".repeat(10_000)).unwrap();
     let plan = Plan { root: "根".into(), entries: vec![

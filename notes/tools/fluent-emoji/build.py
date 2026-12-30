@@ -1,4 +1,4 @@
-"""Fluent Emoji (Microsoft, MIT) as Quiet's emoji: a shaping font and its pictures.
+"""Fluent Emoji (Microsoft, MIT) as Halo notes's emoji: a shaping font and its pictures.
 
     python3 -m venv /tmp/fe && /tmp/fe/bin/pip install fonttools pillow
     git clone --filter=blob:none --no-checkout --depth 1 https://github.com/microsoft/fluentui-emoji <repo>
@@ -6,7 +6,7 @@
     /tmp/fe/bin/python tools/fluent-emoji/build.py <repo> assets/fonts/emoji/fluent
 
 Takes only the emoji listed in subset.txt (the most used, default skin tone). Writes
-QuietFluentEmoji.ttf, a font with no outlines: one empty glyph a picture, reached from its
+HaloFluentEmoji.ttf, a font with no outlines: one empty glyph a picture, reached from its
 code point or, for a sequence (ZWJ, keycaps, FE0F), by a `ccmp` ligature, 1em wide as
 Apple Color Emoji's; and fluent-3d.pack, the pictures (WebP, PX square) by glyph and the sequences the
 font covers, which the app reads (src/emoji_style.rs) to route emoji to the font and draw them.
@@ -85,8 +85,8 @@ empty = TTGlyphPen(None).glyph()
 fb.setupGlyf({g: empty for g in order})
 fb.setupHorizontalMetrics({g: (advance[g], 0) for g in order})
 fb.setupHorizontalHeader(ascent=ASCENT, descent=-DESCENT)
-name = "Quiet Fluent Emoji"
-fb.setupNameTable({"familyName": name, "styleName": "Regular", "uniqueFontIdentifier": "QuietFluentEmoji-Regular", "fullName": name, "psName": "QuietFluentEmoji-Regular",
+name = "Halo notes Fluent Emoji"
+fb.setupNameTable({"familyName": name, "styleName": "Regular", "uniqueFontIdentifier": "HaloFluentEmoji-Regular", "fullName": name, "psName": "HaloFluentEmoji-Regular",
                    "version": "Version 1.0", "copyright": "Fluent Emoji (c) Microsoft Corporation, MIT License"})
 fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=-DESCENT, usWinAscent=ASCENT, usWinDescent=DESCENT)
 fb.setupPost()
@@ -96,7 +96,7 @@ addOpenTypeFeaturesFromString(fb.font, "\n".join(fea))
 head = fb.font["head"]
 head.xMin, head.yMin, head.xMax, head.yMax = 0, -int(0.35 * UPEM), int(1.35 * UPEM), int(1.3 * UPEM)
 fb.font.recalcBBoxes = False
-fb.save(out / "QuietFluentEmoji.ttf")
+fb.save(out / "HaloFluentEmoji.ttf")
 
 gid = {g: i for i, g in enumerate(order)}
 blobs = []

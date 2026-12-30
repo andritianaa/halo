@@ -1,12 +1,12 @@
 //! Who wrote each file of a library since it last went to the cloud
-//! (docs/design/history-and-sync.md §4): the commit's `Quiet-By:` trailer names
-//! them, and a page open in Quiet whose save merges an agent's change names who
+//! (docs/design/history-and-sync.md §4): the commit's `Halo-By:` trailer names
+//! them, and a page open in Halo notes whose save merges an agent's change names who
 //! made it. `vfs`'s writes, renames and removals are held in memory (`journal`); a
 //! library's are held while its write lock is held and kept, a batch
 //! at a time, when it goes (`flush`): a move of a thousand files is one write.
 //!
 //! An agent's write (the CLI, MCP, a script) is noted under its name and its
-//! batch (one per process: the round an undo takes back); one of Quiet's own
+//! batch (one per process: the round an undo takes back); one of Halo notes's own
 //! saves marks the file's note as yours too (an agent's change merged into a
 //! page open there keeps its name); sync's own writes say nothing (`unrecorded`). The notes are in this computer's local
 //! data (`writers/<library id>.json`), never in the library; a commit that
@@ -22,12 +22,12 @@ use crate::journal::Op;
 
 /// Notes kept per library at most (a folder that never syncs keeps the newest).
 pub const MAX: usize = 20_000;
-pub const TRAILER: &str = "Quiet-By: ";
-/// Quiet's own saves, as `provenance::Actor::writer_name` names them.
+pub const TRAILER: &str = "Halo-By: ";
+/// Halo notes's own saves, as `provenance::Actor::writer_name` names them.
 pub const YOU: &str = "你";
 /// The person a commit from this computer is by (`set_person`: 你的资料's name), one line under the
-/// `Quiet-By:` lines; the version history names them where it named the device alone or 你.
-pub const PERSON: &str = "Quiet-Person: ";
+/// `Halo-By:` lines; the version history names them where it named the device alone or 你.
+pub const PERSON: &str = "Halo-Person: ";
 
 static PERSON_NAME: Mutex<Option<String>> = Mutex::new(None);
 
@@ -48,14 +48,14 @@ pub struct Note {
     /// Removed (or moved away) by them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gone: bool,
-    /// Saved in Quiet since (the agent's change merged into a page open there, say): yours too.
+    /// Saved in Halo notes since (the agent's change merged into a page open there, say): yours too.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub yours: bool,
 }
 
 pub type Notes = BTreeMap<String, Note>;
 
-/// `p` relative to `dir`, `/`-separated; None for what isn't a library file (Quiet's own `.quiet/`, a temporary file).
+/// `p` relative to `dir`, `/`-separated; None for what isn't a library file (Halo notes's own `.halo/`, a temporary file).
 fn rel(dir: &Path, p: &Path) -> Option<String> {
     let r = p.strip_prefix(dir).ok()?;
     let s = r.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
@@ -67,10 +67,10 @@ fn temporary(s: &str) -> bool { s.strip_suffix(".tmp").and_then(|t| t.rsplit_onc
 
 fn now_ms() -> u64 { web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
 
-/// This process's batch: `QUIET_BATCH` when an agent or script names its round, else one for the process.
+/// This process's batch: `HALO_NOTES_BATCH` when an agent or script names its round, else one for the process.
 pub fn batch() -> String {
     static B: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    B.get_or_init(|| std::env::var("QUIET_BATCH").ok().filter(|b| !b.trim().is_empty()).unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string()[..12].to_string())).clone()
+    B.get_or_init(|| std::env::var("HALO_NOTES_BATCH").ok().filter(|b| !b.trim().is_empty()).unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string()[..12].to_string())).clone()
 }
 
 fn under(key: &str, dir: &str) -> bool { key == dir || key.strip_prefix(dir).is_some_and(|r| r.starts_with('/')) }
@@ -80,7 +80,7 @@ fn keys_under(notes: &Notes, dir: &str) -> Vec<String> {
     notes.range::<str, _>((std::ops::Bound::Included(dir), std::ops::Bound::Unbounded)).take_while(|(k, _)| k.starts_with(dir)).filter(|(k, _)| under(k, dir)).map(|(k, _)| k.clone()).collect()
 }
 
-/// Whether Quiet's own saves `ops` change `notes` (they only mark or take away notes).
+/// Whether Halo notes's own saves `ops` change `notes` (they only mark or take away notes).
 pub fn affects(notes: &Notes, ops: &[(Op2, u64)]) -> bool {
     ops.iter().any(|(op, _)| match op {
         Op2::Write(p) => notes.get(p).is_some_and(|n| !n.yours || n.gone),
@@ -88,7 +88,7 @@ pub fn affects(notes: &Notes, ops: &[(Op2, u64)]) -> bool {
     })
 }
 
-/// `ops` applied to `notes`: `who` (with `batch`) for an agent, None for Quiet's own saves.
+/// `ops` applied to `notes`: `who` (with `batch`) for an agent, None for Halo notes's own saves.
 pub fn apply(notes: &mut Notes, ops: &[(Op2, u64)], who: Option<(&str, &str)>) {
     let note = |t: u64, gone: bool| who.map(|(by, batch)| Note { by: by.to_string(), batch: batch.to_string(), t, gone, yours: false });
     for (op, t) in ops {
@@ -140,7 +140,7 @@ fn relative(dir: &Path, op: &Op) -> Option<Op2> {
 fn file(library: &str) -> std::path::PathBuf { crate::app_dirs::local_data_dir().join("writers").join(format!("{library}.json")) }
 
 /// The notes last read or written, by library, with the file's time and size then:
-/// read again only when another process (an agent's `quiet`) has written it since.
+/// read again only when another process (an agent's `halo-note --cli`) has written it since.
 #[cfg(not(target_family = "wasm"))]
 type Cached = std::collections::HashMap<String, (Option<(std::time::SystemTime, u64)>, std::sync::Arc<Notes>)>;
 #[cfg(not(target_family = "wasm"))]
@@ -186,7 +186,7 @@ pub fn flush(dir: &Path) {
         crate::provenance::ActorKind::Sync | crate::provenance::ActorKind::External => {}
         _ if ops.is_empty() => {}
         _ => {
-            // Quiet's own saves only mark or take away notes: most touch none, and nothing is copied or written then.
+            // Halo notes's own saves only mark or take away notes: most touch none, and nothing is copied or written then.
             let held = notes(&library);
             if who.is_some() || affects(&held, &ops) {
                 let mut n = (*held).clone();
@@ -225,7 +225,7 @@ pub fn note(library: &str, rel: &str, by: &str) {
     save(library, notes);
 }
 
-/// Who last wrote `rel` as an agent, if it is noted (and not saved in Quiet since).
+/// Who last wrote `rel` as an agent, if it is noted (and not saved in Halo notes since).
 #[cfg(not(target_family = "wasm"))]
 pub fn last_writer(library: &str, rel: &str) -> Option<String> { notes(library).get(rel).filter(|n| !n.gone && !n.yours).map(|n| n.by.clone()) }
 
@@ -238,9 +238,9 @@ pub fn note_for<'a>(notes: &'a Notes, path: &str) -> Option<&'a Note> {
     }
 }
 
-/// The trailer for a commit of `paths`: a `Quiet-By: <who>\t<batch>\t<path>…`
+/// The trailer for a commit of `paths`: a `Halo-By: <who>\t<batch>\t<path>…`
 /// line for each writer and batch, the one with most files first; a noted
-/// file saved in Quiet since is named under 你 too; paths nobody noted (yours,
+/// file saved in Halo notes since is named under 你 too; paths nobody noted (yours,
 /// another program's) aren't named. Tabs part them, as names and paths may hold spaces.
 pub fn trailer(notes: &Notes, paths: &[String]) -> String {
     let mut by: BTreeMap<(String, String), Vec<&str>> = BTreeMap::new();
@@ -266,7 +266,7 @@ pub fn parse(message: &str) -> Vec<(String, String, Vec<String>)> {
     }).collect()
 }
 
-/// The library `dir` holds (its `.quiet/format.json` id), for the sync engine.
+/// The library `dir` holds (its `.halo/format.json` id), for the sync engine.
 pub fn library_of(dir: &Path) -> Option<String> {
     #[derive(Deserialize)]
     struct Marker { #[serde(default)] id: String }

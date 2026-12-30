@@ -1,5 +1,5 @@
 //! Changing a PDF: the tool in hand and what it draws, the annotation picked, moved and resized, the
-//! changes on their way to the reader (`quiet_pdf::edit`, one after another off the main thread), undo,
+//! changes on their way to the reader (`halo_pdf::edit`, one after another off the main thread), undo,
 //! and the file saved after each. What the tools look like is `tools`.
 //!
 //! A change shows at once: what was drawn stays over the page (`Ghost`) until the page's own picture
@@ -12,8 +12,8 @@ use super::{Hover, PdfView};
 use crate::input::{TextField, TextFieldEvent};
 use crate::l10n::tr;
 use gpui::*;
-use quiet_pdf::Rect;
-use quiet_pdf::edit::{Edit, Look, Mark, Markup, Outline, Pt, Shape, Tick, Touched};
+use halo_pdf::Rect;
+use halo_pdf::edit::{Edit, Look, Mark, Markup, Outline, Pt, Shape, Tick, Touched};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -128,7 +128,7 @@ pub(super) enum Seen {
 /// The change being made: whoever has the lock makes it. The app closing, the main thread waits for
 /// the one at it, or takes it over.
 type Making = Arc<std::sync::Mutex<Option<Ask>>>;
-fn make(doc: &dyn quiet_pdf::Reader, m: &Making) -> Option<(Ask, Result<Option<quiet_pdf::Edited>, quiet_pdf::Error>)> {
+fn make(doc: &dyn halo_pdf::Reader, m: &Making) -> Option<(Ask, Result<Option<halo_pdf::Edited>, halo_pdf::Error>)> {
     let mut m = m.lock().unwrap_or_else(|p| p.into_inner());
     let ask = m.take()?;
     let done = match &ask { Ask::Do { edit, with, .. } => doc.edit(edit, with).map(Some), Ask::Step(back) => doc.step(*back) };
@@ -189,7 +189,7 @@ pub(super) enum Kept { Done((u64, Option<std::time::SystemTime>)), /// Another p
     Beside(PathBuf), Gone, Failed(String) }
 
 /// The changed file to its place, unless it is no longer the one that was read.
-fn keep(path: &Path, was: Option<(u64, Option<std::time::SystemTime>)>, bytes: &quiet_pdf::Bytes) -> Kept {
+fn keep(path: &Path, was: Option<(u64, Option<std::time::SystemTime>)>, bytes: &halo_pdf::Bytes) -> Kept {
     let now = super::stamp(path);
     let [base, tail] = bytes.parts();
     if now.is_none() { return Kept::Gone }
@@ -375,7 +375,7 @@ impl PdfView {
         }), making));
     }
 
-    fn asked(&mut self, ask: Ask, done: Result<Option<quiet_pdf::Edited>, quiet_pdf::Error>, marks: Option<Vec<Mark>>, fields: Option<Vec<quiet_pdf::edit::Field>>, cx: &mut Context<Self>) {
+    fn asked(&mut self, ask: Ask, done: Result<Option<halo_pdf::Edited>, halo_pdf::Error>, marks: Option<Vec<Mark>>, fields: Option<Vec<halo_pdf::edit::Field>>, cx: &mut Context<Self>) {
         let (ghost, pick, quiet) = match &ask { Ask::Do { ghost, pick, quiet, .. } => (*ghost, *pick, *quiet), Ask::Step(_) => (None, false, false) };
         match done {
             Ok(None) => {}
@@ -434,12 +434,12 @@ impl PdfView {
                 let words = matches!(&ask, Ask::Do { edit, .. } if super::content::rewrites(edit));
                 let filled = matches!(&ask, Ask::Do { edit: Edit::Fill { .. }, .. });
                 self.say(match e {
-                    quiet_pdf::Error::Nothing => tr("没有找到可以填写的地方", "Nothing to fill in was found"),
-                    quiet_pdf::Error::Refused(_) if words => tr("这段文字改不了，里面有这台电脑写不出来的字", "These words can’t be changed here. No font on this computer can write some of them."),
-                    quiet_pdf::Error::Refused(_) if filled => tr("这里填不了这个内容，检查一下格式", "That doesn’t fit this field. Check how it is written."),
-                    quiet_pdf::Error::Remains(_) => tr("没能确认这些内容已经删干净，文件没有改动", "It couldn’t be confirmed that everything was removed, so the file wasn’t changed"),
-                    quiet_pdf::Error::Forbidden => tr("文件的作者不允许修改", "The file’s author doesn’t allow changes"),
-                    quiet_pdf::Error::Password => tr("那个文件有密码，先在 Halo notes 里打开它，去掉密码再插入", "That file has a password. Take it off first, then insert it."),
+                    halo_pdf::Error::Nothing => tr("没有找到可以填写的地方", "Nothing to fill in was found"),
+                    halo_pdf::Error::Refused(_) if words => tr("这段文字改不了，里面有这台电脑写不出来的字", "These words can’t be changed here. No font on this computer can write some of them."),
+                    halo_pdf::Error::Refused(_) if filled => tr("这里填不了这个内容，检查一下格式", "That doesn’t fit this field. Check how it is written."),
+                    halo_pdf::Error::Remains(_) => tr("没能确认这些内容已经删干净，文件没有改动", "It couldn’t be confirmed that everything was removed, so the file wasn’t changed"),
+                    halo_pdf::Error::Forbidden => tr("文件的作者不允许修改", "The file’s author doesn’t allow changes"),
+                    halo_pdf::Error::Password => tr("那个文件有密码，先在 Halo notes 里打开它，去掉密码再插入", "That file has a password. Take it off first, then insert it."),
                     _ => tr("没能修改这个文件", "The change couldn’t be made"),
                 }, cx);
             }
@@ -1112,7 +1112,7 @@ impl PdfView {
 }
 
 /// How thick the line of a mark over words `h` high is, in the file as well (pdfcraft's `markup_line_width`): as in
-/// Quiet's documents (`RichTextElement::paint_strikes`; an underline is 1 at 16).
+/// Halo notes's documents (`RichTextElement::paint_strikes`; an underline is 1 at 16).
 pub(super) fn line_width(h: f32, through: bool) -> f32 { (h * if through { 0.1 } else { 0.0625 }).clamp(0.5, 4.) }
 /// Two boxes on one line of words.
 fn level(a: &Rect, b: &Rect) -> bool { a.y1.min(b.y1) - a.y0.max(b.y0) > a.height().min(b.height()) / 2. }

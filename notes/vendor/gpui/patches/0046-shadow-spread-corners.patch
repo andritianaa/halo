@@ -9,7 +9,7 @@ index a66118a98647b277b87f90a0c8dd7f8902a22bfd..ae176bc97ad308cf23fa768acce8a21d
                  color: shadow.color.opacity(opacity),
                  shape_bounds,
 -                shape_corner_radii: corner_radii.scale(scale_factor),
-+                // quiet.md: grow the corners with the spread as CSS does, so a ring drawn by a
++                // Halo notes: grow the corners with the spread as CSS does, so a ring drawn by a
 +                // spread shadow (a focus halo) is as wide at the corners as along the sides.
 +                shape_corner_radii: spread_corners(corner_radii, shadow.spread_radius).scale(scale_factor),
                  inset: false.into(),
@@ -20,7 +20,7 @@ index a66118a98647b277b87f90a0c8dd7f8902a22bfd..ae176bc97ad308cf23fa768acce8a21d
      }
  }
 +
-+/// quiet.md: CSS's outer shadow corner, the radius plus the spread, easing to sharp for a sharp
++/// Halo notes: CSS's outer shadow corner, the radius plus the spread, easing to sharp for a sharp
 +/// corner (css-backgrounds-3 §7.1.1) and shrinking to zero for a negative spread.
 +fn spread_corners(r: Corners<Pixels>, s: Pixels) -> Corners<Pixels> {
 +    let grow = |r: Pixels| {

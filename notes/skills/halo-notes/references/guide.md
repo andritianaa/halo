@@ -1,0 +1,550 @@
+# halo-note --cli: the Halo notes library for agents
+
+`halo-note --cli` reads, searches and edits a Halo notes library: a folder of documents
+(`.xml` DocxXML and `.md` Markdown), boards (`.excalidraw`) and 数据库
+(`.sqlite`). `halo-note --cli guide` prints this guide as the installed `halo-note --cli` knows
+it; `halo-note --cli help COMMAND` shows one command in detail.
+
+The library is plain files, and you may read them directly. Edit through
+`halo-note --cli` instead: it keeps the structure valid, rewrites links when a document
+moves, keeps the replaced text as a version, and refuses to overwrite a
+change made since you read. A person may have the same document open in the
+app; a clean editor there takes in what you wrote.
+
+## Two ways in
+
+- **Commands** for one step: `halo-note --cli outline 周报`, `halo-note --cli insert 周报 --after '#3~k7f2' --md '...'`.
+- **`halo-note --cli run`** for anything with a loop, a filter or several steps: a short
+  JavaScript script against `lib`. Intermediate results stay in the script;
+  only what you print or return comes back. The whole script is one
+  transaction: if it throws, nothing is written.
+
+Prefer one `run` over many commands when the next step does not need your
+judgement on the previous result.
+
+## Addressing
+
+- A document is its path (`工作/周报.xml`; the extension and a last `/` may be
+  left off) or its title. A folder holding a document of its own name
+  (`项目/项目.xml`) is that document too. `halo-note --cli ls --paths` prints each one
+  ready to pass on (`--json`: `arg`).
+- A block is a **ref** as `outline`, `blocks` and `find` print it: `#3~k7f2`,
+  its 1-based position (`#3.2` is the second child of `#3`) and a
+  fingerprint of its text. A ref checks itself: if the document changed and
+  the block moved, it is still found; if the block itself changed or is
+  gone, the command fails with `stale_ref` instead of touching another block.
+  So you can use refs from an earlier read; on `stale_ref`, read again.
+- On the command line the block may also be the next argument: `halo-note --cli delete 周报 风险 --section`.
+- A bare position (`#3`) or a heading's text also works, unchecked: `'本周进展'`,
+  or as Markdown writes it, `'## 本周进展'` or `'#本周进展'` (any level). Two
+  headings of that text, or a text that several headings contain, fail with
+  `ambiguous_ref`, listing their refs; none, with `bad_ref` and the closest
+  headings and their refs.
+- `--section` (or `{section: true}`) extends a heading to its section: the
+  heading and everything after it up to the next heading at its level or above.
+  `--no-heading` (`{section: true, heading: false}`) is the section without its heading.
+- `--end-of HEADING` (`{endOf: ref}`) places new or moved blocks at the end of
+  that heading's section, e.g. a new item at the end of a section's list.
+- Each read prints the document's **rev**. `--expect-rev REV` on a write fails
+  with `stale_rev` if the document changed at all since.
+- Inside one `halo-note --cli run`, every block also has an **id** (`b17`) that stays put
+  however the script edits the document. Block objects carry both.
+
+## Commands
+
+```
+halo-note --cli ls [FOLDER] [-r] [--kind doc|md|board|table|folder] [--sort path|place|modified|created|title] [--paths]   place: the sidebar's order; --paths: names to pass on, one a line
+halo-note --cli find WORDS… [--in FOLDER] [--limit N]    documents holding every word, best first, with matching blocks
+halo-note --cli outline DOC                              headings with refs and section sizes; rev
+halo-note --cli read DOC[#REF] [--section|--no-heading] [--as md|text|xml|json] [--max-chars N]   the body (the title is the document's name); 40000 chars by default, 0: all
+halo-note --cli blocks DOC[#REF] [--section] [--kind K] [--grep TEXT] [--done|--undone]
+halo-note --cli links DOC                                @mentions out of DOC and into it
+halo-note --cli path DOC|FOLDER [--relative]             the file or folder on disk (what Halo notes's 复制路径 copies); every command takes it back as DOC
+halo-note --cli check                                    unreadable files, broken links, empty pages, unused assets
+
+halo-note --cli new TITLE [--in FOLDER | --child-of DOC] [--md TEXT|-] [--kind doc|md|board|table] [--fields A,B | --csv TEXT|-]
+halo-note --cli mkdir NAME [--in FOLDER]
+halo-note --cli insert DOC [--after|--before|--into|--end-of REF | --start | --end] --md TEXT|-
+halo-note --cli replace DOC#REF [--section] --md TEXT|-
+halo-note --cli delete DOC#REF [--section]
+halo-note --cli move DOC#REF --after|--before|--into|--end-of REF | --start | --end [--section]
+halo-note --cli set DOC#REF [--text TEXT] [--done|--undone] [--kind text|h1..h9|bullet|ordered|todo|quote|code] [--seq-auto|--no-seq-auto]
+              [--align left|center|right] [--bg COLOR] [--color COLOR] [--highlight COLOR]   none clears
+halo-note --cli replace-text DOC FIND WITH [--regex]   every hit, any case, one change ($1 with --regex); text as it reads, styles kept; none: no_match
+halo-note --cli tidy-spacing DOC       a space between Chinese and Latin letters or digits
+ITEM below is a document, or a folder written with a trailing slash (工作/项目/):
+halo-note --cli rename ITEM TITLE
+halo-note --cli mv ITEM… FOLDER        (into another top folder too; its name alone: its top)
+halo-note --cli mv ITEM --before ITEM | --after ITEM | --start | --end [--in FOLDER]   the sidebar's order
+halo-note --cli rm ITEM…               to the trash (kept 30 days unless `halo-note --cli settings` says otherwise)
+halo-note --cli duplicate ITEM [TITLE] a copy beside it ("<title> 副本")
+halo-note --cli pin|unpin ITEM…        the sidebar's 置顶 list
+halo-note --cli info ITEM              where, created/modified, words, characters, size, versions
+halo-note --cli props DOC [--icon EMOJI|none] [--cover FILE|none] [--width standard|wide|full]
+              [--reading on|off] [--refs on|off] [--outline on|off] [--info-row off|created,modified]
+              [--set K=V] [--type K=text|list|number|checkbox|date|datetime] [--add K=ITEM]
+              [--remove K=ITEM] [--rename OLD=NEW] [--unset K] [--yaml TEXT]
+                             属性 (front matter): each flag repeats; only changed lines are rewritten
+halo-note --cli convert DOC --to md|doc [--force]      error confirm lists what would be lost
+halo-note --cli export DOC --to FILE.md [--all] [--force]   --all: pictures and files in FILE.assets/; a board: FILE.svg
+
+halo-note --cli folders                the folders the app's sidebar lists (name, path, key, default)
+halo-note --cli folders add PATH [--force]     open a folder there, where it is (nothing copied)
+halo-note --cli folders remove NAME|PATH|KEY   off the sidebar; its files stay
+halo-note --cli folders rename NAME NEW | halo-note --cli folders order NAME…   rename on disk; put first, in this order
+halo-note --cli open DOC[#REF]         show it in the app, scrolled to that block and selected (launches the app; keeps the user's keyboard, --focus to switch)
+halo-note --cli open --folder FOLDER | --trash   a folder's page, or the trash;  halo-note --cli new … --open: open what it made
+
+halo-note --cli table DOC[#REF] [--table T] [--view V] [--where 'FIELD OP VALUE']… [--any] [--sort F[:desc]]… [--group F]…
+                 [--fields A,B] [--stats [sum,…]] [--as json|csv|md] [--limit N] [--offset N]
+halo-note --cli table add DOC[#REF] --set Field=Value … | --rows JSON|-
+halo-note --cli table update DOC[#REF] ROW --set Field=Value … | --rows JSON|-   (or --where COND… --set …)
+halo-note --cli table delete DOC[#REF] ROW… | --where COND…
+halo-note --cli table duplicate DOC ROW… | halo-note --cli table move DOC ROW… --before ROW|--after ROW|--to N|start|end
+halo-note --cli table import DOC (--csv FILE|- | --rows JSON|-) [--create-fields]
+halo-note --cli table field add DOC NAME --type T [--options A,B] [--formula EXPR] [--link TABLE] [--lookup LINK.FIELD] [--format F] [--after F]
+halo-note --cli table field change DOC NAME [--name N] [--type T] [--add-option X] [--remove-option X] [--rename-option OLD=NEW] …
+halo-note --cli table field rename DOC NAME NEW | halo-note --cli table field delete DOC NAME… | halo-note --cli table field duplicate DOC NAME
+halo-note --cli table view DOC | view add DOC NAME [--kind K] | view set DOC NAME … | view rename DOC NAME NEW | view delete DOC NAME
+halo-note --cli table new DOC NAME [--fields A,B] | halo-note --cli table rename DOC NAME NEW | halo-note --cli table remove DOC NAME [--force]
+halo-note --cli board DOC[#REF] [--full]
+halo-note --cli board add DOC[#REF] --elements JSON|- [--replace]
+halo-note --cli board rm DOC[#REF] ID…
+halo-note --cli board set DOC ID… [--x N] [--y N] [--stroke #hex] [--fill #hex|none] [--opacity 0-100] [--link URL|none]
+halo-note --cli board duplicate|front|back|forward|backward|group|ungroup|lock|unlock DOC ID…
+halo-note --cli board align DOC left|right|top|bottom|center|middle ID… | board distribute DOC x|y ID… | board flip DOC x|y ID…
+
+halo-note --cli history DOC [VERSION]  versions kept (1 = newest), or what changed since one
+halo-note --cli restore DOC VERSION    put DOC back as it was (undoable: the current text is kept first)
+halo-note --cli history save DOC [--label NAME] | history label DOC VERSION [NAME] | history delete DOC VERSION… | history copy DOC VERSION [TITLE]
+halo-note --cli trash                  what is in the trash
+halo-note --cli trash purge NAME… --force | halo-note --cli trash empty --force   delete for good
+halo-note --cli untrash NAME…          bring documents and folders back
+halo-note --cli import PATH… [--in FOLDER]   .md/.txt, .xml, .csv/.tsv (as a 数据库), .excalidraw; a folder of notes
+                             (Obsidian, Typora…) with its folders; 思源笔记 (workspace, notebook, .sy.zip)
+halo-note --cli settings [--trash-days N] [--history-limit N] [--set KEY=VALUE]…   days the trash keeps things, versions kept;
+                             设置 › 编辑 (code_wrap=on, code_indent=2, paste=text, auto_pair=on …) and crash_reports=on|off; `halo-note --cli help settings`
+halo-note --cli assets | halo-note-cli assets clean [NAME…]   pictures and files no document uses
+halo-note --cli guide import [--in FOLDER] [--lang zh|en]   Halo notes's 开始指南 as a new folder
+
+halo-note --cli comments [DOC] [--in FOLDER] [--status open|solved|all]   评论: a page's, or every page's in FOLDER (none: the library); open ones by default
+halo-note --cli comment DOC#REF TEXT [--quote PHRASE [--occurrence N]] [--author NAME]   a comment on a block, or on PHRASE in it
+halo-note --cli comment DOC --page TEXT [--author NAME]   全文评论: on the whole page
+halo-note --cli comment reply DOC ID TEXT [--author NAME] | halo-note --cli comment edit DOC ID --reply RID TEXT
+halo-note --cli comment solve DOC ID [--author NAME] | halo-note --cli comment reopen DOC ID | halo-note --cli comment delete DOC ID [--reply RID]
+
+halo-note --cli run [FILE|-] [-e CODE] [--timeout SECS]
+halo-note --cli call OP [JSON]         any operation by name, as run's lib calls it
+halo-note --cli batch [JSON|-]         [{"op": NAME, "args": {…}}, …] as one commit: one fails, none is written
+```
+
+For programs: `--json` (or `--format json`) prints one JSON object; an error
+goes to stderr as `{"error": {"code", "message", "hint"}}`. Exit codes: 0
+done; 2 usage, bad_args; 3 not_found, no_match, no_change, ambiguous,
+bad_ref, stale_ref; 4 stale_rev, conflict; 1 the rest (io, confirm: add
+--force, exists, bad_kind…). Fields are only ever added.
+
+A write never succeeds quietly without a change: `replace-text` with no hit
+fails with `no_match`, `set` on a block already so with `no_change`, and the
+hint names the closest text or headings with refs. Every write takes
+`--dry-run`: it prints what would change (a diff) and writes nothing.
+
+An option a command doesn't take is ignored, with a note on stderr naming it
+(`note: --to was ignored: not an option of halo-note --cli ls`): a mistyped or misplaced
+option never changes what a command does, so read stderr after a write.
+
+Every write takes `--dry-run` (print what would change, write nothing) and
+`--expect-rev REV`. New content is Markdown: headings, lists, `- [ ]` todos,
+quotes, code fences, tables, links, **bold** and so on; `--md -` reads stdin.
+**Links to other documents** (@mentions, which follow a document when it
+moves and show as backlinks) are written `[[path or title]]`, e.g.
+`见 [[项目/方案]]`; a Markdown link to a library file (`[方案](项目/方案.xml)`)
+becomes one too. `[[…]]` looks in the document's own top folder first (a
+new document's: the one it lands in), then in the others; a name only one
+other document has is that one, and several are `ambiguous` (the error lists
+them by path and id: write the id, `[[id]]`, or the full path).
+Reading as Markdown writes mentions back as `[[path]]`, or as `[[id]]` when
+the path would find another document from here, so copied sections keep
+their links.
+**Where the library is.** Every folder the user has open in Halo notes on
+this computer: its top folders. Paths start with one of them: the
+first part is the top folder's name (any case), e.g. `Halo.md/工作/周报`;
+`halo-note --cli ls` lists the top folders, where each is on disk, and why one is
+unavailable. Every path the CLI prints is such a path. A path or title only
+one document has works without the top folder; one that several have is
+`ambiguous`, listing them by path: pass the full path, or the id from
+`ls --json`. Two top folders of one name: the error lists them with their
+keys; a key works as the first part instead of the name. New documents,
+folders and imports go into the `--in` folder, else the first top folder,
+and the output's path says where. Each top folder keeps its own trash and
+versions; `mv` into another one moves the files over, mentions still
+working. Global options: `--library DIR` (that folder on its own,
+paths starting in it, not the app's list) and `--json` (every field, for
+parsing).
+
+Kinds of blocks: text, h1…h9, bullet, ordered, todo, code, quote, callout,
+divider, image, table, grid, column, file, board, datatable, countdown,
+subpages, raw:TAG (kept verbatim).
+
+**Heading auto-numbering.** A heading can number itself (`seq="auto"`; typing
+`1. ` on it in the app turns this on). Blocks and outline JSON say so as
+`seq_auto: true|false`; `halo-note --cli set DOC#REF --seq-auto` turns it on and
+`--no-seq-auto` turns it off. A heading made by `insert` (`# …`) or
+`set --kind h1..h9` starts with it off: set the flag in a second call. A
+Markdown page cannot keep heading numbering.
+
+**数据库.** Rows have lasting ids (`r12`). Values are text as the app shows
+them and are written as if pasted: numbers, dates, `true`/`false` for
+checkboxes, select options (missing ones are added), several options joined
+with commas, a link (关联) as the other table's first-field text or `r12`.
+Computed fields are read-only. `table` prints the file's tables and views and
+each field's type, options, formula, link or lookup (`--json`: `schema`).
+A new table: `halo-note --cli new 书单 --kind table --fields 书名,作者,状态`, or from CSV
+(types guessed from the values) with `--csv` or `halo-note --cli import file.csv`.
+
+Read what you need, not the whole table: `--view V` shows a view as the app
+does (its 筛选, 排序, 分组, hidden fields); `--where 'FIELD OP VALUE'`
+(repeatable, all must hold; `--any`: any of them) adds conditions on top.
+OP: `= != ~ !~ > >= < <= empty notempty before after` (or 等于 包含 为空 早于…);
+a field takes only some (the error lists them). Dates compare with a day or
+`today`, `this_week`, `past_7`, `this_month`… (今天, 本周, 过去 7 天内). Selects
+compare by option name (`~` any of `a,b`). `--sort F:desc`, `--group F`,
+`--fields A,B`, `--stats` (each column's 统计; or `--stats sum,average`),
+`--as csv|md` (the rows as CSV or a Markdown table). Change many rows at
+once with `table update DOC --where … --set F=V` or `table delete DOC --where …`
+(check with `--dry-run`: it lists the rows).
+
+Fields, views and tables change like in the app. Types by key or Chinese
+name: text single_select multi_select person date attachment number checkbox
+url formula lookup auto_number phone email location barcode progress
+currency rating link created_time modified_time. A type change converts the
+cells and reports how many it lost; a formula is checked first (`bad_formula`
+says where). The first field, the last view and the last table stay. `halo-note-cli
+help table` has every option.
+
+```
+halo-note --cli table 书单                                      tables, views, fields and rows
+halo-note --cli table 书单 --view 在读 --where '评分 >= 8' --sort 评分:desc --fields 书名,评分
+halo-note --cli table 书单 --group 状态 --stats --as md         grouped, with each column's 统计
+halo-note --cli table add 书单 --set 书名=三体 --set 状态=在读
+halo-note --cli table update 书单 --where '状态 = 想读' --set 状态=在读 --dry-run
+halo-note --cli table delete 书单 r12
+halo-note --cli table field add 书单 评分2 --type rating
+```
+
+**画板.** `board` lists elements: id, type, x,y, w×h, text or label, and
+`from → to` for bound arrows, plus the bounds of the whole drawing. Add
+elements with Excalidraw skeletons (as `convertToExcalidrawElements`):
+`{"type": "rectangle"|"ellipse"|"diamond"|"text"|"arrow"|"line"|"frame",
+"x", "y", "width", "height", "label": {"text"}, "text" (text elements),
+"id" (your own, to point arrows at), "start": {"id"}, "end": {"id"} (arrows),
+"strokeColor", "backgroundColor"}`. An arrow with `start` and `end` ids and no
+x/y is drawn from edge to edge and bound to both (ids may name elements
+already on the board). `added` names the new shapes, then the arrows; the
+text inside a shape is its label, listed with it. Place new shapes beside
+the current bounds.
+A new board: `halo-note --cli new 架构图 --kind board`.
+
+## Comments
+
+评论 work as in Feishu: a comment (a thread) is on some words of a block, on a
+whole block that has no words to select (an image, a code block, a board, a
+数据库), or on the whole page (全文评论); it has replies and is open or
+解决 (solved). The user writes them in Halo notes by selecting words and pressing
+评论 (⌘⌥M): this is how they leave you 批注 — notes on a draft for you to work
+through.
+
+`halo-note --cli comments DOC` lists a page's open comments, `halo-note --cli comments --in
+FOLDER` every page's in a folder and its folders, and `halo-note --cli comments` the
+whole library's; `--status solved|all` for the others. Each line is the
+comment's id, its status and what it is on — the block's ref and the words
+(`#2~xs96 「进度落后」`), `全文` for the page, or `原文已删除「…」` when its words
+were deleted since — then each reply, the first being the comment itself.
+`--json` gives `{id, status, anchor: text|block|page|deleted, quote, refs,
+author, at, replies: [{id, author, at, edited?, text}], solved_by?,
+solved_at?}`; `text` is inline Markdown.
+
+```
+halo-note --cli comments 周报                    open comments: id, the block ref, the words, every reply
+halo-note --cli comments --in 项目               every document's in a folder (none: the whole library); --status all
+halo-note --cli read 周报#2~xs96                 the block a comment is on (refs are in the listing)
+halo-note --cli comment reply 周报 cl9w7ikg5flx2 '已改：补上了延误原因' --author Codex
+halo-note --cli comment solve 周报 cl9w7ikg5flx2 --author Codex
+halo-note --cli comment 周报#2 '这个数字有出处吗？' --quote 两周 --author Codex   a comment of your own on those words
+```
+
+**Working through the user's comments** (批注, "address my comments"):
+
+1. `halo-note --cli comments DOC` (or `--in FOLDER`). Comments by you or already solved
+   need nothing.
+2. For each, read what it is on: `halo-note --cli read DOC#REF` with the ref from the
+   listing (`--section` for a heading's section), and the replies after the
+   first to see what was already said.
+3. Do what it asks with the usual commands (`replace-text`, `set`, `replace`,
+   `insert`…), as small a change as does it. The comment's anchor is a mark on
+   its words: an edit beside them keeps it, rewriting them removes it (the
+   comment then shows as 原文已删除 and can still be answered and solved).
+   That is expected. Refs change when a block's text changes: take them from
+   a fresh `blocks` or `outline`.
+4. Answer it under your own name, saying what you changed:
+   `halo-note --cli comment reply DOC ID '已改：…' --author Codex`.
+5. Solve it: `halo-note --cli comment solve DOC ID --author Codex`.
+
+If a comment asks a question only the user can answer, or you did not do what
+it asks, reply and leave it open. Do not solve or delete what you did not deal
+with, do not edit someone else's reply, and do not delete the user's
+comments: `delete --reply` on the first reply deletes the whole thread.
+Finally tell the user which comments you solved and which you left open.
+
+**Leaving comments** (reviewing a draft for the user, flagging what you were
+unsure of instead of changing it): `halo-note --cli comment DOC#REF TEXT --quote PHRASE
+--author Codex` puts one on PHRASE in that block (exact text from `blocks`
+or `read --as text`); when PHRASE is there more than once the error says how
+often, and `--occurrence N` (from 1) picks one. Without `--quote` it is on the
+whole block; `--page` is about the page. TEXT may hold inline Markdown (links,
+**bold**); a newline becomes a line break. A comment on words in two blocks
+is made in the app only.
+
+The author is `--author`, else `$HALO_NOTES_AUTHOR`, else the account's name:
+always give yours (`Codex`, for one), so the user tells your replies from
+theirs; `solve --author` records who solved it. Comment commands take
+`--dry-run` and `--expect-rev` like other writes, and leave a Markdown file's
+text as it is (its comments are kept in `.halo/`). `halo-note --cli read` does not
+show comments: list them with `halo-note --cli comments`.
+
+## The app
+
+`halo-note --cli folders add` / `remove` change the sidebar's list as 添加文件夹 / 从侧栏移除
+do; a running app follows within a couple of seconds. A folder that is a code
+project or holds a great many files fails with `confirm` (the app asks first):
+ask the user, then pass `--force`. A disk's top, the home folder or a system
+folder is refused (`too_broad`).
+
+`halo-note --cli open` hands the app a `halonotes://` link, which only navigates: use it
+to show the user what you wrote (`halo-note --cli open 周报#风险` after an insert there).
+It changes nothing in the library. `--dry-run` prints the link without
+opening it. Halo notes's window comes up in front on a screen the user isn't working on
+(another screen by default, as Settings › Agent says) without taking the
+keyboard or activating, so text the user is typing elsewhere is not lost.
+`--focus` switches to Halo notes: only when the user asks to.
+
+`halo-note --cli render DOC[#REF] --png` draws the document as Halo notes shows it into a
+PNG and prints where: check a table's layout, an equation, a Mermaid diagram
+or a board you drew by reading that picture. `#REF` cuts one block out,
+`--section` a heading's whole section; `--theme dark`, `--width 1400` for a
+wide table. A board takes `--region X,Y,W,H`, `--elements ID,…` or
+`--frame NAME` for part of it. Nothing shows on screen and Halo notes needn't be
+running; `--out FILE.png` chooses the file. macOS and Windows only.
+
+`halo-note --cli window` arranges Halo notes's window when the user asks for it: `front`
+(starts Halo notes if it isn't running), `fullscreen [--exit]`, `center`,
+`size 1280x800`, `move 100,80 [--screen 2]`, `maximize`, `minimize`, and
+`status [--json]` for where each window is and the screens. Sizes and places
+are in points from the screen's top-left; `--window N` picks one window
+(numbers from `status`, 1 in front). All but `front` fail with `not_running`
+when Halo notes isn't open, and size, move and center with `bad_state` while it is
+full screen. On Wayland move and center fail with `unsupported`.
+
+## Script API
+
+Write the script to a file and run `halo-note --cli run script.js`; short ones go in
+`halo-note --cli run -e '…'`, and `halo-note --cli run -` reads it from stdin.
+Top-level `await` and `return` work; a returned value is printed. `help()` and
+`help("name")` print this section from inside a script.
+
+- `lib.ls(folder?, {recursive, kind})` → `[{path, id, title, kind, modified}]` (no folder: the top folders, `{path, top, dir, key, available, documents?, error?, default?}`)
+- `lib.find(words, {folder, limit})` → `{total, results: [{path, title, rev, hits: [{ref, kind, text}]}]}`
+- `lib.doc(path, {rev})` → `Doc` (throws `not_found` / `ambiguous` / `stale_rev`)
+- `lib.create(title, {folder, md, kind, fields, csv})` → `Doc` (a table: `{path}`), written when the script ends
+- `lib.mkdir(name, {folder})`
+- `lib.check()` → `{documents, issues: [{path, code, message}]}`
+- `lib.trash()` → `[{id, title, folder, deleted}]`; `lib.untrash(name)`; `lib.purge(name | "all", {force})`
+- `lib.rename(path, title)`, `lib.move(path, folder, {before, after, to})`, `lib.remove(path)`, `lib.pin(path, on = true)`, `lib.duplicate(path, title?)` — documents and folders (`"工作/项目/"`) alike, applied when the script ends
+- `lib.info(path)` → `{path, id, kind, folder, created, modified, words?, chars?, size?, versions?, documents?, disk}`
+- `lib.settings({folder, trashDays, historyLimit})` → `{folders: [{folder, trash_days, history_limit}], quick_note_folder}`; `lib.unusedAssets()` → `[{path, size}]`
+- `lib.call(op, args)` → any operation, as `halo-note --cli call`; `load` is the one `lib.doc` uses (a document's path, title, rev… loaded into the script). It used to be called `open`, a name that still works for one more version, with a warning; `halo-note --cli open` is something else: it shows a document in the app
+- `doc.path`, `doc.title`, `doc.kind`, `doc.rev`, `doc.block_count`
+- `doc.outline()` → `{headings: [{ref, level, seq_auto, text, chars}], top?, chars, …}`
+- `doc.blocks({kind, grep, done, within})` → `[{ref, id, kind, text, depth, level?, seq_auto?, done?, children?}]`
+  (a block in a table's cell comes after its table with `table`, `row`, `col` in place of `ref` and `id`: it can't be set by ref)
+- `doc.block(ref)`, `doc.section(ref)` → block objects
+- `doc.markdown(ref?, {section, heading})`, `doc.text(ref?, {section, heading})` → string (whole, uncut; `heading: false` leaves the section's heading out)
+- `doc.insert(md, where)` → `[{ref, id}]`; where: `"start"`, `"end"` (default), `{after: ref}`, `{before: ref}`, `{into: ref}` (as last child), `{endOf: heading}` (end of its section)
+- `doc.append(md)`, `doc.prepend(md)`
+- `doc.replace(ref, md, {section})`, `doc.remove(ref, {section})`, `doc.move(ref, where, {section})`
+- `doc.setText(ref, text)` (inline Markdown), `doc.setDone(ref, done = true)`, `doc.setKind(ref, kind)` (a block already so is no error in a script)
+- `doc.rename(title)`, `doc.moveTo(folder, {before, after, to: "start"|"end"})`, `doc.trash()`, `doc.duplicate(title?)`, `doc.pin(on = true)` — applied when the script ends
+- `doc.style(ref, {align, bg, color, highlight})`; `doc.replaceText(find, with, {regex})` → count (0 when nothing matched: a script checks it, the command fails instead); `doc.tidySpacing()` → spaces added
+- `doc.info()`; `doc.props({icon, cover, coverX, coverY, width, reading, refs, outline, infoRow})` → the settings (no argument: just read); `doc.convert("md"|"doc", {force})`
+- `doc.links()` → `{out: [{to, broken, text}], back: [{from, title, text}]}` (out: as edited in this script; back: as on disk)
+- `doc.table({at, table, view, where, any, sort, group, fields, stats, as, limit, offset})` → `{fields, schema, views, tables, total, rows: [{_id, field: text}], groups?, stats?, text?}` (every value is a string: `Number(r.评分)` to compare; `where`: `"状态 = 在读"`, `{field, op, value}` or a list; `sort`/`group`: `"F:desc"` or a list; `as: "csv"|"md"` gives `text`)
+- `doc.addRows([{field: value}], {at, table})` → `["r13", …]`; `doc.updateRow(row, {field: value})`; `doc.updateRows([{_id, field: value}])`; `doc.deleteRows(rows)`
+- `doc.updateWhere(where, {field: value}, {any, view})` → ids; `doc.deleteWhere(where)` → `["r3 三体", …]`; `doc.importRows([{field: value}] or csvText, {createFields})`
+- `doc.addField(name, type, {options, formula, link, lookup, rollup, format, after, twoWay})`; `doc.changeField(name, {name, type, options, addOptions, removeOptions, renameOptions: {old: new}, formula, format})` → `{converted, lost, lost_rows}`; `doc.deleteFields(names)`
+- `doc.views()` → `[{name, kind, where, sort, group, hidden, stats, rows}]`; `doc.addView(name, {kind})`; `doc.setView(name, {where, any, sort, group, hide, show, order, stack, date, end, stats: {field: stat}, clear})`; `doc.renameView(name, to)`; `doc.deleteView(name)`
+- `doc.duplicateRows(rows)` → new ids; `doc.moveRows(rows, {before, after, to})`; `doc.duplicateField(name)` → its name
+- `doc.addTable(name, {fields, csv})`; `doc.renameTable(name, to)`; `doc.removeTable(name, {force})` (each table op takes `{table}` to pick a table of the file)
+- `doc.board({at, full})` → `{elements, bounds}`; `doc.addToBoard(skeletons, {at, replace})` → ids; `doc.removeFromBoard(ids)`
+- `doc.boardAction(action, ids)` (action: duplicate, front, back, forward, backward, group, ungroup, align-left…middle, distribute-x|y, flip-x|y, lock, unlock); `doc.setOnBoard(ids, {x, y, stroke, fill, opacity, link})`
+- `doc.comments({status})` → `[{id, status, anchor, quote, refs, author, at, replies, solved_by?}]` (open ones unless `status: "solved"|"all"`); `lib.comments(folder?, {status})` → `[{path, rev, comments}]`, the pages with any
+- `doc.comment(ref, text, {quote, occurrence, author})` → the new comment (`ref` null: 全文评论); `doc.reply(id, text, {author})`, `doc.editReply(id, replyId, text)`, `doc.solve(id, {author})`, `doc.reopen(id)` → the comment; `doc.deleteComment(id, replyId?)`
+- `doc.history(version?)` → `{versions}` or `{diff}`; `doc.restore(version)`; `doc.saveVersion(label?)`, `doc.labelVersion(v, label)`, `doc.deleteVersions(vs)`, `doc.copyVersion(v, title?)`
+- `console.log(...)` / `print(...)`: objects print as JSON
+
+Wherever a ref is taken, a block object or its id works too; wherever a row
+is taken, a row object works too. Errors thrown by `lib` carry `code` and
+`hint`; catch them to recover inside the script.
+
+The script runs in a sandbox: no files, network or processes, only `lib`
+(so no `import`; run `halo-note --cli import` from the shell). It stops after 60 s
+(`--timeout`). A document or board made with `lib.create` can be read and
+edited in the same script; it is written when the script ends (so it cannot
+be mentioned with `[[…]]` until the next run). A new 数据库 can be filled from
+the next run. Renames, moves and trashing also take effect when the script
+ends, so later reads in the same script see the old paths.
+
+### Examples
+
+Collect the open todos of every meeting note into one page:
+
+```js
+const notes = lib.ls("会议", { recursive: true }).filter(e => e.kind === "doc" || e.kind === "md");
+let md = "";
+for (const e of notes) {
+  const open = lib.doc(e.path).blocks({ kind: "todo", done: false });
+  if (open.length) md += `## ${e.title}\n` + open.map(t => `- [ ] ${t.text}`).join("\n") + "\n\n";
+}
+return lib.create("待办汇总", { md }).path;
+```
+
+Split a long document into one page per second-level section (the heading
+becomes the title, so it is left out of the body); link them from the
+original in a second run, once they exist:
+
+```js
+const doc = lib.doc("方案");
+lib.mkdir("方案拆分");
+for (const h of doc.outline().headings.filter(h => h.level === 2)) {
+  lib.create(h.text, { folder: "方案拆分", md: doc.markdown(h.ref, { section: true, heading: false }) });
+}
+```
+
+```sh
+halo-note --cli insert 方案 --end --md $'## 拆分后的文档\n- [[方案拆分/背景]]\n- [[方案拆分/目标]]'
+```
+
+Check off every todo that mentions a shipped feature, then show what is left:
+
+```js
+const doc = lib.doc("发布计划");
+for (const t of doc.blocks({ kind: "todo", done: false, grep: "导出" }).filter(t => t.ref)) doc.setDone(t);
+return doc.blocks({ kind: "todo", done: false }).map(t => t.text);
+```
+
+Mark finished books in a 数据库 and count what is left:
+
+```js
+const books = lib.doc("书单");
+books.updateWhere("进度 = 100%", { 状态: "读完" });
+return books.table({ where: "状态 != 读完", limit: 0 }).total;
+```
+
+Give a 数据库 a 看板 of what is being read, with a score column:
+
+```sh
+halo-note --cli table field add 书单 评分 --type rating --format stars=5
+halo-note --cli table view add 书单 在读 --kind kanban
+halo-note --cli table view set 书单 在读 --where '状态 != 读完' --sort 评分:desc --stack 状态
+halo-note --cli table 书单 --view 在读 --stats --as md
+```
+
+Answer every open comment on the pages of a folder that only asks for a
+link to be added, after adding it, and leave the rest (the
+author is yours):
+
+```js
+const done = [];
+for (const { path, comments } of lib.comments("项目")) {
+  const doc = lib.doc(path);
+  for (const c of comments) {
+    if (c.author === "Codex" || !/加链接|补链接/.test(c.replies[0].text) || !c.refs.length) continue;
+    doc.insert("参考：[评审记录](https://example.com/review)", { after: c.refs[0] });
+    doc.reply(c.id, "已在下面补了评审记录的链接", { author: "Codex" });
+    doc.solve(c.id, { author: "Codex" });
+    done.push(`${path} ${c.id}`);
+  }
+}
+return done;
+```
+
+Draw a flow on a new board from a document's headings (an arrow with
+`start`/`end` ids and no position runs from edge to edge, bound to both):
+
+```js
+const steps = lib.doc("流程").outline().headings.filter(h => h.level === 2);
+const board = lib.create("流程图", { kind: "board" });
+board.addToBoard(steps.flatMap((h, i) => [
+  { type: "rectangle", id: `s${i}`, x: i * 260, y: 0, width: 200, height: 80, label: { text: h.text } },
+  ...(i ? [{ type: "arrow", start: { id: `s${i - 1}` }, end: { id: `s${i}` } }] : []),
+]));
+```
+
+## Working well
+
+- Look before you edit: `outline` for structure, `read DOC#REF --section` for a part.
+- Long documents: `outline` first, then read only the sections you need.
+- Use `--dry-run` on a large change and read the diff before writing it.
+- Made a mistake? `halo-note --cli history DOC` and `halo-note --cli restore DOC 1` undo your last save.
+- Consecutive list items read as one list. To add a separate list after
+  another (at the end of a document, say), start it with a heading or a line of text.
+- In a script, print a small result (counts, paths, refs), not whole documents.
+- Exit status: 0 ok, 2 usage, 3 not found / stale or bad ref, 4 stale rev or changed on disk, 1 other.
+  Errors print `error[code]: message` and a `hint:` line with what to do next.
+- If the app saved the document while you worked, your write fails with
+  `stale_rev`, `stale_ref` or `conflict`; read again and redo it.
+
+## Common pitfalls
+
+- **A write that changes nothing fails.** `replace-text` that finds nothing
+  exits 3 with `error[no_match]`, `set` on a block already so with
+  `error[no_change]`; a ref that names no block with `bad_ref` or
+  `stale_ref`. Each error's `hint` lists the closest text or headings with
+  their refs: pick one and retry. Never report an edit as done without the
+  `saved … rev OLD → NEW` line (or `"committed": true` in `--json`).
+- **Match text as it reads.** `replace-text` and `--quote` see the words, not
+  Markdown: write `重点`, not `**重点**` (marks are dropped with a note on
+  stderr when only the text matches; the style stays).
+- **Two headings of one text** fail with `ambiguous_ref` and their refs: use
+  the ref (`#7~p2ka`) of the one you mean.
+- **Refs go stale** when someone edits the document: on `stale_ref` run
+  `outline` again rather than guessing a position.
+- **Quote arguments** with `#`, spaces or `'` for the shell: `'周报#本周进展'`,
+  `--after '## 二、计划'`.
+- **Read stderr.** An option the command doesn't take did nothing, and says so:
+  `note: --to was ignored: not an option of halo-note --cli ls`. Check `halo-note --cli help
+  COMMAND` and run it again the right way.
+- **Look at what you drew.** After a table, equation, Mermaid diagram or
+  board, `halo-note --cli render 'DOC#REF' --png` (a board: `--region`/`--frame`) and
+  read the PNG it prints: text output can't show a broken diagram.
+- **`halo-note --cli window` needs Halo notes running**, but for `front`, which starts it:
+  the others fail with `not_running`. Arrange the window only when the user
+  asks. `halo-note --cli open` shows the page in Halo notes's window, in front on a screen the
+  user isn't working on, without taking the keyboard (they may be typing
+  elsewhere); add `--focus` only when the user asks to switch to Halo notes.
+
+## Working in someone's library
+
+These are the user's own notes; they may have the app open while you work.
+
+- Read before you write: `outline`, then only the sections you need.
+- Prefer adding over rewriting. Do not delete, move, rename, restore or
+  rewrite whole sections of existing documents unless the user asked for it.
+- For a change across several documents, or a large one, run it with
+  `--dry-run` first and show the user the diff when it is not clearly what they asked.
+- Put new documents where the user said; if they did not say, where related
+  documents are, and tell them where.
+- After writing, tell the user what changed: the paths, and what was added or changed.
+- If you got it wrong, undo it: `halo-note --cli history DOC`, then `halo-note --cli restore DOC 1`.
+- On `stale_ref`, `stale_rev` or `conflict` the document changed since you read
+  it (the user may be typing in it): read it again and redo the edit; never force it.
+- Never write the library's files directly, and leave its `.halo/` folder alone.

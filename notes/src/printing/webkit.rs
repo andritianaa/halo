@@ -1,8 +1,8 @@
 //! Linux: the exported page laid out by the system's WebKitGTK, as WKWebView and WebView2 do on
 //! the other two (#787). WebKitGTK is opened when asked for (`libloading`), never linked, so a
-//! system without it still runs Quiet and 下载为 › PDF says what to install.
+//! system without it still runs Halo notes and 下载为 › PDF says what to install.
 //!
-//! The work happens in a helper, this binary started again as `quiet_md --webkit-print`: GTK wants
+//! The work happens in a helper, this binary started again as `halo_notes --webkit-print`: GTK wants
 //! its own main loop on its own main thread, which GPUI's isn't, and a WebKit that crashes or
 //! hangs takes only the helper down. Inside the AppImage the helper looks for libraries in the
 //! system's folders before the AppImage's own, so the system's WebKitGTK gets the libraries it was
@@ -264,7 +264,7 @@ pub(crate) fn file_url(path: &Path) -> String {
     url
 }
 
-/// `quiet_md --webkit-print …` (`main.rs`): the helper itself; its exit code.
+/// `halo_notes --webkit-print …` (`main.rs`): the helper itself; its exit code.
 pub fn helper_main(args: &[String]) -> i32 {
     // The file printer's name as GTK knows it untranslated; the page keeps its own language.
     unsafe { std::env::set_var("LANGUAGE", "C") };
@@ -333,11 +333,11 @@ pub(crate) fn number_pages(path: &Path) -> Result<(), String> {
             Some(id) => doc.get_object_mut(id).and_then(Object::as_dict_mut).map_err(e)?,
             None => doc.get_or_create_resources(page).and_then(Object::as_dict_mut).and_then(|r| r.get_mut(b"Font")).and_then(Object::as_dict_mut).map_err(e)?,
         };
-        fonts.set("QuietPageNumber", Object::Reference(font));
+        fonts.set("HaloPageNumber", Object::Reference(font));
         // Helvetica's digits are 0.556 em wide; the baseline halfway down the 40 pt margin.
         let label = n.to_string();
         let x = (width - 9. * 0.556 * label.len() as f64) / 2.;
-        let ours = format!("Q q 0.451 0.451 0.451 rg BT /QuietPageNumber 9 Tf {x:.2} 17 Td ({label}) Tj ET Q");
+        let ours = format!("Q q 0.451 0.451 0.451 rg BT /HaloPageNumber 9 Tf {x:.2} 17 Td ({label}) Tj ET Q");
         // The page's own drawing between q and Q, so whatever it leaves set doesn't move the number.
         let mut contents = match doc.get_dictionary(page).map_err(e)?.get(b"Contents") {
             Ok(Object::Reference(id)) => match doc.get_object(*id) { Ok(Object::Array(a)) => a.clone(), _ => vec![Object::Reference(*id)] },
@@ -369,7 +369,7 @@ mod tests {
             ("MediaBox", Object::Array(vec![0.into(), 0.into(), Object::Real(595.28), Object::Real(841.89)]))])));
         let catalog = doc.add_object(Dictionary::from_iter([("Type", Object::Name(b"Catalog".to_vec())), ("Pages", Object::Reference(pages))]));
         doc.trailer.set("Root", catalog);
-        let dir = fdl_core::vfs::TestDir::new("quiet-page-numbers");
+        let dir = fdl_core::vfs::TestDir::new("halo-page-numbers");
         let path = dir.join("a.pdf");
         doc.save(&path).unwrap();
         super::number_pages(&path).unwrap();

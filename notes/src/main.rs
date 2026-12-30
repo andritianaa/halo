@@ -6,7 +6,7 @@
 pub(crate) const APP_ID: &str = "andritianaa.halo-note";
 
 /// The tests never reach the system keychain nor this computer's cloud sign-in: `fdl_core` is a plain
-/// dependency here (its `cfg!(test)` is false), so without `QUIET_CLOUD_HOME` a test's cloud home is the
+/// dependency here (its `cfg!(test)` is false), so without `HALO_NOTES_CLOUD_HOME` a test's cloud home is the
 /// real one and its token goes to the keychain, which asks for the password each time the test binary
 /// is rebuilt (signed anew). Set before `main`, while the process has one thread; so is what a change of
 /// preferences does in the window (`settings::install`, as `main` does first).
@@ -17,9 +17,9 @@ pub(crate) const APP_ID: &str = "andritianaa.halo-note";
 #[cfg_attr(windows, unsafe(link_section = ".CRT$XCU"))]
 static TEST_CLOUD_HOME: extern "C" fn() = {
     extern "C" fn set() {
-        if std::env::var_os("QUIET_CLOUD_HOME").is_none_or(|v| v.is_empty()) {
-            let home = std::env::temp_dir().join(format!("quiet-test-cloud-{}", std::process::id()));
-            unsafe { std::env::set_var("QUIET_CLOUD_HOME", home) }
+        if std::env::var_os("HALO_NOTES_CLOUD_HOME").is_none_or(|v| v.is_empty()) {
+            let home = std::env::temp_dir().join(format!("halo-test-cloud-{}", std::process::id()));
+            unsafe { std::env::set_var("HALO_NOTES_CLOUD_HOME", home) }
         }
         settings::install();
     }
@@ -39,13 +39,13 @@ mod window_control;
 mod bidi;
 mod board;
 /// The app's allocator. On the desktop it also counts what a PDF's reader, this binary started as one
-/// (`quiet_pdf::worker`), has in use, and stops that process past its cap; in the app it only counts.
+/// (`halo_pdf::worker`), has in use, and stops that process past its cap; in the app it only counts.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[global_allocator]
-static ALLOC: quiet_pdf::worker::Capped<big_alloc::Alloc> = quiet_pdf::worker::Capped(big_alloc::Alloc);
+static ALLOC: halo_pdf::worker::Capped<big_alloc::Alloc> = halo_pdf::worker::Capped(big_alloc::Alloc);
 #[cfg(windows)]
 #[global_allocator]
-static ALLOC: quiet_pdf::worker::Capped = quiet_pdf::worker::Capped(std::alloc::System);
+static ALLOC: halo_pdf::worker::Capped = halo_pdf::worker::Capped(std::alloc::System);
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
 #[global_allocator]
 static ALLOC: big_alloc::Alloc = big_alloc::Alloc;
@@ -66,7 +66,7 @@ mod devtools;
 mod devtools {
     pub static RENDER_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     pub fn scripted() -> bool { selftest_phase().is_some() }
-    pub const SELFTEST_PHASE_ENV: &str = "QUIET_MD_SELF_TEST";
+    pub const SELFTEST_PHASE_ENV: &str = "HALO_NOTES_SELF_TEST";
     pub fn selftest_phase() -> Option<u8> {
         static PHASE: std::sync::OnceLock<Option<u8>> = std::sync::OnceLock::new();
         *PHASE.get_or_init(|| std::env::var(SELFTEST_PHASE_ENV).ok().and_then(|p| p.parse().ok()).filter(|p| (1..=2).contains(p)))
@@ -307,7 +307,7 @@ pub(crate) fn main_window_options(scripted: bool, at: Option<Bounds<Pixels>>, cx
 /// The main window, at `at` or else the remembered spot.
 pub(crate) fn open_main_window(scripted: bool, at: Option<Bounds<Pixels>>, cx: &mut App) {
     let mut options = main_window_options(scripted, at, cx);
-    // Opened for a link that asks to stay behind (`quiet open`): no keyboard, not in front on Windows.
+    // Opened for a link that asks to stay behind (`halo-note --cli open`): no keyboard, not in front on Windows.
     if local_files::opening_behind() { options.focus = false }
     let options = devtools::parked(options, cx);
     let open = app::open_workspace(options, |window, cx| {
@@ -414,14 +414,14 @@ pub(crate) fn init_app(cx: &mut App) {
 #[cfg(target_family = "wasm")]
 fn main() { web::main() }
 
-/// The `quiet` command line when this binary runs as it: the app ships one binary, not two
-/// (docs/performance/size-2026-12-10.md). macOS: `Contents/MacOS/quiet` is a link to this one,
-/// so the name it was started by says so. Windows: quiet.exe (crates/cli-shim), a console
+/// The `halo-note --cli` command line when this binary runs as it: the app ships one binary, not two
+/// (docs/performance/size-2026-12-10.md). macOS: `Contents/MacOS/halo-note-cli` is a link to this one,
+/// so the name it was started by says so. Windows: halo-note-cli.exe (crates/cli-shim), a console
 /// program, starts this one with `--cli` first and hands it its console.
 #[cfg(any(target_os = "macos", windows))]
 fn cli_args() -> Option<Vec<String>> {
     let mut args = std::env::args_os();
-    let named = args.next().and_then(|a| std::path::Path::new(&a).file_stem().map(|s| s.eq_ignore_ascii_case("quiet"))).unwrap_or(false);
+    let named = args.next().and_then(|a| std::path::Path::new(&a).file_stem().map(|s| s.eq_ignore_ascii_case("halo-note-cli"))).unwrap_or(false);
     let rest: Vec<String> = args.map(|a| a.to_string_lossy().into_owned()).collect();
     (named || rest.first().is_some_and(|a| a == "--cli")).then_some(rest)
 }
@@ -430,14 +430,14 @@ fn cli_args() -> Option<Vec<String>> {
 fn main() {
     // A PDF's reader (src/editor/pdf), started by the app: nothing of the app is set up in it.
     #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-    if std::env::args_os().nth(1).is_some_and(|a| a == quiet_pdf::worker::ARG) { return quiet_pdf::worker::main(Default::default()) }
+    if std::env::args_os().nth(1).is_some_and(|a| a == halo_pdf::worker::ARG) { return halo_pdf::worker::main(Default::default()) }
     fdl_core::perf::mark("main");
     settings::install();
     // The restart into an update's helper (Windows), started by the copy that quits.
     #[cfg(windows)]
     if let Some(rest) = std::env::args_os().nth(1).filter(|a| a == "--update-swap").map(|_| std::env::args_os().skip(2).collect::<Vec<_>>()) { std::process::exit(update::swap_main(&rest)) }
     #[cfg(any(target_os = "macos", windows))]
-    if let Some(args) = cli_args() { quiet_cli::main(args) }
+    if let Some(args) = cli_args() { halo_cli::main(args) }
     // 打印 and 下载为 › PDF's helper on Linux (printing/webkit.rs), started by the app.
     #[cfg(target_os = "linux")]
     if std::env::args().nth(1).is_some_and(|a| a == printing::webkit::FLAG) { std::process::exit(printing::webkit::helper_main(&std::env::args().skip(2).collect::<Vec<_>>())) }
@@ -449,7 +449,7 @@ fn main() {
     hotpatch::start();
     // the design system's 组件库 panel alone: no library, no main window (src/gallery)
     if gallery::wanted() { devtools::set_driver(app::devtools::start); return gallery::run(); }
-    // `quiet render`: one document drawn into a PNG, nothing on screen, then quit (src/render.rs)
+    // `halo-note --cli render`: one document drawn into a PNG, nothing on screen, then quit (src/render.rs)
     if let Some(r) = render::wanted() { return render::run(r); }
     let scripted = devtools::scripted();
     // Markdown files opened from the Finder or the command line are edited in place.
@@ -475,7 +475,7 @@ fn main() {
     #[cfg(target_os = "ios")]
     if let Some(m) = ios_auth::device_model() { device::set_device_name(&m) }
     let root = store::Store::legacy_dir();
-    let fixed = std::env::var_os("QUIET_MD_HOME").is_some();
+    let fixed = std::env::var_os("HALO_NOTES_HOME").is_some();
     logging::write(&format!("library {}", root.display()));
     // The top-level folders: a folders.json (even an empty one: every folder removed) or the
     // library builds before it used means this computer has been here
@@ -539,7 +539,7 @@ fn main() {
         fdl_core::perf::timed("app_icon", set_app_icon);
         fdl_core::perf::timed("init_app", || init_app(cx));
         hotpatch::watch(cx);
-        // `quiet window`: the CLI's own channel to the windows
+        // `halo-note --cli window`: the CLI's own channel to the windows
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         window_control::listen(cx);
         // The settings may have been read before the system could take the long-press items.
@@ -549,7 +549,7 @@ fn main() {
         let quick_enabled = !scripted;
         // macOS says so in the launch event, read now while the app finishes launching.
         let background = !scripted && autostart::at_login();
-        // Started for `quiet open` without --focus (links asking to stay behind, on the command line on
+        // Started for `halo-note --cli open` without --focus (links asking to stay behind, on the command line on
         // Windows and Linux): the window opens without the keyboard and the app is not activated.
         if local_files::came_behind() { local_files::open_behind() }
         // Before `start`: whether there is a tray decides whether a login start opens a window.

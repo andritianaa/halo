@@ -25,28 +25,28 @@ def put(name, data, packed=False):
 def text(p): return Path(p).read_text()
 
 # The sync worker: its engine, then the script that names it.
-put("quiet_sync_bg.wasm", (raw / "quiet_sync_bg.wasm").read_bytes(), packed=True)
-put("quiet_sync.js", (raw / "quiet_sync.js").read_bytes())
+put("halo_sync_bg.wasm", (raw / "halo_sync_bg.wasm").read_bytes(), packed=True)
+put("halo_sync.js", (raw / "halo_sync.js").read_bytes())
 put("ahead.js", (web / "ahead.js").read_bytes())
 w = text(web / "sync-worker.js")
-for n in ("quiet_sync.js", "quiet_sync_bg.wasm", "ahead.js"):
+for n in ("halo_sync.js", "halo_sync_bg.wasm", "ahead.js"):
     assert f'"./{n}"' in w, n
     w = w.replace(f'"./{n}"', f'"{urls[n]}"')
 put("sync-worker.js", w.encode())
 # The editor, twice: with the WebGL2 fallback, and with WebGPU only (smaller); boot.js takes one.
-wasm = (raw / "quiet_md_bg.wasm").read_bytes()
-put("quiet_md_bg.wasm", wasm, packed=True)
-put("quiet_md.js", (raw / "quiet_md.js").read_bytes())
-webgpu = (raw / "quiet_md_webgpu_bg.wasm").read_bytes()
-put("quiet_md_webgpu_bg.wasm", webgpu, packed=True)
-put("quiet_md_webgpu.js", (raw / "quiet_md_webgpu.js").read_bytes())
+wasm = (raw / "halo_notes_bg.wasm").read_bytes()
+put("halo_notes_bg.wasm", wasm, packed=True)
+put("halo_notes.js", (raw / "halo_notes.js").read_bytes())
+webgpu = (raw / "halo_notes_webgpu_bg.wasm").read_bytes()
+put("halo_notes_webgpu_bg.wasm", webgpu, packed=True)
+put("halo_notes_webgpu.js", (raw / "halo_notes_webgpu.js").read_bytes())
 # The service worker keeps the one this browser takes (sw.js?editor=…), not both.
-editors = {"gl": [urls["quiet_md.js"], urls["quiet_md_bg.wasm"]], "webgpu": [urls["quiet_md_webgpu.js"], urls["quiet_md_webgpu_bg.wasm"]]}
+editors = {"gl": [urls["halo_notes.js"], urls["halo_notes_bg.wasm"]], "webgpu": [urls["halo_notes_webgpu.js"], urls["halo_notes_webgpu_bg.wasm"]]}
 put("assets-late.bin", (raw / "assets-late.bin").read_bytes(), packed=True)
 put("guides.bin", (raw / "guides.bin").read_bytes(), packed=True)
 # The parts fetched when first needed (src/web_parts.rs), not by the service worker either.
 PARTS = ("katex", "mermaid")
-parts = {p: {"wasm": put(f"quiet_{p}_bg.wasm", (raw / f"quiet_{p}_bg.wasm").read_bytes(), packed=True), "js": put(f"quiet_{p}.js", (raw / f"quiet_{p}.js").read_bytes())} for p in PARTS}
+parts = {p: {"wasm": put(f"halo_{p}_bg.wasm", (raw / f"halo_{p}_bg.wasm").read_bytes(), packed=True), "js": put(f"halo_{p}.js", (raw / f"halo_{p}.js").read_bytes())} for p in PARTS}
 # The interface's other languages (src/l10n.rs): the one in use comes with the first screen, another
 # when Settings switches to it; kept once fetched, like the parts.
 langs = [put(f.name, f.read_bytes(), packed=True) for f in sorted(raw.glob("l10n-*.bin"))]
@@ -55,7 +55,7 @@ assert langs, "no l10n-*.bin"
 for f in sorted((raw / "fonts").iterdir()): put(f"fonts/{f.name}", f.read_bytes(), packed=f.suffix == ".ttf")
 put("cloud.css", (web / "cloud.css").read_bytes())
 # The boot script, told where everything is.
-manifest = {k: v for k, v in urls.items() if k in ("sync-worker.js", "quiet_md.js", "quiet_md_bg.wasm", "quiet_md_webgpu.js", "quiet_md_webgpu_bg.wasm", "assets-late.bin", "guides.bin") or k.startswith("fonts/") or k.startswith("l10n-")}
+manifest = {k: v for k, v in urls.items() if k in ("sync-worker.js", "halo_notes.js", "halo_notes_bg.wasm", "halo_notes_webgpu.js", "halo_notes_webgpu_bg.wasm", "assets-late.bin", "guides.bin") or k.startswith("fonts/") or k.startswith("l10n-")}
 manifest["wasmSize"] = len(wasm)
 manifest["webgpuSize"] = len(webgpu)
 manifest["parts"] = parts

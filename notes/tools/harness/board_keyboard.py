@@ -29,7 +29,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_KEYS_OUT") or tempfile.mkdtemp(prefix="quiet-board-keys-"))
+work = Path(os.environ.get("BOARD_KEYS_OUT") or tempfile.mkdtemp(prefix="halo-board-keys-"))
 work.mkdir(parents=True, exist_ok=True)
 
 SCRIPT = """move 700 700

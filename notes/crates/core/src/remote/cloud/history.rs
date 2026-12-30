@@ -15,7 +15,7 @@ use std::sync::Mutex;
 
 pub struct CloudHistory {
     api: Api,
-    remote: super::QuietCloud,
+    remote: super::HaloCloud,
     library: String,
     /// The synced folder: its files are the current contents, read instead of downloaded.
     folder: Option<PathBuf>,
@@ -66,7 +66,7 @@ impl Source for CloudHistory {
 
     fn files(&self, commit: &str) -> Result<BTreeMap<String, String>> {
         let mut out = BTreeMap::new();
-        fn walk(r: &super::QuietCloud, sha: &str, prefix: &str, out: &mut BTreeMap<String, String>) -> std::result::Result<(), Error> {
+        fn walk(r: &super::HaloCloud, sha: &str, prefix: &str, out: &mut BTreeMap<String, String>) -> std::result::Result<(), Error> {
             let items = r.tree_items(sha)?;
             if items.is_empty() && !prefix.is_empty() { out.insert(format!("{prefix}/"), String::new()); }
             for it in items {
@@ -106,7 +106,7 @@ impl CloudHistory {
     /// The files whose contents differ from commit `a` (None: nothing) to `b`, sorted; a
     /// folder the same in both isn't looked into.
     pub fn changed(&self, a: Option<&str>, b: &str) -> Result<Vec<String>> {
-        fn go(r: &super::QuietCloud, a: Option<&str>, b: Option<&str>, prefix: &str, out: &mut Vec<String>) -> std::result::Result<(), Error> {
+        fn go(r: &super::HaloCloud, a: Option<&str>, b: Option<&str>, prefix: &str, out: &mut Vec<String>) -> std::result::Result<(), Error> {
             if a == b { return Ok(()) }
             let items = |t: Option<&str>| -> std::result::Result<BTreeMap<String, (ItemKind, String)>, Error> {
                 Ok(match t { Some(t) => r.tree_items(t)?.into_iter().map(|i| (i.name, (i.kind, i.sha))).collect(), None => BTreeMap::new() })
@@ -181,7 +181,7 @@ impl CloudHistory {
     }
 }
 
-/// Who wrote a commit, from its first `Quiet-By: <author>\t<path>\t…` line; empty when it has none.
+/// Who wrote a commit, from its first `Halo-By: <author>\t<path>\t…` line; empty when it has none.
 pub fn by(message: &str) -> String {
-    message.lines().find_map(|l| l.strip_prefix("Quiet-By: ")).map(|r| r.split('\t').next().unwrap_or("").trim().to_string()).unwrap_or_default()
+    message.lines().find_map(|l| l.strip_prefix("Halo-By: ")).map(|r| r.split('\t').next().unwrap_or("").trim().to_string()).unwrap_or_default()
 }

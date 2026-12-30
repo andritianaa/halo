@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_SEARCH_OUT") or tempfile.mkdtemp(prefix="quiet-board-search-"))
+work = Path(os.environ.get("BOARD_SEARCH_OUT") or tempfile.mkdtemp(prefix="halo-board-search-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`).

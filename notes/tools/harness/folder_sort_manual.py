@@ -26,7 +26,7 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-work = scratch_dir("quiet-folder-sort-manual-")
+work = scratch_dir("halo-folder-sort-manual-")
 PREFS = lambda look="light", zh=False: json.dumps({"appearance": look, "english": not zh, "language": "zh" if zh else "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 PROBE = "row __rows__\n"
 # A new window's tree: lib unfolded, its folders folded; a click on a folder's row flips its fold.
@@ -39,8 +39,8 @@ TITLES = {"Alpha": ["Sub", "Kiwi", "Lemon", "Apple", "Banana", "Cherry"], "Beta"
 def make_lib():
     lib = work / "lib"
     if lib.exists(): shutil.rmtree(lib)
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(PREFS())
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(PREFS())
     for folder in ["Alpha/Sub", "Beta"]:
         (lib / folder).mkdir(parents=True)
     # oldest first: the hand order (newest first, as 手动排序 numbers pages never placed) is the titles reversed
@@ -56,7 +56,7 @@ def make_lib():
 
 
 def settings():
-    path = work / "lib" / ".quiet" / "settings.json"
+    path = work / "lib" / ".halo" / "settings.json"
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
@@ -69,11 +69,11 @@ def run(name, script, size=(1300, 850)):
         kept.pop("tabs", None)
         tree = kept.get("sidebar_tree", {})
         tree["expanded"] = [k for k in tree.get("expanded", []) if k.startswith("top:")]
-        (work / "lib" / ".quiet" / "settings.json").write_text(json.dumps(kept))
+        (work / "lib" / ".halo" / "settings.json").write_text(json.dumps(kept))
     s = work / f"{name}.txt"
     s.write_text(f"resize {size[0]} {size[1]}\nwait 400\nmove 300 500\nwait 1500\n" + script + PROBE, encoding="utf-8")
-    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "quiet_md")
-    env = dict(os.environ, HOME=str(work / "home"), QUIET_MD_HOME=str(work / "lib"), FDL_SCRIPT=str(s), FDL_SHOTS=str(out), FDL_NOBLINK="1", FDL_ANIMATE="1")
+    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "halo_notes")
+    env = dict(os.environ, HOME=str(work / "home"), HALO_NOTES_HOME=str(work / "lib"), FDL_SCRIPT=str(s), FDL_SHOTS=str(out), FDL_NOBLINK="1", FDL_ANIMATE="1")
     code = subprocess.run([exe], env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=300).returncode
     log = (out / "log").read_text(errors="replace")
     seen = re.search(r'titled "__rows__"; shown: (\[.*\])', log)
@@ -127,7 +127,7 @@ def case_follow():
 def case_shots(dest):
     for look in ["light", "dark"]:
         make_lib()
-        (work / "lib" / ".quiet" / "preferences.json").write_text(PREFS(look, zh=True))
+        (work / "lib" / ".halo" / "preferences.json").write_text(PREFS(look, zh=True))
         z = ("rrow Alpha\nwait 600\nhoverrow 排序\nwait 600\nshot desk-row-menu\nrow 标题\nwait 600\nkey escape\nwait 300\nkey escape\nwait 300\n"
              + OPEN_ALL + "row Alpha\nwait 600\nrow Alpha\nwait 900\nanchor page-view\nwait 600\nshot desk-page-view\nkey escape\nwait 400\n"
              "downat Banana\nwait 100\ndragat Banana 0.5 0.2\nwait 100\ndragat Apple 0.5 0.2\nwait 200\ndragat Apple 0.5 0.1\nwait 300\nupat Apple 0.5 0.1\nwait 500\nshot desk-drag-toast\nwait 4000\n"

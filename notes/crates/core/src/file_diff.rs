@@ -1,5 +1,4 @@
-//! What changed in one file between two versions, for `quiet show` and `quiet
-//! diff` (docs/design/history-and-sync.md §4): a page (DocxXML, Markdown) by
+//! What changed in one file between two versions, for `halo-note --cli show` and `diff` (docs/design/history-and-sync.md §4): a page (DocxXML, Markdown) by
 //! block (`changes::block_diff`), other text by line, anything else by size.
 
 use crate::changes::{Hunk, block_diff};

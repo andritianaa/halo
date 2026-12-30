@@ -1,5 +1,5 @@
-//! Faces for text written into PDFs. quiet: PdfCraft builds its own in (craft-fonts, Inter, Dancing
-//! Script); Quiet carries none of them and hands over what the system has (`provide`), once, before
+//! Faces for text written into PDFs. halo: PdfCraft builds its own in (craft-fonts, Inter, Dancing
+//! Script); Halo notes carries none of them and hands over what the system has (`provide`), once, before
 //! the first edit. Callers work with or without.
 use std::sync::OnceLock;
 

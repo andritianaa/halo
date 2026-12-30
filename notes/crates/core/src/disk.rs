@@ -140,7 +140,7 @@ fn starts_with(path: &Path, base: &[u8]) -> std::io::Result<bool> {
 
 #[test]
 fn a_file_written_whole_since_is_not_taken_for_the_old_one() {
-    let p = std::env::temp_dir().join(format!("quiet-tail-{}", uuid::Uuid::new_v4()));
+    let p = std::env::temp_dir().join(format!("halo-tail-{}", uuid::Uuid::new_v4()));
     std::fs::write(&p, b"old start, old end").unwrap();
     replace_tail(&p, b"old start", b", new end").unwrap();
     assert_eq!(std::fs::read(&p).unwrap(), b"old start, new end");
@@ -218,7 +218,7 @@ pub(crate) fn crash_point() -> bool {
 mod tail_tests {
     #[test]
     fn the_tail_is_replaced_and_the_front_stays() {
-        let d = std::env::temp_dir().join(format!("quiet-tail-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("halo-tail-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();
         let p = d.join("a.pdf");
         std::fs::write(&p, b"front").unwrap();

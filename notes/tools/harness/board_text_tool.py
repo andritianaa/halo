@@ -29,7 +29,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_TEXT_TOOL_OUT") or tempfile.mkdtemp(prefix="quiet-board-text-tool-"))
+work = Path(os.environ.get("BOARD_TEXT_TOOL_OUT") or tempfile.mkdtemp(prefix="halo-board-text-tool-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`); the sidebar is closed first. 100% zoom.

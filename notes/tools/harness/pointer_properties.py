@@ -17,7 +17,7 @@ from hlib import as_migrated, doc_file, docs, scratch_dir
 from PIL import Image, ImageChops
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-properties-")
+work = scratch_dir("halo-properties-")
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 marker = "CARET_MARKER"
 

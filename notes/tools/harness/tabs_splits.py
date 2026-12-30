@@ -16,7 +16,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-tabs-")
+work = scratch_dir("halo-tabs-")
 W, H = 1400, 850
 
 A, B, C = ("aaaaaaaa-0000-0000-0000-000000000001",
@@ -98,7 +98,7 @@ def run(name, steps, lib):
     out = work / name
     subprocess.run([sys.executable, str(here / "run.py"), str(script), str(lib), str(out)],
                    env=dict(os.environ, FDL_NOBLINK="1"), check=True, timeout=180)
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     return out
 

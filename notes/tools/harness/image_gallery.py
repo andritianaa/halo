@@ -17,14 +17,14 @@ import tempfile
 from PIL import Image, ImageDraw
 
 here = Path(__file__).resolve().parent
-work = Path(tempfile.mkdtemp(prefix="quiet-image-gallery-"))
+work = Path(tempfile.mkdtemp(prefix="halo-image-gallery-"))
 src, drop = work / "source", work / "drop"
-(src / ".quiet").mkdir(parents=True)
+(src / ".halo").mkdir(parents=True)
 drop.mkdir()
 colours = [(70, 130, 200), (60, 170, 110), (220, 90, 80), (240, 170, 60), (130, 90, 200), (90, 90, 90), (30, 160, 180)]
 for i, c in enumerate(colours):
     im = Image.new("RGB", (480, 320), c); ImageDraw.Draw(im).ellipse((160, 80, 320, 240), fill=(250, 230, 120)); im.save(drop / f"p{i}.png")
-(src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False, "image_align": "left"}))
 (src / "图库.xml").write_text('<title>图库</title>\n<p>第一段。</p>\n<p>第二段。</p>\n<p></p>\n')
 

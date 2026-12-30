@@ -11,7 +11,7 @@ out.mkdir(exist_ok=True, parents=True)
 mod = 'cmd' if sys.platform == 'darwin' else 'ctrl'
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    settings = src/'.quiet'
+    settings = src/'.halo'
     settings.mkdir(parents=True)
     (settings/'preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
@@ -55,4 +55,4 @@ reading-state editing
 """, encoding='utf-8')
     subprocess.run([sys.executable, '-X', 'utf8', Path(__file__).with_name('run.py'), steps, src, out], check=True)
     assert (out/'lib/Alpha.md').read_bytes() == b'Body\n'
-    assert json.loads((out/'lib/.quiet/shortcuts.json').read_text()) == bindings
+    assert json.loads((out/'lib/.halo/shortcuts.json').read_text()) == bindings

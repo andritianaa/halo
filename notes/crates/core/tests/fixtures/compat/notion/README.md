@@ -3,7 +3,7 @@
 两个 zip 都是 Notion 网页版原样下载的导出包，没有改动、没有解压。页面里的人名、数据、文字全部是虚构的（韩梅梅、Li Lei、Lucy、Lily 等），没有真实个人信息。
 
 - 导出日期：2026-12-02（Notion 网页版 app.notion.com）
-- 源页面：私有页面 `Quiet compat test（虚构内容）`（工作区 Private 区顶层），导出时它的子页面和数据库一并带上
+- 源页面：私有页面 `Halo notes compat test（虚构内容）`（工作区 Private 区顶层），导出时它的子页面和数据库一并带上
 
 | 文件 | 导出选项 |
 | --- | --- |
@@ -23,7 +23,7 @@ zip 里的文件名是 UTF-8 但没设 UTF-8 标志位，`unzip -l` 会把中文
 - 简单表格（带表头行）
 - 两栏布局，每栏一段文字
 - 同步块：原件一个，另一处粘贴了一份同步副本
-- 图片：上传的 64×64 纯色 PNG（`quiet-test.png`）
+- 图片：上传的 64×64 纯色 PNG（`halo-test.png`）
 - 书签和嵌入各一个，都指向 https://example.com
 - 子页面 `子页面 Subpage（韩梅梅的笔记）`，内含文字和孙页面 `孙页面 Sub-subpage`
 - 行内数据库 `人物 People（主库）`，4 行，属性：Name（标题）、Text、Number、Select、Multi-select、Date、Person（全空）、Checkbox、URL、Relation（指向下面的城市库，单向）、Formula（`prop("Number") * 2`）；「韩梅梅 Han Meimei」一行的页面正文写了一句话

@@ -99,10 +99,10 @@ mod tests {
         doc.objects.insert(pages, dictionary! { "Type" => "Pages", "Kids" => vec![page.into()], "Count" => 1 }.into());
         let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
         doc.trailer.set("Root", catalog);
-        let html = r#"<a href="https://example.org/">Quiet</a>"#;
-        let xml = r#"<page height="400"><word xMin="10" yMin="20" xMax="55" yMax="30">Quiet</word></page>"#;
+        let html = r#"<a href="https://example.org/">Halo notes</a>"#;
+        let xml = r#"<page height="400"><word xMin="10" yMin="20" xMax="55" yMax="30">Halo notes</word></page>"#;
         let mut copy = doc.clone();
-        assert!(!annotate(&mut copy, &Anchors::read(&format!("{html}Quiet")), xml));
+        assert!(!annotate(&mut copy, &Anchors::read(&format!("{html}Halo notes")), xml));
         assert!(annotate(&mut copy, &Anchors::read(html), xml));
         assert!(!annotate(&mut copy, &Anchors::read(html), xml));
         let ann = copy.get_page_annotations(page).unwrap();
@@ -111,7 +111,7 @@ mod tests {
         let dir = fdl_core::vfs::TestDir::new("linux-links");
         let file = dir.join("test.pdf");
         let font = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
-        let content = doc.add_object(lopdf::Stream::new(lopdf::Dictionary::new(), b"BT /F1 12 Tf 20 360 Td (Quiet) Tj ET".to_vec()));
+        let content = doc.add_object(lopdf::Stream::new(lopdf::Dictionary::new(), b"BT /F1 12 Tf 20 360 Td (Halo notes) Tj ET".to_vec()));
         let p = doc.get_dictionary_mut(page).unwrap();
         p.set("Resources", dictionary! { "Font" => dictionary! { "F1" => font } });
         p.set("Contents", content);

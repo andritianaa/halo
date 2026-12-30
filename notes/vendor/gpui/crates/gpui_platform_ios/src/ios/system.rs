@@ -1,4 +1,4 @@
-//! quiet.md: the parts of UIKit an app needs to feel native that GPUI has no
+//! Halo notes: the parts of UIKit an app needs to feel native that GPUI has no
 //! notion of — the Taptic Engine, the status-bar tap that scrolls to the top,
 //! and the accessibility settings an app is expected to follow (Dynamic Type,
 //! Bold Text, Reduce Motion). Classes are looked up by name, so no further

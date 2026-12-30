@@ -490,7 +490,7 @@ impl WgpuContext {
 
     #[cfg(not(target_family = "wasm"))]
     pub fn instance(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> wgpu::Instance {
-        // quiet.md: Android's Vulkan loader connects the window when a Vulkan surface is made,
+        // Halo notes: Android's Vulkan loader connects the window when a Vulkan surface is made,
         // even with no driver to draw with, and EGL then can't have it (BadAlloc: already
         // connected). A phone without a Vulkan adapter makes its instance GL alone.
         #[cfg(target_os = "android")]
@@ -506,7 +506,7 @@ impl WgpuContext {
         })
     }
 
-    /// quiet.md: whether Vulkan offers an adapter, asked without a surface (asked once).
+    /// Halo notes: whether Vulkan offers an adapter, asked without a surface (asked once).
     #[cfg(target_os = "android")]
     fn has_vulkan() -> bool {
         static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -773,7 +773,7 @@ impl WgpuContext {
         if adapter.get_info().backend != wgpu::Backend::Gl {
             return false;
         }
-        // quiet.md: also a GL whose limits fall short of the downlevel defaults (an Android
+        // Halo notes: also a GL whose limits fall short of the downlevel defaults (an Android
         // phone without Vulkan), which can't get a device with them.
         !wgpu::Limits::downlevel_defaults().check_limits(&adapter.limits())
             || !adapter

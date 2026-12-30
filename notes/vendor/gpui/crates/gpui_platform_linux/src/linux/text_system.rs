@@ -1,6 +1,6 @@
 pub(crate) use gpui_renderer_wgpu::CosmicTextSystem;
 
-/// quiet.md: the family `.SystemUIFont` stands for, read when the platform
+/// Halo notes: the family `.SystemUIFont` stands for, read when the platform
 /// starts: fontconfig's match for sans-serif in the locale's language (what
 /// `fc-match sans-serif` prints), so it follows the user's and the
 /// distribution's settings and covers CJK under a CJK locale. Noto Sans, the

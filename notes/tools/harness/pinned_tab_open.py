@@ -9,7 +9,7 @@ leave a new tab behind; a link's right-click menu opens one in front (在新标�
 does too. A link to a page a tab already shows brings that tab forward.
 
 Build with `--features devtools` (`cargo build --profile quick --features devtools`); FDL_BIN selects
-the build (default target/quick/quiet_md).
+the build (default target/quick/halo_notes).
 """
 import json
 import os
@@ -20,11 +20,11 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-work = scratch_dir("quiet-pinned-open-")
+work = scratch_dir("halo-pinned-open-")
 
 lib = work / "src"
-(lib / ".quiet").mkdir(parents=True)
-(lib / ".quiet" / "preferences.json").write_text(json.dumps({
+(lib / ".halo").mkdir(parents=True)
+(lib / ".halo" / "preferences.json").write_text(json.dumps({
     "theme": "craft", "appearance": "light", "english": True, "seen_version": "0.1.10",
     "auto_update": False, "quick_hotkey": False, "remote_images": False,
 }))
@@ -146,7 +146,7 @@ shot done
 """
 (work / "s.txt").write_text(script)
 out = work / "out"
-binary = os.environ.get("FDL_BIN") or str(repo / "target" / "quick" / "quiet_md")
+binary = os.environ.get("FDL_BIN") or str(repo / "target" / "quick" / "halo_notes")
 r = subprocess.run([sys.executable, str(here / "run.py"), str(work / "s.txt"), str(lib), str(out)],
                    env=dict(os.environ, FDL_BIN=binary, FDL_NOBLINK="1"), timeout=240)
 log = (out / "log").read_text(errors="replace") if (out / "log").exists() else ""

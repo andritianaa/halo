@@ -21,7 +21,7 @@ Se pubblichi una versione modificata, dillo e non presentarla come quella uffici
 
 ## I servizi degli altri
 
-Il meteo, i testi, le copertine, i video, i tassi di cambio, le risposte dell’IA e la sincronizzazione di Halo notes vengono da servizi che non gestiamo. Hanno le loro condizioni e possono cambiare o chiudere.
+Il meteo, i testi, le copertine, i video, i tassi di cambio e le risposte dell’IA vengono da servizi che non gestiamo. Hanno le loro condizioni e possono cambiare o chiudere.
 
 - I testi, le copertine e i video appartengono ai loro autori. Halo te li mostra, ma non ti dà il diritto di copiarli.
 - I video di sfondo di Spotify e i sottotitoli di YouTube si ottengono con mezzi che questi servizi non hanno approvato. Puoi spegnerli in Sicurezza, poi Privacy.

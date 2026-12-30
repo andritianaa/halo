@@ -1,14 +1,14 @@
 """The pointer over every control (docs/design/DESIGN_SYSTEM.md「指针」): the hand on controls, the
 arrow on rows and on what is disabled, the I-beam on text, a grab on what drags, a resize on edges.
 
-Build with --release --features devtools (and the `quiet` CLI beside it: `cargo build --release
--p quiet_cli` or `scripts/check.sh` builds it), then run this file. FDL_BIN selects another build.
+Build with --release --features devtools (and the `halo-note --cli` CLI beside it: `cargo build --release
+-p halo_cli` or `scripts/check.sh` builds it), then run this file. FDL_BIN selects another build.
 Each case draws a screen and maps the pointer the window asks for every 4 points (the `pointers`
 step, GPUI patch 0049 `Window::cursor_style_at`, so nothing has to move the real mouse), then
 paints the map over the screenshot: hand blue, I-beam green, grab orange, resize purple, anything
 else red, the arrow left clear. It checks the probes below and leaves the maps in the printed folder.
 
-  gallery   every page of the 组件库 (QUIET_MD_COMPONENTS)
+  gallery   every page of the 组件库 (HALO_NOTES_COMPONENTS)
   page      a page of the review document: sidebar, header, editor
   table     a 数据表 with a select, a checkbox and a rating column, its 筛选 panel open
 
@@ -24,10 +24,10 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-pointers-")
+work = scratch_dir("halo-pointers-")
 W, H = 1300, 850
 STEP = 4
-binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
+binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
 TINT = {"h": (37, 99, 235), "i": (22, 163, 74), "g": (234, 88, 12), "G": (234, 88, 12), "r": (147, 51, 234), "x": (220, 38, 38)}
 NAME = {".": "arrow", "h": "hand", "i": "I-beam", "g": "grab", "G": "grabbing", "r": "resize", "x": "other"}
 
@@ -68,11 +68,11 @@ def run(name, steps, lib, env_extra=None):
     out.mkdir(parents=True, exist_ok=True)
     script = out / "s.txt"
     script.write_text(f"resize {W} {H}\nwait 300\nmove {W - 6} {H - 6}\nwait 1200\n" + steps + "\nquit\n")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(script), "FDL_SHOTS": str(out),
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(script), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", **(env_extra or {})}
     log = out / "log"
     code = subprocess.run(binary, env=env, cwd=out, stdout=open(log, "w"), stderr=subprocess.STDOUT, timeout=300).returncode
-    if code: sys.exit(f"{name}: quiet_md exited with {code}; see {log}")
+    if code: sys.exit(f"{name}: halo_notes exited with {code}; see {log}")
     return out
 
 
@@ -123,14 +123,14 @@ def gallery():
     steps = ""
     for i, page in enumerate(GALLERY):
         steps += f"click {LIST_X} {LIST_Y + i * LIST_DY}\nmove {W - 6} {H - 6}\n" + snap(f"g{i:02}-{page}")
-    out = run("gallery", steps, lib, {"QUIET_MD_COMPONENTS": "1"})
+    out = run("gallery", steps, lib, {"HALO_NOTES_COMPONENTS": "1"})
     for i, page in enumerate(GALLERY): overlay(out, f"g{i:02}-{page}")
     check("gallery", out)
     return out
 
 
 def page():
-    lib = work / "page-lib" / "Quiet Notes"
+    lib = work / "page-lib" / "Halo notes"
     lib.parent.mkdir(exist_ok=True)
     subprocess.run(["cp", "-R", str(here / "lib_clean"), str(lib)], check=True)
     out = run("page", snap("page") + "hoverrow 全部 Block 样式审查\n" + snap("page-row"), lib)
@@ -143,7 +143,7 @@ def table():
     lib = work / "table-lib"
     lib.mkdir(exist_ok=True)
     (lib / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
-    q = lambda *a: subprocess.run([str(Path(binary).with_name("quiet")), *a], env=dict(os.environ, QUIET_MD_HOME=str(lib)), check=True, capture_output=True)
+    q = lambda *a: subprocess.run([str(Path(binary).with_name("halo-note-cli")), *a], env=dict(os.environ, HALO_NOTES_HOME=str(lib)), check=True, capture_output=True)
     q("new", "书单", "--kind", "table", "--fields", "书名,作者")
     q("table", "field", "add", "书单", "状态", "--type", "single_select", "--options", "想读,在读,读完")
     q("table", "field", "add", "书单", "读完", "--type", "checkbox")

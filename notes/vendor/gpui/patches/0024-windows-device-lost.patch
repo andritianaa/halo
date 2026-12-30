@@ -1,4 +1,4 @@
-quiet.md #25: survive GPU device loss on Windows
+Halo notes #25: survive GPU device loss on Windows
 
 Upstream reworked device-lost handling (resources are Options, errors are
 propagated, a failed resize invalidates the devices, atlas lookups of dropped
@@ -19,13 +19,13 @@ index acf28ea6769643e114b6a6a3b9aa8fe9a4ba1d8c..c41b803e146042e238b38e39058581c9
          let graphics = lparam.0 as *const GraphicsSession;
          // The sender keeps the graphics handle alive for the synchronous message.
          let graphics = unsafe { &*graphics };
-+        // quiet.md: a renderer that could not recover tries again on its next
++        // Halo notes: a renderer that could not recover tries again on its next
 +        // draw (D3D11Renderer::pending_recovery) instead of crashing the app.
          if let Err(err) = graphics.recover_renderer(&mut self.state.renderer.borrow_mut()) {
 -            panic!("Device lost: {err}");
 +            log::error!("Device lost: {err:#}");
 +        }
-+        // quiet.md: the blur behind the window is gone after the driver
++        // Halo notes: the blur behind the window is gone after the driver
 +        // restarts. Switch it off first; setting the same accent again may be
 +        // ignored.
 +        let appearance = self.state.background_appearance.get();
@@ -43,7 +43,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..deb6e849ee5524cbd4bf2083716d6d52
                      if stop.load(Ordering::Acquire) {
                          break;
                      }
-+                    // quiet.md: the device is still lost (a driver restart can take
++                    // Halo notes: the device is still lost (a driver restart can take
 +                    // longer than the retries): the next vsync tries again.
                      if let Err(err) = device_monitor() {
 -                        panic!("Device lost: {err}");
@@ -92,7 +92,7 @@ index c1eda4663efad4998b03768a6d203cd93f61cea5..78a319ff7eb7c92cf7cce3bee6cfb1a1
  }
  
 +impl WindowsWindowInner {
-+    // quiet.md: split out of `set_background_appearance` so device-lost recovery
++    // Halo notes: split out of `set_background_appearance` so device-lost recovery
 +    // can apply it again.
 +    pub(crate) fn apply_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
 +        let hwnd = self.hwnd;
@@ -134,7 +134,7 @@ index 56c05c8bdfbbc831eab55088ec59afc7f1ca4891..1a04d45043ba5e937f278008ebf199ff
      /// meaning we lost all the allocated gpu textures and scene resources.
      skip_draws: bool,
 +
-+    /// quiet.md: the devices a failed device-lost recovery was given; the
++    /// Halo notes: the devices a failed device-lost recovery was given; the
 +    /// next draw tries again with them (at the window's current size) instead
 +    /// of the app crashing, and draws nothing until it works.
 +    pending_recovery: Option<DirectXDevices>,
@@ -159,7 +159,7 @@ index 56c05c8bdfbbc831eab55088ec59afc7f1ca4891..1a04d45043ba5e937f278008ebf199ff
                  .context("D3D11Renderer handling device lost")
 -        })
 +        });
-+        // quiet.md: retry on the next draw instead of giving up.
++        // Halo notes: retry on the next draw instead of giving up.
 +        self.pending_recovery = result.is_err().then(|| directx_devices.clone());
 +        result
      }
@@ -185,7 +185,7 @@ index 56c05c8bdfbbc831eab55088ec59afc7f1ca4891..1a04d45043ba5e937f278008ebf199ff
          }
          self.width = width;
          self.height = height;
-+        // quiet.md: while recovering from device lost there is no swap chain;
++        // Halo notes: while recovering from device lost there is no swap chain;
 +        // recovery builds one at this size.
 +        if self.pending_recovery.is_some() || self.devices.is_none() || self.resources.is_none() {
 +            return Ok(());
@@ -201,7 +201,7 @@ index ae8cac64608a7d7f76df44db7abe5b6e2f1b09d0..44aa435fa9bb453afdc92f912f936812
  
              // Recreating the device too soon after loss can leave windows blank.
              std::thread::sleep(Duration::from_millis(350));
-+            // quiet.md: a driver restart can outlast the retries; flag the devices so the
++            // Halo notes: a driver restart can outlast the retries; flag the devices so the
 +            // next call tries again, where Zed panics.
              graphics.devices = try_to_recover_from_device_lost(|| {
                  DirectXDevices::new()

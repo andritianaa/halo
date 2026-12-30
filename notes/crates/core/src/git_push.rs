@@ -66,7 +66,7 @@ pub fn pkt_lines(mut b: &[u8]) -> Result<Vec<Option<Vec<u8>>>> {
 impl Remote<'_> {
     fn headers(&self, content: Option<&str>) -> Vec<(String, String)> {
         use base64::Engine as _;
-        let mut h = vec![("User-Agent".to_string(), "git/quiet".to_string())];
+        let mut h = vec![("User-Agent".to_string(), "git/halo-notes".to_string())];
         if let Some(t) = &self.token { h.push(("Authorization".into(), format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("x-access-token:{t}"))))) }
         if let Some(c) = content { h.push(("Content-Type".into(), c.into())); h.push(("Accept".into(), c.replace("request", "result"))) }
         h
@@ -111,7 +111,7 @@ impl Remote<'_> {
         let ids = closure(repo, &[new], &have)?;
         let pack = pack(repo, &ids)?;
         let zero = ObjectId::null(gix::hash::Kind::Sha1);
-        let mut body = pkt(format!("{} {new} {remote_ref}\0report-status agent=quiet\n", old.unwrap_or(zero)).as_bytes());
+        let mut body = pkt(format!("{} {new} {remote_ref}\0report-status agent=halo-notes\n", old.unwrap_or(zero)).as_bytes());
         body.extend_from_slice(b"0000");
         let bytes = pack.len();
         body.extend(pack);

@@ -1,4 +1,4 @@
-//! Contract tests for the Windows Inno Setup installer script (`packaging/windows/quiet-md.iss`).
+//! Contract tests for the Windows Inno Setup installer script (`packaging/windows/halo-notes.iss`).
 //! Unit tests of the app rather than an integration test in tests/: a package with integration tests has
 //! `cargo test` build its binary as well, a second whole build of the app on every test run.
 
@@ -43,7 +43,7 @@ fn params(line: &str) -> HashMap<String, String> {
 
 #[test]
 fn windows_installer_tasks_control_start_menu_and_context_menu() {
-    let script = include_str!("../packaging/windows/quiet-md.iss");
+    let script = include_str!("../packaging/windows/halo-notes.iss");
     let secs = sections(script);
 
     // Inno Setup remembers previous task choices on upgrade by default (UsePreviousTasks=yes).
@@ -65,7 +65,7 @@ fn windows_installer_tasks_control_start_menu_and_context_menu() {
 
     // Start Menu shortcut is gated on `startmenu` and cleaned up on upgrade when unticked.
     let icons: Vec<_> = secs.get("icons").expect("[Icons] section").iter().map(String::as_str).map(params).collect();
-    let start_icon = icons.iter().find(|p| p.get("name").is_some_and(|n| n == r"{userprograms}\Quiet"))
+    let start_icon = icons.iter().find(|p| p.get("name").is_some_and(|n| n == r"{userprograms}\Halo notes"))
         .expect("Start Menu shortcut in [Icons]");
     assert_eq!(start_icon.get("tasks").map(String::as_str), Some("startmenu"));
     assert_eq!(start_icon.get("check").map(String::as_str), Some("not IsStage"));
@@ -73,20 +73,20 @@ fn windows_installer_tasks_control_start_menu_and_context_menu() {
     let deletes: Vec<_> = secs.get("installdelete").expect("[InstallDelete] section").iter().map(String::as_str).map(params).collect();
     assert!(deletes.iter().any(|p|
         p.get("type").map(String::as_str) == Some("files")
-        && p.get("name").map(String::as_str) == Some(r"{userprograms}\Quiet.lnk")
+        && p.get("name").map(String::as_str) == Some(r"{userprograms}\Halo notes.lnk")
         && p.get("tasks").map(String::as_str) == Some("not startmenu")
         && p.get("check").map(String::as_str) == Some("not IsStage")
-    ), "unchecking startmenu on upgrade must remove existing Quiet.lnk");
+    ), "unchecking startmenu on upgrade must remove existing Halo notes.lnk");
 
     // Explorer folder context menu writes are gated on `contextmenu`, and unticking removes the old key.
     let regs: Vec<_> = secs.get("registry").expect("[Registry] section").iter().map(String::as_str).map(params).collect();
     let ctx_regs: Vec<_> = regs.iter().filter(|p|
-        p.get("subkey").is_some_and(|s| s == r"Software\Classes\Directory\shell\QuietMd" || s.starts_with(r"Software\Classes\Directory\shell\QuietMd\"))
+        p.get("subkey").is_some_and(|s| s == r"Software\Classes\Directory\shell\HaloNotes" || s.starts_with(r"Software\Classes\Directory\shell\HaloNotes\"))
     ).collect();
     assert!(ctx_regs.len() >= 4, "expected context menu write entries plus opt-out cleanup entry");
 
     let writes: Vec<_> = ctx_regs.iter().filter(|p| p.get("valuetype").map(String::as_str) != Some("none")).collect();
-    assert_eq!(writes.len(), 3, "expected 3 registry write entries for Directory\\shell\\QuietMd");
+    assert_eq!(writes.len(), 3, "expected 3 registry write entries for Directory\\shell\\HaloNotes");
     for w in writes {
         assert_eq!(w.get("tasks").map(String::as_str), Some("contextmenu"));
         assert_eq!(w.get("check").map(String::as_str), Some("not IsStage"));
@@ -94,18 +94,18 @@ fn windows_installer_tasks_control_start_menu_and_context_menu() {
 
     assert!(ctx_regs.iter().any(|p| {
         let flags: Vec<_> = p.get("flags").map(String::as_str).unwrap_or("").split_whitespace().collect();
-        p.get("subkey").map(String::as_str) == Some(r"Software\Classes\Directory\shell\QuietMd")
+        p.get("subkey").map(String::as_str) == Some(r"Software\Classes\Directory\shell\HaloNotes")
             && p.get("valuetype").map(String::as_str) == Some("none")
             && flags.contains(&"deletekey")
             && flags.contains(&"dontcreatekey")
             && p.get("tasks").map(String::as_str) == Some("not contextmenu")
             && p.get("check").map(String::as_str) == Some("not IsStage")
-    }), "unchecking contextmenu on upgrade must delete Software\\Classes\\Directory\\shell\\QuietMd");
+    }), "unchecking contextmenu on upgrade must delete Software\\Classes\\Directory\\shell\\HaloNotes");
 }
 
 #[test]
 fn clean_windows_install_has_both_runtime_libraries() {
-    let sections = sections(include_str!("../packaging/windows/quiet-md.iss"));
+    let sections = sections(include_str!("../packaging/windows/halo-notes.iss"));
     let files: Vec<_> = sections["files"].iter().map(String::as_str).map(params).collect();
     for name in ["vcruntime140.dll", "vcruntime140_1.dll"] {
         assert!(files.iter().any(|f| f.get("source") == Some(&format!(r"{{#AppSource}}\{name}")) && f["destdir"] == "{app}" && !f.contains_key("tasks")), "{name}");

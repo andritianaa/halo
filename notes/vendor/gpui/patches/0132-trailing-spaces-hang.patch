@@ -1,4 +1,4 @@
-quiet.md: hang trailing ASCII spaces instead of wrapping the preceding word (#764)
+Halo notes: hang trailing ASCII spaces instead of wrapping the preceding word (#764)
 
 diff --git a/crates/gpui/src/text_system/line_layout.rs b/crates/gpui/src/text_system/line_layout.rs
 index 84e692c807e6d0d44f953b1baa2a542ae877fbe2..f77a3ce72ceb75b500e060155c20aa72eebba67f 100644
@@ -9,7 +9,7 @@ index 84e692c807e6d0d44f953b1baa2a542ae877fbe2..f77a3ce72ceb75b500e060155c20aa72
              let width = next_x - last_boundary_x;
  
 -            if width > wrap_width && boundary > last_boundary {
-+            // quiet.md: trailing ASCII spaces hang past `wrap_width` instead of pulling the
++            // Halo notes: trailing ASCII spaces hang past `wrap_width` instead of pulling the
 +            // preceding segment onto the next line (#764); the next non-space glyph still wraps
 +            // at its own segment start.
 +            if byte != b' ' && width > wrap_width && boundary > last_boundary {
@@ -22,7 +22,7 @@ index 84e692c807e6d0d44f953b1baa2a542ae877fbe2..f77a3ce72ceb75b500e060155c20aa72
  
 +    #[test]
 +    fn test_wrap_trailing_spaces_hang_without_pulling_last_word() {
-+        // quiet.md (#764): "建仓积极。        " fits within wrap_width before the trailing spaces;
++        // Halo notes (#764): "建仓积极。        " fits within wrap_width before the trailing spaces;
 +        // the spaces must hang instead of wrapping "极。" onto the next line.
 +        let text = "建仓积极。        ";
 +        let mut x = 0.;

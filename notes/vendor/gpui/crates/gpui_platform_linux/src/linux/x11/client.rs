@@ -611,7 +611,7 @@ impl X11Client {
                     match event {
                         XDPEvent::WindowAppearance(appearance) => {
                             client.with_common(|common| common.appearance = appearance);
-                            // quiet.md: application callbacks may re-enter the platform:
+                            // Halo notes: application callbacks may re-enter the platform:
                             // release the client borrow before running them.
                             let windows = client.0.borrow().windows.values().map(|window| window.window.clone()).collect::<Vec<_>>();
                             for mut window in windows {
@@ -1850,7 +1850,7 @@ impl X11Client {
     }
 
     pub(crate) fn write_to_clipboard(&self, item: gpui::ClipboardItem) {
-        // quiet.md: the HTML flavor of the leading string (a picture may follow it), if it has one.
+        // Halo notes: the HTML flavor of the leading string (a picture may follow it), if it has one.
         fn item_html(item: &gpui::ClipboardItem) -> Option<String> {
             match item.entries() {
                 [gpui::ClipboardEntry::String(s), ..] => s.html.clone(),
@@ -2608,7 +2608,7 @@ fn make_scroll_wheel_event(
         delta: ScrollDelta::Lines(delta),
         modifiers,
         touch_phase: TouchPhase::default(),
-        // Quiet: whole lines are a wheel's notches; a fraction, XInput2's smooth scrolling of a
+        // Halo notes: whole lines are a wheel's notches; a fraction, XInput2's smooth scrolling of a
         // touchpad, which GPUI doesn't glide.
         source: if delta.x.fract() == 0. && delta.y.fract() == 0. { gpui::ScrollSource::Pointer } else { gpui::ScrollSource::FinePointer },
     }

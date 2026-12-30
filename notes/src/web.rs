@@ -1,7 +1,7 @@
 //! The web build (wasm32), two ways. The site's live demo: a sample library
 //! is fetched as one bundle and kept in memory (`fdl_core::vfs`), so edits
-//! last until the page reloads. The web client (app.quiet.md, the page
-//! sets `QUIET_CLOUD`): the account's cloud libraries, synced by a worker and
+//! last until the page reloads. The web client (app.halo.invalid, the page
+//! sets `HALO_NOTES_CLOUD`): the account's cloud libraries, synced by a worker and
 //! kept in the browser (`crate::cloud::web`). The browser has no system fonts:
 //! the UI font and the monospace font are fetched too, and CJK text falls
 //! back to the browser's canvas text (gpui_platform_web).
@@ -20,10 +20,10 @@ const FONTS: &[&str] = &["Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBol
 const LATER_FONTS: &[&str] = &["Inter-Italic.ttf", "Inter-MediumItalic.ttf", "Inter-SemiBoldItalic.ttf", "Inter-BoldItalic.ttf", "JetBrainsMono-Italic.ttf", "JetBrainsMono-Bold.ttf", "NotoSansArabic-Regular.ttf"];
 
 /// `?lib=<name>` picks `libraries/<name>.qmdb`; the page can also set
-/// `window.QUIET_MD_LIBRARY`.
+/// `window.HALO_NOTES_LIBRARY`.
 fn library_url() -> String {
     let window = web_sys::window();
-    let from_global = window.as_ref().and_then(|w| js_sys::Reflect::get(w, &"QUIET_MD_LIBRARY".into()).ok()).and_then(|v| v.as_string());
+    let from_global = window.as_ref().and_then(|w| js_sys::Reflect::get(w, &"HALO_NOTES_LIBRARY".into()).ok()).and_then(|v| v.as_string());
     let from_query = window.and_then(|w| w.location().search().ok())
         .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok()).and_then(|p| p.get("lib"))
         .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
@@ -180,7 +180,7 @@ async fn fetch_font(name: &str) -> Option<Vec<u8>> {
 fn take_files(files: Vec<(String, Vec<u8>)>) -> Vec<std::path::PathBuf> {
     use fdl_core::vfs;
     static BATCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let base = std::path::Path::new("/tmp/quiet-web-files");
+    let base = std::path::Path::new("/tmp/halo-web-files");
     let n = BATCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if n >= 2 { let _ = vfs::remove_dir_all(base.join((n - 2).to_string())); }
     let dir = base.join(n.to_string());
@@ -200,7 +200,7 @@ fn take_files(files: Vec<(String, Vec<u8>)>) -> Vec<std::path::PathBuf> {
 fn save_to(name: Option<&str>) -> Option<std::path::PathBuf> {
     static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let name: String = name.filter(|n| !n.is_empty()).unwrap_or("Untitled").chars().map(|c| if c == '/' || c == '\\' { '_' } else { c }).collect();
-    let dir = std::path::Path::new("/tmp/quiet-web-save").join(N.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string());
+    let dir = std::path::Path::new("/tmp/halo-web-save").join(N.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string());
     fdl_core::vfs::create_dir_all(&dir).ok()?;
     let p = dir.join(&name);
     SAVES.with(|s| s.borrow_mut().push(Save { path: p.clone(), seen: None, still: 0, waited: 0 }));
@@ -259,7 +259,7 @@ pub fn show_file(path: &std::path::Path, save: Option<&str>) {
     let save = save.is_some() || mime.is_none();
     let now = fdl_core::vfs::read(path).ok();
     // one tab per file: opening it again brings that tab back with the file as it is now
-    let target = format!("quiet-file-{:016x}", path.to_string_lossy().bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)));
+    let target = format!("halo-file-{:016x}", path.to_string_lossy().bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)));
     let tab = if now.is_none() && !save { w.open_with_url_and_target("", &target).ok().flatten() } else { None };
     let path = path.to_path_buf();
     wasm_bindgen_futures::spawn_local(async move {
@@ -307,7 +307,7 @@ async fn kept_for_view(w: &web_sys::Window, blob: &web_sys::Blob, name: &str, mi
     use wasm_bindgen_futures::JsFuture;
     w.navigator().service_worker().controller()?;
     let caches = w.caches().ok()?;
-    let cache: web_sys::Cache = JsFuture::from(caches.open("quiet-view")).await.ok()?.dyn_into().ok()?;
+    let cache: web_sys::Cache = JsFuture::from(caches.open("halo-view")).await.ok()?.dyn_into().ok()?;
     let enc = String::from(js_sys::encode_uri_component(name));
     let at = format!("/view/{}-{}/{enc}", js_sys::Date::now() as u64, (js_sys::Math::random() * 1e9) as u64);
     let headers = web_sys::Headers::new().ok()?;

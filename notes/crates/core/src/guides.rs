@@ -1,7 +1,7 @@
 //! The 开始指南 built into the binaries (shared-mock/library, built by
 //! shared-mock/guides/build.py; crates/core/build.rs embeds it): the app seeds
 //! a new library with them (its `guides.rs`), and 导入最新的开始指南 in the
-//! app and `quiet guide import` put them into a folder of their own
+//! app and `halo-note --cli guide import` put them into a folder of their own
 //! (`Store::import_guides`).
 
 include!(concat!(env!("OUT_DIR"), "/guides.rs"));

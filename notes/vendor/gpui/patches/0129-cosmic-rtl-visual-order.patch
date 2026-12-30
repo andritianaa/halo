@@ -8,7 +8,7 @@ index 7c7de646d3600c35e03d2ca95de5ddbbe4185f3f..30150fe3aa35bfa425719ad1aab6c7b0
              )
          });
  
-+        // quiet.md: cosmic-text lays a right-to-left paragraph out from its right end and hands
++        // Halo notes: cosmic-text lays a right-to-left paragraph out from its right end and hands
 +        // the glyphs over in that order. Core Text and DirectWrite give them left to right, which
 +        // wrapping and painting count on: a row starts where its first glyph is.
 +        let mut glyphs: Vec<_> = layout.glyphs.iter().collect();

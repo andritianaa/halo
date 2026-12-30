@@ -1,5 +1,5 @@
 //! The launch floor's GPUI control (tools/perf/launch/control, docs/performance/launch-floor.md): the
-//! least a GPUI app does between exec and its first frame. A window of Quiet's kind (transparent title
+//! least a GPUI app does between exec and its first frame. A window of Halo notes's kind (transparent title
 //! bar, its background) with one line of text and nothing else: no library, fonts, menus or settings.
 //! `cargo build --profile dist --example launch_floor`, then tools/perf/launch/control/mkcontrol.sh.
 use gpui::{div, prelude::*, px, rgb, size, App, Bounds, Context, Window, WindowBounds, WindowOptions, TitlebarOptions};

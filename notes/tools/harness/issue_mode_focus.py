@@ -7,8 +7,8 @@ out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     lib = root/'book'
-    (lib/'.quiet').mkdir(parents=True)
-    (lib/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (lib/'.halo').mkdir(parents=True)
+    (lib/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         seen_version='9.9.9', quick_hotkey=False, auto_update=False, start_folder=False)), encoding='utf-8')
     (root/'folders.json').write_text(json.dumps(dict(v=1, folders=[dict(key='k-book', path=str(lib), added=1)])), encoding='utf-8')
     notes = {'阅读': '阅读普通正文', '项目进度': '本周任务'}
@@ -27,8 +27,8 @@ with tempfile.TemporaryDirectory() as tmp:
                   f'type {target}', 'wait 800', 'key enter', 'wait 1100', f'showing {target}']
     script = root/'steps'
     script.write_text('\n'.join(steps+['quit','']), encoding='utf-8')
-    env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_MD_FOLDERS=str(root/'folders.json'),
-               QUIET_CLOUD_HOME=str(root/'cloud'), QUIET_NO_TELEMETRY='1', HOME=str(root),
+    env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_FOLDERS=str(root/'folders.json'),
+               HALO_NOTES_CLOUD_HOME=str(root/'cloud'), HALO_NOTES_NO_TELEMETRY='1', HOME=str(root),
                USERPROFILE=str(root), FDL_SCRIPT=str(script), FDL_SHOTS=str(out))
     env.pop('FDL_KEEP_OPEN', None)
     with (out/'log').open('w') as log:
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Restore two tabs of the same page. Load both editors, then change
     # the mode under search and switch back without moving query focus.
-    settings = lib/'.quiet/settings.json'
+    settings = lib/'.halo/settings.json'
     state = json.loads(settings.read_text(encoding='utf-8'))
     pane = state['tabs']
     active = pane['tabs'][pane['active']]
@@ -92,7 +92,7 @@ quit
 
     # The middle column has its own key handler. Require its actual focus
     # before each shortcut, including when the document is already read-only.
-    prefs = lib/'.quiet/preferences.json'
+    prefs = lib/'.halo/preferences.json'
     prefs.write_text(json.dumps(dict(json.loads(prefs.read_text(encoding='utf-8')), three_pane=True)), encoding='utf-8')
     note = lib/'列表测试'/'次栏笔记.md'
     note.parent.mkdir()

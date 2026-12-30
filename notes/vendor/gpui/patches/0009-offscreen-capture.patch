@@ -1,4 +1,4 @@
-quiet.md #10: offscreen captures outside tests
+Halo notes #10: offscreen captures outside tests
 
 Upstream can render a window's scene into an offscreen texture and read it
 back (Window::render_to_image), but only with `test-support`. Build it always
@@ -24,7 +24,7 @@ index 3fa4c54094c0596de3962b701c9333a9371a75dd..41684cadb525aba72849a5ae3383da45
      /// This does not present the frame to screen - useful for visual testing where we want
      /// to capture what would be rendered without displaying it or requiring the window to be visible.
 -    #[cfg(any(test, feature = "test-support"))]
-+    // quiet.md: also outside tests, for scripted captures (devtools).
++    // Halo notes: also outside tests, for scripted captures (devtools).
      fn render_to_image(&self, _scene: &Scene) -> Result<RgbaImage> {
          anyhow::bail!("render_to_image not implemented for this platform")
      }
@@ -37,13 +37,13 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..c0c5262910b679be24f4b3fbf4099676
      /// This does not present the frame to screen - useful for visual testing where we want
      /// to capture what would be rendered without displaying it or requiring the window to be visible.
 -    #[cfg(any(test, feature = "test-support"))]
-+    // quiet.md: also outside tests, for scripted captures (devtools).
++    // Halo notes: also outside tests, for scripted captures (devtools).
      pub fn render_to_image(&self) -> anyhow::Result<image::RgbaImage> {
          self.platform_window
              .render_to_image(&self.rendered_frame.scene)
      }
  
-+    /// quiet.md: runs pending next-frame callbacks, draws a frame and renders
++    /// Halo notes: runs pending next-frame callbacks, draws a frame and renders
 +    /// it offscreen without presenting. Works while the display link is
 +    /// stopped (occluded window, locked screen). For scripted captures.
 +    pub fn render_offscreen(&mut self, cx: &mut App) -> anyhow::Result<image::RgbaImage> {
@@ -57,7 +57,7 @@ index 1e993e6493892a51fa90956743cc259efdbeb32e..c0c5262910b679be24f4b3fbf4099676
 +        image
 +    }
 +
-+    /// quiet.md: whether something was invalidated since the last frame was drawn.
++    /// Halo notes: whether something was invalidated since the last frame was drawn.
 +    pub fn needs_draw(&self) -> bool {
 +        self.invalidator.is_dirty()
 +    }
@@ -90,7 +90,7 @@ index 72f4643735e328de3c14b7de7143b794fe757399..eb4ea925ba2368c4856075d4000d7451
      /// Note: This requires a layer-backed renderer. For headless rendering,
      /// use `render_scene_to_image()` instead.
 -    #[cfg(any(test, feature = "test-support"))]
-+    // quiet.md: also outside tests, for scripted captures (devtools).
++    // Halo notes: also outside tests, for scripted captures (devtools).
      pub fn render_to_image(&mut self, scene: &Scene) -> Result<RgbaImage> {
          let layer = self
              .layer

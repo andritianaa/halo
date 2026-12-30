@@ -4,7 +4,7 @@
 
 use super::{Moving, PdfView};
 use gpui::*;
-use quiet_pdf::{Cancel, Error, Link, OutlineItem, Reader, Region, RenderRequest, TextPage};
+use halo_pdf::{Cancel, Error, Link, OutlineItem, Reader, Region, RenderRequest, TextPage};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -37,7 +37,7 @@ pub(super) enum Job { Preview(usize), /// The panel's, so many pixels wide.
 /// `rev`: the changes its page had had when it was asked for (`edit`).
 pub(super) struct Pic { pub im: Arc<RenderImage>, bytes: usize, pub used: u64, pub rev: u32 }
 
-enum Done { Pic(usize, Arc<RenderImage>), Text(TextPage), Links(Vec<Link>), Outline(Vec<OutlineItem>), Marks(Vec<quiet_pdf::edit::Mark>), Fields(Vec<quiet_pdf::edit::Field>), Contents(quiet_pdf::edit::Contents), Scan(Vec<(usize, String)>), Lift(Arc<RenderImage>, Arc<RenderImage>), Trial(Arc<RenderImage>, Option<quiet_pdf::Rect>) }
+enum Done { Pic(usize, Arc<RenderImage>), Text(TextPage), Links(Vec<Link>), Outline(Vec<OutlineItem>), Marks(Vec<halo_pdf::edit::Mark>), Fields(Vec<halo_pdf::edit::Field>), Contents(halo_pdf::edit::Contents), Scan(Vec<(usize, String)>), Lift(Arc<RenderImage>, Arc<RenderImage>), Trial(Arc<RenderImage>, Option<halo_pdf::Rect>) }
 
 #[derive(Default)]
 pub(super) struct Cache {
@@ -75,7 +75,7 @@ pub(super) fn tiles(page: usize, (w, h): (u32, u32), seen: (std::ops::Range<f32>
     }).collect()
 }
 
-fn picture(b: quiet_pdf::Bitmap) -> Option<Arc<RenderImage>> {
+fn picture(b: halo_pdf::Bitmap) -> Option<Arc<RenderImage>> {
     let mut px = b.rgba;
     for p in px.as_chunks_mut::<4>().0 { p.swap(0, 2) }
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(image::RgbaImage::from_raw(b.width, b.height, px)?)])))

@@ -33,7 +33,7 @@ L’elenco completo, servizio per servizio, è [insieme al codice](https://githu
 
 ## Halo notes
 
-Halo notes funziona senza connessione e senza account. Va online se una nota mostra un’immagine del web, se scegli un carattere da scaricare o se apri un link. La sincronizzazione è spenta all’inizio. Se la attivi, le tue note passano da un servizio esterno (api.quiet.md) che non gestiamo, o da un tuo server.
+Halo notes funziona senza connessione e senza account. Va online se una nota mostra un’immagine del web, se scegli un carattere da scaricare o se apri un link.
 
 ## Questo sito
 

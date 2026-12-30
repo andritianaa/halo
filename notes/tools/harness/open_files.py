@@ -1,4 +1,4 @@
-"""A Markdown file opened from the Finder or the Explorer (Quiet started with its path) comes up alone,
+"""A Markdown file opened from the Finder or the Explorer (Halo notes started with its path) comes up alone,
 in one window, showing that file (#523): never a second window with the page read last beside it.
 
 Against one scratch library, each a launch of its own:
@@ -19,8 +19,8 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-work = scratch_dir("quiet-open-files-")
+binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+work = scratch_dir("halo-open-files-")
 ids = ["aaaaaaaa-0000-0000-0000-000000000001", "aaaaaaaa-0000-0000-0000-000000000002"]
 lib = work / "lib"
 (lib / "docs").mkdir(parents=True)
@@ -40,13 +40,13 @@ for name in ["DESIGN-IT-TWICE", "SKILL", "DEEPENING"]:
 def launch(n, args, steps):
     script = work / f"s{n}.txt"
     script.write_text(steps + "\nquit\n")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(script),
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(script),
            "FDL_SHOTS": str(work), "PATH": "/opt/homebrew/bin:/usr/bin:/bin"}
     log = work / f"log{n}"
     code = subprocess.run([binary, *map(str, args)], env=env, cwd=work, stdout=open(log, "w"), stderr=subprocess.STDOUT, timeout=120).returncode
     text = log.read_text(errors="replace")
     if code:
-        sys.exit(f"launch {n} {args}: quiet_md exited with {code}\n" + "\n".join(l for l in text.splitlines() if "devtools" in l))
+        sys.exit(f"launch {n} {args}: halo_notes exited with {code}\n" + "\n".join(l for l in text.splitlines() if "devtools" in l))
     print(f"{n}: " + " | ".join(l.split("devtools: ", 1)[1] for l in text.splitlines() if "devtools: " in l))
 
 

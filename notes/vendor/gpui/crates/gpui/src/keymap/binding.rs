@@ -67,7 +67,7 @@ impl KeyBinding {
         )
     }
 
-    /// quiet.md: like [`Self::load`] without an `App`: keystrokes are parsed
+    /// Halo notes: like [`Self::load`] without an `App`: keystrokes are parsed
     /// for `os` and not mapped to the keyboard layout (GPUI 0.2's `load` with
     /// a `DummyKeyboardMapper`, which the app's Windows and Linux key
     /// bindings and the user's shortcuts were built with).

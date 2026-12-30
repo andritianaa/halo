@@ -15,7 +15,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-paste-scroll-")
+work = scratch_dir("halo-paste-scroll-")
 W, H = 1200, 850
 PREFS = {
     "theme": "craft", "appearance": "light", "english": False, "language": "zh",
@@ -25,8 +25,8 @@ PREFS = {
 
 def run_case(name, filename, content, paste_text, plain=False):
     source = work / f"src-{name}"
-    (source / ".quiet").mkdir(parents=True, exist_ok=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps(PREFS))
+    (source / ".halo").mkdir(parents=True, exist_ok=True)
+    (source / ".halo" / "preferences.json").write_text(json.dumps(PREFS))
     (source / filename).write_text(content)
     clip = work / f"clip-{name}.txt"
     clip.write_text(paste_text)
@@ -44,7 +44,7 @@ def run_case(name, filename, content, paste_text, plain=False):
     env = dict(os.environ, FDL_NOBLINK="1")
     subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), str(out)],
                    env=env, check=True, timeout=90)
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     log = (out / "log").read_text(errors="replace")
     carets = [(float(y), float(h)) for y, h in re.findall(r"devtools: caret (-?[\d.]+) of ([\d.]+)", log)]

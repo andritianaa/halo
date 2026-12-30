@@ -15,8 +15,8 @@ with tempfile.TemporaryDirectory() as temp:
     lib = root / "library"
     lib.mkdir()
     binary = Path(os.environ["FDL_BIN"]).resolve()
-    command = [binary] if binary.stem == "quiet" else [binary, "--cli"]
-    env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=str(root / "cloud"), QUIET_NO_TELEMETRY="1")
+    command = [binary] if binary.stem == "halo-note-cli" else [binary, "--cli"]
+    env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=str(root / "cloud"), HALO_NOTES_NO_TELEMETRY="1")
     for i in range(720):
         text = f"## Milestone {i}\n\n" + "".join(f"Quarterly budget plan {j} for team {i}.\n\n" for j in range(8))
         (lib / f"Review {i}.md").write_text(text, encoding="utf-8")

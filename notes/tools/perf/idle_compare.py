@@ -1,7 +1,7 @@
-"""Idle CPU and wakeups of Quiet against other Markdown apps, scene by scene (#497). macOS.
+"""Idle CPU and wakeups of Halo notes against other Markdown apps, scene by scene (#497). macOS.
 
   python3 tools/perf/idle_compare.py --out <dir> --doc <file.md> \
-      --app quiet=<Quiet test copy .app> --app marktext=<MarkText.app> ... [--scenes front key covered hidden sidebar]
+      --app halo-note-cli=<Halo notes test copy .app> --app marktext=<MarkText.app> ... [--scenes front key covered hidden sidebar]
 
 Every app opens the same document and is left alone. Each scene is measured for --seconds
 (default 60) after --settle seconds:
@@ -10,7 +10,7 @@ Every app opens the same document and is left alone. Each scene is measured for 
   key      the same, but the app believes it is frontmost and its window key, so a caret blinks
   covered  the window behind another (an opaque window of this script's over it)
   hidden   the app hidden (Cmd-H)
-  sidebar  Quiet only: `front` with a library of one folder of 10,000 notes open in the sidebar
+  sidebar  Halo notes only: `front` with a library of one folder of 10,000 notes open in the sidebar
 A minimized window is not measured here: its genie animation would cross the user's screens.
 AppKit reports it to the app as it reports `covered` and `hidden` (the window is occluded).
 
@@ -19,7 +19,7 @@ responsible for, such as WebKit's web content process):
   cpu      CPU time / wall time, 100% = one core
   wakeups  idle and interrupt wakeups per second (what keeps a core from sleeping; `top`'s IDLEW)
   locked   present (true) when the screen was locked at either end: the window was not on screen
-  frames   with --frames: frames the main process handed to the GPU (Metal), per second; Quiet
+  frames   with --frames: frames the main process handed to the GPU (Metal), per second; Halo notes
            only (Chromium and WebKit draw in other processes). Off by default: counting adds
            work to each frame of the measured app, and no other app carries that.
 
@@ -27,8 +27,8 @@ The windows never show in the middle of the user's screens and never take focus:
 (tools/perf/launch) pins every window to the outer edge of the rightmost display and drives the
 window states through a fifo (`QPERF_CMD`); winguard kills an app whose window strays. An app is
 injected only after an ad-hoc re-signing without the hardened runtime (launch/mkbundle.sh for
-Quiet; `codesign --force --deep --sign -` for a copy of another app). Quiet gets a temporary
-library (`QUIET_MD_HOME`), update checks and telemetry off. Other apps run with their own settings
+Halo notes; `codesign --force --deep --sign -` for a copy of another app). Halo notes gets a temporary
+library (`HALO_NOTES_HOME`), update checks and telemetry off. Other apps run with their own settings
 folders, which the caller deletes afterwards.
 """
 import argparse
@@ -131,31 +131,31 @@ def sidebar_library(work):
     return lib
 
 
-def quiet_library(work, doc):
+def halo_library(work, doc):
     lib = work / 'library'
-    (lib / '.quiet').mkdir(parents=True)
+    (lib / '.halo').mkdir(parents=True)
     shutil.copy(doc, lib / doc.name)
     return lib
 
 
 def prefs(lib):
-    (lib / '.quiet').mkdir(parents=True, exist_ok=True)
-    (lib / '.quiet/preferences.json').write_text(json.dumps({'seen_version': '9.9.9', 'auto_update': False}))
+    (lib / '.halo').mkdir(parents=True, exist_ok=True)
+    (lib / '.halo/preferences.json').write_text(json.dumps({'seen_version': '9.9.9', 'auto_update': False}))
 
 
 def launch(app, label, scene, doc, work, tools):
     exe = app / 'Contents/MacOS' / subprocess.check_output(['/usr/libexec/PlistBuddy', '-c', 'Print CFBundleExecutable', str(app / 'Contents/Info.plist')], text=True).strip()
     fifo = work / 'cmd'
     os.mkfifo(fifo)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'QUIET_'))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'HALO_NOTES_'))}
     env.update(QPERF_LOG=str(work / 'qperf.log'), QPERF_FRONT='1', QPERF_CMD=str(fifo), QPERF_CAPTURE='0', QPERF_FRAMES='1' if FRAMES else '0',
-               DYLD_INSERT_LIBRARIES=str(tools['dylib']), QUIET_NO_TELEMETRY='1', DO_NOT_TRACK='1')
+               DYLD_INSERT_LIBRARIES=str(tools['dylib']), HALO_NOTES_NO_TELEMETRY='1', DO_NOT_TRACK='1')
     env.update(dict(e.split('=', 1) for e in ENV))
     argv = [str(exe)]
-    if label.startswith('quiet'):
-        lib = sidebar_library(work) if scene == 'sidebar' else quiet_library(work, doc)
+    if label.startswith('halo-note-cli'):
+        lib = sidebar_library(work) if scene == 'sidebar' else halo_library(work, doc)
         prefs(lib)
-        env.update(QUIET_MD_HOME=str(lib), QUIET_MD_LOG_DIR=str(work / 'logs'))
+        env.update(HALO_NOTES_HOME=str(lib), HALO_NOTES_LOG_DIR=str(work / 'logs'))
         argv += ['-ApplePersistenceIgnoreState', 'YES']
         if scene != 'sidebar':
             argv.append(str(lib / doc.name))
@@ -208,7 +208,7 @@ def one(args, label, app, scene, tools):
         time.sleep(.3)
         log = work / 'qperf.log'
         marks = [float(l.split(' t=')[1]) for l in log.read_text(errors='replace').splitlines() if l.startswith('qperf cmd mark ')]
-        if FRAMES and label.startswith('quiet') and len(marks) >= 2:
+        if FRAMES and label.startswith('halo-note-cli') and len(marks) >= 2:
             m['frames'] = round(frames_in(log, marks[-2], marks[-1]) / args.seconds, 2)
         if p.poll() is not None:
             raise RuntimeError(f'{label} exited during {scene} ({p.returncode}); guard: {guard.stdout.read() if guard.poll() is not None else ""}')
@@ -231,7 +231,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--doc', type=Path, required=True)
-    ap.add_argument('--app', action='append', required=True, help='label=path.app; labels starting with "quiet" get a test library')
+    ap.add_argument('--app', action='append', required=True, help='label=path.app; labels starting with "halo-note-cli" get a test library')
     ap.add_argument('--scenes', nargs='+', choices=SCENES, default=['front', 'key', 'covered', 'hidden'])
     ap.add_argument('--seconds', type=int, default=60)
     ap.add_argument('--settle', type=int, default=20)
@@ -239,7 +239,7 @@ def main():
     ap.add_argument('--keep', action='store_true')
     ap.add_argument('--env', action='append', default=[], help='K=V for every app (experiments)')
     ap.add_argument('--tag', default='', help='added to each row')
-    ap.add_argument('--frames', action='store_true', help="count Quiet's frames (adds work to each)")
+    ap.add_argument('--frames', action='store_true', help="count Halo notes's frames (adds work to each)")
     args = ap.parse_args()
     if sys.platform != 'darwin': ap.error('macOS only')
     args.out.mkdir(parents=True, exist_ok=True)
@@ -253,7 +253,7 @@ def main():
     for _ in range(args.runs):
         for scene in args.scenes:
             for label, app in apps:
-                if scene == 'sidebar' and not label.startswith('quiet'): continue
+                if scene == 'sidebar' and not label.startswith('halo-note-cli'): continue
                 one(args, label, app, scene, tools)
 
 

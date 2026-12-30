@@ -96,7 +96,7 @@ fn block_json_details() {
     assert_eq!(decode(&encode("https://a.com/?x=1&y=中")), "https://a.com/?x=1&y=中");
 }
 
-/// Quiet's all-blocks.xml as the lens sends it, written as block JSON and read back: the same
+/// Halo notes's all-blocks.xml as the lens sends it, written as block JSON and read back: the same
 /// document but for what block JSON leaves out.
 #[test]
 fn down_documents_write_and_read_back() {

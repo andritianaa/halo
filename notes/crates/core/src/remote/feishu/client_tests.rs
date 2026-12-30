@@ -639,7 +639,7 @@ fn online_ops(api: &Arc<Api>, d: &DocsAi, doc: &str) {
     assert_eq!(new.len(), 4, "one id a block: {new:?}");
     let g = d.fetch(doc).unwrap();
     eprintln!("with empty blocks: {}", g.xml);
-    assert!(!g.xml.contains("quiet-upload") && g.xml.find(">图前<").unwrap() < g.xml.find(">图后<").unwrap());
+    assert!(!g.xml.contains("halo-upload") && g.xml.find(">图前<").unwrap() < g.xml.find(">图后<").unwrap());
     let img = m.put_image(doc, &new[1], "dot.png", &png).unwrap();
     let file = m.put_file(doc, &new[2], "a.txt", b"hello").unwrap();
     let h = d.fetch(doc).unwrap();
@@ -678,7 +678,7 @@ fn online_ops(api: &Arc<Api>, d: &DocsAi, doc: &str) {
 }
 
 /// The long connection with the test app: `FEISHU_TEST_APP_SECRET` (the keychain's
-/// `quiet-feishu-test-app`) and `FEISHU_TEST_TOKEN`. Makes a document, subscribes to it, edits
+/// `halo-feishu-test-app`) and `FEISHU_TEST_TOKEN`. Makes a document, subscribes to it, edits
 /// it and waits for Feishu's `drive.file.edit_v1` on the feed.
 #[test]
 #[ignore]
@@ -719,9 +719,9 @@ fn uploads_marked() {
     let x = "<p>a</p><img src=\"upload:0\" width=\"3\"/><img src=\"tok\"/><figure view-type=\"Card\"><source token=\"upload:1\" name=\"a b.txt\"/></figure><figure view-type=\"Card\"><source token=\"boxcn\" name=\"c\"/></figure><p>x <source token=\"upload:9\"/></p><source token=\"upload:2\"/>";
     let (m, ups) = mark_uploads(x);
     assert_eq!(ups, vec![Upload { n: 0, image: true }, Upload { n: 1, image: false }, Upload { n: 2, image: false }]);
-    assert_eq!(m.matches("quiet-upload:").count(), 3);
+    assert_eq!(m.matches("halo-upload:").count(), 3);
     assert!(m.contains("<img src=\"tok\"/>") && m.contains("<source token=\"boxcn\"") && m.contains("<p>x <source token=\"upload:9\"/></p>"), "{m}");
-    assert!(m.starts_with("<p>a</p><p>\u{2063}quiet-upload:0</p><img"));
+    assert!(m.starts_with("<p>a</p><p>\u{2063}halo-upload:0</p><img"));
     // An attachment is its figure: the file block inside isn't one of the document's blocks.
     assert_eq!(block_ids("<title id=\"d\">t</title><figure id=\"v\" view-type=\"Card\"><source id=\"f\" size=\"1\"/></figure><p id=\"p\">x</p>"), vec!["d", "v", "p"]);
 }
@@ -741,7 +741,7 @@ fn a_whiteboard_as_feishu_answers_comes_down_and_edits_go_back() {
     for t in ["方框", "文字", "便签"] { assert!(texts.contains(t), "{t} in {texts}") }
     assert!(scene.contains("\"type\":\"arrow\""), "the connector is an arrow");
     // Writes: Feishu's ids in order, a merged PUT, and a delete the test app may not do.
-    h.on("POST https://open.feishu.cn/open-apis/board/v1/whiteboards/WB/nodes?client_token=quiet-x", ok(fixture("board_create")));
+    h.on("POST https://open.feishu.cn/open-apis/board/v1/whiteboards/WB/nodes?client_token=halo-x", ok(fixture("board_create")));
     assert_eq!(wb.create("WB", &[json!({}), json!({}), json!({}), json!({})], false, "x").unwrap(), ["o1:1", "a1:1", "c1:1", "w1:1"]);
     h.on("POST", ok(fixture("board_create")));
     assert!(wb.create("WB", &[json!({})], false, "y").is_err(), "fewer ids than nodes is an error");
@@ -750,7 +750,7 @@ fn a_whiteboard_as_feishu_answers_comes_down_and_edits_go_back() {
     h.on("DELETE", status(400, fixture("board_delete_denied")));
     assert!(matches!(wb.delete("WB", &["o1:1".into()]), Err(Error::Auth(_))));
     h.done();
-    // In the document the board is a token Quiet keeps as it is.
+    // In the document the board is a token Halo notes keeps as it is.
     let xml = fixture("board_docs_ai_fetch")["data"]["document"]["content"].as_str().unwrap().to_string();
     assert!(xml.contains("<whiteboard") && super::lens::from_feishu(&xml).is_ok(), "{xml}");
 }
@@ -795,8 +795,8 @@ fn a_sign_in_from_before_a_scope_was_asked_for_says_what_it_lacks() {
 }
 
 #[test]
-fn signing_out_keeps_which_app_quiet_made_so_connecting_again_reuses_it() {
-    let dir = std::env::temp_dir().join(format!("quiet-feishu-home-{}", std::process::id()));
+fn signing_out_keeps_which_app_halo_made_so_connecting_again_reuses_it() {
+    let dir = std::env::temp_dir().join(format!("halo-feishu-home-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let home = super::local::Home::at(&dir);
     assert_eq!(home.registered(Brand::Feishu), None);

@@ -33,7 +33,7 @@ Die vollständige Liste, Dienst für Dienst, liegt [beim Code](https://github.co
 
 ## Halo notes
 
-Halo notes funktioniert ohne Verbindung und ohne Konto. Es geht online, wenn eine Notiz ein Bild aus dem Web zeigt, wenn Sie eine Schriftart zum Herunterladen wählen oder wenn Sie einen Link öffnen. Die Synchronisierung ist anfangs ausgeschaltet. Schalten Sie sie ein, laufen Ihre Notizen über einen externen Dienst (api.quiet.md), den wir nicht betreiben, oder über Ihren eigenen Server.
+Halo notes funktioniert ohne Verbindung und ohne Konto. Es geht online, wenn eine Notiz ein Bild aus dem Web zeigt, wenn Sie eine Schriftart zum Herunterladen wählen oder wenn Sie einen Link öffnen.
 
 ## Diese Website
 

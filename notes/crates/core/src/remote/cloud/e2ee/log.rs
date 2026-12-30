@@ -103,7 +103,7 @@ impl Record {
 
 /// What the log says of a root key: HKDF of it, so it tells nothing of the key, and a key the
 /// service sealed to a device in place of the real one doesn't match (cloud-e2ee.md §5.3).
-pub fn ark_check(ark: &[u8; 32], epoch: u32) -> String { hex(&*super::hkdf::<16>(ark, b"", format!("quiet/e2ee/1/ark-check/{epoch}").as_bytes())) }
+pub fn ark_check(ark: &[u8; 32], epoch: u32) -> String { hex(&*super::hkdf::<16>(ark, b"", format!("halo/e2ee/1/ark-check/{epoch}").as_bytes())) }
 
 impl Members {
     /// Whether `ark` is epoch `epoch`'s root key as the log says.

@@ -20,7 +20,7 @@ index 242a43a91ce0590a63a785ae8f13da986375b2ea..702e853cc203d0c6b25ffe43c919fc6b
 -    // Core Text weights at the CSS hundreds, as font-kit maps them.
 -    const W: [f64; 9] = [-0.7, -0.5, -0.23, 0.0, 0.2, 0.3, 0.4, 0.6, 0.8];
 +    // Core Text weights at the CSS hundreds: AppKit's NSFontWeight constants
-+    // (ultraLight … black), as WebKit maps them. quiet.md: font-kit's table
++    // (ultraLight … black), as WebKit maps them. Halo notes: font-kit's table
 +    // (-0.7, -0.5, -0.23, 0, 0.2, 0.3, 0.4, 0.6, 0.8) put SF Medium (0.23) at
 +    // 530, so 500 fell back to Regular, and 800 took Black (0.62) over Heavy.
 +    const W: [f64; 9] = [-0.8, -0.6, -0.4, 0.0, 0.23, 0.3, 0.4, 0.56, 0.62];
@@ -37,7 +37,7 @@ index 242a43a91ce0590a63a785ae8f13da986375b2ea..702e853cc203d0c6b25ffe43c919fc6b
          style: if italic { FontkitStyle::Italic } else { FontkitStyle::Normal },
          weight: FontkitWeight(weight as f32),
 -        stretch: Default::default(),
-+        // quiet.md: the width trait, as font-kit reads it. Without it every
++        // Halo notes: the width trait, as font-kit reads it. Without it every
 +        // face read as normal width and SF's SemiCondensed faces, weighted
 +        // like the normal ones, could be picked by collection order.
 +        stretch: {

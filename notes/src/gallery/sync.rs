@@ -21,7 +21,7 @@ fn sample(state: &str) -> CloudStatus {
         if own == "setup" { return CloudStatus { setup: Some(Setup::Choose), ..Default::default() } }
         if own == "token" { return CloudStatus { setup: Some(Setup::Token { china: true, recover: None }), ..Default::default() } }
         if own == "deploying" { return CloudStatus { setup: Some(Setup::Deploying { step: 3, of: 6 }), ..Default::default() } }
-        let addr = "https://quiet-sync.han.workers.dev";
+        let addr = "https://halo-sync.han.workers.dev";
         if own == "known" { return CloudStatus { setup: Some(Setup::Choose), known: vec![addr.into(), "https://sync.han.example".into()], ..Default::default() } }
         if own == "address" || own == "address-cf" { return CloudStatus { setup: Some(Setup::Address { base: addr.into(), cloudflare: own == "address-cf" }), ..Default::default() } }
         if own == "recover" { return CloudStatus { setup: Some(Setup::Token { china: false, recover: Some(addr.into()) }), ..Default::default() } }
@@ -30,10 +30,10 @@ fn sample(state: &str) -> CloudStatus {
         s.account = AccountState::SignedIn { email: String::new(), name: "Halo notes".into(), picture: None };
         s.usage = Some(fdl_core::remote::cloud::api::Usage { current: 312 << 20, history: 41 << 20, quota: 4 << 30, pending: 0 });
         s.sign_ins.clear();
-        s.server = Some(OwnServer { base: "https://quiet-sync.han.workers.dev".into(), info: Some(fdl_core::remote::cloud::api::ServerInfo { version: "0.2.2".into(), storage: "do".into(), region: "apac".into(), key: "set".into(), quota: 4 << 30 }), cloudflare: true });
-        if own == "keep" { s.setup = Some(Setup::Keep { link: "https://quiet-sync.han.workers.dev/pair#qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into() }) }
+        s.server = Some(OwnServer { base: "https://halo-sync.han.workers.dev".into(), info: Some(fdl_core::remote::cloud::api::ServerInfo { version: "0.2.2".into(), storage: "do".into(), region: "apac".into(), key: "set".into(), quota: 4 << 30 }), cloudflare: true });
+        if own == "keep" { s.setup = Some(Setup::Keep { link: "https://halo-sync.han.workers.dev/pair#qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into(), app_link: "halonotes://open?view=sync&connect=https%3A%2F%2Fhalo-sync.han.workers.dev%2Fpair%23qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into() }) }
         if own == "gone" { s.account = AccountState::Expired { email: String::new() }; for f in s.folders.iter_mut().filter(|f| f.library.is_some()) { f.state = SyncState::Attention(Reason::SignIn) } }
-        if own == "link" { s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false }) }
+        if own == "link" { s.setup = Some(Setup::Link { link: "https://halo-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), app_link: "halonotes://open?view=sync&connect=https%3A%2F%2Fhalo-sync.han.workers.dev%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false }) }
         return s;
     }
     if state == "expired" {
@@ -71,7 +71,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let on = on(cx);
     let now = fdl_core::remote::cloud::now();
     let picked = g.at(("sync-state", 0)).min(STATES.len() - 1);
-    // two rows, Quiet's service and a server of one's own: one would run past the window
+    // two rows, Halo notes's service and a server of one's own: one would run past the window
     let (mut seg, mut own) = (Segmented::new("sync-states"), Segmented::new("sync-own-states"));
     for (i, (key, label)) in STATES.iter().enumerate() {
         let s = Segment::new(("sync-st", i), *label).selected(picked == i).on_click(tap(cx, move |g, _, _| { g.pick.insert(("sync-state", 0), i); }));

@@ -1,4 +1,4 @@
-//! This computer's Quiet: where its 应用级设置 are kept (`settings_dir`), which library a run opens
+//! This computer's Halo notes: where its 应用级设置 are kept (`settings_dir`), which library a run opens
 //! (`legacy_dir`, `active_dir`, `library.json`), and the settings' own shapes (`Settings`, a top-level
 //! folder's `FolderLook`, `PageWidth`). Below the library's store, which reads and writes them
 //! (`store` re-exports these and keeps its `Store::…` names), so what needs only these (the
@@ -60,7 +60,7 @@ pub struct FolderSort {
     pub dir: Option<String>,
 }
 
-/// Window-level UI state: `.quiet/settings.json`, except the window sizes,
+/// Window-level UI state: `.halo/settings.json`, except the window sizes,
 /// which belong to this computer.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Settings {
@@ -140,7 +140,7 @@ pub struct Settings {
     /// 版本历史: snapshots kept per document (1–30). None is the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_limit: Option<u32>,
-    /// 保存本机历史版本 off (#611): no snapshot is written under `.quiet/history/` any more; those there stay
+    /// 保存本机历史版本 off (#611): no snapshot is written under `.halo/history/` any more; those there stay
     /// until cleared. The cloud's history is its own. None is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_history: Option<bool>,
@@ -172,7 +172,7 @@ pub const DEFAULT_NAME: &str = "Halo notes";
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Location { pub(crate) path: PathBuf }
 
-/// The web build in an agent's panel: where its server shows Quiet's preferences (read only).
+/// The web build in an agent's panel: where its server shows Halo notes's preferences (read only).
 #[cfg(target_family = "wasm")]
 static WEB_SETTINGS: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
 
@@ -202,7 +202,7 @@ pub fn set_web_settings_dir(d: PathBuf) { *WEB_SETTINGS.write().unwrap() = Some(
 
 /// The one library of builds before top-level folders (`Store::legacy_dir`).
 pub fn legacy_dir() -> PathBuf {
-    std::env::var_os("QUIET_MD_HOME").map(PathBuf::from)
+    std::env::var_os("HALO_NOTES_HOME").map(PathBuf::from)
         .unwrap_or_else(|| chosen(crate::vfs::read(location_file()).ok().and_then(|b| serde_json::from_slice::<Location>(&b).ok()).map(|l| crate::paths::rehome(l.path)), default_dir))
 }
 
@@ -228,7 +228,7 @@ pub fn settings_dir() -> PathBuf {
     let legacy = || { let root = legacy_dir(); if crate::library_paths::flat_at(&root) { root } else { root.join(INTERNAL) } };
     #[cfg(target_family = "wasm")]
     if let Some(d) = WEB_SETTINGS.read().unwrap().clone() { return d }
-    if std::env::var_os("QUIET_MD_HOME").is_some() || cfg!(target_family = "wasm") {
+    if std::env::var_os("HALO_NOTES_HOME").is_some() || cfg!(target_family = "wasm") {
         let d = legacy();
         let _ = crate::vfs::create_dir_all(&d);
         return d;
@@ -269,7 +269,7 @@ mod tests {
     use super::*;
 
     fn scratch(what: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("quiet-app-settings-{what}-{}-{}", std::process::id(), crate::time::now()));
+        let d = std::env::temp_dir().join(format!("halo-app-settings-{what}-{}-{}", std::process::id(), crate::time::now()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -306,8 +306,8 @@ mod tests {
     fn chosen_and_default() {
         let docs = scratch("docs");
         assert_eq!(default_in(&docs), docs.join(DEFAULT_NAME));
-        // `Quiet.md` is a real Quiet's library, not halo-note's.
-        std::fs::create_dir_all(docs.join("Quiet.md")).unwrap();
+        // `Halo.md` is a real Halo notes's library, not halo-note's.
+        std::fs::create_dir_all(docs.join("Halo.md")).unwrap();
         assert_eq!(default_in(&docs), docs.join(DEFAULT_NAME));
         assert_eq!(chosen(Some(PathBuf::from("relative")), || docs.clone()), docs);
         assert_eq!(chosen(Some(docs.join("x")), PathBuf::new), docs.join("x"));

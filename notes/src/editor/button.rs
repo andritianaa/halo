@@ -589,7 +589,7 @@ mod tests {
 
     #[test]
     fn a_button_opens_files_and_other_apps_links() {
-        for ok in ["https://quiet.md", "quiet.md", "obsidian://open?vault=Notes", "file:///Users/me/a%20b.pdf", "/Users/me/Notes", "~/Documents", "whatsapp://send?phone=1"] {
+        for ok in ["https://halo.araylab.com", "halo.araylab.com", "obsidian://open?vault=Notes", "file:///Users/me/a%20b.pdf", "/Users/me/Notes", "~/Documents", "whatsapp://send?phone=1"] {
             assert_eq!(link_to_open(&format!(" {ok} ")), Some(ok), "{ok}");
         }
         for no in ["", "not a link", "javascript:alert(1)", "ms-msdt:/id"] {

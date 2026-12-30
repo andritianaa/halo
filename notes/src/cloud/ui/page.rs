@@ -55,7 +55,7 @@ pub fn drive_name(id: &str) -> String {
     }
 }
 
-/// Under a folder another service keeps in sync already (RC, 2026-12-06): who, and what Quiet's
+/// Under a folder another service keeps in sync already (RC, 2026-12-06): who, and what Halo notes's
 /// sync adds or doubles; the person chooses, nothing is stopped.
 pub fn drive_note(id: &str, on: bool) -> String {
     let n = drive_name(id);
@@ -84,7 +84,7 @@ pub fn page(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>, input
     if crate::cloud::ui::own::choosing(s) { return body.child(crate::cloud::ui::own::setup(s, on, inputs)) }
     if let Some(srv) = &s.server {
         return match &s.account {
-            // the home as with Quiet's service, the server's card for the account's, no 登录方式
+            // the home as with Halo notes's service, the server's card for the account's, no 登录方式
             AccountState::SignedIn { .. } => match view.sub {
                 None => body.children(match &s.setup { Some(Setup::Keep { link, app_link }) => Some(super::own::keep_notice(link, app_link, on)), _ => None }).children(alerts(s, on)).child(crate::cloud::ui::own::server_card(s, srv, on)).child(folders(s, view, on, local)).child(links_of(s, on, true)).child(super::own::footer(on)),
                 Some(Sub::SignIns | Sub::Devices) => body.child(devices_of(&s.devices, on, true)),
@@ -146,7 +146,7 @@ pub fn alerts(s: &CloudStatus, on: &OnAct) -> Vec<AnyElement> {
     // offline: what to try (the proxy, a domain of one's own for workers.dev), once for all the folders
     if s.folders.iter().any(|f| matches!(f.state, SyncState::Offline)) {
         let field = !web() && !cfg!(target_os = "ios");
-        let text = match &s.server { Some(srv) => own_unreachable_text(&super::own::host(&srv.base), "", field), None => unreachable_text("unreachable:quiet:", field).unwrap_or_default() };
+        let text = match &s.server { Some(srv) => own_unreachable_text(&super::own::host(&srv.base), "", field), None => unreachable_text("unreachable:halo:", field).unwrap_or_default() };
         out.push(Notice::new(text).title(tr("暂时连不上云端", "Can’t reach the cloud right now")).into_any_element());
     }
     let full_named = s.folders.iter().any(|f| matches!(f.state, SyncState::Attention(Reason::QuotaFull)));
@@ -242,19 +242,19 @@ pub fn signed_out(error: Option<&str>, on: &OnAct) -> Card {
             Button::outline("sync-sign-in-email").icon("mail").label(tr("用邮箱登录", "Sign in with Email")).on_click(send(on, Act::SignInEmail)).relative().children(crate::devtools::anchor_probe("sync-sign-in-email")).into_any_element()]);
     // An outside service, not Halo's: said before anyone signs in.
     let card = card.child(div().max_w(px(420.)).text_center().text_size(px(geo().text_xs)).line_height(px(geo().text_xs * 1.5)).text_color(color::muted_foreground())
-        .child(tr("账号和云同步使用外部服务 api.quiet.md，它不属于 Halo。", "Accounts and sync use api.quiet.md, an outside service that is not part of Halo.")));
+        .child(tr("账号和云同步使用外部服务 api.halo.invalid，它不属于 Halo。", "Accounts and sync use api.halo.invalid, an outside service that is not part of Halo.")));
     // No account at all: a server in one's own Cloudflare account (cloud-self-host.md), free, phones and the web too.
     let card = card.when(crate::cloud::selfhost_entries(), |c| c.child(div().pt(px(4.)).flex().flex_col().items_center().gap(px(2.))
         .child(div().text_size(px(geo().text_xs)).line_height(px(geo().text_xs * 1.5)).text_color(color::muted_foreground()).child(tr("不想注册账号？", "Rather not make an account?")))
         .child(Button::link("sync-own-entry").sized(ButtonSize::Sm).label(tr("用你自己的 Cloudflare 账号免费同步", "Sync free through your own Cloudflare account")).on_click(send(on, Act::UseOwn)))));
     let Some(e) = error else { return card };
     let text = if e == fdl_core::remote::cloud::api::CLOSED_BETA {
-        tr("api.quiet.md 云同步正在封闭测试，这个账号还不在测试名单里。可以换一个账号登录。", "api.quiet.md sync is in a closed beta, and this account isn't on the list yet. You can sign in with another account.").to_string()
+        tr("api.halo.invalid 云同步正在封闭测试，这个账号还不在测试名单里。可以换一个账号登录。", "api.halo.invalid sync is in a closed beta, and this account isn't on the list yet. You can sign in with another account.").to_string()
     } else { unreachable_text(e, !web() && !cfg!(target_os = "ios")).unwrap_or_else(|| format!("{}{e}", tr("没能登录：", "Couldn’t sign in: "))) };
     card.child(div().w_full().max_w(px(420.)).child(Notice::new(text)))
 }
 
-/// `unreachable:google:…` / `unreachable:quiet:…` (`cloud::auth`): which server couldn't be reached
+/// `unreachable:google:…` / `unreachable:halo:…` (`cloud::auth`): which server couldn't be reached
 /// and what to try (`field`: 网络代理 is under 设置 › 网络与隐私), then what was said (`oauth2.googleapis.com: http://127.0.0.1:7890: …`).
 pub fn unreachable_text(e: &str, field: bool) -> Option<String> {
     let rest = e.strip_prefix("unreachable:")?;
@@ -262,14 +262,14 @@ pub fn unreachable_text(e: &str, field: bool) -> Option<String> {
     let text = match (who == "google", field) {
         (true, true) => tr("连不上 Google 的登录服务器。浏览器能打开 Google 而 Halo notes 不行，多半是代理只对浏览器生效：请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再登录一次。", "Couldn’t reach Google’s sign-in servers. If your browser can open Google but Halo notes can’t, your proxy probably applies to the browser only: enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then sign in again."),
         (true, false) => tr("连不上 Google 的登录服务器。如果用了代理，请打开代理软件的 TUN 模式，再登录一次。", "Couldn’t reach Google’s sign-in servers. If you use a proxy, turn on its TUN mode, then sign in again."),
-        (false, true) => tr("连不上同步服务器（api.quiet.md）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach the sync server (api.quiet.md). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again."),
-        (false, false) => tr("连不上同步服务器（api.quiet.md）。请检查网络；如果用了代理，请打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach the sync server (api.quiet.md). Check your connection; if you use a proxy, turn on its TUN mode, then try again."),
+        (false, true) => tr("连不上同步服务器（api.halo.invalid）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach the sync server (api.halo.invalid). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again."),
+        (false, false) => tr("连不上同步服务器（api.halo.invalid）。请检查网络；如果用了代理，请打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach the sync server (api.halo.invalid). Check your connection; if you use a proxy, turn on its TUN mode, then try again."),
     };
     Some(if said.trim().is_empty() { text.to_string() } else { format!("{text}\n{}", said.trim()) })
 }
 
 /// A server of one's own that couldn't be reached (`host`, what was said: `timeout: connect`): what to try, as
-/// for api.quiet.md (`field`: 网络代理 is under 设置 › 网络与隐私), and for a workers.dev address, that a domain
+/// for api.halo.invalid (`field`: 网络代理 is under 设置 › 网络与隐私), and for a workers.dev address, that a domain
 /// of one's own reaches where workers.dev doesn't (mainland China; a self-hosted report, 2026-12-12).
 pub fn own_unreachable_text(host: &str, said: &str, field: bool) -> String {
     let mut text = if field { crate::localized_format!("连不上你自己的服务器（{}）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach your own server ({}). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again.", host) }
@@ -346,7 +346,7 @@ pub fn added_text(provider: &str) -> String {
 /// Why a way to sign in wasn't added: `in_use`, `has_one`, `signed_out`, `failed`, or the service's words.
 pub fn link_error_text(code: &str) -> String {
     match code {
-        "in_use" => tr("这个账号已经用来登录另一个有文件夹的 api.quiet.md 账号，不能合到这里。可以先用它登录那个账号，删掉那里的文件夹或注销它，再回来添加。", "That account already signs in to another api.quiet.md account that has folders, so it can’t join this one. Sign in with it, remove that account’s folders or delete it, then add it here.").to_string(),
+        "in_use" => tr("这个账号已经用来登录另一个有文件夹的 api.halo.invalid 账号，不能合到这里。可以先用它登录那个账号，删掉那里的文件夹或注销它，再回来添加。", "That account already signs in to another api.halo.invalid account that has folders, so it can’t join this one. Sign in with it, remove that account’s folders or delete it, then add it here.").to_string(),
         "has_one" => tr("这个账号已经有一个同类的登录方式，先移除它再添加。", "This account already has a sign-in of that kind. Remove it first, then add the new one.").to_string(),
         "signed_out" => tr("登录已失效，请重新登录后再添加。", "You’re signed out. Sign in again, then add it.").to_string(),
         "failed" => tr("没能添加登录方式，请再试一次。", "Couldn’t add the sign-in. Please try again.").to_string(),
@@ -403,7 +403,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
     } else {
         Button::outline(SharedString::from(format!("{id}-on"))).sized(ButtonSize::Sm).label(tr("同步", "Sync")).on_click(send(on, Act::Toggle(f.key.clone(), true))).into_any_element()
     });
-    // where it is and, for a folder another service keeps in sync, what Quiet's sync adds or doubles
+    // where it is and, for a folder another service keeps in sync, what Halo notes's sync adds or doubles
     let tip: Option<String> = match (&place, drive) {
         (Some(p), Some(d)) => Some(format!("{p}\n{}", drive_note(d, synced))),
         (Some(p), None) => Some(p.clone()),
@@ -431,7 +431,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
             .child(Progress::new(p).id(SharedString::from(format!("{id}-progress"))).w_full())))
 }
 
-/// The web client (app.quiet.md): the folders are copies kept in this browser, not this computer's.
+/// The web client (app.halo.invalid): the folders are copies kept in this browser, not this computer's.
 pub(crate) fn web() -> bool { crate::platform::web_client() }
 
 /// iOS: the folders are this phone's or tablet's, a 设备 rather than a 电脑.

@@ -27,7 +27,7 @@ pub fn export_markdown(doc: &Document, assets: Option<&str>, library: Option<&st
     // export resolves a local source only where a file is, so each one the document names is stood in
     // for, empty, under `library` (in this process's file system), and `files` gives the sources back as
     // the document has them (the client fetches their bytes); the stand-ins go again after.
-    let root = PathBuf::from(library.filter(|l| l.starts_with('/')).unwrap_or("/quiet-export"));
+    let root = PathBuf::from(library.filter(|l| l.starts_with('/')).unwrap_or("/halo-export"));
     let mut made = Vec::new();
     if assets.is_some() {
         let xml = crate::docxml::serialize(doc);

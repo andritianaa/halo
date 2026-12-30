@@ -37,7 +37,7 @@ pub fn thai_message(e: GlyphError, text: &str) -> String {
     }
 }
 
-/// quiet: `c` is drawn from one of the host's faces, the standard font lacking it.
+/// halo: `c` is drawn from one of the host's faces, the standard font lacking it.
 pub fn faced(c: char) -> bool { is_thai(c) || latin_fallback(c) }
 
 /// Whether a generated appearance draws `c` from the bundled Inter face rather than the standard
@@ -139,7 +139,7 @@ pub enum Piece {
 /// the standard font. Thai runs left to right, so the pieces are in typing order.
 /// [`GlyphError::NoFont`] when there's Thai and this build has no Thai face.
 pub fn thai_pieces(line: &str) -> Result<Vec<Piece>, GlyphError> {
-    // quiet: and whatever else the standard font lacks and the host has a face for.
+    // halo: and whatever else the standard font lacks and the host has a face for.
     if line.chars().any(latin_fallback) { return fallback_pieces(line, true, true) }
     let mut runs: Vec<(bool, String)> = Vec::new();
     for c in line.chars() {

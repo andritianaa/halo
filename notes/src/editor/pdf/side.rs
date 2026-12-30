@@ -12,7 +12,7 @@ use crate::design::tooltip::{TipExt, TipSide};
 use crate::input::{TextField, TextFieldEvent};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::edit::{Edit, Mark, Print};
+use halo_pdf::edit::{Edit, Mark, Print};
 use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -602,7 +602,7 @@ pub(super) fn file_rows(list: Popover, cx: &mut Context<PdfView>) -> Popover {
 #[cfg(test)]
 mod tests {
     use super::{before, ranges, written};
-    use quiet_pdf::edit::Edit;
+    use halo_pdf::edit::Edit;
 
     #[test]
     fn where_pages_were() {

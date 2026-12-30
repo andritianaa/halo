@@ -3809,6 +3809,175 @@ dependencies = [
 ]
 
 [[package]]
+name = "halo_cli"
+version = "0.2.16"
+dependencies = [
+ "anyhow",
+ "brotli-decompressor",
+ "dirs 7.0.0",
+ "fdl_core",
+ "minisign-verify",
+ "notify",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha1_smol",
+ "sha2 0.10.9",
+ "uuid",
+]
+
+[[package]]
+name = "halo_cli_shim"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "halo_highlight"
+version = "0.1.0"
+dependencies = [
+ "irosashi",
+ "miniz_oxide 0.9.1",
+]
+
+[[package]]
+name = "halo_notes"
+version = "0.2.16"
+dependencies = [
+ "accesskit",
+ "android-native-keyring-store",
+ "anyhow",
+ "async-lock",
+ "base64 0.22.1",
+ "block2 0.6.2",
+ "core-foundation",
+ "core-graphics",
+ "dioxus-devtools",
+ "dirs 7.0.0",
+ "encoding_rs",
+ "fdl_core",
+ "futures",
+ "gpui",
+ "gpui-base",
+ "gpui_android",
+ "gpui_platform",
+ "gpui_platform_apple",
+ "gpui_platform_ios",
+ "gpui_platform_linux",
+ "gpui_platform_web",
+ "gpui_platform_windows",
+ "gpui_renderer_wgpu",
+ "halo_cli",
+ "halo_highlight",
+ "halo_pdf",
+ "html5ever",
+ "icu_locale_core",
+ "icu_plurals",
+ "image",
+ "jni",
+ "jpeg-decoder",
+ "js-sys",
+ "katex-rs",
+ "keyring-core",
+ "ksni",
+ "libc",
+ "libloading",
+ "log",
+ "lopdf",
+ "markup5ever_rcdom",
+ "minisign-verify",
+ "miniz_oxide 0.9.1",
+ "notify",
+ "objc",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "png",
+ "qrcode",
+ "quick-xml 0.37.5",
+ "raw-window-handle",
+ "regex",
+ "resvg",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subsecond",
+ "sys-locale",
+ "ttf-parser",
+ "unicode-segmentation",
+ "ureq",
+ "url",
+ "uuid",
+ "vello_cpu 0.3.0",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+ "webview2-com",
+ "windows 0.61.3",
+ "windows-registry 0.5.3",
+]
+
+[[package]]
+name = "halo_pdf"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph_rasterizer",
+ "bytemuck",
+ "fearless_simd 1.4.0",
+ "fontdb 0.24.0",
+ "getrandom 0.3.4",
+ "hayro-interpret",
+ "image",
+ "kurbo",
+ "miniz_oxide 0.8.9",
+ "pdfcraft-annot",
+ "pdfcraft-content",
+ "pdfcraft-cos",
+ "pdfcraft-edit",
+ "pdfcraft-fonts",
+ "pdfcraft-forms",
+ "pdfcraft-model",
+ "pdfcraft-organize",
+ "pdfcraft-redact",
+ "pic-scale",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "skrifa 0.44.0",
+ "subsetter",
+ "vello_cpu 0.4.0",
+ "web-time",
+]
+
+[[package]]
+name = "halo_web_parts"
+version = "0.2.9"
+dependencies = [
+ "fdl_core",
+ "js-sys",
+ "katex-rs",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "halo_web_sync"
+version = "0.2.4"
+dependencies = [
+ "fdl_core",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "uuid",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
+]
+
+[[package]]
 name = "harfrust"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6653,175 +6822,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "quiet_cli"
-version = "0.2.16"
-dependencies = [
- "anyhow",
- "brotli-decompressor",
- "dirs 7.0.0",
- "fdl_core",
- "minisign-verify",
- "notify",
- "rquickjs",
- "serde",
- "serde_json",
- "sha1_smol",
- "sha2 0.10.9",
- "uuid",
-]
-
-[[package]]
-name = "quiet_cli_shim"
-version = "0.0.0"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "quiet_highlight"
-version = "0.1.0"
-dependencies = [
- "irosashi",
- "miniz_oxide 0.9.1",
-]
-
-[[package]]
-name = "quiet_md"
-version = "0.2.16"
-dependencies = [
- "accesskit",
- "android-native-keyring-store",
- "anyhow",
- "async-lock",
- "base64 0.22.1",
- "block2 0.6.2",
- "core-foundation",
- "core-graphics",
- "dioxus-devtools",
- "dirs 7.0.0",
- "encoding_rs",
- "fdl_core",
- "futures",
- "gpui",
- "gpui-base",
- "gpui_android",
- "gpui_platform",
- "gpui_platform_apple",
- "gpui_platform_ios",
- "gpui_platform_linux",
- "gpui_platform_web",
- "gpui_platform_windows",
- "gpui_renderer_wgpu",
- "html5ever",
- "icu_locale_core",
- "icu_plurals",
- "image",
- "jni",
- "jpeg-decoder",
- "js-sys",
- "katex-rs",
- "keyring-core",
- "ksni",
- "libc",
- "libloading",
- "log",
- "lopdf",
- "markup5ever_rcdom",
- "minisign-verify",
- "miniz_oxide 0.9.1",
- "notify",
- "objc",
- "objc2 0.6.5",
- "objc2-foundation 0.3.2",
- "png",
- "qrcode",
- "quick-xml 0.37.5",
- "quiet_cli",
- "quiet_highlight",
- "quiet_pdf",
- "raw-window-handle",
- "regex",
- "resvg",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subsecond",
- "sys-locale",
- "ttf-parser",
- "unicode-segmentation",
- "ureq",
- "url",
- "uuid",
- "vello_cpu 0.3.0",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "webview2-com",
- "windows 0.61.3",
- "windows-registry 0.5.3",
-]
-
-[[package]]
-name = "quiet_pdf"
-version = "0.1.0"
-dependencies = [
- "ab_glyph_rasterizer",
- "bytemuck",
- "fearless_simd 1.4.0",
- "fontdb 0.24.0",
- "getrandom 0.3.4",
- "hayro-interpret",
- "image",
- "kurbo",
- "miniz_oxide 0.8.9",
- "pdfcraft-annot",
- "pdfcraft-content",
- "pdfcraft-cos",
- "pdfcraft-edit",
- "pdfcraft-fonts",
- "pdfcraft-forms",
- "pdfcraft-model",
- "pdfcraft-organize",
- "pdfcraft-redact",
- "pic-scale",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
- "skrifa 0.44.0",
- "subsetter",
- "vello_cpu 0.4.0",
- "web-time",
-]
-
-[[package]]
-name = "quiet_web_parts"
-version = "0.2.9"
-dependencies = [
- "fdl_core",
- "js-sys",
- "katex-rs",
- "serde_json",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "quiet_web_sync"
-version = "0.2.4"
-dependencies = [
- "fdl_core",
- "js-sys",
- "serde",
- "serde_json",
- "uuid",
- "wasm-bindgen",
- "web-sys",
- "web-time",
 ]
 
 [[package]]

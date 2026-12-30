@@ -143,7 +143,7 @@
     <tr><td><p>可被引用的段落</p></td><td><p>name</p></td><td><p>要点</p></td></tr>
     <tr><td><p>可被引用的段落</p></td><td><p>评分</p></td><td><p>5</p></td></tr>
     <tr><td><p>文档</p></td><td><p>tags</p></td><td><p>示例,导入</p></td></tr>
-    <tr><td><p>文档</p></td><td><p>project</p></td><td><p>Quiet</p></td></tr>
+    <tr><td><p>文档</p></td><td><p>project</p></td><td><p>Halo notes</p></td></tr>
   </tbody>
 </table>
 

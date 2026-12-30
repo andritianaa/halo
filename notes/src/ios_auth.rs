@@ -1,12 +1,12 @@
 //! Signing in on iOS (cloud-sync.md §4.2): Google's page in an
 //! ASWebAuthenticationSession sheet over the app instead of the system
-//! browser. With the app's "iOS" OAuth client (`QuietGoogleIOSClientID` in
+//! browser. With the app's "iOS" OAuth client (`HaloGoogleIOSClientID` in
 //! Info.plist, from packaging/ios/Config) Google answers on the client's
 //! reversed id as a URL scheme: the sheet closes on it and hands the answer
 //! here ([`take_callback`]), and `signin::Mobile` trades it without a secret.
 //! Development builds without that client fall back to the desktop's sign-in:
 //! the answer on a 127.0.0.1 port, which then sends the sheet to
-//! `quietmd://signed-in` to close it.
+//! `halonotes://signed-in` to close it.
 //!
 //! Only the browser part is here; Sign in with Apple has its own sheet (`ios_apple`).
 //!
@@ -24,8 +24,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 unsafe extern "C" {}
 
 /// The scheme the sheet closes on, and the page the port sends it to after the trade.
-pub const SCHEME: &str = "quietmd";
-pub const DONE_URL: &str = "quietmd://signed-in";
+pub const SCHEME: &str = "halonotes";
+pub const DONE_URL: &str = "halonotes://signed-in";
 
 thread_local! {
     /// The sheet up now and its presentation anchor (the session holds the anchor weakly).
@@ -76,7 +76,7 @@ pub fn info(key: &str) -> Option<String> {
 }
 
 /// The iOS OAuth client of Google sign-in, when this build has one.
-pub fn google_client() -> Option<String> { info("QuietGoogleIOSClientID") }
+pub fn google_client() -> Option<String> { info("HaloGoogleIOSClientID") }
 
 /// The app's key window, where the sheet hangs.
 pub(crate) fn key_window() -> *mut AnyObject {
@@ -105,10 +105,10 @@ pub(crate) fn key_window() -> *mut AnyObject {
 
 extern "C-unwind" fn anchor(_this: &AnyObject, _sel: Sel, _session: *mut AnyObject) -> *mut AnyObject { key_window() }
 
-/// `QuietSignInAnchor`: answers the session's "where do I hang?" with the key window.
+/// `HaloSignInAnchor`: answers the session's "where do I hang?" with the key window.
 fn anchor_class() -> &'static AnyClass {
-    if let Some(c) = AnyClass::get(c"QuietSignInAnchor") { return c }
-    let mut b = ClassBuilder::new(c"QuietSignInAnchor", NSObject::class()).expect("QuietSignInAnchor");
+    if let Some(c) = AnyClass::get(c"HaloSignInAnchor") { return c }
+    let mut b = ClassBuilder::new(c"HaloSignInAnchor", NSObject::class()).expect("HaloSignInAnchor");
     if let Some(p) = AnyProtocol::get(c"ASWebAuthenticationPresentationContextProviding") { b.add_protocol(p); }
     // SAFETY: the signature matches `presentationAnchorForWebAuthenticationSession:` (an object in, a UIWindow out).
     unsafe { b.add_method(sel!(presentationAnchorForWebAuthenticationSession:), anchor as extern "C-unwind" fn(_, _, _) -> _); }

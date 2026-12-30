@@ -1,6 +1,6 @@
-//! `quiet`: the Quiet library from the command line. Each command is one
-//! `Session` operation and its commit; `quiet run` hands the same operations
-//! to a JavaScript script, and `quiet mcp` both to an MCP client. Output is
+//! `halo-note --cli`: the Halo notes library from the command line. Each command is one
+//! `Session` operation and its commit; `halo-note --cli run` hands the same operations
+//! to a JavaScript script, and `halo-note --cli mcp` both to an MCP client. Output is
 //! compact text, `--json` for JSON; errors go to stderr with a code and a
 //! hint, and the exit status says which kind.
 
@@ -37,8 +37,8 @@ use fail::{R, fail};
 use session::Session;
 
 /// The full guide for agents: the skill's reference in the repository
-/// (skills/quiet-md, installed with `npx skills add`), the one copy.
-pub const GUIDE: &str = include_str!("../../../skills/quiet-md/references/guide.md");
+/// (skills/halo-notes, installed with `npx skills add`), the one copy.
+pub const GUIDE: &str = include_str!("../../../skills/halo-notes/references/guide.md");
 
 /// `read` prints at most this much unless `--max-chars` says otherwise (0: all).
 const READ_CAP: u64 = 40_000;
@@ -47,7 +47,7 @@ pub struct Args {
     pos: Vec<String>,
     opt: HashMap<String, Vec<String>>,
     flags: Vec<String>,
-    /// The options the command looked at: any other was given for nothing (`quiet ls --to x`).
+    /// The options the command looked at: any other was given for nothing (`halo-note --cli ls --to x`).
     read: std::cell::RefCell<std::collections::HashSet<String>>,
 }
 
@@ -55,7 +55,7 @@ const FLAGS: &[&str] = &["compact", "force", "json", "dry-run", "section", "no-h
 
 pub fn parse(raw: Vec<String>) -> R<Args> {
     let a = parse_as(raw.clone(), false)?;
-    // `quiet table …`: `--end FIELD` (a view's end date) takes a value, and `--stats` may
+    // `halo-note --cli table …`: `--end FIELD` (a view's end date) takes a value, and `--stats` may
     if a.pos.first().map(String::as_str) == Some("table") { parse_as(raw, true) } else { Ok(a) }
 }
 
@@ -72,7 +72,7 @@ fn parse_as(raw: Vec<String>, table: bool) -> R<Args> {
             Some(n) if table && n == "stats" && it.peek().is_some_and(|v| !v.starts_with("--") && (a.pos.len() >= 2 || v.contains('=') || v.split(',').all(|x| tables::stat_named(x).is_some()))) => { let v = it.next().unwrap(); a.opt.entry(n).or_default().push(v); }
             Some(n) if n == "title" && matches!(a.pos.first().map(String::as_str), Some("find" | "search")) => a.flags.push(n),
             Some(n) if FLAGS.contains(&n.as_str()) && !(table && matches!(n.as_str(), "start" | "end")) => a.flags.push(n),
-            // `quiet sync login --email` asks for the address; `--email ADDRESS` names it.
+            // `halo-note --cli sync login --email` asks for the address; `--email ADDRESS` names it.
             Some(n) if n == "email" && it.peek().is_none_or(|v| v.starts_with("--")) => a.flags.push(n),
             Some(n) => { let v = it.next().ok_or_else(|| fail("usage", format!("--{n} needs a value")))?; a.opt.entry(n).or_default().push(v); }
             None => a.pos.push(s),
@@ -85,6 +85,9 @@ fn parse_as(raw: Vec<String>, table: bool) -> R<Args> {
     }
     Ok(a)
 }
+
+/// Whether the sync commands run, and `help` names them.
+pub(crate) fn sync_offered() -> bool { fdl_core::remote::cloud::SYNC_PUBLIC || std::env::var_os("HALO_NOTES_CLOUD_BASE").is_some() }
 
 /// Whether a command line asks for JSON (`--json`, `--format json`), errors included.
 pub fn wants_json(raw: &[String]) -> bool { raw.iter().any(|s| s == "--json" || s == "--format=json") || raw.windows(2).any(|w| w[0] == "--format" && w[1] == "json") }
@@ -102,7 +105,7 @@ impl Args {
         v.sort();
         v
     }
-    fn nth(&self, i: usize, what: &str) -> R<&str> { self.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help COMMAND` shows how to call it")) }
+    fn nth(&self, i: usize, what: &str) -> R<&str> { self.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`halo-note --cli help COMMAND` shows how to call it")) }
 }
 
 /// Standard input, or what an MCP client sent in its place.
@@ -203,7 +206,7 @@ fn csv_arg(a: &Args, input: &mut Input) -> R<Option<String>> {
     }
 }
 
-/// The `quiet table field|view …` and `table new|rename|remove|import` calls.
+/// The `halo-note --cli table field|view …` and `table new|rename|remove|import` calls.
 fn table_calls(sub: &str, a: &mut Args, input: &mut Input, v: &mut Value) -> R<&'static str> {
     let two = |a: &Args, what: &str| -> R<String> { a.nth(1, what).map(str::to_string) };
     // `field add DOC …`: the second word picks the operation
@@ -211,7 +214,7 @@ fn table_calls(sub: &str, a: &mut Args, input: &mut Input, v: &mut Value) -> R<&
         match a.pos.first().map(String::as_str) {
             Some(x @ ("add" | "change" | "set" | "rename" | "duplicate" | "copy" | "delete" | "rm" | "remove")) => { let x = x.to_string(); a.pos.remove(0); Some(x) }
             _ if sub == "view" => None,
-            _ => return Err(fail("usage", "quiet table field add|change|rename|duplicate|delete DOC …")),
+            _ => return Err(fail("usage", "halo-note --cli table field add|change|rename|duplicate|delete DOC …")),
         }
     } else { None };
     let a = &*a;
@@ -285,7 +288,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         v["doc"] = json!(a.nth(0, "a document")?);
         v["split"] = json!(true);
         if need_ref { v["need_ref"] = json!(true); }
-        // `quiet delete 周报 风险` as `quiet delete 周报#风险`; `--at` wins.
+        // `halo-note --cli delete 周报 风险` as `halo-note --cli delete 周报#风险`; `--at` wins.
         let second = (need_ref || matches!(cmd, "read" | "cat" | "blocks")) && a.pos.len() == 2;
         put(v, "at", a.get("at").map(str::to_string).or(second.then(|| a.pos[1].clone())));
         put(v, "rev", a.get("expect-rev"));
@@ -316,7 +319,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("comment", _) => {
             let text = |from: usize, input: &mut Input| -> R<Option<String>> { Ok(match input.value(a, "text")? { Some(t) => Some(t), None => (a.pos.len() > from).then(|| a.pos[from..].join(" ")) }) };
             if let Some(w @ ("reply" | "edit" | "react" | "solve" | "resolve" | "reopen" | "delete" | "rm")) = a.pos.first().map(String::as_str) {
-                let mut v = json!({ "doc": a.nth(1, "a document")?, "split": true, "id": a.nth(2, "a comment id (from `quiet comments DOC`)")? });
+                let mut v = json!({ "doc": a.nth(1, "a document")?, "split": true, "id": a.nth(2, "a comment id (from `halo-note --cli comments DOC`)")? });
                 put(&mut v, "text", text(3, input)?);
                 put(&mut v, "reply", a.get("reply")); put(&mut v, "author", a.get("author")); put(&mut v, "rev", a.get("expect-rev"));
                 let op = match w { "reply" => "comment_reply", "edit" => "comment_edit", "react" => "comment_react", "solve" | "resolve" => "comment_solve", "reopen" => "comment_reopen", _ => "comment_delete" };
@@ -347,26 +350,26 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
             put(&mut v, "rev", a.get("expect-rev"));
             let op = match what.as_str() {
                 "save" => { put(&mut v, "label", a.get("label")); "version_save" }
-                "label" | "name" => { v["version"] = json!(a.nth(2, "a version (from `quiet history DOC`)")?); put(&mut v, "label", a.pos.get(3).cloned().or(a.get("label").map(str::to_string))); "version_label" }
-                "delete" | "rm" => { if a.pos.len() < 3 { return Err(fail("usage", "quiet history delete DOC VERSION…")); } v["versions"] = json!(a.pos[2..]); "version_delete" }
-                _ => { v["version"] = json!(a.nth(2, "a version (from `quiet history DOC`)")?); put(&mut v, "title", a.pos.get(3).cloned()); "version_copy" }
+                "label" | "name" => { v["version"] = json!(a.nth(2, "a version (from `halo-note --cli history DOC`)")?); put(&mut v, "label", a.pos.get(3).cloned().or(a.get("label").map(str::to_string))); "version_label" }
+                "delete" | "rm" => { if a.pos.len() < 3 { return Err(fail("usage", "halo-note --cli history delete DOC VERSION…")); } v["versions"] = json!(a.pos[2..]); "version_delete" }
+                _ => { v["version"] = json!(a.nth(2, "a version (from `halo-note --cli history DOC`)")?); put(&mut v, "title", a.pos.get(3).cloned()); "version_copy" }
             };
             return Ok((vec![(op.to_string(), v)], true));
         }
         ("history", _) => { with_doc(&mut v, false)?; put(&mut v, "version", a.pos.get(1).cloned()); "history" }
-        ("restore", _) => { with_doc(&mut v, false)?; v["version"] = json!(a.nth(1, "a version (from `quiet history DOC`)")?); "restore" }
+        ("restore", _) => { with_doc(&mut v, false)?; v["version"] = json!(a.nth(1, "a version (from `halo-note --cli history DOC`)")?); "restore" }
         ("trash", _) => match a.pos.first().map(String::as_str) {
             None | Some("ls" | "list") => "trash_list",
             // 彻底删除 / 清空回收站: for good, so --force.
             Some(w @ ("purge" | "empty" | "delete")) => {
                 let all = w == "empty" || a.has("all");
-                if !all && a.pos.len() < 2 { return Err(fail("usage", "quiet trash purge NAME… --force | quiet trash empty --force")); }
+                if !all && a.pos.len() < 2 { return Err(fail("usage", "halo-note --cli trash purge NAME… --force | halo-note --cli trash empty --force")); }
                 let flags = |mut v: Value| { if a.has("force") { v["force"] = json!(true); }
                 if a.has("dry-run") { v["dry_run"] = json!(true); } v };
                 let calls = if all { vec![("trash_purge".to_string(), flags(json!({ "all": true })))] } else { a.pos[1..].iter().map(|n| ("trash_purge".to_string(), flags(json!({ "name": n })))).collect() };
                 return Ok((calls, true));
             }
-            Some(x) => return Err(fail("usage", format!("unknown trash command {x:?}")).hint("quiet trash [purge NAME… | empty] — `quiet rm DOC` moves a document there, `quiet untrash NAME` brings it back")),
+            Some(x) => return Err(fail("usage", format!("unknown trash command {x:?}")).hint("halo-note --cli trash [purge NAME… | empty] — `halo-note --cli rm DOC` moves a document there, `halo-note --cli untrash NAME` brings it back")),
         },
         ("settings", _) => {
             put(&mut v, "folder", a.get("in"));
@@ -386,7 +389,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         }
         ("convert", _) => {
             with_doc(&mut v, false)?;
-            v["to"] = json!(a.get("to").or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "quiet convert DOC --to md|doc"))?);
+            v["to"] = json!(a.get("to").or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "halo-note --cli convert DOC --to md|doc"))?);
             if a.has("force") { v["force"] = json!(true); }
             if a.has("dry-run") { v["dry_run"] = json!(true); }
             "convert"
@@ -394,24 +397,24 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("tidy-spacing" | "spacing", _) => { with_doc(&mut v, false)?; "tidy_spacing" }
         ("replace-text" | "substitute", _) => {
             with_doc(&mut v, false)?;
-            v["find"] = json!(a.get("find").or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "quiet replace-text DOC FIND WITH [--regex]"))?);
+            v["find"] = json!(a.get("find").or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "halo-note --cli replace-text DOC FIND WITH [--regex]"))?);
             v["with"] = json!(a.get("with").or(a.pos.get(2).map(String::as_str)).unwrap_or(""));
             if a.has("regex") { v["regex"] = json!(true); }
             "replace_text"
         }
         ("export", _) => {
             with_doc(&mut v, false)?;
-            v["to"] = json!(a.get("to").or(a.get("o")).or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "quiet export DOC --to FILE.md|FILE.svg [--all] [--force]"))?);
+            v["to"] = json!(a.get("to").or(a.get("o")).or(a.pos.get(1).map(String::as_str)).ok_or_else(|| fail("usage", "halo-note --cli export DOC --to FILE.md|FILE.svg [--all] [--force]"))?);
             for f in ["all", "force"] { if a.has(f) { v[f] = json!(true); } }
             "export"
         }
         ("assets", _) => match a.pos.first().map(String::as_str) {
             None | Some("ls" | "list") => "assets",
             Some("clean") => { if a.pos.len() > 1 { v["names"] = json!(a.pos[1..]); } "assets_clean" }
-            Some(x) => return Err(fail("usage", format!("unknown assets command {x:?}")).hint("quiet assets [clean [NAME…]]")),
+            Some(x) => return Err(fail("usage", format!("unknown assets command {x:?}")).hint("halo-note --cli assets [clean [NAME…]]")),
         },
         ("untrash", _) => {
-            a.nth(0, "a title or id from `quiet trash`")?;
+            a.nth(0, "a title or id from `halo-note --cli trash`")?;
             return Ok((a.pos.iter().map(|n| ("untrash".to_string(), json!({ "name": n }))).collect(), true));
         }
         // 导入最新的开始指南, as Settings › About does in the app.
@@ -465,7 +468,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("board", None) => { with_doc(&mut v, false)?; if a.has("full") { v["full"] = json!(true); } "board" }
         ("board", Some("set")) => {
             with_doc(&mut v, false)?;
-            if a.pos.len() < 2 { return Err(fail("usage", "quiet board set DOC ID… [--x N] [--y N] [--stroke #hex] [--fill #hex|none] [--opacity 0-100] [--link URL|none]")); }
+            if a.pos.len() < 2 { return Err(fail("usage", "halo-note --cli board set DOC ID… [--x N] [--y N] [--stroke #hex] [--fill #hex|none] [--opacity 0-100] [--link URL|none]")); }
             v["ids"] = json!(a.pos[1..]);
             for k in ["x", "y", "opacity"] { if let Some(n) = a.get(k) { v[k] = json!(n.parse::<f64>().map_err(|_| fail("bad_args", format!("--{k}: a number")))?); } }
             for k in ["stroke", "fill", "link"] { put(&mut v, k, a.get(k)); }
@@ -479,7 +482,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
                 "align" | "distribute" | "flip" => (format!("{s}-{}", a.nth(1, "a direction")?), 2),
                 _ => (s.clone(), 1),
             };
-            if a.pos.len() <= from { return Err(fail("usage", format!("quiet board {s} DOC{} ID…", if from == 2 { " WAY" } else { "" }))); }
+            if a.pos.len() <= from { return Err(fail("usage", format!("halo-note --cli board {s} DOC{} ID…", if from == 2 { " WAY" } else { "" }))); }
             v["action"] = json!(action);
             v["ids"] = json!(a.pos[from..]);
             "board_act"
@@ -498,7 +501,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         }
         ("templates", _) => { put(&mut v, "folder", a.get("in")); "templates" }
         ("template", Some("save")) => { with_doc(&mut v, false)?; "template_save" }
-        ("template", _) => return Err(fail("usage", "template save ITEM; `quiet templates` lists them, `quiet new --template NAME` makes a page from one")),
+        ("template", _) => return Err(fail("usage", "template save ITEM; `halo-note --cli templates` lists them, `halo-note --cli new --template NAME` makes a page from one")),
         ("new", _) => {
             v["title"] = json!(a.nth(0, "a title")?); put(&mut v, "folder", a.get("in")); put(&mut v, "md", input.markdown(a)?); put(&mut v, "kind", a.get("kind"));
             put(&mut v, "csv", input.value(a, "csv")?); put(&mut v, "fields", a.get("fields").map(|f| f.split(',').map(str::trim).collect::<Vec<_>>()));
@@ -526,11 +529,11 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
             // stay where they are or go to --in FOLDER, and one is placed at a time.
             let placed = a.get("before").is_some() || a.get("after").is_some() || a.has("start") || a.has("end");
             let (items, folder) = if placed { (&a.pos[..], a.get("in").map(str::to_string)) } else {
-                if a.pos.len() < 2 { return Err(fail("usage", "mv needs what to move and a folder: quiet mv ITEM… FOLDER").hint("or a place among its siblings: --before/--after ITEM, --start, --end")); }
+                if a.pos.len() < 2 { return Err(fail("usage", "mv needs what to move and a folder: halo-note --cli mv ITEM… FOLDER").hint("or a place among its siblings: --before/--after ITEM, --start, --end")); }
                 (&a.pos[..a.pos.len() - 1], a.pos.last().cloned())
             };
             if items.is_empty() { return Err(fail("usage", "mv needs a document or folder")); }
-            if placed && items.len() > 1 { return Err(fail("usage", "--before/--after/--start/--end place one item at a time").hint("move several into a folder with `quiet mv A B FOLDER`, then place each")); }
+            if placed && items.len() > 1 { return Err(fail("usage", "--before/--after/--start/--end place one item at a time").hint("move several into a folder with `halo-note --cli mv A B FOLDER`, then place each")); }
             let calls = items.iter().map(|p| {
                 let mut v = json!({ "doc": p, "split": true });
                 put(&mut v, "folder", folder.clone()); put(&mut v, "before", a.get("before")); put(&mut v, "after", a.get("after")); put(&mut v, "rev", a.get("expect-rev"));
@@ -569,13 +572,13 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
             let write = calls.iter().any(|(op, _)| WRITES.contains(&op.as_str()));
             return Ok((calls, write));
         }
-        _ => return Err(fail("usage", format!("unknown command {cmd:?}")).hint("`quiet help` lists the commands")),
+        _ => return Err(fail("usage", format!("unknown command {cmd:?}")).hint("`halo-note --cli help` lists the commands")),
     };
     Ok((vec![(op.to_string(), v)], WRITES.contains(&op)))
 }
 
-/// The command line after the program's name: `quiet` itself (src/main.rs), or the app's binary
-/// run as `quiet` (a link of that name on macOS, `quiet_md --cli` from quiet.exe on Windows).
+/// The command line after the program's name: `halo-note --cli` itself (src/main.rs), or the app's binary
+/// run as `halo-note --cli` (a link of that name on macOS, `halo_notes --cli` from halo-note-cli.exe on Windows).
 pub fn main(mut raw: Vec<String>) -> ! {
     // `usage::count` restarts whichever binary this is with `--cli` first.
     if raw.first().map(String::as_str) == Some("--cli") { raw.remove(0); }
@@ -585,7 +588,7 @@ pub fn main(mut raw: Vec<String>) -> ! {
     if raw.first().map(String::as_str) == Some("__send-usage") { std::process::exit(usage::send()); }
     if raw.first().map(String::as_str) == Some("mcp") { usage::count("mcp", true); std::process::exit(mcp::serve(raw[1..].to_vec())); }
     let name = usage::name(&raw);
-    // Who writes: a script, or the CLI in whichever agent runs it (a page open in Quiet whose save
+    // Who writes: a script, or the CLI in whichever agent runs it (a page open in Halo notes whose save
     // merges this change names it).
     let kind = if raw.first().map(String::as_str) == Some("run") { fdl_core::api::util::provenance::ActorKind::Script } else { fdl_core::api::util::provenance::ActorKind::Cli };
     fdl_core::api::util::provenance::set_actor(fdl_core::api::util::provenance::Actor::cli(kind));
@@ -605,36 +608,36 @@ pub fn main(mut raw: Vec<String>) -> ! {
 /// the command never looked at is named on stderr: a mistyped or misplaced one did nothing.
 pub fn execute(raw: Vec<String>, input: Input, out: &mut String) -> R<()> {
     let mut a = parse(raw)?;
-    let cmd = a.pos.first().map_or("quiet".to_string(), |c| format!("quiet {c}"));
+    let cmd = a.pos.first().map_or("halo-note --cli".to_string(), |c| format!("halo-note --cli {c}"));
     let r = run(&mut a, input, out);
     let unused = a.unused();
     if !unused.is_empty() {
-        eprintln!("note: {} {} ignored: not an option of {cmd} (`quiet help` lists them)", unused.join(", "), if unused.len() == 1 { "was" } else { "were" });
+        eprintln!("note: {} {} ignored: not an option of {cmd} (`halo-note --cli help` lists them)", unused.join(", "), if unused.len() == 1 { "was" } else { "were" });
     }
     r
 }
 
 fn run(a: &mut Args, mut input: Input, out: &mut String) -> R<()> {
     if a.pos.is_empty() {
-        *out += &if a.has("version") { format!("quiet {}\n", env!("CARGO_PKG_VERSION")) } else { format!("{}\n", help::HELP) };
+        *out += &if a.has("version") { format!("halo-note --cli {}\n", env!("CARGO_PKG_VERSION")) } else { format!("{}\n", help::HELP) };
         return Ok(());
     }
     let cmd = a.pos.remove(0);
     if cmd != "set" && (a.has("seq-auto") || a.has("no-seq-auto") || a.get("seq-auto").is_some() || a.get("no-seq-auto").is_some()) {
-        return Err(fail("usage", "--seq-auto / --no-seq-auto apply to `quiet set` only").hint("quiet set DOC#REF --seq-auto turns a heading's numbering on"));
+        return Err(fail("usage", "--seq-auto / --no-seq-auto apply to `halo-note --cli set` only").hint("halo-note --cli set DOC#REF --seq-auto turns a heading's numbering on"));
     }
     match cmd.as_str() {
         "help" => { *out += &help::of(a.pos.first().map(String::as_str))?; return Ok(()); }
         // `guide import`: a write like the others, below.
-        // The version first: the guide is this `quiet`'s, whatever a skill file beside an agent says.
+        // The version first: the guide is this `halo-note --cli`'s, whatever a skill file beside an agent says.
         "guide" | "skill" if a.pos.first().map(String::as_str) != Some("import") => {
-            *out += &format!("quiet {}\n\n", env!("CARGO_PKG_VERSION"));
+            *out += &format!("halo-note --cli {}\n\n", env!("CARGO_PKG_VERSION"));
             if a.has("compact") {
                 for part in GUIDE.split("\n## ") {
                     if part.starts_with("Addressing") || part.starts_with("Working well") || part.starts_with("Working in someone") {
                         *out += &format!("## {part}\n");
                     } else if part.starts_with("Commands") {
-                        *out += "## Commands (quiet help COMMAND for details)\n";
+                        *out += "## Commands (halo-note --cli help COMMAND for details)\n";
                         for cmd in ["ls", "find", "outline", "read", "blocks", "new", "insert", "replace", "delete", "move", "render"] {
                             if let Some(usage) = help::of(Some(cmd))?.lines().next() {
                                 *out += usage;
@@ -647,17 +650,19 @@ fn run(a: &mut Args, mut input: Input, out: &mut String) -> R<()> {
             } else { *out += GUIDE; }
             return Ok(());
         }
-        "version" => { *out += &format!("quiet {}\n", env!("CARGO_PKG_VERSION")); if let Some(l) = usage::version_line() { *out += &format!("{l}\n"); } return Ok(()); }
+        "version" => { *out += &format!("halo-note --cli {}\n", env!("CARGO_PKG_VERSION")); if let Some(l) = usage::version_line() { *out += &format!("{l}\n"); } return Ok(()); }
         "telemetry" => { *out += &usage::command(a.pos.first().map(String::as_str))?; return Ok(()); }
         _ if a.has("help") => { *out += &help::of(Some(&cmd))?; return Ok(()); }
         // The sidebar's list, which may be empty: no library to open first.
         "folders" => return app_control::folders(a, out),
-        // Quiet's windows, through the running app's own channel: no library to open.
+        // Halo notes's windows, through the running app's own channel: no library to open.
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         "window" | "windows" => return window::window(a, out),
         // A picture of a document as the app draws it, from the app run for it alone.
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         "render" => return render::render(a, out),
+        // Not offered for now (fdl_core::remote::cloud::SYNC_PUBLIC); a server given by hand (its tests) still is.
+        "sync" | "feishu" | "lark" if !sync_offered() => return Err(fail("usage", "Halo notes has no sync for now")),
         // Cloud sync: the account and the synced folders, no library to open first.
         "sync" => return sync::sync(a, out),
         // Feishu sync: the account, and folders whose libraries it opens itself.
@@ -713,7 +718,7 @@ fn run(a: &mut Args, mut input: Input, out: &mut String) -> R<()> {
         } else { *out += &output::report(&report, dry); }
     }
     if json_out { *out += &format!("{v}\n"); }
-    // `new … --open`: written, then shown in Quiet, as 新建 there opens what it made.
+    // `new … --open`: written, then shown in Halo notes, as 新建 there opens what it made.
     if cmd == "new" && a.has("open") && !dry && let Some(path) = v.get("path").and_then(Value::as_str) {
         let mut s = Session::open(a.get("library"))?;
         let mut how = parse(vec![path.to_string()])?;

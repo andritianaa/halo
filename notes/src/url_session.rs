@@ -88,7 +88,7 @@ impl NsHttp {
             let url = NSURL::URLWithString(&NSString::from_str(&req.url)).ok_or_else(|| Error::Other(format!("{}: not a URL", req.url)))?;
             let r = NSMutableURLRequest::requestWithURL(&url);
             r.setHTTPMethod(&NSString::from_str(&req.method));
-            r.setValue_forHTTPHeaderField(Some(&NSString::from_str(concat!("Quiet/", env!("CARGO_PKG_VERSION")))), &NSString::from_str("User-Agent"));
+            r.setValue_forHTTPHeaderField(Some(&NSString::from_str(concat!("Halo-notes/", env!("CARGO_PKG_VERSION")))), &NSString::from_str("User-Agent"));
             for (k, v) in &req.headers { r.setValue_forHTTPHeaderField(Some(&NSString::from_str(v)), &NSString::from_str(k)); }
             if let Some(b) = &req.body { r.setHTTPBody(Some(&NSData::with_bytes(b))); }
             let (tx, rx) = mpsc::channel::<fdl_core::remote::Result<Response>>();
@@ -123,8 +123,8 @@ impl NsHttp {
             }
             rx.recv().unwrap_or_else(|_| Err(Error::Other("the request ended without an answer".into())))
         });
-        // `QUIET_CLOUD_TRACE=1`: each request and how long it took, as on the desktop.
-        if until.is_none() && std::env::var_os("QUIET_CLOUD_TRACE").is_some() {
+        // `HALO_NOTES_CLOUD_TRACE=1`: each request and how long it took, as on the desktop.
+        if until.is_none() && std::env::var_os("HALO_NOTES_CLOUD_TRACE").is_some() {
             let what = match &r { Ok(x) => x.status.to_string(), Err(e) => e.to_string() };
             eprintln!("[cloud] {method} {} {what} {} ms", path.split_once("://").map_or("", |(_, p)| p.find('/').map_or("", |i| &p[i..])), t.elapsed().as_millis());
         }

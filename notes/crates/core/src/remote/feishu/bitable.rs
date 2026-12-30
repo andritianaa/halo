@@ -1,4 +1,4 @@
-//! Feishu's 多维表格 (bitable) and how its fields and cells read as Quiet's 数据表
+//! Feishu's 多维表格 (bitable) and how its fields and cells read as Halo notes's 数据表
 //! (docs/design/feishu-sync.md §5.3, §9 L7).
 //!
 //! - [`FeishuBase`]: an app's tables, fields, records and views; [`Bitable`] over the open API
@@ -6,7 +6,7 @@
 //!   in-memory one in `table_sync_tests`. Reads count as [`Class::Read`], writes as
 //!   [`Class::Write`] against the app (Feishu takes one write to a table at a time); batch writes
 //!   carry a `client_token` and so may be retried.
-//! - The map between Feishu's field types and Quiet's ([`field_in`], [`field_out`]) and between
+//! - The map between Feishu's field types and Halo notes's ([`field_in`], [`field_out`]) and between
 //!   their cells ([`cell_in`], [`cell_out`]): what has no counterpart is said in a [`Loss`]; what
 //!   Feishu computes (公式, 查找引用, 创建人…) comes down and never goes up.
 //! - Events: `drive.file.bitable_record_changed_v1` / `bitable_field_changed_v1` ([`parse_change`]),
@@ -405,9 +405,9 @@ impl Loss { pub fn new(what: impl Into<String>, why: impl Into<String>) -> Loss 
 pub struct Down {
     pub ty: FieldType,
     pub opts: FieldOpts,
-    /// Feishu computes it (or Quiet can't write it back): cells come down, never go up.
+    /// Feishu computes it (or Halo notes can't write it back): cells come down, never go up.
     pub pull_only: bool,
-    /// Quiet computes it itself from the other cells: its cells don't cross at all.
+    /// Halo notes computes it itself from the other cells: its cells don't cross at all.
     pub computed_here: bool,
     pub loss: Option<Loss>,
 }
@@ -465,7 +465,7 @@ fn options_in(p: &Json) -> Vec<SelectOption> {
     p["options"].as_array().into_iter().flatten().map(|o| SelectOption { id: 0, name: s(o, "name"), color: o["color"].as_u64().unwrap_or(0).min(54) as u8 }).collect()
 }
 
-/// A Feishu formula's references (`bitable::$table[T].$field[F]`) as Quiet's (`{名}`); None: one
+/// A Feishu formula's references (`bitable::$table[T].$field[F]`) as Halo notes's (`{名}`); None: one
 /// it can't name (another table's, or a field not synced).
 pub fn formula_in(src: &str, table: &str, names: &dyn Names) -> Option<String> {
     let mut out = String::new();
@@ -486,7 +486,7 @@ pub fn formula_in(src: &str, table: &str, names: &dyn Names) -> Option<String> {
     Some(out)
 }
 
-/// A Quiet formula with its field references as Feishu's; None: it names a field not on Feishu.
+/// A Halo notes formula with its field references as Feishu's; None: it names a field not on Feishu.
 pub fn formula_out(src: &str, table: &crate::table::Table, feishu_table: &str, names: &dyn Names) -> Option<String> {
     // every reference made `{\u{1}<id>\u{1}}` by the formula's own renamer, then spelled Feishu's way
     let mut s = src.to_string();
@@ -580,7 +580,7 @@ pub fn field_in(f: &BField, table: &str, names: &dyn Names) -> Down {
     }
 }
 
-/// How Quiet's field `f` (of `table`) goes up; Err: it doesn't (why).
+/// How Halo notes's field `f` (of `table`) goes up; Err: it doesn't (why).
 pub fn field_out(f: &Field, base: &crate::table::Base, table: &crate::table::Table, feishu_table: &str, names: &dyn Names) -> std::result::Result<BField, Loss> {
     let o = &f.opts;
     let mut b = BField { field_name: f.name.clone(), ..Default::default() };
@@ -639,7 +639,7 @@ pub fn field_out(f: &Field, base: &crate::table::Base, table: &crate::table::Tab
 pub fn shape(b: &BField) -> Json {
     let mut p = b.property.clone();
     if let Some(m) = p.as_object_mut() {
-        // ids and names Feishu adds, and what Quiet doesn't keep
+        // ids and names Feishu adds, and what Halo notes doesn't keep
         m.remove("table_name");
         m.remove("back_field_id");
         m.remove("allowed_edit_modes");
@@ -664,7 +664,7 @@ pub trait Cells {
     fn file_in(&mut self, token: &str, name: &str) -> Option<String>;
     /// A library file → its Feishu token (uploaded now if new); None: it couldn't go.
     fn file_out(&mut self, path: &str, name: &str) -> Option<String>;
-    /// Minutes east of UTC that Feishu's times are shown in (Quiet's dates are wall-clock).
+    /// Minutes east of UTC that Feishu's times are shown in (Halo notes's dates are wall-clock).
     fn offset_ms(&self) -> i64;
 }
 
@@ -845,7 +845,7 @@ pub fn uncanon(f: &mut Field, c: &Canon, ids: &mut crate::table::IdGen) -> crate
 
 // ------------------------------------------------------------ views
 
-/// Feishu's view type for a Quiet one, and back (`gallery` has no counterpart here: a grid).
+/// Feishu's view type for a Halo notes one, and back (`gallery` has no counterpart here: a grid).
 pub fn view_kind_out(k: ViewKind) -> &'static str {
     match k { ViewKind::Grid => "grid", ViewKind::Kanban => "kanban", ViewKind::Calendar => "calendar", ViewKind::Gantt => "gantt", ViewKind::Form => "form" }
 }
@@ -864,7 +864,7 @@ const OPS: &[(FilterOp, &str)] = &[(FilterOp::Is, "is"), (FilterOp::IsNot, "isNo
 const DATE_REFS: &[(DateRef, &str)] = &[(DateRef::Today, "Today"), (DateRef::Tomorrow, "Tomorrow"), (DateRef::Yesterday, "Yesterday"), (DateRef::ThisWeek, "CurrentWeek"), (DateRef::LastWeek, "LastWeek"),
     (DateRef::ThisMonth, "CurrentMonth"), (DateRef::LastMonth, "LastMonth"), (DateRef::Past7, "TheLastWeek"), (DateRef::Next7, "TheNextWeek"), (DateRef::Past30, "TheLastMonth"), (DateRef::Next30, "TheNextMonth")];
 
-/// A Feishu filter condition, its field already local: Quiet's (op, value, date); None: no counterpart.
+/// A Feishu filter condition, its field already local: Halo notes's (op, value, date); None: no counterpart.
 pub fn cond_in(op: &str, value: &Json, local: &Field, offset_ms: i64) -> Option<(FilterOp, String, DateRef)> {
     // `value` is a JSON array written as a string
     let vals: Vec<Json> = match value { Json::String(s) => serde_json::from_str(s).unwrap_or_else(|_| vec![Json::String(s.clone())]), Json::Array(a) => a.clone(), Json::Null => vec![], o => vec![o.clone()] };
@@ -887,7 +887,7 @@ pub fn cond_in(op: &str, value: &Json, local: &Field, offset_ms: i64) -> Option<
     Some((op, names.join(","), DateRef::Exact))
 }
 
-/// A Quiet condition as Feishu's (operator, value as its JSON-array string); None: no counterpart.
+/// A Halo notes condition as Feishu's (operator, value as its JSON-array string); None: no counterpart.
 pub fn cond_out(c: &crate::table::Cond, local: &Field, feishu: &BField, offset_ms: i64) -> Option<(String, String)> {
     let op = match c.op { FilterOp::Before => FilterOp::Lt, FilterOp::After => FilterOp::Gt, o => o };
     let name = OPS.iter().find(|(o, _)| *o == op)?.1.to_string();

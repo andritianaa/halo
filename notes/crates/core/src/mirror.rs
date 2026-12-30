@@ -8,7 +8,7 @@
 //! Each folder's mirror lives in `<dir>/<folder key>/`: `mirror.json` (where to,
 //! which branch, the last push) and `repo.git`. The token is in the system
 //! keychain (service `halo-note-mirror`, the remote's address), or in `token`
-//! beside them where there is no keychain (tests, `QUIET_CLOUD_HOME`); a mirror
+//! beside them where there is no keychain (tests, `HALO_NOTES_CLOUD_HOME`); a mirror
 //! the GitHub CLI set up (`gh`) keeps none and asks gh for its token at each push.
 
 use crate::git_export::{self, Source};
@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn mirrors_appends_and_starts_over_only_when_forced() {
-        let base = crate::vfs::TestDir::new("quiet-mirror");
+        let base = crate::vfs::TestDir::new("halo-mirror");
         let Some(http) = Backend::new(&base.join("srv")) else { eprintln!("no git: skipped"); return };
         std::fs::create_dir_all(base.join("srv")).unwrap();
         git(&base.join("srv"), &["init", "-q", "--bare", "m.git"]);
@@ -197,7 +197,7 @@ mod tests {
     /// A mirror gh set up says so and keeps no token; one from before reads as a token mirror.
     #[test]
     fn a_gh_mirror_says_so_and_older_ones_read_as_before() {
-        let base = crate::vfs::TestDir::new("quiet-mirror-gh");
+        let base = crate::vfs::TestDir::new("halo-mirror-gh");
         let place = place_in(&base.join("home"), false);
         let old = r#"{"url":"https://github.com/a/b.git","branch":"main","pushed_at":0,"head":null}"#;
         assert!(!serde_json::from_str::<Mirror>(old).unwrap().gh);

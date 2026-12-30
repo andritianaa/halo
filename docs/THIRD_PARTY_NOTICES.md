@@ -10,11 +10,11 @@ The notch, its design and its settings come from [V-Notch](https://github.com/w0
 
 Halo changes V-Notch. The name, the logo, the settings, the installer and the updates differ, the notch can sit on every edge of the screen, and the tools of Halo are added. Files under `rust/crates/vnotch-*`, `Assets`, `Locales`, `Shaders`, `Tests`, `Tools`, `docs` and `scripts` may have been modified. Halo is not affiliated with the authors of V-Notch, and they do not endorse it.
 
-## Quiet
+## Halo notes
 
-Halo notes, in the `notes` folder, is a modified copy of [Quiet](https://github.com/s1dashu/quiet-md), Copyright (c) 2026 s1dashu, under the MIT licence in [notes/LICENSE](../notes/LICENSE). Its name, its look and its update path were changed. It has its own list of third-party parts: [notes/THIRD_PARTY.md](../notes/THIRD_PARTY.md). Both files are installed in `licenses/halo-note`.
+Halo notes, in the `notes` folder, is built on open-source code, Copyright (c) 2026 s1dashu, under the MIT licence in [notes/LICENSE](../notes/LICENSE). Its name, its look and its update path were changed. It has its own list of third-party parts: [notes/THIRD_PARTY.md](../notes/THIRD_PARTY.md). Both files are installed in `licenses/halo-note`.
 
-Halo is not affiliated with the authors of Quiet, and they do not endorse it.
+Halo is not affiliated with the author of that code, who does not endorse it.
 
 ## Lucide
 

@@ -9,7 +9,7 @@ index c6e269ebe1ca3178ed3ee03680f4d6c63121fd0c..9a69de73ffafae4f71b9b6ba887cfbae
 --- a/crates/gpui_platform_web/src/events.rs
 +++ b/crates/gpui_platform_web/src/events.rs
 @@ -1181,7 +1181,11 @@ impl WebWindowInner {
-             // Quiet: a file other than a picture (a PDF copied in the Finder) brings all of them
+             // Halo notes: a file other than a picture (a PDF copied in the Finder) brings all of them
              // as files, put where the app reads them, as a drop does (files.rs), so they go in as
              // attachments; it used to be skipped, and the paste read what an earlier one brought.
 -            let as_files = files.len() > image_files.len() && crate::files::has_sink();

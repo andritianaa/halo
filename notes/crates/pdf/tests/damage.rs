@@ -1,7 +1,7 @@
 //! Damage that real files come with: a download cut short, junk around the file, line ends changed
 //! in transit, an offset gone stale. Each must open with what is left, or fail with an error.
 mod support;
-use quiet_pdf::{Document, Error, Options, Reader, RenderRequest};
+use halo_pdf::{Document, Error, Options, Reader, RenderRequest};
 use support::*;
 
 /// Ten pages of text, each "Page n" plus a paragraph; the catalog and page tree written last.
@@ -98,7 +98,7 @@ fn hopeless_cuts_fail() {
     let enc = fixture("encrypted-user.pdf");
     for tenth in 3..10 {
         match open(enc[..enc.len() * tenth / 10].to_vec()) {
-            Ok(d) => { assert!(!d.repaired()); let (_, t) = read_all(&d); assert!(!t.contains("Quiet"), "{t:?}") }
+            Ok(d) => { assert!(!d.repaired()); let (_, t) = read_all(&d); assert!(!t.contains("Halo notes"), "{t:?}") }
             Err(e) => assert!(matches!(e, Error::Invalid(_) | Error::Password), "{e:?}"),
         }
     }

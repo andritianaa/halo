@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Other apps timed the way run.py times Quiet, from outside, with nothing injected (appwatch.m):
+"""Other apps timed the way run.py times Halo notes, from outside, with nothing injected (appwatch.m):
 exec to the window shown, to its first capture that isn't a flat colour (drawn) and to the capture
 from which nothing changes (settled); memory (footprint, the process and its children, summed) at
-the end. For comparisons (docs/performance/industry-metrics.md): Quiet can run here too, timed the
+the end. For comparisons (docs/performance/industry-metrics.md): Halo notes can run here too, timed the
 same way.
 
     python3 tools/perf/launch/other.py --out DIR [--runs 10] [--cold] [--file BIG.md] [--seconds 6] LABEL=APP ...
@@ -12,7 +12,7 @@ APP is an .app bundle. Each app runs once unmeasured first (its caches, its firs
 and Sublime all take as an open). --cold pushes the app's binary and its biggest files out of the page
 cache before each run, as run.py's cold scenarios do. An app already running is left alone and
 skipped: a second launch would only hand over to it. The apps' own state is kept apart where they
-allow it (VS Code and its forks: a user-data folder under --out; Quiet: a library there), and windows
+allow it (VS Code and its forks: a user-data folder under --out; Halo notes: a library there), and windows
 from the last session are not restored (-ApplePersistenceIgnoreState). Only processes started here
 are stopped. Writes runs.jsonl and prints medians.
 """
@@ -66,9 +66,9 @@ def one(label, app, args, tools, usage, work, env):
     # Through Launch Services, as a double-click does (TextEdit and Notes quit at once when exec'd by
     # hand); the times count from the exec, which the kernel records, so what `open` does before it
     # is left out alike for every app. The document goes as an open event, as from the Finder.
-    quiet = [x for k, v in env.items() if k.startswith(('QUIET_', 'DO_NOT')) for x in ('--env', f'{k}={v}')]
+    halo = [x for k, v in env.items() if k.startswith(('HALO_NOTES_', 'DO_NOT')) for x in ('--env', f'{k}={v}')]
     before = set(pids(exe))
-    subprocess.run(['open', '-n', '-F', '-a', app, *quiet, '--stdout', str(work / 'app.out'), '--stderr', str(work / 'app.out'), *([str(args.file)] if args.file else []), '--args', *flags], check=True,
+    subprocess.run(['open', '-n', '-F', '-a', app, *halo, '--stdout', str(work / 'app.out'), '--stderr', str(work / 'app.out'), *([str(args.file)] if args.file else []), '--args', *flags], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     new = [q for q in pids(exe) if q not in before]
     if not new: return dict(app=label, file=bool(args.file), error='no process')
@@ -108,7 +108,7 @@ def main():
     ap.add_argument('--file', type=Path)
     ap.add_argument('--cold', action='store_true')
     ap.add_argument('--pause', type=float, default=1.5)
-    ap.add_argument('--quiet-lib', type=Path, help="a library template for Quiet (run.py's fixtures/blank); else an empty one, which gets the guides")
+    ap.add_argument('--quiet-lib', type=Path, help="a library template for Halo notes (run.py's fixtures/blank); else an empty one, which gets the guides")
     ap.add_argument('apps', nargs='+')
     args = ap.parse_args()
     # absolute: an app launched through Launch Services starts in /
@@ -117,11 +117,11 @@ def main():
     tools = dict(appwatch=tool(args.out, 'appwatch', 'appwatch.m', ['-fobjc-arc', '-framework', 'Cocoa']))
     usage = Usage()
     apps = [a.split('=', 1) for a in args.apps]
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'QUIET_', 'DYLD_'))}
-    lib = args.out / 'quiet-lib'
-    if args.quiet_lib and not lib.exists(): shutil.copytree(args.quiet_lib, lib, symlinks=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('FDL_', 'QPERF_', 'HALO_NOTES_', 'DYLD_'))}
+    lib = args.out / 'halo-lib'
+    if args.halo_lib and not lib.exists(): shutil.copytree(args.halo_lib, lib, symlinks=True)
     lib.mkdir(exist_ok=True); prefs(lib, 'other')
-    env.update(QUIET_MD_HOME=str(lib), QUIET_NO_TELEMETRY='1', DO_NOT_TRACK='1')
+    env.update(HALO_NOTES_HOME=str(lib), HALO_NOTES_NO_TELEMETRY='1', DO_NOT_TRACK='1')
     results = args.out / 'runs.jsonl'
     for label, app in apps:
         exe, _ = exe_of(app)

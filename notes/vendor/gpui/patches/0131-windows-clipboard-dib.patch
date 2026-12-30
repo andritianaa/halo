@@ -1,4 +1,4 @@
-quiet.md: write CF_DIB alongside PNG on Windows clipboard (#774)
+Halo notes: write CF_DIB alongside PNG on Windows clipboard (#774)
 
 diff --git a/crates/gpui_platform_windows/src/clipboard.rs b/crates/gpui_platform_windows/src/clipboard.rs
 index 594cd06e0544c566c31455d11a802b5b52ed9696..9942829ddf074c6e8508e77ec0312ebaafe11d93 100644
@@ -8,7 +8,7 @@ index 594cd06e0544c566c31455d11a802b5b52ed9696..9942829ddf074c6e8508e77ec0312eba
              set_clipboard_bytes(&png_bytes, *CLIPBOARD_PNG_FORMAT)?;
          }
      }
-+    // quiet.md: also provide CF_DIB (24-bit BI_RGB bottom-up, alpha composited on white) so
++    // Halo notes: also provide CF_DIB (24-bit BI_RGB bottom-up, alpha composited on white) so
 +    // Windows apps that ignore the registered "PNG" format (Paint, WeChat, Word) can paste it (#774).
 +    if item.format != ImageFormat::Svg
 +        && let Some(dib_bytes) = convert_to_dib(item.bytes(), item.format)
@@ -18,7 +18,7 @@ index 594cd06e0544c566c31455d11a802b5b52ed9696..9942829ddf074c6e8508e77ec0312eba
      Ok(())
  }
  
-+/// quiet.md: encode an image as a 24-bit bottom-up BI_RGB DIB (`BITMAPINFOHEADER` + BGR rows)
++/// Halo notes: encode an image as a 24-bit bottom-up BI_RGB DIB (`BITMAPINFOHEADER` + BGR rows)
 +/// for Windows `CF_DIB`, compositing transparent pixels onto white (#774).
 +fn convert_to_dib(bytes: &[u8], format: ImageFormat) -> Option<Vec<u8>> {
 +    let img_format = gpui_to_image_format(format)?;

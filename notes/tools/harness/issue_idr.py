@@ -23,14 +23,14 @@ LANG = os.getenv("IDR_LANG", "zh")
 
 
 def seed(lib, look):
-    (lib/".quiet").mkdir(parents=True)
+    (lib/".halo").mkdir(parents=True)
     prefs = dict(appearance=look, language=LANG, english=LANG=="en", opaque_window=True,
                  auto_update=False, quick_hotkey=False, seen_version="9.9.9")
-    (lib/".quiet/preferences.json").write_text(json.dumps(prefs))
+    (lib/".halo/preferences.json").write_text(json.dumps(prefs))
     with closing(sqlite3.connect(lib/"Bali.sqlite")) as db:
         db.executescript("""
         CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT);
-        INSERT INTO _meta VALUES ('format','2'),('app','Quiet.md');
+        INSERT INTO _meta VALUES ('format','2'),('app','Halo.md');
         CREATE TABLE _tables (id INTEGER PRIMARY KEY, name TEXT, position INTEGER, next_auto INTEGER);
         INSERT INTO _tables VALUES (1,'Bali',0,4);
         CREATE TABLE _fields (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, options TEXT, description TEXT);
@@ -100,7 +100,7 @@ wait 500
 {"record stop" if record else ""}
 """, encoding="utf-8")
     shutil.copy2(steps, out/steps.name)
-    env = dict(os.environ, FDL_LIB_NAME="lib", FDL_NOBLINK="1", QUIET_CLOUD_HOME=str(tmp/"cloud"))
+    env = dict(os.environ, FDL_LIB_NAME="lib", FDL_NOBLINK="1", HALO_NOTES_CLOUD_HOME=str(tmp/"cloud"))
     try:
         subprocess.run([sys.executable, Path(__file__).with_name("run.py"), steps, lib, folder],
                        env=env, check=True, timeout=120)
@@ -137,7 +137,7 @@ def tick(folder, tag):
 
 def scenario(out, look, baseline):
     out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="quiet-idr-") as root:
+    with tempfile.TemporaryDirectory(prefix="halo-idr-") as root:
         tmp = Path(root)
         seed(tmp/"source", look)
         check(tmp/"source", "Rp")
@@ -156,7 +156,7 @@ wait 650
             actions = "\n".join([picker("choose"), select(y,"idr"), picker("reopened")])
             # Reopen the persisted database without carrying window state from the first library.
             reopen = tmp/"reopen"
-            shutil.copytree(tmp/"source"/".quiet", reopen/".quiet")
+            shutil.copytree(tmp/"source"/".halo", reopen/".halo")
             with closing(sqlite3.connect((saved/"Bali.sqlite").resolve().as_uri()+"?mode=ro", uri=True)) as src, \
                  closing(sqlite3.connect(reopen/"Bali.sqlite")) as dst:
                 src.backup(dst)

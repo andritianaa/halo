@@ -1,4 +1,4 @@
-//! `quiet_md --render REQUEST`, started by `quiet render` (crates/cli/src/render.rs): one document
+//! `halo_notes --render REQUEST`, started by `halo-note --cli render` (crates/cli/src/render.rs): one document
 //! drawn as the app draws it, into a PNG, then quit. Nothing shows on screen (the window is never
 //! shown, macOS keeps the app out of the Dock and from ever being active), nothing in the library
 //! is written: the document comes as DocxXML beside the request, its pictures from its folder.
@@ -359,7 +359,7 @@ async fn draw_board(req: &Req, doc: &fdl_core::model::Document, handle: AnyWindo
     let ids: Vec<&str> = req.v["elements"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     if !ids.is_empty() {
         let missing: Vec<&&str> = ids.iter().filter(|i| !els.iter().any(|e| e.id == **i && !e.is_deleted)).collect();
-        if !missing.is_empty() { anyhow::bail!("no element {} on this board (quiet board DOC lists them)", missing.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(", ")) }
+        if !missing.is_empty() { anyhow::bail!("no element {} on this board (halo-note --cli board DOC lists them)", missing.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(", ")) }
         // bound text goes with its shape, an arrow's label with the arrow
         els.retain(|e| ids.contains(&e.id.as_str()) || e.container_id().is_some_and(|c| ids.contains(&c)));
     }

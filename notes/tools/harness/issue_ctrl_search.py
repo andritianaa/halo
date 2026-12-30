@@ -10,9 +10,9 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
-    (src/'.quiet/shortcuts.json').write_text(json.dumps({"workspace::FocusSearch": "ctrl-j"}))
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
+    (src/'.halo/shortcuts.json').write_text(json.dumps({"workspace::FocusSearch": "ctrl-j"}))
     (src/'项目进度.md').write_text('本周任务\n')
     (src/'阅读.md').write_text('阅读普通正文\n')
     steps = Path(tmp)/'steps'

@@ -1,5 +1,5 @@
 //! Embed the 开始指南 (shared-mock/library, built by shared-mock/guides/build.py)
-//! into `guides` (src/guides.rs): the app and `quiet` both bring them along.
+//! into `guides` (src/guides.rs): the app and `halo-note --cli` both bring them along.
 
 use std::fmt::Write;
 use std::path::Path;

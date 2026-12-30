@@ -113,7 +113,7 @@ impl Scan {
 
 /// Walk the library: its files (`DocKind::of_name`, and `ours` for what is inside
 /// one; code and text by `is_code_name`) and the folders holding them, not going into those `shown` skips; names
-/// starting with `.` (`.quiet`, `.assets`, `.git` …) are not the user's notes.
+/// starting with `.` (`.halo`, `.assets`, `.git` …) are not the user's notes.
 /// `ours` is asked about a `.xml` and a `.sqlite` by path relative to the library
 /// and on disk; a caller that keeps no memory of it answers `shown::ours`.
 pub(super) fn scan(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocKind, bool) -> bool) -> Scan {
@@ -187,7 +187,7 @@ pub(super) fn scan_observing(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocK
         pictured |= !pics.is_empty();
         // a folder with documents shows anyway: its pictures are not looked at again
         if !shows && pictured && !rel.is_empty() { out.pictured.push((rel.to_string(), pics)); }
-        // Empty folders show even when made outside Quiet (#493).
+        // Empty folders show even when made outside Halo notes (#493).
         (shows || (!rel.is_empty() && only_internal), pictured)
     }
     let mut out = Scan::default();

@@ -17,15 +17,15 @@ import tempfile
 from PIL import Image, ImageDraw
 
 here = Path(__file__).resolve().parent
-work = Path(tempfile.mkdtemp(prefix="quiet-assets-page-"))
+work = Path(tempfile.mkdtemp(prefix="halo-assets-page-"))
 src = work / "source"
 assets = src / ".assets"
 (assets / "files" / "f1a2b3c4").mkdir(parents=True)
-(src / ".quiet").mkdir()
+(src / ".halo").mkdir()
 for name, colour in [("sky.png", (70, 130, 200)), ("leaf.png", (60, 170, 110)), ("orphan.png", (220, 90, 80))]:
     im = Image.new("RGB", (480, 320), colour); ImageDraw.Draw(im).ellipse((160, 80, 320, 240), fill=(250, 220, 90)); im.save(assets / name)
 (assets / "files" / "f1a2b3c4" / "plan.pdf").write_bytes(b"%PDF-1.4\n%%EOF\n")
-(src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False}))
 (src / "旅行.xml").write_text('<title>旅行</title>\n<img path=".assets/sky.png" align="left"/>\n<img path=".assets/leaf.png" align="left"/>\n'
                             '<figure view-type="Card"><source path=".assets/files/f1a2b3c4/plan.pdf" name="plan.pdf"/></figure>\n<p></p>\n')

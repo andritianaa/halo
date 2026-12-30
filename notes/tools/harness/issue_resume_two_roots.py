@@ -12,10 +12,10 @@ with tempfile.TemporaryDirectory() as tmp:
     guides = root/'软件使用说明'
     notes = root/'Q笔记'
     for d in [guides, notes]:
-        (d/'.quiet').mkdir(parents=True)
-        (d/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+        (d/'.halo').mkdir(parents=True)
+        (d/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
             start_folder=False, opaque_window=True, seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
-    (guides/'欢迎使用 Quiet.xml').write_text('<title>欢迎使用 Quiet</title><p>帮助文档</p>')
+    (guides/'欢迎使用 Halo notes.xml').write_text('<title>欢迎使用 Halo notes</title><p>帮助文档</p>')
     for name in ['画板','日常使用','数据库','文档','Markdown 文件']:
         (guides/name).mkdir()
     note = notes/'项目进度.md'
@@ -27,13 +27,13 @@ with tempfile.TemporaryDirectory() as tmp:
     steps = root/'steps'
     def run(name, actions):
         steps.write_text('resize 1240 850\n'+actions+'quit\n')
-        env = dict(os.environ, QUIET_MD_HOME=str(guides), QUIET_MD_FOLDERS=str(folders),
+        env = dict(os.environ, HALO_NOTES_HOME=str(guides), HALO_NOTES_FOLDERS=str(folders),
                    FDL_SCRIPT=str(steps), FDL_SHOTS=str(out))
         with (out/(name+'.log')).open('w') as log:
             subprocess.run([os.environ['FDL_BIN']], env=env, stdout=log, stderr=subprocess.STDOUT,
                            check=True, timeout=60)
         assert note.read_text() == original
-        return json.loads((guides/'.quiet/settings.json').read_text())['tabs']
+        return json.loads((guides/'.halo/settings.json').read_text())['tabs']
     saved = run('seed', """wait 2200
 shot initial
 row Q笔记

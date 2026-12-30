@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A web build's list for the `quiet` command (scripts/publish-web-panel.sh, crates/cli/src/panel/web.rs):
+"""A web build's list for the `halo-note --cli` command (scripts/publish-web-panel.sh, crates/cli/src/panel/web.rs):
 the channel it is for, the build's name and where it comes from, every file of <built> with its SHA-256 and
 size, and the size of its brotli copy in <packed> (<file>.br) where there is one.
 usage: web/manifest.py <built> <packed> <channel> <build> <version> <commit>"""

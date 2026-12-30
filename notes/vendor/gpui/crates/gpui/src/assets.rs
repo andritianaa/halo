@@ -46,7 +46,7 @@ pub struct RenderImage {
     /// The scale factor of this image on render.
     pub(crate) scale_factor: f32,
     data: SmallVec<[Frame; 1]>,
-    /// quiet.md: the size of a still image whose pixels were let go (`hollow`).
+    /// Halo notes: the size of a still image whose pixels were let go (`hollow`).
     hollow: Option<Size<DevicePixels>>,
 }
 
@@ -71,7 +71,7 @@ impl RenderImage {
         }
     }
 
-    /// quiet.md: the same image (id, size) without its pixels, for one already
+    /// Halo notes: the same image (id, size) without its pixels, for one already
     /// in the windows' atlases: they never read the pixels again. A window
     /// that still needs them lists the image in `Window::take_missing_images`.
     /// Animated images stay whole.
@@ -84,19 +84,19 @@ impl RenderImage {
         })
     }
 
-    /// quiet.md: whether `hollow` made this.
+    /// Halo notes: whether `hollow` made this.
     pub fn is_hollow(&self) -> bool {
         self.hollow.is_some()
     }
 
-    /// quiet.md: pixels per display pixel, so a downscaled decode keeps the
+    /// Halo notes: pixels per display pixel, so a downscaled decode keeps the
     /// original's natural size (`render_size`).
     pub fn with_scale_factor(mut self, scale_factor: f32) -> Self {
         self.scale_factor = scale_factor;
         self
     }
 
-    /// quiet.md: the frames back, so a caller that redraws an image every
+    /// Halo notes: the frames back, so a caller that redraws an image every
     /// frame can reuse its buffer once the atlas let it go (`Window::drop_image`).
     pub fn into_frames(self) -> SmallVec<[Frame; 1]> {
         self.data

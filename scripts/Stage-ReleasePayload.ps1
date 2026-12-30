@@ -172,7 +172,7 @@ if (Test-Path -LiteralPath $clickSfxSrc -PathType Leaf) {
 $licenseMappings = @(
     @{ Source = 'LICENSE';                                   Dest = 'LICENSE' },
     @{ Source = 'NOTICE';                                    Dest = 'NOTICE' },
-    @{ Source = 'notes/LICENSE';                             Dest = 'licenses/halo-note/LICENSE-Quiet.md-MIT.txt' },
+    @{ Source = 'notes/LICENSE';                             Dest = 'licenses/halo-note/LICENSE-MIT.txt' },
     @{ Source = 'notes/THIRD_PARTY.md';                      Dest = 'licenses/halo-note/THIRD_PARTY.md' },
     @{ Source = 'docs/THIRD_PARTY_NOTICES.md';               Dest = 'THIRD_PARTY_NOTICES.md' },
     @{ Source = 'Assets/Brands/LICENSE-Lobe-Icons.txt';      Dest = 'licenses/LobeIcons-MIT.txt' }

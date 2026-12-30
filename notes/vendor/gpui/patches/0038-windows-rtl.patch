@@ -8,7 +8,7 @@ index b950c13d52e1da45522619295223db1902449118..d3306f185dc25b56e8edd9f75cce02d7
  
              self.index_converter.reset(text);
              self.run_order_scratch.clear();
-+            // quiet.md: a line that opens with a right-to-left letter reads right
++            // Halo notes: a line that opens with a right-to-left letter reads right
 +            // to left, so neutral characters and embedded left-to-right words
 +            // take their places as on macOS (CoreText picks the paragraph
 +            // direction from the text). A finite width keeps the run origins
@@ -27,7 +27,7 @@ index b950c13d52e1da45522619295223db1902449118..d3306f185dc25b56e8edd9f75cce02d7
      width: f32,
  }
  
-+/// quiet.md: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
++/// Halo notes: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
 +/// Thaana, N'Ko and their presentation forms), as in `gpui::line_layout`.
 +fn is_rtl_char(c: char) -> bool {
 +    matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF)

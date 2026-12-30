@@ -26,4 +26,4 @@ Você pode apagar o histórico na mesma página.
 
 ## As assinaturas de IA
 
-Se você usa o Claude ou o Codex, o Halo pode mostrar quanto resta da sua assinatura. Conecte sua conta em Organização, depois “Assinaturas de IA”.
+Se você assina um assistente de IA, o Halo pode mostrar quanto resta da sua assinatura. Conecte sua conta em Organização, depois “Assinaturas de IA”.

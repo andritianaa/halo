@@ -26,4 +26,4 @@ You can clear the history from the same page.
 
 ## AI subscriptions
 
-If you use Claude or Codex, Halo can show what is left of your subscription. Connect your account in Planning, then “AI Subscriptions”.
+If you pay for an AI assistant, Halo can show what is left of your subscription. Connect your account in Planning, then “AI Subscriptions”.

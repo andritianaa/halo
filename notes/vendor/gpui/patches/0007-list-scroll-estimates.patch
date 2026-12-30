@@ -1,4 +1,4 @@
-quiet.md #7: ListState::estimated_scroll_metrics / scroll_to_estimated_offset
+Halo notes #7: ListState::estimated_scroll_metrics / scroll_to_estimated_offset
 
 Only rows that have been on screen are measured. For a scrollbar, count every
 other row at the average measured height: estimated_scroll_metrics returns
@@ -14,7 +14,7 @@ index c8da5c18ba0618ccb74000d42b99cab8721455e1..b32f26ab7047b4d1598ee5ff9677fe7c
      height: Pixels,
      has_focus_handles: bool,
      has_unknown_height: bool,
-+    /// quiet.md: items with neither a measured height nor a hint (`estimated_scroll_metrics`).
++    /// Halo notes: items with neither a measured height nor a hint (`estimated_scroll_metrics`).
 +    unknown_heights: usize,
  }
  
@@ -23,7 +23,7 @@ index c8da5c18ba0618ccb74000d42b99cab8721455e1..b32f26ab7047b4d1598ee5ff9677fe7c
          self.0.borrow().last_layout_bounds.unwrap_or_default()
      }
  
-+    /// quiet.md: (scroll offset, content height, viewport height) for a
++    /// Halo notes: (scroll offset, content height, viewport height) for a
 +    /// scrollbar. Only items that have been on screen are measured, so every
 +    /// other one without a size hint counts at the average known height.
 +    pub fn estimated_scroll_metrics(&self) -> (Pixels, Pixels, Pixels) {
@@ -41,7 +41,7 @@ index c8da5c18ba0618ccb74000d42b99cab8721455e1..b32f26ab7047b4d1598ee5ff9677fe7c
 +        (offset, content, bounds.size.height)
 +    }
 +
-+    /// quiet.md: scroll so the estimated `offset` (see
++    /// Halo notes: scroll so the estimated `offset` (see
 +    /// `estimated_scroll_metrics`) is at the top of the viewport.
 +    pub fn scroll_to_estimated_offset(&self, offset: Pixels) {
 +        let top = {

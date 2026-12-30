@@ -247,7 +247,7 @@ impl Workspace {
     }
 }
 
-/// The browser's history on the web: the app's entry is numbered by `history.state.quiet`, one more
+/// The browser's history on the web: the app's entry is numbered by `history.state.halo`, one more
 /// for each new page (`push`); a `popstate` to a lower number is 后退, to a higher one 前进.
 #[cfg(target_family = "wasm")]
 mod web {
@@ -257,7 +257,7 @@ mod web {
     thread_local! { static AT: Cell<f64> = const { Cell::new(0.) }; static LISTENING: Cell<bool> = const { Cell::new(false) }; }
 
     fn history() -> Option<web_sys::History> { web_sys::window()?.history().ok() }
-    fn state(n: f64) -> JsValue { let o = js_sys::Object::new(); let _ = js_sys::Reflect::set(&o, &"quiet".into(), &n.into()); o.into() }
+    fn state(n: f64) -> JsValue { let o = js_sys::Object::new(); let _ = js_sys::Reflect::set(&o, &"halo".into(), &n.into()); o.into() }
 
     pub fn push() {
         let n = AT.get() + 1.;
@@ -283,7 +283,7 @@ mod web {
         if phone() { push() }
         let app = cx.to_async();
         let on = Closure::<dyn FnMut(web_sys::PopStateEvent)>::new(move |e: web_sys::PopStateEvent| {
-            let n = js_sys::Reflect::get(&e.state(), &"quiet".into()).ok().and_then(|v| v.as_f64()).unwrap_or(0.);
+            let n = js_sys::Reflect::get(&e.state(), &"halo".into()).ok().and_then(|v| v.as_f64()).unwrap_or(0.);
             let dir = if n < AT.get() { Dir::Back } else if n > AT.get() { Dir::Forward } else { return };
             AT.set(n);
             if phone() {

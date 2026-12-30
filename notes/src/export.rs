@@ -55,7 +55,7 @@ pub(crate) fn pdf(doc: Option<(Document, Vec<String>)>, window: &mut Window, cx:
         let style = crate::themes::active();
         let html = crate::html::print_html(&doc, &crate::html::Options { sub_pages: &subs, style }, cx).await;
         // Never remove the previous export while WebKit or WebView2 can still fail (#730).
-        let tmp = path.with_file_name(format!(".quiet-{}.pdf", uuid::Uuid::new_v4()));
+        let tmp = path.with_file_name(format!(".halo-{}.pdf", uuid::Uuid::new_v4()));
         let res = printing::run(html, name, Job::Pdf(tmp.clone()), view, cx).await;
         let ok = matches!(res, Ok(true)) && fdl_core::vfs::read_head(&tmp, 5).is_ok_and(|head| head == b"%PDF-")
             && fdl_core::vfs::rename(&tmp, &path).is_ok();

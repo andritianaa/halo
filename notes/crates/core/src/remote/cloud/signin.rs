@@ -4,19 +4,19 @@
 //! service, which trades it for Google's id token ([`super::local::sign_in_code`]):
 //! Google's token endpoint may be out of reach here (a proxy only the browser
 //! uses), the service never is when sync works. A service that can't trade it
-//! has it traded here ([`Code::exchange`]). `quiet sync login --device` uses
+//! has it traded here ([`Code::exchange`]). `halo-note --cli sync login --device` uses
 //! Google's device flow instead.
 //!
 //! The desktop client's id is [`GOOGLE_DESKTOP_CLIENT_ID`] or
-//! `QUIET_GOOGLE_DESKTOP_CLIENT_ID`; its secret (not secret for a desktop
+//! `HALO_NOTES_GOOGLE_DESKTOP_CLIENT_ID`; its secret (not secret for a desktop
 //! client, by Google's rules, but kept out of the repository) comes from
-//! `QUIET_GOOGLE_DESKTOP_SECRET` or is built in at compile time from the same
+//! `HALO_NOTES_GOOGLE_DESKTOP_SECRET` or is built in at compile time from the same
 //! variable. On iOS, [`begin_mobile`] uses the app's own "iOS" client instead
 //! (no secret; Google sends the answer to the client's reversed id as a URL
 //! scheme, which the system's sign-in sheet catches), and Sign in with Apple
 //! hands the service Apple's token with the nonce made by [`apple_nonce`].
-//! Automated runs sign in with `QUIET_CLOUD_TEST_SECRET` and
-//! `QUIET_CLOUD_TEST_EMAIL` instead (staging only).
+//! Automated runs sign in with `HALO_NOTES_CLOUD_TEST_SECRET` and
+//! `HALO_NOTES_CLOUD_TEST_EMAIL` instead (staging only).
 
 use super::super::{Error, Http, Request, Result};
 use crate::app_url::query;
@@ -26,7 +26,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
 
-/// The "Desktop app" OAuth client (`Quiet desktop`); empty until the maintainer creates it (§4.4).
+/// The "Desktop app" OAuth client (`Halo notes desktop`); empty until the maintainer creates it (§4.4).
 pub const GOOGLE_DESKTOP_CLIENT_ID: &str = "314653000605-sa5f21o0eo34oc9js7s5qv3qeotsgqf3.apps.googleusercontent.com";
 const AUTH: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN: &str = "https://oauth2.googleapis.com/token";
@@ -46,15 +46,15 @@ pub fn desktop_client() -> Result<(String, String)> {
 
 /// The desktop client's id and its secret, which may be empty: the service trades the code.
 fn desktop_client_id() -> (String, String) {
-    let id = env("QUIET_GOOGLE_DESKTOP_CLIENT_ID").unwrap_or_else(|| GOOGLE_DESKTOP_CLIENT_ID.into());
-    (id, env("QUIET_GOOGLE_DESKTOP_SECRET").or_else(|| option_env!("QUIET_GOOGLE_DESKTOP_SECRET").map(str::to_string)).unwrap_or_default())
+    let id = env("HALO_NOTES_GOOGLE_DESKTOP_CLIENT_ID").unwrap_or_else(|| GOOGLE_DESKTOP_CLIENT_ID.into());
+    (id, env("HALO_NOTES_GOOGLE_DESKTOP_SECRET").or_else(|| option_env!("HALO_NOTES_GOOGLE_DESKTOP_SECRET").map(str::to_string)).unwrap_or_default())
 }
 
 fn not_set_up() -> Error { Error::Other("Google sign-in isn't set up in this build yet".into()) }
 
 /// The id token of the service's test sign-in (staging only), when the environment asks for it.
 pub fn test_id_token() -> Option<String> {
-    Some(format!("test:{}:{}", env("QUIET_CLOUD_TEST_SECRET")?, env("QUIET_CLOUD_TEST_EMAIL")?))
+    Some(format!("test:{}:{}", env("HALO_NOTES_CLOUD_TEST_SECRET")?, env("HALO_NOTES_CLOUD_TEST_EMAIL")?))
 }
 
 fn b64url(b: &[u8]) -> String { base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b) }
@@ -136,14 +136,14 @@ impl Mobile {
     }
 }
 
-/// Sign in with Apple in the browser, on the desktop: app.quiet.md's `/auth/apple` with the
+/// Sign in with Apple in the browser, on the desktop: app.halo.invalid's `/auth/apple` with the
 /// website's Services ID (Apple sends its answer only to an https address, never to a port here),
 /// which hands Apple's answer on to this port; the raw nonce stays here, Apple sees its hash.
 pub struct ApplePending {
     listener: TcpListener,
     state: String,
     nonce: String,
-    /// app.quiet.md's page, to open in the browser.
+    /// app.halo.invalid's page, to open in the browser.
     pub url: String,
 }
 
@@ -263,7 +263,7 @@ impl Code {
 
 impl Pending {
     /// Waits for Google's callback with the right `state`: its code, for the service to trade.
-    /// The browser goes on to `signed_in` (the website's "you can go back to Quiet"); `cancelled()`
+    /// The browser goes on to `signed_in` (the website's "you can go back to Halo notes"); `cancelled()`
     /// is asked every tenth of a second.
     pub fn wait_code(self, signed_in: &str, cancelled: &dyn Fn() -> bool) -> Result<Code> {
         let (verifier, redirect, nonce, client) = (self.verifier.clone(), self.redirect.clone(), self.nonce.clone(), self.client.clone());
@@ -298,9 +298,9 @@ fn id_claim(jwt: &str, k: &str) -> Option<String> {
 
 /// Google's device flow, for a machine without a browser: `show(url, code)`
 /// tells the person where to go and what to type; then this waits.
-/// `QUIET_GOOGLE_DEVICE_CLIENT_ID` / `_SECRET` name a "TVs and limited input" client; else the desktop one.
+/// `HALO_NOTES_GOOGLE_DEVICE_CLIENT_ID` / `_SECRET` name a "TVs and limited input" client; else the desktop one.
 pub fn device_flow(http: &dyn Http, show: &dyn Fn(&str, &str)) -> Result<String> {
-    let (id, secret) = match env("QUIET_GOOGLE_DEVICE_CLIENT_ID") { Some(id) => (id, env("QUIET_GOOGLE_DEVICE_SECRET").unwrap_or_default()), None => desktop_client()? };
+    let (id, secret) = match env("HALO_NOTES_GOOGLE_DEVICE_CLIENT_ID") { Some(id) => (id, env("HALO_NOTES_GOOGLE_DEVICE_SECRET").unwrap_or_default()), None => desktop_client()? };
     let r = http.send(Request { method: "POST".into(), url: DEVICE.into(), headers: vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())], body: Some(form(&[("client_id", &id), ("scope", "openid email profile")])) })?;
     let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap_or_default();
     let (Some(device), Some(code), Some(url)) = (v["device_code"].as_str(), v["user_code"].as_str(), v["verification_url"].as_str()) else {

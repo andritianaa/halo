@@ -22,7 +22,7 @@ import time
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-sort-stable-")
+work = scratch_dir("halo-sort-stable-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 NAMES = ["Alpha", "Beta", "Gamma", "Delta"]
 PROBE = "hoverrow __rows__"
@@ -34,8 +34,8 @@ def run(name, script):
     """The script on a fresh library; the four pages' rows in the order the sidebar drew them."""
     out = work / name
     lib = out / "lib"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(PREFS)
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(PREFS)
     (lib / "Project").mkdir()
     now = time.time()
     for i, t in enumerate(NAMES):
@@ -44,8 +44,8 @@ def run(name, script):
         os.utime(f, (now - 3600 * (i + 1), now - 3600 * (i + 1)))
     (out / "home").mkdir()
     (out / "s.txt").write_text("resize 1300 850\nwait 300\nmove 700 500\nwait 1200\n" + script + "\n" + PROBE + "\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": str(out / "home"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+    env = {"HOME": str(out / "home"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", "FDL_ANIMATE": "1"}
     if "TMPDIR" in os.environ: env["TMPDIR"] = os.environ["TMPDIR"]
     code = subprocess.run(binary, env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=180).returncode

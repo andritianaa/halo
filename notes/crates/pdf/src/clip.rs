@@ -26,7 +26,7 @@ pub enum Thing { Words { at: usize, was: String }, /// `Image::at`.
 const OBJECTS: usize = 50_000;
 const BYTES: usize = 256 << 20;
 
-const KINDS: [(&[u8], &str); 5] = [(b"Font", "Quiet"), (b"XObject", "QuietIm"), (b"ExtGState", "QuietGs"), (b"ColorSpace", "QuietCs"), (b"Pattern", "QuietPt")];
+const KINDS: [(&[u8], &str); 5] = [(b"Font", "Halo notes"), (b"XObject", "HaloIm"), (b"ExtGState", "HaloGs"), (b"ColorSpace", "HaloCs"), (b"Pattern", "HaloPt")];
 
 /// What the operators copied name, under names free where they go.
 struct Names { there: Dict, new: Dict, given: HashMap<(usize, usize, Vec<u8>), Vec<u8>>, next: usize }

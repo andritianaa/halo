@@ -16,7 +16,7 @@ index 350a36db85973df357cd936a731285f05508d41d..c0f7ac1904c34d51c93e8546241c70eb
  
  pub(crate) use display::*;
  pub use platform::*;
-+// quiet.md: haptics, the status-bar tap, the accessibility settings (system.rs).
++// Halo notes: haptics, the status-bar tap, the accessibility settings (system.rs).
 +pub use system::{Haptic, bold_text_enabled, haptic, on_status_bar_tap, reduce_motion_enabled, text_scale};
  pub use window::set_status_bar_style;
  pub(crate) use window::*;
@@ -27,7 +27,7 @@ index 0000000000000000000000000000000000000000..74060550f1d55032fc3732f7cb4b8a03
 --- /dev/null
 +++ b/crates/gpui_platform_ios/src/ios/system.rs
 @@ -0,0 +1,163 @@
-+//! quiet.md: the parts of UIKit an app needs to feel native that GPUI has no
++//! Halo notes: the parts of UIKit an app needs to feel native that GPUI has no
 +//! notion of — the Taptic Engine, the status-bar tap that scrolls to the top,
 +//! and the accessibility settings an app is expected to follow (Dynamic Type,
 +//! Bold Text, Reduce Motion). Classes are looked up by name, so no further
@@ -198,7 +198,7 @@ index 952a76ba62b6eed7920088df1b6072d6b4f5eb27..fd18f0292e0830dc5e8253e40fb1a532
          text_input_view.setAlpha(0.01);
          text_input_view.setUserInteractionEnabled(true);
          view.addSubview(&text_input_view);
-+        // quiet.md: a status-bar tap reaches the app through a scroll view (system.rs).
++        // Halo notes: a status-bar tap reaches the app through a scroll view (system.rs).
 +        super::system::install_scroll_to_top(&view);
  
          let state = IosWindowState {

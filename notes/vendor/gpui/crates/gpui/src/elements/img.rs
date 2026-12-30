@@ -221,7 +221,7 @@ pub fn img(source: impl Into<ImageSource>) -> Img {
 }
 
 impl Img {
-    /// quiet.md: with explicit width and height, defer decoding until the
+    /// Halo notes: with explicit width and height, defer decoding until the
     /// image is painted inside the visible area (cards clip most of theirs).
     pub fn load_visible_only(mut self) -> Self {
         self.load_visible_only = true;

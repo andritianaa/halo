@@ -101,7 +101,7 @@ fn combine(ss_m: &[u8], ss_x: &[u8], ct_x: &[u8], pk_x: &[u8]) -> Secret {
 /// HKDF'd from the shared secret with `info` (what the box is for) and the recipient bound in.
 pub fn seal_to(to: &Public, info: &str, plain: &[u8]) -> Vec<u8> {
     let (ct, ss) = to.encapsulate();
-    let key = hkdf::<32>(&*ss, &ct, format!("quiet/e2ee/1/box {info}").as_bytes());
+    let key = hkdf::<32>(&*ss, &ct, format!("halo/e2ee/1/box {info}").as_bytes());
     let mut out = ct;
     out.extend_from_slice(&seal(&key, &to.to_bytes(), plain));
     out
@@ -112,6 +112,6 @@ pub fn open_box(me: &PrivateKey, info: &str, sealed: &[u8]) -> Result<Zeroizing<
     if sealed.len() < CT_BYTES { return fail("a box cut short") }
     let (ct, body) = sealed.split_at(CT_BYTES);
     let ss = me.decapsulate(ct)?;
-    let key = hkdf::<32>(&*ss, ct, format!("quiet/e2ee/1/box {info}").as_bytes());
+    let key = hkdf::<32>(&*ss, ct, format!("halo/e2ee/1/box {info}").as_bytes());
     open(&key, &me.pk.to_bytes(), body)
 }

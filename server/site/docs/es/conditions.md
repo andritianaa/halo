@@ -21,7 +21,7 @@ Si publicas una versión modificada, indícalo y no la presentes como la oficial
 
 ## Los servicios de otros
 
-El clima, las letras, las carátulas, los vídeos, los tipos de cambio, las respuestas de IA y la sincronización de Halo notes vienen de servicios que no gestionamos. Tienen sus propias condiciones y pueden cambiar o cerrar.
+El clima, las letras, las carátulas, los vídeos, los tipos de cambio y las respuestas de IA vienen de servicios que no gestionamos. Tienen sus propias condiciones y pueden cambiar o cerrar.
 
 - Las letras, las carátulas y los vídeos son de sus autores. Halo te los muestra, pero no te da derecho a copiarlos.
 - Los vídeos de fondo de Spotify y los subtítulos de YouTube se obtienen por medios que esos servicios no han aprobado. Puedes desactivarlos en Seguridad y después Privacidad.

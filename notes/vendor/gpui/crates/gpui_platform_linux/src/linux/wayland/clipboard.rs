@@ -16,7 +16,7 @@ use gpui::{ClipboardEntry, ClipboardItem, ClipboardString, Image, ImageFormat, h
 /// Text mime types that we'll offer to other programs.
 pub(crate) const TEXT_MIME_TYPES: [&str; 3] =
     ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
-/// quiet.md: offered beside the text when our copy has HTML.
+/// Halo notes: offered beside the text when our copy has HTML.
 pub(crate) const HTML_MIME_TYPE: &str = "text/html";
 pub(crate) const FILE_LIST_MIME_TYPE: &str = "text/uri-list";
 
@@ -116,7 +116,7 @@ impl<T: ReceiveData> DataOffer<T> {
         // copying from eg: firefox inserts a lot of blank
         // lines, and that is super annoying.
         let result = text_content.replace("\r\n", "\n");
-        // quiet.md: the formatted version beside the text.
+        // Halo notes: the formatted version beside the text.
         let html = self.has_mime_type("text/html").then(|| self.read_bytes(connection, "text/html")).flatten().and_then(|b| crate::linux::platform::clipboard_html(&b));
         let mut string = ClipboardString::new(result);
         string.html = html;
@@ -180,7 +180,7 @@ impl Clipboard {
         self.self_mime.clone()
     }
 
-    /// quiet.md: the HTML flavor of our copy, if it has one.
+    /// Halo notes: the HTML flavor of our copy, if it has one.
     fn html(&self) -> Option<String> {
         match self.contents.as_ref()?.entries() {
             [ClipboardEntry::String(s), ..] => s.html.clone(),

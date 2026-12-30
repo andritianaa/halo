@@ -757,7 +757,7 @@ pub trait Styled: Sized {
         self
     }
 
-    /// quiet.md: sets explicit pixel widths for the grid columns of this element.
+    /// Halo notes: sets explicit pixel widths for the grid columns of this element.
     fn grid_col_widths(mut self, widths: Vec<f32>) -> Self {
         self.style().grid_col_widths = Some(widths);
         self

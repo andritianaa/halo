@@ -18,12 +18,12 @@ from PIL import Image, ImageDraw
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-image-presets-")
+work = scratch_dir("halo-image-presets-")
 src = work / "source"
 (src / ".assets").mkdir(parents=True)
-(src / ".quiet").mkdir()
+(src / ".halo").mkdir()
 im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((200, 50, 400, 250), fill=(250, 200, 60)); im.save(src / ".assets" / "a.png")
-(src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False}))
 (src / "图片.xml").write_text('<title>图片</title>\n<p>上面一段文字。</p>\n<img path=".assets/a.png" align="left"/>\n<p>下面一段。</p>\n<p></p>\n')
 svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">'

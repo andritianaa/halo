@@ -1,6 +1,6 @@
 // The web client's sync worker (docs/design/cloud-sync.md §12), beside the
-// editor (src/cloud/web.rs). The engine is the `quiet_web_sync` crate
-// (quiet_sync.js), which blocks on synchronous requests here as it blocks on
+// editor (src/cloud/web.rs). The engine is the `halo_web_sync` crate
+// (halo_sync.js), which blocks on synchronous requests here as it blocks on
 // HTTP on the desktop; this script gives it what a browser has instead of a
 // desktop's: the origin private file system for the copies (each file the
 // engine changes is written there, and everything is read back at start),
@@ -15,8 +15,8 @@
 // A server of the person's own (docs/design/cloud-self-host.md §1.3), once connected (`connect`):
 // the engine's requests go there across origins with the session as a bearer token, kept in OPFS
 // beside the copies (signing out clears it with them), and the live feed offers it as a
-// WebSocket subprotocol (`quiet, bearer.<token>`; the server answers `quiet`). Nothing goes
-// through quiet.md.
+// WebSocket subprotocol (`halo, bearer.<token>`; the server answers `halo`). Nothing goes
+// through Halo notes.
 //
 // When a library syncs, as on the desktop (src/cloud/runtime.rs): 1.5 s after
 // the page's edits stop (at most 30 s after the first); when the live feed says
@@ -24,13 +24,13 @@
 // tab comes forward; hourly; and after a failure, when the engine says.
 //
 // Memory: the folders' big files (pictures, attachments, anything from BIG up) aren't held here.
-// They stay in OPFS, read when the engine asks for one (quietRead, synchronous: FileReaderSync on
+// They stay in OPFS, read when the engine asks for one (haloRead, synchronous: FileReaderSync on
 // the File last written), and let go of again once written there; the page gets pictures as
 // `lazy` and reads those it shows from OPFS itself.
 //
 // web/build-cloud.sh renames the files by content: the two names below are rewritten with them.
 
-import init, { QuietSync, seed, seed_backed, seed_dir, evict, keychain_seed } from "./quiet_sync.js";
+import init, { HaloSync, seed, seed_backed, seed_dir, evict, keychain_seed } from "./halo_sync.js";
 import { fetchAll } from "./ahead.js";
 
 /**
@@ -43,11 +43,11 @@ import { fetchAll } from "./ahead.js";
 const AHEAD = 6, AHEAD_BYTES = 8 << 20, STALL = 30_000;
 const STEP = 3000, QUIET = 1500, MOST = 30_000, POLL = 60_000, FULL = 3_600_000, PING = 45_000, MAX_BACKOFF = 300_000;
 /** The copies' folder in OPFS. */
-const ROOT = "quiet";
-/** This tab's mark beside the browser's id (QuietSync's `tab`): its commits reach the browser's other tabs too. */
+const ROOT = "halo";
+/** This tab's mark beside the browser's id (HaloSync's `tab`): its commits reach the browser's other tabs too. */
 const TAB = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-let w = null;            // QuietSync
+let w = null;            // HaloSync
 let opfs = null;         // the OPFS folder, or null where there is none (private windows of some browsers)
 let ready = false;       // the page has its files: changes go to it from now on
 let account = null;      // {user, usage, libraries}
@@ -65,7 +65,7 @@ const BIG = 32 * 1024;
 const keepable = (path, len) => len >= BIG && (path.startsWith("/Cloud/") || path.startsWith("/Local/"));
 
 /** The engine's loader for a file left in OPFS (crates/web-sync `load`). */
-self.quietRead = (path) => {
+self.haloRead = (path) => {
   const f = kept.get(path);
   if (!f) return null;
   try { return new Uint8Array(new FileReaderSync().readAsArrayBuffer(f)); }
@@ -75,10 +75,10 @@ self.quietRead = (path) => {
 // ---- This browser's end-to-end keys, from before they went (cloud-e2ee.md §6.5; read only now, to make
 // the folders still encrypted plaintext, cloud-e2ee-removal.md): in IndexedDB, each sealed (AES-GCM, the
 // account name as associated data) with a key WebCrypto made unexportable, kept beside them; opened
-// into the engine before it reads them (keychain_seed), a change (their removal) kept (quietKeep).
+// into the engine before it reads them (keychain_seed), a change (their removal) kept (haloKeep).
 // Signing out deletes the database (here, and from the page: src/cloud/web.rs).
 
-const KEYS_DB = "quiet-keys";
+const KEYS_DB = "halo-keys";
 let keysDb = null, wrapKey = null, keeping = Promise.resolve();
 const idbReq = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 function keysStore(name, mode) { return keysDb.transaction(name, mode).objectStore(name); }
@@ -104,7 +104,7 @@ async function loadKeys() {
   } catch (e) { console.warn("no IndexedDB: this browser's keys last until the tab closes", e); keysDb = null; }
 }
 
-self.quietKeep = (account, value) => {
+self.haloKeep = (account, value) => {
   if (!keysDb) return;
   keeping = keeping.then(async () => {
     if (value == null) return idbReq(keysStore("keys", "readwrite").delete(account));
@@ -239,7 +239,7 @@ async function handle(m) {
       const url = URL.createObjectURL(new Blob([w.unsynced_zip()], { type: "application/zip" }));
       // named by the day where the person is, not in UTC
       const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      return post({ t: "download", url, name: `Quiet — not uploaded ${day}.zip` });
+      return post({ t: "download", url, name: `Halo notes — not uploaded ${day}.zip` });
     }
     case "req": return request(m);
     case "rename": {
@@ -355,7 +355,7 @@ async function request(m) {
 // ---- Start: the copies from OPFS, who is signed in, the libraries to open.
 
 async function start(requested) {
-  await init({ module_or_path: new URL("./quiet_sync_bg.wasm", import.meta.url) });
+  await init({ module_or_path: new URL("./halo_sync_bg.wasm", import.meta.url) });
   let n = 0;
   try {
     const root = await navigator.storage.getDirectory();
@@ -365,7 +365,7 @@ async function start(requested) {
     n = await loadAll();
   } catch (e) { console.warn("no OPFS: folders are kept in memory only", e); opfs = null; }
   await loadKeys();
-  w = new QuietSync(location.origin, deviceName(), TAB);
+  w = new HaloSync(location.origin, deviceName(), TAB);
   // A library's folder left behind by an older build (removed from the cloud, the page's late writes kept) goes.
   w.tidy();
   // With copies here, the window opens on them at once; who is signed in comes after.
@@ -405,7 +405,7 @@ function open_window(early) {
   ready = true;
 }
 
-/** A server of the person's own, for the page's own calls (`{base, token}`); null for Quiet's service. */
+/** A server of the person's own, for the page's own calls (`{base, token}`); null for Halo notes's service. */
 const server = () => (w.own ? JSON.stringify({ base: w.base, token: w.token ?? "" }) : null);
 
 /** `made`: a library the page just made (POST /v1/libraries), not in the account's list yet. */
@@ -475,7 +475,7 @@ async function sync(id, edit, quiet = false) {
 }
 
 /**
- * Fetches a first download's next files ahead (QuietSync.ahead): AHEAD requests at a time, each
+ * Fetches a first download's next files ahead (HaloSync.ahead): AHEAD requests at a time, each
  * answer kept for the engine's next step (take_ahead). Whatever fails is left to the engine, which
  * fetches what it doesn't find, as before; a library that has synced has nothing to fetch ahead.
  */
@@ -520,7 +520,7 @@ function live(id, s) {
   if (s.ws || !libs.has(id) || signedOut) return;
   const url = `${w.base.replace(/^http/, "ws")}/v1/libraries/${id}/live?protocol=${w.protocol}&device=${encodeURIComponent(`${w.device_id}-${TAB}`)}`;
   const token = w.token;
-  const ws = token ? new WebSocket(url, ["quiet", `bearer.${token}`]) : new WebSocket(url);
+  const ws = token ? new WebSocket(url, ["halo", `bearer.${token}`]) : new WebSocket(url);
   s.ws = ws;
   let ping = 0, opened = false;
   ws.onopen = () => { opened = true; s.backoff = 1000; ping = setInterval(() => { try { ws.send(JSON.stringify({ type: "ping" })); } catch {} }, PING); };

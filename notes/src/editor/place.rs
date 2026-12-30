@@ -1,5 +1,5 @@
 //! 阅读位置标记 (#710): 视图 › 标记阅读位置 notes where the page stands, and once it is scrolled away a button at
-//! the page's lower right goes back. One mark a document, kept until Quiet quits, nothing written to the file.
+//! the page's lower right goes back. One mark a document, kept until Halo notes quits, nothing written to the file.
 
 use super::render::Item;
 use super::view::Editor;

@@ -1,6 +1,6 @@
 //! 卡片墙: a folder shown as a wall of cards, each card one Markdown file in it. What marks the
 //! folder is in the library's index (`Meta::wall`); the files carry nothing, so the Finder, the
-//! `quiet` CLI and an older version see an ordinary folder. The first card is always blank with the
+//! `halo-note --cli` CLI and an older version see an ordinary folder. The first card is always blank with the
 //! caret in it. At rest a card is drawn from its text (`folder_page::thumb_block`); the blank one and
 //! the one being edited are whole editors (`writing.rs`). The window makes the wall, tells it the
 //! folder it shows, and does what it asks (`WallEvent`).

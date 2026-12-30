@@ -26,8 +26,8 @@ from PIL import Image
 here = Path(__file__).resolve().parent
 repo = here.parents[2]
 sys.path.insert(0, str(here))
-OUT = Path(os.environ.get('FEEL_OUT') or tempfile.mkdtemp(prefix='quiet-pdf-feel-'))
-BIN = os.environ.get('FDL_BIN') or str(repo / 'target/quick/quiet_md')
+OUT = Path(os.environ.get('FEEL_OUT') or tempfile.mkdtemp(prefix='halo-pdf-feel-'))
+BIN = os.environ.get('FDL_BIN') or str(repo / 'target/quick/halo_notes')
 Z = 2  # frames are read at half their pixels: one a point
 
 def near(f, c, by=60):
@@ -57,9 +57,9 @@ INK = {
 }
 
 def library(to, pdf='page.pdf', dark=False):
-    (to / '.quiet').mkdir(parents=True); (to / 'r').mkdir()
+    (to / '.halo').mkdir(parents=True); (to / 'r').mkdir()
     shutil.copy(here / pdf, to / 'r/doc.pdf')
-    (to / '.quiet/preferences.json').write_text(json.dumps(dict(english=False, language='zh', appearance='dark' if dark else 'light', seen_version='9.9.9', auto_update=False, quick_hotkey=False, spellcheck=False)))
+    (to / '.halo/preferences.json').write_text(json.dumps(dict(english=False, language='zh', appearance='dark' if dark else 'light', seen_version='9.9.9', auto_update=False, quick_hotkey=False, spellcheck=False)))
 
 def play(name, sc):
     work = OUT / name

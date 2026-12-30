@@ -10,11 +10,11 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    app = root/'quiet_md'
+    app = root/'halo_notes'
     app.symlink_to(Path(os.environ['FDL_BIN']).resolve())
     lib = root/'library'
     lib.mkdir()
-    env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=str(root/'cloud'), QUIET_NO_TELEMETRY='1', APPIMAGE=str(app))
+    env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=str(root/'cloud'), HALO_NOTES_NO_TELEMETRY='1', APPIMAGE=str(app))
     forms = [('bare',r'\sqrt n'),('braces',r'\sqrt {n}'),('plain','n')]
     images = []
     for name, tex in forms:

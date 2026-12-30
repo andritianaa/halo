@@ -1,6 +1,6 @@
 # Contributing
 
-Code style and commit conventions are in [AGENTS.md](AGENTS.md) (the same as CLAUDE.md). Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before you start.
+Code style and commit conventions are in [AGENTS.md](AGENTS.md). Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before you start.
 
 ## What to work on
 
@@ -10,7 +10,7 @@ Contributions are welcome, and some kinds are much more likely to be merged than
 
 - Bug fixes, including small UI fixes: a crash, a wrong result, a misaligned or clipped element, a wrong color in dark mode, a typo or a missing translation.
 - Performance, reliability and platform fixes (Windows, Linux, older macOS).
-- Features that leave the interface as it is: import and export formats, the `quiet` CLI, the document engine in `crates/core`, sync back ends, tests, tooling and documentation.
+- Features that leave the interface as it is: import and export formats, the `halo-note --cli` CLI, the document engine in `crates/core`, sync back ends, tests, tooling and documentation.
 
 **Please talk to us first:** changes to the UI or UX, which means how things look or how they behave when used. Examples: new buttons, menus, panels or settings; a different layout; changing what a click, drag or shortcut does; a different default order or default behavior. The interaction design is still changing quickly and is kept consistent across desktop, phone and web. Most large UI/UX changes we receive can't be merged as they are, even when the code is good, and we'd rather not waste your time. Open an issue describing the problem and your idea, and wait for a reply before writing the code.
 
@@ -30,11 +30,11 @@ macOS needs the Xcode Command Line Tools; Windows needs the Visual Studio 2022 C
 
 ```sh
 cargo build --release --locked
-./target/release/quiet_md                          # uses ~/Documents/Quiet Notes (or an existing ~/Documents/Quiet.md)
-QUIET_MD_HOME=/tmp/lib ./target/release/quiet_md   # uses another library
+./target/release/halo_notes                          # uses ~/Documents/Halo notes (or an existing ~/Documents/Halo.md)
+HALO_NOTES_HOME=/tmp/lib ./target/release/halo_notes   # uses another library
 ```
 
-While developing, point `QUIET_MD_HOME` at a scratch directory; don't test against your real library.
+While developing, point `HALO_NOTES_HOME` at a scratch directory; don't test against your real library.
 
 Commits that only move code are listed in `.git-blame-ignore-revs`; `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` look past them to the change that wrote a line.
 
@@ -71,7 +71,7 @@ CI runs the full checks (tests, packages and self-tests on macOS, Windows and Li
 
 Before a release, `scripts/check.sh --full` must pass and a full CI run must be green on that commit: pushes to main start no CI run, so start one with `gh workflow run ci.yml --ref main`. After packaging, verify the signatures, notarization (macOS) and the SHA-256 of the downloads. The Windows CI build does not replace installing, uninstalling and editing on a real machine.
 
-Packaging scripts build with `cargo build --profile dist` (Cargo.toml: fat LTO, no symbol table) into `target/dist`, about a third smaller than `--release`, which stays the quick everyday build. A full `dist` build takes about four minutes, and so does relinking after a change. Line tables go to a separate file that is kept but never published: `release.sh` writes `dSYM-quiet-md-<version>-macos-<arch>.zip`, `package-windows.ps1` writes `quiet-md-<version>-windows-x64.pdb`. A panic in the log carries `base … frames: …`; on macOS, resolve them with `atos -o <unzipped dSYM> -arch <arch> -l <base> <frames>`.
+Packaging scripts build with `cargo build --profile dist` (Cargo.toml: fat LTO, no symbol table) into `target/dist`, about a third smaller than `--release`, which stays the quick everyday build. A full `dist` build takes about four minutes, and so does relinking after a change. Line tables go to a separate file that is kept but never published: `release.sh` writes `dSYM-halo-notes-<version>-macos-<arch>.zip`, `package-windows.ps1` writes `halo-notes-<version>-windows-x64.pdb`. A panic in the log carries `base … frames: …`; on macOS, resolve them with `atos -o <unzipped dSYM> -arch <arch> -l <base> <frames>`.
 
 The declared macOS minimum is 13, not yet verified on real hardware. Intel packages can be cross-compiled on Apple Silicon; real Intel hardware validation is still needed.
 
@@ -82,7 +82,7 @@ The declared macOS minimum is 13, not yet verified on real hardware. Intel packa
 Install the signing certificate, with its private key, in the login keychain and set up a notarytool keychain profile, then run:
 
 ```sh
-SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="quiet-md" scripts/release.sh
+SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="halo-notes" scripts/release.sh
 ```
 
 The script stops if signing or notarization fails; whatever is left in the failed run's directory must not be shipped.
@@ -91,7 +91,7 @@ To build both architectures sequentially on one Apple Silicon Mac, install the I
 
 ```sh
 rustup target add x86_64-apple-darwin
-export SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="quiet-md"
+export SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="halo-notes"
 scripts/release.sh
 MACOS_TARGET=x86_64-apple-darwin scripts/release.sh
 ```
@@ -115,32 +115,32 @@ Uses Inno Setup 7. In a Visual Studio x64 Developer PowerShell:
 
 Signing uses `signtool.exe` from the Windows SDK; `-SignTool` sets its path. The timestamp URL should be the certificate authority's RFC 3161 service (Certum in the example). The script signs the app, the installer and the uninstaller separately, checks the publisher, the trusted signature and the timestamp, and stops on any failure. The final installer and its SHA-256 go to `dist/windows/signed/` or `dist/windows/unsigned/`; the intermediate directories are not for release.
 
-The installer lets you choose the location and an optional desktop shortcut, and by default installs for the current user only. Uninstalling keeps your documents. On Windows, documents live in `Quiet.md` inside the system Documents folder.
+The installer lets you choose the location and an optional desktop shortcut, and by default installs for the current user only. Uninstalling keeps your documents. On Windows, documents live in `Halo.md` inside the system Documents folder.
 
 On every platform, never commit credentials, private keys or certificate files.
 
 ### Uploads and in-app updates
 
-`scripts/publish-downloads.sh <package>…` uploads packages to `v<version>/` and `latest/` on `download.quiet.md`, signs them with minisign, and finally writes `latest/update-<platform>.json` (`macos-arm64`, `macos-x86_64`, `windows-x64`). On macOS pass both the DMG and the ZIP: the site and README link to `latest/quiet-md-macos-<arch>.dmg`, while the manifest always names the ZIP. That manifest is what the app reads. It checks 10 seconds after launch and every 12 hours after that, and again when a window comes to the front more than an hour after the last check (this can be turned off in Settings › General); **Check for Updates…** in the menu checks right away. The download starts only when the user clicks. The app verifies the minisign signature (its trusted comment must be the package's file name); on macOS the new package must also be signed by the same team as the running app. It then quits, swaps the package and reopens. See `src/update.rs`.
+`scripts/publish-downloads.sh <package>…` uploads packages to `v<version>/` and `latest/` on `halo.araylab.com`, signs them with minisign, and finally writes `latest/update-<platform>.json` (`macos-arm64`, `macos-x86_64`, `windows-x64`). On macOS pass both the DMG and the ZIP: the site and README link to `latest/halo-notes-macos-<arch>.dmg`, while the manifest always names the ZIP. That manifest is what the app reads. It checks 10 seconds after launch and every 12 hours after that, and again when a window comes to the front more than an hour after the last check (this can be turned off in Settings › General); **Check for Updates…** in the menu checks right away. The download starts only when the user clicks. The app verifies the minisign signature (its trusted comment must be the package's file name); on macOS the new package must also be signed by the same team as the running app. It then quits, swaps the package and reopens. See `src/update.rs`.
 
 Generate the update signing key once (`brew install minisign`), keep the private key outside the repository and commit the public key:
 
 ```sh
-minisign -G -f -p packaging/update-key.pub -s ~/.minisign/quiet-md.key
+minisign -G -f -p packaging/update-key.pub -s ~/.minisign/halo-notes.key
 ```
 
 The script verifies each freshly signed package against `packaging/update-key.pub` and stops if the keys don't match. A lost private key can only be replaced together with the public key, and installed copies of older versions then stop receiving updates, so keep a backup.
 
-To try the update flow locally, point `QUIET_MD_UPDATE_URL=http://127.0.0.1:<port>` at a directory holding a manifest and packages, and build with `QUIET_MD_UPDATE_PUBKEY=<test public key>`; with that variable set, unsigned builds check for updates too.
+To try the update flow locally, point `HALO_NOTES_UPDATE_URL=http://127.0.0.1:<port>` at a directory holding a manifest and packages, and build with `HALO_NOTES_UPDATE_PUBKEY=<test public key>`; with that variable set, unsigned builds check for updates too.
 
 For a new version, bump the version in both `Cargo.toml` files together, and write the version's highlights in `src/changelog.rs`: after updating, existing users see them once at the bottom of the sidebar.
 
 ### Linux (experimental)
 
-Install Rust through rustup, then run `scripts/linux-deps.sh` on Ubuntu/Debian or Arch-based systems. Run `scripts/preview-linux.sh` for an isolated temporary library, or set `QUIET_MD_HOME` to reuse a test library. `scripts/package-linux.sh` produces a tarball and SHA-256 in `dist/linux`; it includes a desktop entry and a 512×512 icon generated with ImageMagick. The binary is dynamically linked; build on the oldest distribution you intend to support and check `runtime-libraries.txt` on the target system.
+Install Rust through rustup, then run `scripts/linux-deps.sh` on Ubuntu/Debian or Arch-based systems. Run `scripts/preview-linux.sh` for an isolated temporary library, or set `HALO_NOTES_HOME` to reuse a test library. `scripts/package-linux.sh` produces a tarball and SHA-256 in `dist/linux`; it includes a desktop entry and a 512×512 icon generated with ImageMagick. The binary is dynamically linked; build on the oldest distribution you intend to support and check `runtime-libraries.txt` on the target system.
 
 The Linux build and full checks run on Ubuntu 22.04. `scripts/package-appimage.sh` also produces an x86_64 AppImage in `dist/linux`, using a pinned, SHA-256-verified linuxdeploy. It bundles shared dependencies, checks the payload against a glibc 2.35 baseline (graphics drivers remain system-provided), embeds `gh-releases-zsync` update information and `X-AppImage-*` desktop metadata, and writes a `.AppImage.zsync` file alongside the AppImage. SHA-256 and dependency reports are generated alongside it; upload the `.AppImage.zsync` file to the GitHub Release alongside the AppImage (it does not need to be passed to `scripts/publish-downloads.sh`). AppImage can be run after `chmod +x`; if FUSE is unavailable, use `--appimage-extract-and-run`. Interactive testing has been done on Omarchy 4.5 with Wayland, floating windows and 250% scaling, including Chinese title input. GNOME Wayland, X11 and systems without Noto fonts still need interactive verification; this is not a claim of support for every desktop distribution. Software Vulkan (`vulkan-swrast` on Arch) is useful in VMs or when no hardware Vulkan driver is available. Global quick-note shortcuts are not supported on Linux yet.
 
-Printing and PDF export (下载为 › PDF) lay the exported page out in the system's WebKitGTK for GTK 3 (`libwebkit2gtk-4.1`, else `4.0`), opened at run time and never linked, so Quiet runs without it and says what to install when asked to print. The .deb recommends `libwebkit2gtk-4.1-0` and the Arch package lists `webkit2gtk-4.1` as optional; the AppImage uses the system's copy. The page is laid out in a helper, the app started again as `quiet_md --webkit-print`, which inside the AppImage prefers the system's libraries to the bundled ones (`src/printing/webkit.rs`).
+Printing and PDF export (下载为 › PDF) lay the exported page out in the system's WebKitGTK for GTK 3 (`libwebkit2gtk-4.1`, else `4.0`), opened at run time and never linked, so Halo notes runs without it and says what to install when asked to print. The .deb recommends `libwebkit2gtk-4.1-0` and the Arch package lists `webkit2gtk-4.1` as optional; the AppImage uses the system's copy. The page is laid out in a helper, the app started again as `halo_notes --webkit-print`, which inside the AppImage prefers the system's libraries to the bundled ones (`src/printing/webkit.rs`).
 
-Linux support started in [PR #7](https://github.com/s1dashu/quiet-md/pull/7) by [VJ-2303](https://github.com/VJ-2303); maintainer follow-ups add desktop integration and runtime fixes.
+Linux support started in [PR #7](https://github.com/andritianaa/halo/pull/7) by [VJ-2303](https://github.com/VJ-2303); maintainer follow-ups add desktop integration and runtime fixes.

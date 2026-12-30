@@ -1,4 +1,4 @@
-//! Files from the browser (Quiet). A browser has no paths, only `File`s: the
+//! Files from the browser (Halo notes). A browser has no paths, only `File`s: the
 //! app sets a sink ([`set_file_sink`]) that puts their bytes where its own
 //! file system has them and answers with their paths. With one set,
 //! `prompt_for_paths` opens the browser's picker (`<input type=file>`) and

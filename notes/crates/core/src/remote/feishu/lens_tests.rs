@@ -140,7 +140,7 @@ fn boards_and_data_tables_go_as_the_sync_renders_them() {
 // ------------------------------------------------------------------ from Feishu
 
 #[test]
-fn feishu_xml_reads_with_its_ids_and_quiets_spellings() {
+fn feishu_xml_reads_with_its_ids_and_halo_spellings() {
     let (d, ids) = from_feishu(ALL_FEISHU).unwrap();
     assert_eq!(ids.doc.as_deref(), Some("WlytdaO9XohS0Jxn0SHcVuiqnFc"));
     // every block element's id, each at a path that holds a block
@@ -176,7 +176,7 @@ fn feishu_colours_emoji_and_languages_read_back() {
 
 // ------------------------------------------------------------------ comparing, lifting
 
-/// Quiet's all-blocks.xml pushed through the lens, stored by Feishu, read back: the same as what
+/// Halo notes's all-blocks.xml pushed through the lens, stored by Feishu, read back: the same as what
 /// was pushed but for what Feishu did on its own with blocks it owns (an @人 it couldn't
 /// resolve, a fake sheet it couldn't copy, a blank board given a token, a bookmark given a name).
 #[test]

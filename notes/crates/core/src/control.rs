@@ -1,13 +1,13 @@
-//! The channel `quiet window` drives the running app through. Each running app listens on a
+//! The channel `halo-note --cli window` drives the running app through. Each running app listens on a
 //! socket (a named pipe on Windows) only its user can open, one per process, and leaves a note
 //! of itself beside it (`<pid>.json`); the CLI reads the notes, picks an app and sends it one
-//! request. A request and its answer are one line of JSON each. Not a `quietmd://` link: a
+//! request. A request and its answer are one line of JSON each. Not a `halonotes://` link: a
 //! web page can open those, and it must not move or resize anyone's windows.
 //!
 //! Where: a folder of this user's (macOS: the per-user temporary folder; Linux:
-//! `$XDG_RUNTIME_DIR`, else a 0700 folder of its own in the temporary one; Windows: Quiet's
-//! local data), named after Quiet's local data (`app_dirs::local_data_dir`), so a run with
-//! `QUIET_MD_HOME` (tests, previews on a library of their own) finds only apps on that library.
+//! `$XDG_RUNTIME_DIR`, else a 0700 folder of its own in the temporary one; Windows: Halo notes's
+//! local data), named after Halo notes's local data (`app_dirs::local_data_dir`), so a run with
+//! `HALO_NOTES_HOME` (tests, previews on a library of their own) finds only apps on that library.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -22,7 +22,7 @@ const MAX: u64 = 1 << 20;
 #[derive(Clone, Debug)]
 pub struct Instance {
     pub pid: u32,
-    /// The program it runs (`quiet_md`).
+    /// The program it runs (`halo_notes`).
     pub exe: PathBuf,
     /// When it started, seconds since 1970: the newest is asked first.
     pub started: u64,
@@ -30,7 +30,7 @@ pub struct Instance {
 
 fn scope() -> String {
     use sha2::{Digest, Sha256};
-    // Quiet's local data is the user's own (their home's, or the run's QUIET_MD_HOME's)
+    // Halo notes's local data is the user's own (their home's, or the run's HALO_NOTES_HOME's)
     let d = Sha256::digest(crate::app_dirs::local_data_dir().display().to_string());
     d[..4].iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -68,7 +68,7 @@ fn private(d: &std::path::Path) -> std::io::Result<()> {
 fn socket(dir: &std::path::Path, pid: u32) -> PathBuf { dir.join(format!("{pid}.sock")) }
 
 #[cfg(windows)]
-fn pipe(pid: u32) -> String { format!(r"\\.\pipe\quiet-md-{}-{pid}", scope()) }
+fn pipe(pid: u32) -> String { format!(r"\\.\pipe\halo-notes-{}-{pid}", scope()) }
 
 /// The apps that left a note, newest first. Notes of apps that are gone are removed.
 pub fn instances() -> Vec<Instance> { dir().map(|d| instances_in(&d)).unwrap_or_default() }

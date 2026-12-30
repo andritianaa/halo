@@ -15,7 +15,7 @@ workspace = true
 default = ["multithreaded"]
 multithreaded = ["dep:wasm_thread", "gpui_scheduler/wasm-threads"]
 # The WebGL2 fallback when WebGPU won't start (gpui_renderer_wgpu's `webgl`). Off, a failure calls the page's
-# `quietWebGpuFailed()`, which can load a build that has it.
+# `haloWebGpuFailed()`, which can load a build that has it.
 webgl = ["gpui_renderer_wgpu/webgl"]
 
 [lib]

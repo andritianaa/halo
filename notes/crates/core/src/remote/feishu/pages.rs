@@ -6,7 +6,7 @@
 //!   document is its 正文 (`方案/方案.xml`), which is not a page of its own.
 //! - Pages are named by their titles (`layout::file_name_for`, as the store names them), so two
 //!   devices pulling the same new node make the same file.
-//! - A node Quiet doesn't sync (a sheet, a mind map) is a document holding only its link: a
+//! - A node Halo notes doesn't sync (a sheet, a mind map) is a document holding only its link: a
 //!   page whose link's address is all its text is such an entry ([`Page::external`]).
 //! - A 数据表 file is a table page ([`Page::table`]), a 多维表格 node on Feishu (L7). Boards and
 //!   other files are left out here (boards go inside documents, L6).

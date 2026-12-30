@@ -65,7 +65,7 @@ pub enum BoardEvent {
     /// A note for the user (the window's toast; upstream's `appState.toast`, and
     /// `errorMessage` as an error).
     Toast(crate::design::ToastTone, String),
-    /// A link of the board that leads out of it (`links::open`): a `quietmd://` link
+    /// A link of the board that leads out of it (`links::open`): a `halonotes://` link
     /// (another board, document or folder) or a relative one, for the window to follow.
     OpenLink(String),
 }

@@ -1,5 +1,5 @@
 //! 设置 › Agent: how to let an AI agent (Claude Code, Codex, …)
-//! read and write the library: the skill and the `quiet` CLI it drives, a
+//! read and write the library: the skill and the `halo-note --cli` CLI it drives, a
 //! pair. First the line that installs the skill (`npx skills add`, pasted to
 //! the agent), then a sentence that has the agent set up both by following
 //! docs/AGENT_INSTALL.md, then the CLI.
@@ -11,7 +11,7 @@ use gpui::{prelude::FluentBuilder, *};
 use std::path::PathBuf;
 
 /// What the agent follows to install the skill and the CLI (`docs/AGENT_INSTALL.md`).
-const GUIDE: &str = "https://github.com/s1dashu/quiet-md/blob/main/docs/AGENT_INSTALL.md";
+const GUIDE: &str = "https://github.com/andritianaa/halo/blob/main/docs/AGENT_INSTALL.md";
 
 /// The sentence to paste to the agent.
 pub(crate) fn prompt() -> String {
@@ -19,23 +19,23 @@ pub(crate) fn prompt() -> String {
 }
 
 /// The skill's install line (Vercel's `skills` CLI, the agents' common installer).
-pub(crate) const SKILL_ADD: &str = "npx skills add s1dashu/quiet-md";
+pub(crate) const SKILL_ADD: &str = "npx skills add andritianaa/halo";
 
-/// The `quiet` beside the app's own binary (in the .app on macOS, the install
+/// The `halo-note --cli` beside the app's own binary (in the .app on macOS, the install
 /// folder on Windows, `bin/` on Linux).
 #[cfg(target_os = "macos")]
 pub(crate) fn bundled_cli() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let p = exe.parent()?.join(if cfg!(windows) { "quiet.exe" } else { "quiet" });
+    let p = exe.parent()?.join(if cfg!(windows) { "halo-note-cli.exe" } else { "halo-note-cli" });
     p.is_file().then_some(p)
 }
 
 /// macOS: the link 安装命令行工具 makes, in a folder of the user's own (no
 /// administrator password).
 #[cfg(target_os = "macos")]
-fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/quiet")) }
+fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/halo-note-cli")) }
 
-/// Whether `quiet` in the link folder is this app's.
+/// Whether `halo-note --cli` in the link folder is this app's.
 #[cfg(target_os = "macos")]
 pub(crate) fn linked() -> bool {
     match (link_path().and_then(|l| std::fs::canonicalize(l).ok()), bundled_cli().and_then(|b| std::fs::canonicalize(b).ok())) { (Some(a), Some(b)) => a == b, _ => false }
@@ -51,9 +51,9 @@ pub(crate) fn install_link() -> std::io::Result<PathBuf> {
     Ok(link)
 }
 
-/// Quiet's side panel in Codex or Claude (`quiet mcp --app`, integrations/codex/PANEL.md) runs the web build,
-/// which the `quiet` command fetches on first use (crates/cli/src/panel/web.rs; ~11 MB): when one of their
-/// Quiet plugins is installed, the app's own `quiet` fetches it now, in the background a little after the
+/// Halo notes's side panel in Codex or Claude (`halo-note --cli mcp --app`, integrations/codex/PANEL.md) runs the web build,
+/// which the `halo-note --cli` command fetches on first use (crates/cli/src/panel/web.rs; ~11 MB): when one of their
+/// Halo notes plugins is installed, the app's own `halo-note --cli` fetches it now, in the background a little after the
 /// launch, so the panel opens at once. Nothing when it is here already, or no plugin is installed (the
 /// plugins have no install step that could fetch it).
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -62,10 +62,10 @@ pub fn prefetch_panel_web() {
     let Some(home) = dirs::home_dir() else { return };
     let has = |p: PathBuf, mark: &str| std::fs::read_to_string(p).is_ok_and(|t| t.contains(mark));
     let codex = std::env::var_os("CODEX_HOME").map_or_else(|| home.join(".codex"), PathBuf::from);
-    if !has(codex.join("config.toml"), "[plugins.\"quiet@") && !has(home.join(".claude/plugins/installed_plugins.json"), "\"quiet@") { return }
+    if !has(codex.join("config.toml"), "[plugins.\"halo-notes@") && !has(home.join(".claude/plugins/installed_plugins.json"), "\"halo-notes@") { return }
     let web = fdl_core::app_dirs::local_data_dir().join("web").join(env!("CARGO_PKG_VERSION"));
-    if web.join("quiet_md_bg.wasm").is_file() { return }
-    let Some(cli) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(if cfg!(windows) { "quiet.exe" } else { "quiet" }))).filter(|p| p.is_file()) else { return };
+    if web.join("halo_notes_bg.wasm").is_file() { return }
+    let Some(cli) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(if cfg!(windows) { "halo-note-cli.exe" } else { "halo-note-cli" }))).filter(|p| p.is_file()) else { return };
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(20));
         let r = std::process::Command::new(&cli).args(["mcp", "--fetch-web"]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();

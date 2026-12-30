@@ -14,11 +14,11 @@ V-Notch
   modified for Halo: those under rust/crates/vnotch-*, Assets, Locales, Shaders,
   Tests, Tools, docs and scripts may differ from the originals.
 
-Quiet
+Halo notes
   Copyright (c) 2026 s1dashu
-  https://github.com/s1dashu/quiet-md
   MIT License (notes/LICENSE)
-  halo-note, in the notes folder, is a modified copy of Quiet.
+  Halo notes, in the notes folder, is built on this author's open-source code,
+  modified for Halo.
 
 Lucide
   Copyright (c) Lucide Icons and Contributors
@@ -35,5 +35,5 @@ Inter
 The other parts, with their licences, are in docs/THIRD_PARTY_NOTICES.md and
 notes/THIRD_PARTY.md.
 
-Halo is not affiliated with the authors of V-Notch or Quiet, and they do not
-endorse it. V-Notch, Quiet and the other names belong to their owners.
+Halo is not affiliated with the authors of the code it is built on, and they do
+not endorse it. V-Notch and the other names belong to their owners.

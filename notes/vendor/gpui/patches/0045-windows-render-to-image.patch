@@ -26,7 +26,7 @@ index 78a319ff7eb7c92cf7cce3bee6cfb1a143741c49..d422de7432dd15117107649cbe5609f9
      }
  
 -    #[cfg(feature = "test-support")]
-+    // quiet.md: also outside tests, for the release self-test and scripted captures.
++    // Halo notes: also outside tests, for the release self-test and scripted captures.
      fn render_to_image(&self, scene: &Scene) -> anyhow::Result<image::RgbaImage> {
          self.state
              .renderer
@@ -68,7 +68,7 @@ index 1a04d45043ba5e937f278008ebf199ffc0ed2b26..3769c2bd4af0c46ba82551986a78e9e4
      /// the existing render target, copies it into a `D3D11_USAGE_STAGING`
      /// texture, maps it, and converts BGRA to RGBA.
 -    #[cfg(feature = "test-support")]
-+    // quiet.md: also outside tests, for the release self-test and scripted captures.
++    // Halo notes: also outside tests, for the release self-test and scripted captures.
      pub fn render_to_image(
          &mut self,
          scene: &Scene,

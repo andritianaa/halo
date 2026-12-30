@@ -18,7 +18,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-column-handle-")
+work = scratch_dir("halo-column-handle-")
 source = work / "source"
 source.mkdir()
 (source / "分栏.xml").write_text(

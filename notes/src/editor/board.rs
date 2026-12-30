@@ -116,7 +116,7 @@ impl Editor {
                 let (handle, tone, msg) = (window.window_handle(), *tone, msg.clone());
                 cx.defer(move |cx| crate::design::toast::show(handle, crate::design::Toast::new(tone, msg), cx));
             }
-            // a link out of the board: the window follows it (`quietmd://`, or relative to this file)
+            // a link out of the board: the window follows it (`halonotes://`, or relative to this file)
             BoardEvent::OpenLink(url) => {
                 let (handle, url) = (window.window_handle(), url.clone());
                 cx.defer(move |cx| if let Some(host) = super::HOST.get() { (host.open_link)(handle, url, cx) });
@@ -168,7 +168,7 @@ impl Editor {
         })
     }
 
-    /// A link to element (or group) `element` (`quietmd://open?…&element=`): the
+    /// A link to element (or group) `element` (`halonotes://open?…&element=`): the
     /// board that has it opens over the document and shows it, selected. `block`:
     /// the board the link named, taken when it has the element; else the first
     /// board that does (the block may have moved). False when none has it.

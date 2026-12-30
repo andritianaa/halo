@@ -4,7 +4,7 @@
 //! the embeddable branch of `components/hyperlink/Hyperlink.tsx`'s
 //! `handleSubmit` @ 3a317b5 (`normalizeLink` is `utils::normalize_link`).
 //!
-//! Quiet doesn't load web pages on the board (the user's decision): an
+//! Halo notes doesn't load web pages on the board (the user's decision): an
 //! embed whose link passes `embeddable_url_validator` (upstream's
 //! `embedsValidationStatus` true) is drawn as a card (`display.rs`: the
 //! site, the address, an icon) and opens in the browser when its center is

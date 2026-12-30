@@ -10,7 +10,7 @@
 //! The rest checks the ported geometry (`getLinkHandleFromCoords`,
 //! `isPointHittingLink`, `getElementLinkAtPosition`, the popup's place and
 //! auto-hide) against values worked out from upstream's formulas, and our
-//! link format (`quietmd://open?…&element=`), which upstream doesn't have.
+//! link format (`halonotes://open?…&element=`), which upstream doesn't have.
 //! The pointer, the popup and opening links are the app's
 //! (tools/harness/board_links.py).
 
@@ -42,7 +42,7 @@ mod board {
             assert_eq!(normalize_link(i), o, "{i}");
         }
         // and our links pass as they are
-        let l = "quietmd://open?doc=d&element=Xk_9";
+        let l = "halonotes://open?doc=d&element=Xk_9";
         assert_eq!(normalize_link(l), l);
     }
 
@@ -164,7 +164,7 @@ mod board {
     fn element_links_are_the_apps_links() {
         let embedded = BoardPlace { top: None, doc: "a1b2-c3".into(), block: Some("#3~k7f2".into()) };
         let url = element_link(&embedded, "Xk_9-aB");
-        assert_eq!(url, "quietmd://open?doc=a1b2-c3&block=%233~k7f2&element=Xk_9-aB");
+        assert_eq!(url, "halonotes://open?doc=a1b2-c3&block=%233~k7f2&element=Xk_9-aB");
         assert_eq!(parse_element_link(&url), Some(ElementLink::Board { place: embedded, element: "Xk_9-aB".into() }));
         // a standalone board file: no block
         let file = BoardPlace { top: Some("k0".into()), doc: "f".into(), block: None };
@@ -173,7 +173,7 @@ mod board {
         assert_eq!(parse_element_link("https://excalidraw.com/?element=Xk_9#json=1,2"), Some(ElementLink::Web("Xk_9".into())));
         assert_eq!(parse_element_link("http://localhost:3000/?a=1&element=a%2Db"), Some(ElementLink::Web("a-b".into())));
         // not links to elements
-        for no in ["quietmd://open?doc=d", "https://excalidraw.com/", "https://excalidraw.com/?element=", "https://e.com/#element=x", "ftp://e.com/?element=x", "element=x", "quietmd://open?doc=d&element=a%20b"] {
+        for no in ["halonotes://open?doc=d", "https://excalidraw.com/", "https://excalidraw.com/?element=", "https://e.com/#element=x", "ftp://e.com/?element=x", "element=x", "halonotes://open?doc=d&element=a%20b"] {
             assert!(!is_element_link(no), "{no}");
         }
     }

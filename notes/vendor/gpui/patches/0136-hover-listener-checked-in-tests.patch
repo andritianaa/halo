@@ -12,7 +12,7 @@ index 44ba1d090f7e511e57b599682db80e950b16975d..9ab0c77c4e4069293f91eb7d63c41763
 -            self.hover_listener.is_none(),
 -            "calling on_hover more than once on the same element is not supported"
 -        );
-+        // quiet.md: checked in the app's tests too (test-support), which build without debug
++        // Halo notes: checked in the app's tests too (test-support), which build without debug
 +        // assertions: a second listener silently replaced the first in a release build.
 +        if cfg!(any(debug_assertions, feature = "test-support")) {
 +            assert!(

@@ -1356,7 +1356,7 @@ mod thumb_color_tests {
                 add(Marks { text_color: Some(ColorName(h.into())), bg_color: Some(ColorName(bg)), ..Default::default() });
             }
         }
-        add(Marks { link: Some("https://quiet.md".into()), ..Default::default() });
+        add(Marks { link: Some("https://halo.araylab.com".into()), ..Default::default() });
         for m in [Marks { bold: true, ..Default::default() }, Marks { italic: true, ..Default::default() }, Marks { code: true, ..Default::default() }, Marks { strike: true, ..Default::default() }] { add(m); }
         t
     }

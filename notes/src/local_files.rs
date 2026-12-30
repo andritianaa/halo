@@ -1,7 +1,7 @@
 //! A file (Markdown, a PDF, HTML, a board, code) opened on its own (打开文件…, the Finder's Open With, the Dock):
 //! edited where it is, never listed in the sidebar, which holds top-level folders only
-//! (folders opened the same way are `local_folders.rs`). From outside with Quiet running it gets
-//! a window of its own (`Landing`), from inside Quiet a tab.
+//! (folders opened the same way are `local_folders.rs`). From outside with Halo notes running it gets
+//! a window of its own (`Landing`), from inside Halo notes a tab.
 //! The library keeps an id for it, for 最近浏览 and so it opens as the same page.
 
 use crate::l10n::tr;
@@ -9,7 +9,7 @@ use gpui::*;
 use std::path::PathBuf;
 
 /// A file opened where it is: Markdown as a page, a PDF as its pages, an `.html` to read, a 画板 as one, whatever
-/// Quiet has no page for in the code editor (T68), which says so when it isn't text. Quiet's own DocxXML and 数据库
+/// Halo notes has no page for in the code editor (T68), which says so when it isn't text. Halo notes's own DocxXML and 数据库
 /// and 思源's packages are imported.
 /// The packages say so to the system (Open With): scripts/file-types.py.
 pub fn opens_in_place(p: &std::path::Path) -> bool {
@@ -24,7 +24,7 @@ pub fn is_markdown_path(p: &std::path::Path) -> bool {
     p.extension().and_then(|e| e.to_str()).is_some_and(|e| MARKDOWN_EXTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// A file Quiet edits where it is, by the one list of what it opens
+/// A file Halo notes edits where it is, by the one list of what it opens
 /// (`doc_kind::LIBRARY_FILES`): Markdown. `Store::open_local` keeps a 本机文件 as
 /// Markdown only: a DocxXML page's file is named by its title and its links and
 /// pictures are read from the library, a 数据库 is found by its place there, and a
@@ -46,7 +46,7 @@ pub(crate) fn pick(cx: &mut App) -> impl std::future::Future<Output = Option<Vec
     }
 }
 
-/// A `quietmd://` link (`fdl_core::app_url`), as the system hands it over.
+/// A `halonotes://` link (`fdl_core::app_url`), as the system hands it over.
 pub(crate) fn is_link(s: &str) -> bool { s.get(..fdl_core::app_url::SCHEME.len() + 3).is_some_and(|p| p.eq_ignore_ascii_case(&format!("{}://", fdl_core::app_url::SCHEME))) }
 
 /// Opening it would run something (an app, a script, an installer): a link
@@ -66,7 +66,7 @@ pub(crate) fn runs_program(p: &std::path::Path) -> bool {
 }
 
 /// Files the system asked us to open (Finder's Open With, a double-click,
-/// the command line), and `quietmd://` links (`quiet open`), waiting for a main window.
+/// the command line), and `halonotes://` links (`halo-note --cli open`), waiting for a main window.
 #[derive(Clone, Default)]
 pub struct Incoming(pub(crate) std::rc::Rc<std::cell::RefCell<(Vec<PathBuf>, Vec<String>)>>);
 
@@ -101,7 +101,7 @@ pub(crate) fn opening_behind() -> bool { OPEN_BEHIND.replace(false) }
 pub(crate) enum Landing {
     /// A new tab of the window (打开文件…, an attachment opened from a document).
     Tab,
-    /// A window of its own: opened from outside with Quiet running (the Finder, the Dock, another
+    /// A window of its own: opened from outside with Halo notes running (the Finder, the Dock, another
     /// program, a second copy started with it), as a browser opens a link from outside.
     Window,
     /// In place of the window's page: the window just started for it.
@@ -110,7 +110,7 @@ pub(crate) enum Landing {
 
 thread_local! { pub(crate) static DELIVERING: std::cell::RefCell<Option<Incoming>> = const { std::cell::RefCell::new(None) }; }
 
-/// `file://` and `quietmd://` links handed over as the system hands them (`on_open_urls`): a
+/// `file://` and `halonotes://` links handed over as the system hands them (`on_open_urls`): a
 /// script's `openfile`.
 #[cfg(feature = "devtools")]
 pub(crate) fn hand_over(urls: Vec<String>) { DELIVERING.with(|d| if let Some(i) = &*d.borrow() { i.push_urls(urls) }) }
@@ -144,15 +144,15 @@ pub(crate) fn show_in_files() -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    /// `quiet open` without --focus: links asking to stay behind are told apart, so neither a launch
+    /// `halo-note --cli open` without --focus: links asking to stay behind are told apart, so neither a launch
     /// for them nor their delivery activates the app (`came_behind`, `Incoming::behind`).
     #[test]
     fn links_asking_to_stay_behind_do_not_activate() {
-        let url = fdl_core::app_url::in_background("quietmd://open?doc=d");
+        let url = fdl_core::app_url::in_background("halonotes://open?doc=d");
         let q = super::Incoming::default();
         q.push_urls(vec![url.clone()]);
         assert!(q.behind() && super::came_behind());
-        q.push_urls(vec!["quietmd://open?doc=e".into()]);
+        q.push_urls(vec!["halonotes://open?doc=e".into()]);
         assert!(!q.behind() && !super::came_behind(), "a link without bg=1 comes forward");
         let q = super::Incoming::default();
         q.push_urls(vec![url]);
@@ -185,11 +185,11 @@ mod tests {
         for p in ["页.xml", "表.sqlite", "笔记.sy.zip"] { assert!(!super::opens_in_place(std::path::Path::new(p)), "{p}"); }
     }
 
-    /// What the packages say Quiet opens (Open With) is what it opens where it is. Fails: run scripts/file-types.py.
+    /// What the packages say Halo notes opens (Open With) is what it opens where it is. Fails: run scripts/file-types.py.
     #[cfg(target_os = "macos")]
     #[test]
     fn packages_declare_what_opens() {
-        let (mac, win, linux) = (include_str!("../packaging/macos/file-types.xml"), include_str!("../packaging/windows/file-types.iss"), include_str!("../packaging/linux/com.s1dashu.quietmd.desktop"));
+        let (mac, win, linux) = (include_str!("../packaging/macos/file-types.xml"), include_str!("../packaging/windows/file-types.iss"), include_str!("../packaging/linux/com.araylab.halonotes.desktop"));
         let supported: Vec<&str> = win.lines().filter(|l| l.contains("SupportedTypes")).filter_map(|l| l.split("ValueName: \".").nth(1)?.split('"').next()).collect();
         for e in fdl_core::doc_kind::CODE_EXTS.iter().chain(&super::MARKDOWN_EXTS) {
             assert!(mac.contains(&format!("<string>{e}</string>")) && supported.contains(e), "{e}");

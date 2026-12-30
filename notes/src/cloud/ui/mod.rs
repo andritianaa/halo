@@ -31,7 +31,7 @@ use std::rc::Rc;
 pub enum Act {
     SignIn,
     SignInApple,
-    /// A code sent to the email (the app's dialog; app.quiet.md's page on the web).
+    /// A code sent to the email (the app's dialog; app.halo.invalid's page on the web).
     SignInEmail,
     /// Sign in again after the session ran out, the way the account signed in (Google when unknown).
     SignInAgain,
@@ -104,9 +104,9 @@ pub enum Act {
     Merge(String),
     /// A file in a top-level folder (key, path in it) shown in the file manager.
     Reveal(String, String),
-    /// Get the new version of Quiet.
+    /// Get the new version of Halo notes.
     Update,
-    /// Sync with Quiet's service (its account).
+    /// Sync with Halo notes's service (its account).
     UseOfficial,
     /// Sync with a server of one's own: the one connected before, or connecting to or deploying one.
     UseOwn,

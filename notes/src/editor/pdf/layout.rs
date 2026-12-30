@@ -1,7 +1,7 @@
 //! Where a PDF's pages lie: one under another, centred, each at its own size. Pure arithmetic, in
 //! points of the pane ("px"); a page's own points are "pt" (72 to the inch).
 
-use quiet_pdf::PageInfo;
+use halo_pdf::PageInfo;
 
 /// A page's points at 100%, as every other reader and browser counts it (96 a CSS inch).
 pub(super) const ACTUAL: f32 = 96. / 72.;

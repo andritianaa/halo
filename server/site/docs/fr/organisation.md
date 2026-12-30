@@ -26,4 +26,4 @@ Vous pouvez effacer l’historique depuis la même page.
 
 ## Les abonnements IA
 
-Si vous utilisez Claude ou Codex, Halo peut afficher ce qu’il vous reste de votre abonnement. Connectez votre compte dans Organisation, puis « Abonnements IA ».
+Si vous avez un abonnement à un assistant IA, Halo peut afficher ce qu’il vous reste de votre abonnement. Connectez votre compte dans Organisation, puis « Abonnements IA ».

@@ -23,7 +23,7 @@ pub(crate) enum DocAct {
     Pin,
     /// 在文件夹内置顶.
     FolderPin,
-    /// 转换为 Markdown (true) / 转换为 Quiet 文档.
+    /// 转换为 Markdown (true) / 转换为 Halo notes 文档.
     Convert(bool),
     Rename,
     Delete,
@@ -52,7 +52,7 @@ pub(crate) struct DocMenu {
     pub in_folder: bool,
     pub folder_pinned: bool,
     pub template: bool,
-    /// 转换为 Markdown / Quiet 文档 offered, and which way (it is Markdown now).
+    /// 转换为 Markdown / Halo notes 文档 offered, and which way (it is Markdown now).
     pub convertible: bool,
     /// 下载 offered.
     pub download: bool,

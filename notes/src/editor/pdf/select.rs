@@ -1,7 +1,7 @@
-//! Selecting a PDF's text: positions in a page's text (`quiet_pdf::TextPage`), found from where the
+//! Selecting a PDF's text: positions in a page's text (`halo_pdf::TextPage`), found from where the
 //! pointer is. Pure; the view keeps the selection and draws it.
 
-use quiet_pdf::{Glyph, TextPage};
+use halo_pdf::{Glyph, TextPage};
 use std::ops::Range;
 
 /// A place between two characters: a page and a byte of its text.
@@ -99,7 +99,7 @@ pub(super) fn span(t: &TextPage, page: usize, x: f32, y: f32, by: By) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quiet_pdf::Rect;
+    use halo_pdf::Rect;
 
     /// Lines of glyphs 10 wide and 12 tall, 20 apart.
     fn page(lines: &[&str]) -> TextPage {

@@ -356,7 +356,6 @@ pub struct Renderer {
     glass: Option<crate::glass::Plate>,
     liquid_glass: bool,
     glass_style: (f64, f64, f64),
-    content_shadow: ContentShadow,
     spectrum: Option<SpectrumRegion>,
     dial: Dial,
     text_strip: TextStrip,
@@ -367,7 +366,6 @@ pub struct Renderer {
     panel_scratch: RgbaImage,
     panel_scratch_dirty: Option<Clip>,
     patch_scratch: RgbaImage,
-    mask_scratch: Vec<u8>,
     scaled_columns: Vec<Option<ArtworkSample>>,
     greeting_text: Option<String>,
     copied_text: Option<String>,
@@ -607,16 +605,6 @@ fn glass_progress(pixel: &mut Rgba<u8>, coverage: f64, fill: Option<f64>, palett
     pixel[3] = byte(255.0 - f64::from(255 - pixel[3]) * keep);
 }
 
-#[derive(Default)]
-struct ContentShadow {
-    ink: Vec<[u8; 4]>,
-    row_has_ink: Vec<bool>,
-    blurred: Vec<u8>,
-    scratch: Vec<u8>,
-    geometry: Option<(u32, u32, u64)>,
-    active_rows: (usize, usize),
-}
-
 fn blur_shadow(
     pixels: &mut [u8],
     scratch: &mut Vec<u8>,
@@ -631,222 +619,6 @@ fn blur_shadow(
         vnotch_core::imaging::blur::box_blur_alpha(pixels, scratch, [width, height, radius])?;
     }
     Ok(())
-}
-
-fn update_ink_row(row: &mut [[u8; 4]], source: &[[u8; 4]]) -> (bool, bool) {
-    let (mut changed, mut any) = (false, false);
-    for (old, &[r, g, b, a]) in row.iter_mut().zip(source) {
-        let alpha = a.max(r).max(g).max(b);
-        changed |= old[3] != alpha;
-        any |= alpha != 0;
-        *old = [r, g, b, alpha];
-    }
-    (changed, any)
-}
-
-impl ContentShadow {
-    fn scan_ink_rows(
-        &mut self,
-        surface: &RgbaImage,
-        clip: Clip,
-        geometry_changed: bool,
-    ) -> (bool, usize, usize) {
-        let (width, height) = (
-            (clip.right - clip.left) as usize,
-            (clip.bottom - clip.top) as usize,
-        );
-        self.ink.resize(width * height, [0; 4]);
-        self.row_has_ink.resize(height, false);
-        let stride = surface.width() as usize;
-        let pixels = surface.as_raw().as_chunks::<4>().0;
-        let (mut changed, mut first_ink, mut last_ink) = (false, height, 0_usize);
-        for (row_idx, (y, row)) in (clip.top..clip.bottom)
-            .zip(self.ink.chunks_exact_mut(width))
-            .enumerate()
-        {
-            let start = y as usize * stride + clip.left as usize;
-            let source = &pixels[start..start + width];
-            let row_any = if !geometry_changed && source == row {
-                self.row_has_ink[row_idx]
-            } else {
-                let (row_changed, any) = update_ink_row(row, source);
-                changed |= row_changed;
-                self.row_has_ink[row_idx] = any;
-                any
-            };
-            if row_any {
-                first_ink = first_ink.min(row_idx);
-                last_ink = row_idx;
-            }
-        }
-        (changed, first_ink, last_ink)
-    }
-
-    fn blur_active_rows(
-        &mut self,
-        (width, height): (usize, usize),
-        (first_ink, last_ink): (usize, usize),
-        scale: f64,
-    ) -> super::Result<()> {
-        self.blurred.resize(width * height, 0);
-        if first_ink >= height {
-            self.blurred.fill(0);
-            self.active_rows = (height, height);
-            return Ok(());
-        }
-        let mut radii = [0; 3];
-        vnotch_core::glass::gaussian_box_radii(8.0 * scale / 3.0, 3, &mut radii)?;
-        let pad = usize::try_from((radii[0] + radii[1] + radii[2]).max(0))
-            .unwrap_or(0)
-            .saturating_add(1);
-        let y0 = first_ink.saturating_sub(pad);
-        let y1 = (last_ink + 1 + pad).min(height);
-        self.blurred[..y0 * width].fill(0);
-        self.blurred[y1 * width..].fill(0);
-        let (slice_start, slice_end) = (y0 * width, y1 * width);
-        for (dst, px) in self.blurred[slice_start..slice_end]
-            .iter_mut()
-            .zip(&self.ink[slice_start..slice_end])
-        {
-            *dst = px[3];
-        }
-        let sub_len = slice_end - slice_start;
-        self.scratch.resize(sub_len, 0);
-        let dims = [i32::try_from(width)?, i32::try_from(y1 - y0)?];
-        for radius in radii {
-            vnotch_core::imaging::blur::box_blur_alpha(
-                &mut self.blurred[slice_start..slice_end],
-                &mut self.scratch[..sub_len],
-                [dims[0], dims[1], radius],
-            )?;
-        }
-        self.active_rows = (y0, y1);
-        Ok(())
-    }
-
-    fn capture(&mut self, surface: &RgbaImage, clip: Clip, scale: f64) -> super::Result<()> {
-        let size = (clip.right - clip.left, clip.bottom - clip.top);
-        let geometry = (size.0, size.1, scale.to_bits());
-        let geometry_changed = self.geometry.take() != Some(geometry);
-        let mut changed = geometry_changed;
-        let (width, height) = (size.0 as usize, size.1 as usize);
-        if width == 0 || height == 0 {
-            return Err("empty content shadow clip".into());
-        }
-        let (rows_changed, first_ink, last_ink) =
-            self.scan_ink_rows(surface, clip, geometry_changed);
-        changed |= rows_changed;
-        if changed {
-            self.blur_active_rows((width, height), (first_ink, last_ink), scale)?;
-        }
-        self.geometry = Some(geometry);
-        Ok(())
-    }
-
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "Fixed-point alpha weights are bounded within 0..=65536 and channel outputs in 0..=255"
-    )]
-    fn compose(&self, surface: &mut RgbaImage, clip: Clip, (scale, shadow_alpha): (f64, f64)) {
-        let depth = vnotch_core::platform::round_to_i32_ties_even(1.2 * scale)
-            .max(0)
-            .cast_unsigned();
-        let (width, height) = (
-            (clip.right - clip.left) as usize,
-            (clip.bottom - clip.top) as usize,
-        );
-        let (act_y0, act_y1) = self.active_rows;
-        if act_y0 >= act_y1 {
-            return;
-        }
-        let row_begin = act_y0.min(height);
-        let row_end = act_y1.saturating_add(depth as usize).min(height);
-        let offset = depth as usize * width;
-        let shade_q16 = (shadow_alpha.clamp(0.0, 1.0) * (65_536.0 / 510.0)).round() as u32;
-        let stride = surface.width() as usize;
-        let (pixels, _) = surface.as_mut().as_chunks_mut::<4>();
-        for rel_y in row_begin..row_end {
-            let y = clip.top + u32::try_from(rel_y).unwrap_or(0);
-            let start = rel_y * width;
-            let row_start = y as usize * stride + clip.left as usize;
-            let line = &mut pixels[row_start..row_start + width];
-            let ink_row = &self.ink[start..start + width];
-            if start >= offset {
-                compose_shadowed_row(
-                    line,
-                    ink_row,
-                    &self.blurred[start - offset..start - offset + width],
-                    shade_q16,
-                );
-            } else {
-                compose_unshadowed_row(line, ink_row);
-            }
-        }
-    }
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Fixed-point channel outputs are strictly in 0..=255"
-)]
-fn compose_shadowed_row(
-    line: &mut [[u8; 4]],
-    ink_row: &[[u8; 4]],
-    shade_row: &[u8],
-    shade_q16: u32,
-) {
-    for ((pixel, &ink), &shade) in line.iter_mut().zip(ink_row).zip(shade_row) {
-        if ink[3] == 0 {
-            if shade == 0 {
-                continue;
-            }
-            let keep = 65_536_u32.saturating_sub(u32::from(shade) * shade_q16);
-            pixel[0] = ((u32::from(pixel[0]) * keep + 32_768) >> 16) as u8;
-            pixel[1] = ((u32::from(pixel[1]) * keep + 32_768) >> 16) as u8;
-            pixel[2] = ((u32::from(pixel[2]) * keep + 32_768) >> 16) as u8;
-            if pixel[3] != 255 {
-                pixel[3] = 255 - (((u32::from(255 - pixel[3]) * keep + 32_768) >> 16) as u8);
-            }
-        } else if ink[3] == 255 {
-            *pixel = ink;
-        } else {
-            let inv_shade = 65_536_u32.saturating_sub(u32::from(shade) * shade_q16);
-            let ink_keep = (u64::from(255 - ink[3]) * 65_793 + 128) >> 8;
-            let keep = ((ink_keep * u64::from(inv_shade) + 32_768) >> 16) as u32;
-            blend_content_pixel(pixel, ink, keep);
-        }
-    }
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Fixed-point channel outputs are strictly in 0..=255"
-)]
-fn compose_unshadowed_row(line: &mut [[u8; 4]], ink_row: &[[u8; 4]]) {
-    for (pixel, &ink) in line.iter_mut().zip(ink_row) {
-        if ink[3] == 0 {
-            continue;
-        }
-        if ink[3] == 255 {
-            *pixel = ink;
-            continue;
-        }
-        let keep = ((u64::from(255 - ink[3]) * 65_793 + 128) >> 8) as u32;
-        blend_content_pixel(pixel, ink, keep);
-    }
-}
-
-#[inline]
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "Fixed-point channel outputs are strictly in 0..=255"
-)]
-fn blend_content_pixel(pixel: &mut [u8; 4], ink: [u8; 4], keep: u32) {
-    pixel[0] = (((u32::from(pixel[0]) * keep + 32_768) >> 16) as u8).saturating_add(ink[0]);
-    pixel[1] = (((u32::from(pixel[1]) * keep + 32_768) >> 16) as u8).saturating_add(ink[1]);
-    pixel[2] = (((u32::from(pixel[2]) * keep + 32_768) >> 16) as u8).saturating_add(ink[2]);
-    pixel[3] = 255 - (((u32::from(255 - pixel[3]) * keep + 32_768) >> 16) as u8);
 }
 
 fn atlas_sum(atlas: &[u8], rows: [usize; 4], offsets: &[usize; 4]) -> u32 {
@@ -1051,95 +823,6 @@ mod shadow_tests {
             let placed = media_title_top(top, scale);
             assert!(((placed + 13.25) * scale - baseline).abs() < 1e-9);
         }
-    }
-
-    #[test]
-    fn group_shadow_casts_below_opaque_ink_without_darkening_it() -> super::super::Result<()> {
-        let mut layer = RgbaImage::new(40, 40);
-        for row in 16..24 {
-            for col in 16..24 {
-                layer.put_pixel(col, row, Rgba([255; 4]));
-            }
-        }
-        let clip = Clip {
-            left: 0,
-            top: 0,
-            right: 40,
-            bottom: 40,
-        };
-        let mut shadow = ContentShadow::default();
-        shadow.capture(&layer, clip, 1.0)?;
-        let mut backdrop = RgbaImage::from_pixel(40, 40, Rgba([120, 150, 210, 255]));
-        shadow.compose(&mut backdrop, clip, (1.0, 1.0));
-        assert_eq!(backdrop.get_pixel(19, 19).0, [255; 4]);
-        assert_eq!(backdrop.get_pixel(0, 0).0, [120, 150, 210, 255]);
-        assert!(backdrop.get_pixel(19, 24)[0] < backdrop.get_pixel(19, 15)[0]);
-        assert_eq!(backdrop.get_pixel(19, 24)[3], 255);
-        Ok(())
-    }
-
-    #[test]
-    fn shadow_reuses_coverage_across_background_and_color_changes() -> super::super::Result<()> {
-        let mut layer = RgbaImage::new(54, 35);
-        let clip = Clip {
-            left: 5,
-            top: 2,
-            right: 45,
-            bottom: 32,
-        };
-        let mut shadow = ContentShadow::default();
-        for x in 16..26 {
-            for y in 11..21 {
-                layer.put_pixel(x, y, Rgba([160, 0, 0, 0]));
-            }
-        }
-        shadow.capture(&layer, clip, 1.0)?;
-        let mask = shadow.blurred.clone();
-        assert!(mask.iter().any(|&v| v > 0));
-        // Scratch is only populated by the filter. A cache hit needs no filter passes.
-        shadow.scratch.clear();
-        layer.put_pixel(0, 0, Rgba([255; 4]));
-        layer.put_pixel(20, 16, Rgba([0, 160, 0, 160]));
-        shadow.capture(&layer, clip, 1.0)?;
-        assert!(shadow.scratch.is_empty());
-        assert_eq!(shadow.blurred, mask);
-        let mut backdrop = RgbaImage::from_pixel(54, 35, Rgba([30, 60, 90, 255]));
-        shadow.compose(&mut backdrop, clip, (1.0, 1.0));
-        assert!(backdrop.get_pixel(20, 16)[1] >= 160);
-        layer.put_pixel(20, 16, Rgba([0; 4]));
-        shadow.capture(&layer, clip, 1.0)?;
-        assert_ne!(shadow.blurred, mask);
-        Ok(())
-    }
-
-    #[test]
-    fn shadow_invalidates_on_scale_shape_and_filter_error() -> super::super::Result<()> {
-        let layer = RgbaImage::from_fn(40, 40, |x, y| {
-            Rgba([0, 0, 0, if x < 6 && y < 6 { 255 } else { 0 }])
-        });
-        let wide = Clip {
-            left: 0,
-            top: 0,
-            right: 40,
-            bottom: 20,
-        };
-        let tall = Clip {
-            right: 20,
-            bottom: 40,
-            ..wide
-        };
-        let mut shadow = ContentShadow::default();
-        for (clip, scale) in [(wide, 1.0), (wide, 1.5), (tall, 1.5)] {
-            shadow.capture(&layer, clip, scale)?;
-            let mut fresh = ContentShadow::default();
-            fresh.capture(&layer, clip, scale)?;
-            assert_eq!(shadow.blurred, fresh.blurred);
-        }
-        assert!(shadow.capture(&layer, Clip::default(), 1.5).is_err());
-        shadow.capture(&layer, tall, 1.5)?;
-        assert_eq!(shadow.blurred.len(), 800);
-        assert!(shadow.blurred[0] > 0);
-        Ok(())
     }
 
     #[test]
@@ -2558,7 +2241,6 @@ impl Renderer {
     )]
     pub fn new(dpi: u32, island: bool) -> super::Result<Self> {
         Ok(Self {
-            content_shadow: ContentShadow::default(),
             glass: None,
             liquid_glass: false,
             glass_style: (3.0, 20.0, 0.0),
@@ -2567,7 +2249,6 @@ impl Renderer {
             panel_scratch: RgbaImage::new(0, 0),
             panel_scratch_dirty: None,
             patch_scratch: RgbaImage::new(0, 0),
-            mask_scratch: Vec::new(),
             scaled_columns: Vec::new(),
             greeting_text: None,
             copied_text: None,
@@ -2626,9 +2307,6 @@ impl Renderer {
     pub fn set_glass(&mut self, plate: Option<crate::glass::Plate>) {
         if self.glass.is_none() && plate.is_none() {
             return;
-        }
-        if plate.is_none() {
-            self.content_shadow = ContentShadow::default();
         }
         self.glass = plate;
         self.previous = None;
@@ -2709,9 +2387,6 @@ impl Renderer {
         if self.blur_scratch.capacity() > 0 {
             self.blur_scratch = Vec::new();
         }
-        if self.mask_scratch.capacity() > 0 {
-            self.mask_scratch = Vec::new();
-        }
         if self.sample_columns.capacity() > col_limit {
             self.sample_columns = Vec::new();
         }
@@ -2730,9 +2405,6 @@ impl Renderer {
         }
         if self.text_strip.raw.capacity() > 0 {
             self.text_strip = TextStrip::default();
-        }
-        if !self.glass_enabled() && self.content_shadow.ink.capacity() > 0 {
-            self.content_shadow = ContentShadow::default();
         }
         if let Some(font) = &mut self.media_font {
             font.trim_idle();
@@ -3175,25 +2847,6 @@ impl Renderer {
         view: &MainView,
     ) -> super::Result<()> {
         let top = self.shell_top(frame);
-        let shadow = self.glass_enabled()
-            && self.enable_shadow
-            && !frame.morphing
-            && frame.tray_alpha <= 0.0
-            && (frame.content_alpha > 0.0 || frame.nav_alpha > 0.0 || frame.music.is_some());
-        if shadow {
-            self.draw_content(frame, time, view)?;
-            let left = (f64::from(WIDTH) - frame.width) * 0.5;
-            let clip = self.clip(left, top, (frame.width, frame.height));
-            self.content_shadow
-                .capture(&self.surface, clip, self.scale)?;
-            self.paint_glass_backdrop(frame, top);
-            self.content_shadow.compose(
-                &mut self.surface,
-                clip,
-                (self.scale, 1.0 - frame.glass_shadow_fade),
-            );
-            return Ok(());
-        }
         self.paint_glass_backdrop(frame, top);
         self.draw_content(frame, time, view)
     }
@@ -3275,43 +2928,6 @@ impl Renderer {
         layer
     }
 
-    fn flying_cover_shadow(&mut self, bounds: CoverBounds, opacity: f64) {
-        let extent = (bounds.half + 10.0) * 2.0;
-        let clip = self.clip(
-            bounds.center.0 - bounds.half - 10.0,
-            bounds.center.1 - bounds.half - 10.0,
-            (extent, extent + 2.0),
-        );
-        let (w, h) = (
-            clip.right.saturating_sub(clip.left),
-            clip.bottom.saturating_sub(clip.top),
-        );
-        if w == 0 || h == 0 {
-            return;
-        }
-        fill_rounded_rect_mask(&mut self.mask_scratch, bounds, clip, self.scale);
-        let radius = 8.0 * self.scale;
-        if blur_shadow(
-            &mut self.mask_scratch,
-            &mut self.blur_scratch,
-            (w, h),
-            radius,
-        )
-        .is_err()
-        {
-            return;
-        }
-        let depth = vnotch_core::platform::round_to_i32_ties_even(1.2 * self.scale)
-            .max(0)
-            .cast_unsigned();
-        apply_shadow_mask(
-            &mut self.surface,
-            &self.mask_scratch,
-            clip,
-            (depth, opacity),
-        );
-    }
-
     fn draw_flying_cover(
         &mut self,
         (frame, flying): (&Frame, crate::motion::FlyingCover),
@@ -3333,9 +2949,6 @@ impl Renderer {
             radius: flying.radius,
             axes: (1.0, 1.0),
         };
-        if self.glass_enabled() && self.enable_shadow && flying.shadow_opacity > 0.001 {
-            self.flying_cover_shadow(bounds, flying.shadow_opacity * flying.alpha);
-        }
         self.cover(image, bounds, (1.0, flying.alpha, 1.0));
         if self.glass_enabled() {
             self.cover_rim(bounds, (1.0, flying.alpha));
@@ -4203,11 +3816,13 @@ impl Renderer {
             if icon.visible {
                 let x = left + 25.0 + icon.offset;
                 let y = top + 14.0 + frame.nav_y;
-                self.draw_nav_tab_shadow(
-                    index,
-                    (x, y),
-                    (icon.lift, frame.nav_alpha * 0.45 * icon.lift),
-                );
+                if !self.glass_enabled() {
+                    self.draw_nav_tab_shadow(
+                        index,
+                        (x, y),
+                        (icon.lift, frame.nav_alpha * 0.45 * icon.lift),
+                    );
+                }
                 self.draw_nav_tab(frame, (index, icon, active), (left, top));
             }
         }
@@ -4240,14 +3855,14 @@ impl Renderer {
         for px in layer.as_mut().as_chunks_mut::<4>().0 {
             *px = [0, 0, 0, px[0].max(px[1]).max(px[2]).max(px[3])];
         }
-        let (glass, mut radii) = (self.glass_enabled(), [0; 3]);
+        let mut radii = [0; 3];
         if vnotch_core::glass::gaussian_box_radii((6.0 * lift * self.scale) / 3.0, 3, &mut radii)
             .is_ok()
             && radii.iter().any(|&r| r > 0)
         {
             blur_rgba_layer(&mut layer, &mut self.blur_scratch, radii);
         }
-        composite_over(&mut self.surface, &layer, (clip.left, clip.top), glass);
+        composite_over(&mut self.surface, &layer, (clip.left, clip.top), false);
         self.patch_scratch = layer;
     }
 
@@ -6457,7 +6072,7 @@ impl Renderer {
             let clip = self.columns(min_x, max_x);
             columns = columns.start.max(clip.start)..columns.end.min(clip.end);
         }
-        if (self.glass_enabled() || tile.shadowed) && tile.source_y == 0.0 {
+        if tile.shadowed && !self.glass_enabled() && tile.source_y == 0.0 {
             return (columns, scanlines);
         }
         if let Some(bounds) = tile.bounds(&glyphs.glyph_bounds) {
@@ -6489,8 +6104,9 @@ impl Renderer {
         }
         let stride = glyphs.atlas.width() as usize;
         let atlas = glyphs.atlas.as_raw();
-        let use_alpha = (self.glass_enabled() || tile.shadowed) && tile.source_y == 0.0;
+        // The icons carry a shadow in their alpha, which the transparent notch does without.
         let write_alpha = self.glass_enabled();
+        let use_alpha = tile.shadowed && !write_alpha && tile.source_y == 0.0;
         for row in scanlines {
             let y = (f64::from(row) / self.scale - cy) / tile.scale;
             let rows = atlas_samples(y, step, tile.height, tile.source_y).map(|r| r * stride);
@@ -6665,29 +6281,6 @@ impl<'a> GlassRowGeom<'a> {
             surface_w,
             columns,
             box_span: (box_l, box_r),
-        }
-    }
-}
-
-fn apply_shadow_mask(
-    surface: &mut RgbaImage,
-    mask: &[u8],
-    clip: Clip,
-    (depth, opacity): (u32, f64),
-) {
-    let (w, h) = (
-        clip.right.saturating_sub(clip.left),
-        clip.bottom.saturating_sub(clip.top),
-    );
-    let gain = opacity.clamp(0.0, 1.0) / 255.0;
-    for row in depth..h {
-        let src = ((row - depth) as usize) * (w as usize);
-        for col in 0..w {
-            let shade = mask[src + (col as usize)];
-            if shade > 0 {
-                let px = surface.get_pixel_mut(clip.left + col, clip.top + row);
-                glass_ink(px, [0; 3], 0.0, f64::from(shade) * gain);
-            }
         }
     }
 }
@@ -7498,26 +7091,6 @@ fn blit_subimage(dst: &mut RgbaImage, (ox, oy): (u32, u32), src: &RgbaImage) {
     }
 }
 
-fn fill_rounded_rect_mask(mask: &mut Vec<u8>, bounds: CoverBounds, clip: Clip, scale: f64) {
-    let w = clip.right.saturating_sub(clip.left);
-    let h = clip.bottom.saturating_sub(clip.top);
-    let (cx, cy) = bounds.center;
-    mask.clear();
-    mask.resize((w as usize) * (h as usize), 0);
-    for row in 0..h {
-        let dy =
-            ((f64::from(clip.top + row) + 0.5) / scale - cy).abs() - bounds.half + bounds.radius;
-        let row_off = (row as usize) * (w as usize);
-        for col in 0..w {
-            let dx = ((f64::from(clip.left + col) + 0.5) / scale - cx).abs() - bounds.half
-                + bounds.radius;
-            let dist = dx.max(dy).min(0.0) + dx.max(0.0).hypot(dy.max(0.0));
-            let cov = (0.5 + (bounds.radius - dist) * scale).clamp(0.0, 1.0);
-            mask[row_off + (col as usize)] = byte(cov * 255.0);
-        }
-    }
-}
-
 fn volume_blur_radii(blur: f64, scale: f64) -> Option<[i32; 3]> {
     if blur <= 0.0 {
         return None;
@@ -8250,7 +7823,7 @@ mod text_strip_tests {
     }
 
     #[test]
-    fn flying_cover_draws_pin_and_shadow_and_hides_stationary_pins() -> super::super::Result<()> {
+    fn flying_cover_draws_pin_and_hides_stationary_pins() -> super::super::Result<()> {
         let cover = RgbaImage::from_pixel(32, 32, Rgba([220, 40, 40, 255]));
         let mut view = compact_music_view(false, "Flying Pin")?;
         view.playback.artwork.load_with_backdrop(cover, 0.0)?;
@@ -8262,22 +7835,12 @@ mod text_strip_tests {
             size: 60.0,
             radius: 10.0,
             alpha: 1.0,
-            shadow_opacity: 0.5,
             pin_size: 15.0,
         };
         frame.flying_cover = Some(flying);
         ui.surface.fill(0);
         ui.thumbnail(&frame, (&view.playback.artwork, false), (315.0, 82.5));
         assert!(ui.surface.pixels().all(|p| p.0 == [0; 4]));
-        let bounds = CoverBounds {
-            center: (f64::from(WIDTH) * 0.5 - 40.0, 50.0),
-            half: 30.0,
-            radius: 10.0,
-            axes: (1.0, 1.0),
-        };
-        ui.flying_cover_shadow(bounds, 0.5);
-        assert!(ui.surface.get_pixel(452, 82)[3] > 0);
-        ui.surface.fill(0);
         ui.draw_flying_cover((&frame, flying), 0.0, &view.playback.artwork);
         let surface = &ui.surface;
         let pin = (70..90).flat_map(|y| (474..492).map(move |x| surface.get_pixel(x, y)[1]));
@@ -8664,7 +8227,6 @@ mod text_strip_tests {
         ui.panel_scratch = RgbaImage::new(64, 64);
         ui.patch_scratch = RgbaImage::new(64, 64);
         ui.blur_scratch = vec![1; 1024];
-        ui.mask_scratch = vec![2; 1024];
         ui.sample_columns = vec![[0; 4]; 64];
         ui.artwork_columns = vec![(0.0, None); 64];
         ui.scaled_columns = vec![None; 64];
@@ -8691,7 +8253,6 @@ mod text_strip_tests {
             ui.panel_scratch.as_raw().capacity()
                 + ui.patch_scratch.as_raw().capacity()
                 + ui.blur_scratch.capacity()
-                + ui.mask_scratch.capacity()
                 + ui.sample_columns.capacity()
                 + ui.artwork_columns.capacity()
                 + ui.scaled_columns.capacity()
@@ -9014,134 +8575,6 @@ mod text_strip_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "Test fixed-point shadow weights fit in u32/u8"
-    )]
-    fn content_shadow_row_bounds_and_fast_compose_match_scalar_bit_for_bit()
-    -> super::super::Result<()> {
-        for (scale, shadow_alpha) in [(1.0_f64, 1.0_f64), (1.25, 0.65), (1.5, 0.0)] {
-            let mut layer = RgbaImage::new(96, 80);
-            for y in 26..42 {
-                for x in 18..64 {
-                    let px = match (x + y) % 4 {
-                        0 => [255, 180, 90, 255],
-                        1 => [80, 120, 40, 140],
-                        2 => [160, 0, 0, 0],
-                        _ => [0, 0, 0, 0],
-                    };
-                    layer.put_pixel(x, y, Rgba(px));
-                }
-            }
-            let clip = Clip {
-                left: 6,
-                top: 4,
-                right: 90,
-                bottom: 76,
-            };
-            let mut fast = ContentShadow::default();
-            fast.capture(&layer, clip, scale)?;
-
-            // Full-frame reference blur + scalar compose.
-            let (clip_w, clip_h) = (clip.right - clip.left, clip.bottom - clip.top);
-            let mut ref_ink = Vec::with_capacity((clip_w * clip_h) as usize);
-            let mut ref_blur = Vec::with_capacity((clip_w * clip_h) as usize);
-            for y in clip.top..clip.bottom {
-                for x in clip.left..clip.right {
-                    let [r, g, b, a] = layer.get_pixel(x, y).0;
-                    let alpha = a.max(r).max(g).max(b);
-                    ref_ink.push([r, g, b, alpha]);
-                    ref_blur.push(alpha);
-                }
-            }
-            let mut scratch = Vec::new();
-            blur_shadow(&mut ref_blur, &mut scratch, (clip_w, clip_h), 8.0 * scale)?;
-            assert_eq!(fast.blurred, ref_blur, "blur mismatch at scale={scale}");
-
-            let mut dst_fast = RgbaImage::from_fn(96, 80, |x, y| {
-                Rgba([
-                    u8::try_from((x * 7 + y * 3) % 256).unwrap_or(0),
-                    u8::try_from((x * 5 + y * 11) % 256).unwrap_or(0),
-                    u8::try_from((x * 13 + y * 2) % 256).unwrap_or(0),
-                    if (x + y) % 3 == 0 { 255 } else { 190 },
-                ])
-            });
-            let mut dst_ref = dst_fast.clone();
-            fast.compose(&mut dst_fast, clip, (scale, shadow_alpha));
-
-            let depth = vnotch_core::platform::round_to_i32_ties_even(1.2 * scale)
-                .max(0)
-                .cast_unsigned();
-            let offset = depth as usize * clip_w as usize;
-            let shade_q16 = (shadow_alpha.clamp(0.0, 1.0) * (65_536.0 / 510.0)).round() as u32;
-            for y in clip.top..clip.bottom {
-                for x in clip.left..clip.right {
-                    let idx = (y - clip.top) as usize * clip_w as usize + (x - clip.left) as usize;
-                    let ink = ref_ink[idx];
-                    let shade = if idx >= offset {
-                        ref_blur[idx - offset]
-                    } else {
-                        0
-                    };
-                    if ink[3] > 0 || shade > 0 {
-                        let px = dst_ref.get_pixel_mut(x, y);
-                        let ink_keep_q16 = (u64::from(255 - ink[3]) * 65_793 + 128) >> 8;
-                        let inv_shade = 65_536_u32.saturating_sub(u32::from(shade) * shade_q16);
-                        let keep_q16 =
-                            ((ink_keep_q16 * u64::from(inv_shade) + 32_768) >> 16) as u32;
-                        for c in 0..3 {
-                            px[c] = (((u32::from(px[c]) * keep_q16 + 32_768) >> 16) as u8)
-                                .saturating_add(ink[c]);
-                        }
-                        px[3] = 255 - (((u32::from(255 - px[3]) * keep_q16 + 32_768) >> 16) as u8);
-                    }
-                }
-            }
-            assert_eq!(
-                dst_fast, dst_ref,
-                "compose mismatch at scale={scale} shadow_alpha={shadow_alpha}"
-            );
-        }
-        // Clip-width resize must recompute row_has_ink even when new rows match stale stride bytes.
-        let mut wide_layer = RgbaImage::new(20, 8);
-        for x in 0..10 {
-            wide_layer.put_pixel(x, 1, Rgba([255, 255, 255, 255]));
-        }
-        let wide_clip = Clip {
-            left: 0,
-            top: 0,
-            right: 20,
-            bottom: 4,
-        };
-        let mut resized = ContentShadow::default();
-        resized.capture(&wide_layer, wide_clip, 1.0)?;
-        assert!(!resized.row_has_ink[2]);
-        let mut narrow_layer = RgbaImage::new(20, 8);
-        for x in 0..10 {
-            narrow_layer.put_pixel(x, 2, Rgba([255, 255, 255, 255]));
-        }
-        let narrow_clip = Clip {
-            left: 0,
-            top: 0,
-            right: 10,
-            bottom: 8,
-        };
-        resized.capture(&narrow_layer, narrow_clip, 1.0)?;
-        assert!(resized.row_has_ink[2]);
-        let mut fresh = ContentShadow::default();
-        fresh.capture(&narrow_layer, narrow_clip, 1.0)?;
-        assert_eq!(resized.blurred, fresh.blurred);
-        assert_eq!(resized.active_rows, fresh.active_rows);
-        let mut out_resized = RgbaImage::from_pixel(20, 8, Rgba([40, 60, 80, 255]));
-        let mut out_fresh = out_resized.clone();
-        resized.compose(&mut out_resized, narrow_clip, (1.0, 1.0));
-        fresh.compose(&mut out_fresh, narrow_clip, (1.0, 1.0));
-        assert_eq!(out_resized, out_fresh);
-        Ok(())
-    }
-
-    #[test]
     fn idle_compact_draw_trims_oversized_panel_and_blur_scratch() -> super::super::Result<()> {
         let mut view = MainView::new(crate::Layout {
             island: false,
@@ -9150,13 +8583,11 @@ mod text_strip_tests {
         let mut ui = Renderer::new(96, false)?;
         ui.panel_scratch = RgbaImage::new(WIDTH, HEIGHT);
         ui.blur_scratch = vec![0; 128 * 1024];
-        ui.mask_scratch = vec![0; 128 * 1024];
         let frame = view.frame(0.0);
         ui.draw(&frame, &SYSTEMTIME::default(), &view)?;
         assert_eq!(ui.panel_scratch.dimensions(), (0, 0));
         assert_eq!(ui.panel_scratch.as_raw().capacity(), 0);
         assert_eq!(ui.blur_scratch.capacity(), 0);
-        assert_eq!(ui.mask_scratch.capacity(), 0);
         Ok(())
     }
 }

@@ -57,7 +57,7 @@ fn vector_objects() -> Vec<(&'static str, Kind, Vec<u8>)> {
     vec![("blob", Kind::Blob, "中文\n".as_bytes().to_vec()), ("tree", Kind::Tree, tree), ("commit", Kind::Commit, commit.encode()), ("chunks", Kind::Chunks, chunks.encode())]
 }
 
-/// `QUIET_WRITE_VECTORS=1` writes the file anew (after a deliberate change to the format).
+/// `HALO_NOTES_WRITE_VECTORS=1` writes the file anew (after a deliberate change to the format).
 #[test]
 fn objects_match_the_shared_vectors() {
     let path = format!("{SHARED}/vectors.json");
@@ -69,7 +69,7 @@ fn objects_match_the_shared_vectors() {
     let blob = "中文\n".as_bytes();
     let framed = api::encode_framed(&api::Push { expect: None, commit: object::object_sha(Kind::Commit, &vector_objects()[2].2) }, &[(&blob_sha(blob), Kind::Blob, blob)]);
     got["push"] = serde_json::json!({ "text": String::from_utf8(framed).unwrap() });
-    if std::env::var_os("QUIET_WRITE_VECTORS").is_some() { std::fs::write(&path, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap() }
+    if std::env::var_os("HALO_NOTES_WRITE_VECTORS").is_some() { std::fs::write(&path, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap() }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(v, got);
 }
@@ -167,15 +167,15 @@ fn trees_edit_along_changed_paths() {
 
 // ------------------------------------------------------------ the client against the fake service
 
-fn device(cloud: &Arc<FakeCloud>, token: &str, lib: &str, name: &str) -> QuietCloud {
+fn device(cloud: &Arc<FakeCloud>, token: &str, lib: &str, name: &str) -> HaloCloud {
     let s = Session { base: "https://api.test".into(), token: token.into(), device_id: format!("dev-{name}"), device_name: name.into(), app: "0.0.0/test".into() };
-    QuietCloud::new(cloud.clone(), s, lib)
+    HaloCloud::new(cloud.clone(), s, lib)
 }
 
 fn setup() -> (Arc<FakeCloud>, String, String) {
     let cloud = Arc::new(FakeCloud::new());
     let token = cloud.sign_in("a@example.com");
-    let lib = cloud.create_library(&token, "Quiet.md");
+    let lib = cloud.create_library(&token, "Halo.md");
     (cloud, token, lib)
 }
 
@@ -251,7 +251,7 @@ fn an_older_service_gets_the_separate_requests() {
     // Its own address, so the other tests' service isn't taken for an old one.
     let dev = |name: &str| {
         let s = Session { base: "https://old.test".into(), token: token.clone(), device_id: format!("dev-{name}"), device_name: name.into(), app: "0.0.0/test".into() };
-        QuietCloud::new(cloud.clone(), s, &cloud.create_library(&token, name))
+        HaloCloud::new(cloud.clone(), s, &cloud.create_library(&token, name))
     };
     let a = dev("Mac");
     let c1 = a.commit("main", None, &[change("x.md", Some("1"))], "m").unwrap();
@@ -264,7 +264,7 @@ fn an_older_service_gets_the_separate_requests() {
     assert!(r.iter().any(|p| p.ends_with("/objects/upload")) && r.iter().any(|p| p.ends_with("/head")));
     // `/changes` too, at another.
     let s = Session { base: "https://old2.test".into(), token: token.clone(), device_id: "dev-PC".into(), device_name: "PC".into(), app: "0.0.0/test".into() };
-    let b = QuietCloud::new(cloud.clone(), s, a.library());
+    let b = HaloCloud::new(cloud.clone(), s, a.library());
     assert_eq!(b.changed(&c1, &c2).unwrap()[0].sha.as_deref(), Some(blob_sha(b"2").as_str()));
     assert_eq!(b.head_since(Some(&c1)).unwrap().as_deref(), Some(c2.as_str()));
     let r = paths(&cloud.requests());
@@ -343,8 +343,8 @@ fn the_service_holds_its_rules() {
     let bytes = fake_commit.encode();
     let sha = object::object_sha(Kind::Commit, &bytes);
     let send = |method: &str, path: &str, body: Vec<u8>, kind: Option<&str>| {
-        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())];
-        if let Some(k) = kind { headers.push(("Quiet-Object".into(), k.into())) }
+        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Halo-Protocol".into(), "1".into())];
+        if let Some(k) = kind { headers.push(("Halo-Object".into(), k.into())) }
         crate::remote::Http::send(&*cloud, crate::remote::Request { method: method.into(), url: format!("https://api.test{path}"), headers, body: Some(body) }).unwrap()
     };
     assert_eq!(send("PUT", &format!("/v1/objects/{sha}"), bytes.clone(), Some("commit")).status, 200);
@@ -358,7 +358,7 @@ fn the_service_holds_its_rules() {
 
 // ------------------------------------------------------------ two devices through the engine
 
-struct Dev { root: vfs::TestDir, state: vfs::TestDir, remote: QuietCloud }
+struct Dev { root: vfs::TestDir, state: vfs::TestDir, remote: HaloCloud }
 
 /// The live feed brings a head with its changes (`?caps=changes`): the pull it
 /// sets off makes no request; a stale or other library's one is left alone.
@@ -396,7 +396,7 @@ fn a_head_fed_with_its_changes_pulls_without_a_request() {
     assert_eq!(paths(&cloud.requests()[n..]), [format!("/v1/libraries/{lib}/changes")]);
 }
 
-fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("quiet-cloud-{what}")) }
+fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("halo-cloud-{what}")) }
 
 impl Dev {
     fn new(cloud: &Arc<FakeCloud>, token: &str, lib: &str, name: &str) -> Dev { Dev { root: temp(name), state: temp(&format!("{name}-state")), remote: device(cloud, token, lib, name) } }
@@ -444,7 +444,7 @@ fn two_devices_sync_through_the_cloud() {
     let out = b.sync().unwrap();
     assert_eq!(out.downloaded, ["周报.md"]);
     // 项目 is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
-    assert_eq!(out.uploaded, ["新.md", "项目/.quiet-folder", "项目/计划.md"]);
+    assert_eq!(out.uploaded, ["新.md", "项目/.halo-folder", "项目/计划.md"]);
     a.sync().unwrap();
     assert_eq!(a.files(), b.files());
     assert_eq!(a.files().keys().collect::<Vec<_>>(), ["周报.md", "新.md"]);
@@ -486,7 +486,7 @@ fn another_device_moving_first_is_merged_and_retried() {
     assert_eq!(a.files().len(), 3);
     let log: api::Log = serde_json::from_slice(&crate::remote::Http::send(&*cloud, crate::remote::Request {
         method: "GET".into(), url: format!("https://api.test/v1/libraries/{lib}/log"),
-        headers: vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())], body: None,
+        headers: vec![("Authorization".into(), format!("Bearer {token}")), ("Halo-Protocol".into(), "1".into())], body: None,
     }).unwrap().body).unwrap();
     assert_eq!(log.commits.len(), 3);
     assert_eq!(log.commits[0].device_name, "Mac");
@@ -516,7 +516,7 @@ fn status_and_records_round_trip() {
         account: AccountState::SignedIn { email: "a@example.com".into(), name: "A".into(), picture: None },
         usage: Some(api::Usage { current: 1, history: 2, quota: 3, pending: 1 }),
         folders: vec![
-            FolderSync { key: "k1".into(), name: "Quiet.md".into(), library: Some("lib1".into()), state: SyncState::Syncing { phase: Phase::FirstUpload, done: 3, total: 9, bytes: None }, conflicts: 0 },
+            FolderSync { key: "k1".into(), name: "Halo.md".into(), library: Some("lib1".into()), state: SyncState::Syncing { phase: Phase::FirstUpload, done: 3, total: 9, bytes: None }, conflicts: 0 },
             FolderSync { key: "k2".into(), name: "工作".into(), library: Some("lib2".into()), state: SyncState::Attention(Reason::TooLarge { files: vec![("a.mov".into(), 2 << 30)] }), conflicts: 1 },
             FolderSync { key: "k3".into(), name: "x".into(), library: None, state: SyncState::Off, conflicts: 0 },
         ],
@@ -529,8 +529,8 @@ fn status_and_records_round_trip() {
         export: Some(api::Export { id: "x".into(), status: "ready".into(), history: true, created: 1, ready: Some(2), expires: Some(3), bytes: 4, files: 5, url: None }),
         sign_ins: vec![api::SignInMethod { provider: "google".into(), email: "a@example.com".into() }, api::SignInMethod { provider: "apple".into(), email: "a@privaterelay.appleid.com".into() }],
         adding: None,
-        server: Some(OwnServer { base: "https://quiet-sync.example.workers.dev".into(), info: None, cloudflare: false }),
-        setup: Some(Setup::Link { link: "https://quiet-sync.example.workers.dev/pair#qp_x".into(), app_link: "quietmd://open?view=sync".into(), expires: Some(9), key: false }),
+        server: Some(OwnServer { base: "https://halo-sync.example.workers.dev".into(), info: None, cloudflare: false }),
+        setup: Some(Setup::Link { link: "https://halo-sync.example.workers.dev/pair#qp_x".into(), app_link: "halonotes://open?view=sync".into(), expires: Some(9), key: false }),
         known: vec!["https://sync.example.com".into()],
         sync_off: true,
         space: None,
@@ -538,7 +538,7 @@ fn status_and_records_round_trip() {
     };
     let j = serde_json::to_string(&s).unwrap();
     assert_eq!(serde_json::from_str::<CloudStatus>(&j).unwrap().e2ee, s.e2ee);
-    // off, it isn't written at all (quiet sync status --json as before)
+    // off, it isn't written at all (halo-note --cli sync status --json as before)
     assert!(!serde_json::to_string(&CloudStatus::default()).unwrap().contains("e2ee"));
     assert!(!j.contains("adding"), "{j}");
     // A way to sign in added, as the service asks for it.
@@ -559,7 +559,7 @@ fn status_and_records_round_trip() {
     assert_eq!(serde_json::from_str::<CloudStatus>(&j).unwrap(), s);
     assert!(j.contains(r#""state":"attention","reason":"too_large""#), "{j}");
     assert!(j.contains(r#""setup":{"kind":"link","#), "{j}");
-    // Quiet's own service: neither is written.
+    // Halo notes's own service: neither is written.
     let j = serde_json::to_string(&CloudStatus { server: None, setup: None, ..s.clone() }).unwrap();
     assert!(!j.contains("server") && !j.contains("setup"), "{j}");
 
@@ -744,11 +744,11 @@ fn sessions_list_and_sign_out() {
 fn marker_records_go_by_themselves() {
     let data = temp("marker-records");
     let c = |path: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome".into(), theirs_device_id: String::new(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/format.json", 1)).unwrap();
-    conflict::save(&data, "k", &c(".quiet/format.json", 2)).unwrap();
+    conflict::save(&data, "k", &c(".halo/format.json", 1)).unwrap();
+    conflict::save(&data, "k", &c(".halo/format.json", 2)).unwrap();
     conflict::save(&data, "k", &c("周报.xml", 3)).unwrap();
     assert_eq!(conflict::count(&data, "k"), 1);
-    assert!(conflict::load(&data, "k", ".quiet/format.json").is_empty());
+    assert!(conflict::load(&data, "k", ".halo/format.json").is_empty());
     assert_eq!(conflict::all(&data, "k")[0].1.path, "周报.xml");
 }
 
@@ -760,13 +760,13 @@ fn records_against_oneself_go_by_themselves() {
     let home = local::Home::at(&data, "https://api.test");
     home.update(|c| c.device_id = "me-1".into()).unwrap();
     let c = |path: &str, id: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome on macOS".into(), theirs_device_id: id.into(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/meta/me-1/0e.json", "", 1)).unwrap();
+    conflict::save(&data, "k", &c(".halo/meta/me-1/0e.json", "", 1)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "me-1", 2)).unwrap();
-    conflict::save(&data, "k", &c(".quiet/meta/other/0e.json", "other", 3)).unwrap();
+    conflict::save(&data, "k", &c(".halo/meta/other/0e.json", "other", 3)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "other", 4)).unwrap();
     conflict::save(&data, "k", &c("周报.xml", "", 5)).unwrap();
     let left: Vec<(String, u64)> = conflict::all(&data, "k").into_iter().map(|(_, c)| (c.path, c.time)).collect();
-    assert_eq!(left, [(".quiet/meta/other/0e.json".to_string(), 3), ("段落.xml".into(), 4), ("周报.xml".into(), 5)]);
+    assert_eq!(left, [(".halo/meta/other/0e.json".to_string(), 3), ("段落.xml".into(), 4), ("周报.xml".into(), 5)]);
     assert_eq!(conflict::load(&data, "k", "段落.xml").len(), 1);
     assert_eq!(conflict::count(&data, "k"), 3);
 }
@@ -778,7 +778,7 @@ fn a_page_knows_itself_by_its_device_file() {
     let data = temp("own-records-page");
     std::fs::write(data.join("device.json"), br#"{"id":"web-1","name":"Chrome on macOS","platform":"web"}"#).unwrap();
     let c = |path: &str, id: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome on macOS".into(), theirs_device_id: id.into(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/meta/web-1/0e.json", "", 1)).unwrap();
+    conflict::save(&data, "k", &c(".halo/meta/web-1/0e.json", "", 1)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "web-1", 2)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "other", 3)).unwrap();
     let left: Vec<u64> = conflict::all(&data, "k").into_iter().map(|(_, c)| c.time).collect();
@@ -814,7 +814,7 @@ fn a_commit_whose_answer_was_lost_is_not_pulled_back_as_theirs() {
         let (cloud, token, lib) = setup();
         let lossy = Arc::new(Lossy { cloud: cloud.clone(), lose: Default::default(), twice: Default::default(), head_down: Default::default() });
         let s = Session { base: "https://api.test".into(), token: token.clone(), device_id: "chrome".into(), device_name: "Chrome on macOS".into(), app: "0.0.0/test".into() };
-        let a = Dev { root: temp("lossy"), state: temp("lossy-state"), remote: QuietCloud::new(lossy.clone(), s, &lib) };
+        let a = Dev { root: temp("lossy"), state: temp("lossy-state"), remote: HaloCloud::new(lossy.clone(), s, &lib) };
         let found = std::cell::RefCell::new(vec![]);
         let sync = |big: bool| {
             if !a.state.join("github.json").exists() { State::new("", "main").save(&a.state).unwrap() }
@@ -830,7 +830,7 @@ fn a_commit_whose_answer_was_lost_is_not_pulled_back_as_theirs() {
             a.remote.prime_head(State::load(&a.state).unwrap().commit);
             engine::sync(&Dir(a.root.to_path_buf()), &a.remote, &a.state, &o)
         };
-        let shard = ".quiet/meta/chrome/0e.json";
+        let shard = ".halo/meta/chrome/0e.json";
         a.write("段落.xml", &xml(&["一", "二"]));
         a.write(shard, "1");
         sync(false).unwrap();
@@ -855,7 +855,7 @@ fn a_commit_whose_answer_was_lost_is_not_pulled_back_as_theirs() {
     }
 }
 
-/// The list of what is left to decide follows a file moved outside Quiet (one file of the same
+/// The list of what is left to decide follows a file moved outside Halo notes (one file of the same
 /// name elsewhere in the folder), says `gone` when it can't be found, and `settle` handles both:
 /// on a file it applies the pick, on a gone one Theirs brings their version back and Mine lets go.
 #[test]
@@ -1055,14 +1055,14 @@ fn a_removed_devices_last_commit_from_before_stays() {
 /// An encrypted library as a device writes it, for the service's tests (cloud/test/e2ee.test.ts):
 /// two commits under a known key, each with the objects it adds, and the strings none of them may
 /// show. Encryption is random, so the file isn't compared byte for byte: every object in it must
-/// open under the key it names (a known answer). `QUIET_WRITE_E2EE_VECTORS=1` writes it again.
+/// open under the key it names (a known answer). `HALO_NOTES_WRITE_E2EE_VECTORS=1` writes it again.
 #[test]
 fn encrypted_vectors_open_and_hold_no_plaintext() {
     use base64::Engine;
     let path = format!("{SHARED}/e2ee-library.json");
     let b64 = base64::engine::general_purpose::STANDARD;
     let secrets = ["绝密内容-alpha-7c1f", "机密计划-文件名", "项目X-目录", "blockid-5f0e9a2d", "Sida-MacBook-秘", "commit-message-秘"];
-    if std::env::var("QUIET_WRITE_E2EE_VECTORS").is_ok() {
+    if std::env::var("HALO_NOTES_WRITE_E2EE_VECTORS").is_ok() {
         let (cloud, token, lib) = setup_sealed();
         let lib_name = "lib-e2ee-vectors";
         let vault = Arc::new(e2ee::vault::Vault::new(lib_name, &[(1, [0x42; 32])], ed25519_dalek::SigningKey::from_bytes(&[0x24; 32])).unwrap());

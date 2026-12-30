@@ -9,7 +9,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-indent-")
+work = scratch_dir("halo-indent-")
 steps = work / "steps"
 steps.write_text("""resize 1200 850
 wait 1400
@@ -31,8 +31,8 @@ shot filled
 
 def check(enabled):
     source = work / f"source-{enabled}"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet/preferences.json").write_text(json.dumps({
+    (source / ".halo").mkdir(parents=True)
+    (source / ".halo/preferences.json").write_text(json.dumps({
         "language": "en", "appearance": "light", "seen_version": "9.9.9",
         "auto_update": False, "usage_stats": False, "quick_hotkey": False,
         "first_line_indent": enabled,

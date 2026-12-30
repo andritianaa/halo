@@ -14,7 +14,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-start-view-")
+work = scratch_dir("halo-start-view-")
 source = work / "source"
 (source / "docs").mkdir(parents=True)
 

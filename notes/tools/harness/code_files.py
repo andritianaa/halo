@@ -2,7 +2,7 @@
 notes; one opened, typed in and saved (by ⌘S, by leaving the page, by quitting), its line ends kept; one handed over from outside edited where it is; a file no
 program knows the name of opened as text.
 
-Build with --features devtools (any profile). FDL_BIN selects the build; QUIET_KEEP_TEST_DIRS=1 keeps the files.
+Build with --features devtools (any profile). FDL_BIN selects the build; HALO_NOTES_KEEP_TEST_DIRS=1 keeps the files.
 """
 import os
 from pathlib import Path
@@ -11,8 +11,8 @@ import sys
 from hlib import scratch_dir
 
 repo = Path(__file__).resolve().parent.parent.parent
-binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "quiet_md")
-work = scratch_dir("quiet-code-files-")
+binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "halo_notes")
+work = scratch_dir("halo-code-files-")
 lib, ext = work / "lib", work / "ext"
 (lib / "proj").mkdir(parents=True)
 ext.mkdir()
@@ -28,7 +28,7 @@ odd.write_text("k = v\n")
 def play(name, steps):
     script = work / f"{name}.txt"
     script.write_text("wait 2500\n" + steps + "\nquit\n")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(script), "FDL_SHOTS": str(work), "PATH": "/usr/bin:/bin"}
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(script), "FDL_SHOTS": str(work), "PATH": "/usr/bin:/bin"}
     log = work / f"{name}.log"
     code = subprocess.run([binary], env=env, cwd=work, stdout=open(log, "w"), stderr=subprocess.STDOUT, timeout=90).returncode
     if code:

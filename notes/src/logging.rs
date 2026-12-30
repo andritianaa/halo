@@ -12,10 +12,10 @@ static FILE: OnceLock<Mutex<File>> = OnceLock::new();
 #[cfg(not(target_family = "wasm"))]
 static OPENED: OnceLock<PathBuf> = OnceLock::new();
 
-/// `~/Library/Logs/quiet.md` on macOS, `%LOCALAPPDATA%\quiet.md\logs` on
+/// `~/Library/Logs/Halo notes` on macOS, `%LOCALAPPDATA%\Halo notes\logs` on
 /// Windows; independent of where the program itself lives.
 pub fn dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("QUIET_MD_LOG_DIR") { return PathBuf::from(d) }
+    if let Some(d) = std::env::var_os("HALO_NOTES_LOG_DIR") { return PathBuf::from(d) }
     #[cfg(target_os = "macos")]
     let base = dirs::home_dir().map(|h| h.join("Library").join("Logs").join("halo-note"));
     #[cfg(not(target_os = "macos"))]
@@ -25,7 +25,7 @@ pub fn dir() -> PathBuf {
 
 /// The file actually written (the temp fallback included).
 #[cfg(not(target_family = "wasm"))]
-pub fn path() -> PathBuf { OPENED.get().cloned().unwrap_or_else(|| dir().join("quiet-md.log")) }
+pub fn path() -> PathBuf { OPENED.get().cloned().unwrap_or_else(|| dir().join("halo-notes.log")) }
 
 /// One line from a process that does not keep the log open (the update's helper on Windows,
 /// writing while the new version has it open).
@@ -60,9 +60,9 @@ impl log::Log for Logger {
 pub fn init() {
     let open = |dir: PathBuf| -> std::io::Result<File> {
         std::fs::create_dir_all(&dir)?;
-        let p = dir.join("quiet-md.log");
+        let p = dir.join("halo-notes.log");
         let big = std::fs::metadata(&p).is_ok_and(|m| m.len() > 1 << 20);
-        if big { let _ = std::fs::rename(&p, dir.join("quiet-md.old.log")); }
+        if big { let _ = std::fs::rename(&p, dir.join("halo-notes.old.log")); }
         let f = OpenOptions::new().create(true).append(true).open(&p)?;
         let _ = OPENED.set(p);
         Ok(f)
@@ -81,7 +81,7 @@ pub fn init() {
 /// The panicking stack as raw return addresses and the binary's load address:
 /// release builds carry no symbols, so the backtrace above reads as unknown
 /// frames. Resolve with the debug info scripts/release.sh keeps, e.g.
-/// `atos -o quiet_md.dSYM -l <base> <addresses>` on macOS.
+/// `atos -o halo_notes.dSYM -l <base> <addresses>` on macOS.
 #[cfg(not(target_family = "wasm"))]
 fn frames() -> String {
     use std::ffi::c_void;

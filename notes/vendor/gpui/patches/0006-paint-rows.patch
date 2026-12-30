@@ -1,4 +1,4 @@
-quiet.md #5: WrappedLine::paint_rows / paint_background_rows
+Halo notes #5: WrappedLine::paint_rows / paint_background_rows
 
 Paint a wrapped line with an explicit top for each row (relative to the
 origin) instead of uniform line heights: rows that hold an inline formula or
@@ -52,7 +52,7 @@ index 32157752255e596f0469d6fc9392736ccdfe7a0f..dd7af301a1619b27462d189653bbce40
          Ok(())
      }
  
-+    /// quiet.md: paint this line with explicit row tops (relative to
++    /// Halo notes: paint this line with explicit row tops (relative to
 +    /// `origin`), for rows of different heights (inline formulas, buttons).
 +    pub fn paint_rows(
 +        &self,
@@ -79,7 +79,7 @@ index 32157752255e596f0469d6fc9392736ccdfe7a0f..dd7af301a1619b27462d189653bbce40
 +        )
 +    }
 +
-+    /// quiet.md: background counterpart of [`Self::paint_rows`].
++    /// Halo notes: background counterpart of [`Self::paint_rows`].
 +    pub fn paint_background_rows(
 +        &self,
 +        origin: Point<Pixels>,
@@ -215,7 +215,7 @@ index 32157752255e596f0469d6fc9392736ccdfe7a0f..dd7af301a1619b27462d189653bbce40
      })
  }
  
-+/// quiet.md: distance from row `row_ix` to the next one: uniform rows unless
++/// Halo notes: distance from row `row_ix` to the next one: uniform rows unless
 +/// explicit row tops are given (rows grown by inline objects).
 +fn row_step(row_tops: &[Pixels], row_ix: usize, line_height: Pixels) -> Pixels {
 +    match (row_tops.get(row_ix), row_tops.get(row_ix + 1)) {

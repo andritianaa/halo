@@ -14,7 +14,7 @@ pub fn doc_of(ws: &Workspace, id: &str) -> Option<Doc> {
     Some(Doc { title: crate::l10n::display_title(&e.title), path: cli_path(&top, &e.meta.rel) })
 }
 
-/// In the panel: `window.quietPanel`, and a look every 350 ms that opens what the page asked for
+/// In the panel: `window.haloPanel`, and a look every 350 ms that opens what the page asked for
 /// and tells the host what is open and selected when that changed.
 #[cfg(target_family = "wasm")]
 pub fn start(cx: &mut App) {
@@ -25,7 +25,7 @@ pub fn start(cx: &mut App) {
     let theme = Closure::<dyn Fn(JsValue)>::new(|t: JsValue| if let Some(t) = t.as_string() { THEME.with(|o| *o.borrow_mut() = Some(t)) });
     let _ = js_sys::Reflect::set(&panel, &"open".into(), open.as_ref());
     let _ = js_sys::Reflect::set(&panel, &"theme".into(), theme.as_ref());
-    let _ = js_sys::Reflect::set(&w, &"quietPanel".into(), &panel);
+    let _ = js_sys::Reflect::set(&w, &"haloPanel".into(), &panel);
     open.forget();
     theme.forget();
     // every key, before the focused view takes it (`keyed`)
@@ -106,7 +106,7 @@ fn take_asks(cx: &mut App) {
     }
 }
 
-/// `target` as a `quietmd://` link: one already, or a document path as the CLI takes it
+/// `target` as a `halonotes://` link: one already, or a document path as the CLI takes it
 /// (`工作/周报`, `工作/周报.xml#3~k7f2`, a title), resolved the way session.rs `find_entry` does.
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 pub fn link_for(ws: &Workspace, target: &str) -> Option<String> {

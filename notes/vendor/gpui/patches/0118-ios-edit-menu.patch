@@ -1,4 +1,4 @@
-quiet.md: the system edit menu on iOS (UIEditMenuInteraction): PlatformWindow::show_edit_menu/hide_edit_menu; its paste item is the system's paste command, so pasting reads the clipboard without iOS asking 允许粘贴
+Halo notes: the system edit menu on iOS (UIEditMenuInteraction): PlatformWindow::show_edit_menu/hide_edit_menu; its paste item is the system's paste command, so pasting reads the clipboard without iOS asking 允许粘贴
 
 diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
 index 46c036acdc5498824efbff3a792afe1f5f39b8a5..5f4d22313e2d2a851626f7c185edf6201bc0f0f9 100644
@@ -8,7 +8,7 @@ index 46c036acdc5498824efbff3a792afe1f5f39b8a5..5f4d22313e2d2a851626f7c185edf620
      /// the same value; implementations act only on a change. A no-op where unsupported.
      fn set_ime_active(&self, _active: bool) {}
  
-+    /// quiet.md: shows the system's edit menu at `position` (window coordinates, the point it
++    /// Halo notes: shows the system's edit menu at `position` (window coordinates, the point it
 +    /// hangs over) with `items`, or moves the one showing there when the items are the same.
 +    /// `pick` gets the index of the item chosen, or `None` when the person closed the menu
 +    /// without choosing. An item marked `paste` is the system's own 粘贴, which reads the
@@ -16,7 +16,7 @@ index 46c036acdc5498824efbff3a792afe1f5f39b8a5..5f4d22313e2d2a851626f7c185edf620
 +    /// sends ⌘V instead of `pick`. `false` where there is none (the app draws its own).
 +    fn show_edit_menu(&self, _position: Point<Pixels>, _items: Vec<EditMenuItem>, _pick: Box<dyn Fn(Option<usize>)>) -> bool { false }
 +
-+    /// quiet.md: puts away the edit menu `show_edit_menu` showed (no `pick` for it).
++    /// Halo notes: puts away the edit menu `show_edit_menu` showed (no `pick` for it).
 +    fn hide_edit_menu(&self) {}
 +
      // Mobile platform methods.
@@ -26,7 +26,7 @@ index 46c036acdc5498824efbff3a792afe1f5f39b8a5..5f4d22313e2d2a851626f7c185edf620
  /// input-session attributes (on web, DOM attributes of the hidden editable
  /// element such as `autocorrect` and `enterkeyhint`).
  ///
-+/// quiet.md: one entry of the system edit menu (`Window::show_edit_menu`).
++/// Halo notes: one entry of the system edit menu (`Window::show_edit_menu`).
 +#[derive(Clone, Debug, PartialEq, Eq)]
 +pub struct EditMenuItem {
 +    /// What it says.
@@ -46,7 +46,7 @@ index 16ac89ca175c4577e08cebd160c261ceef7d5651..b7f8c59683bed4bd4f473743d73a0ad6
          self.platform_window.set_ime_active(active);
      }
  
-+    /// quiet.md: the system's edit menu at `position`, or moved there when it already shows the
++    /// Halo notes: the system's edit menu at `position`, or moved there when it already shows the
 +    /// same `items` (`PlatformWindow::show_edit_menu`). `pick` runs with the item chosen, `None`
 +    /// when it was closed without one. `false` where there is no system menu: draw one instead.
 +    pub fn show_edit_menu(&self, position: Point<Pixels>, items: Vec<crate::EditMenuItem>, pick: impl Fn(Option<usize>, &mut Window, &mut App) + 'static, cx: &App) -> bool {
@@ -60,7 +60,7 @@ index 16ac89ca175c4577e08cebd160c261ceef7d5651..b7f8c59683bed4bd4f473743d73a0ad6
 +        }))
 +    }
 +
-+    /// quiet.md: puts away the system edit menu `show_edit_menu` showed.
++    /// Halo notes: puts away the system edit menu `show_edit_menu` showed.
 +    pub fn hide_edit_menu(&self) {
 +        self.platform_window.hide_edit_menu();
 +    }
@@ -89,7 +89,7 @@ index f48ab59592977faf769ef4c652dcf2538d985cf0..7ad32f5e1f05465db187573357fa9cc1
  
      fn read_from_clipboard(&self) -> Option<ClipboardItem> {
          let pasteboard = UIPasteboard::generalPasteboard();
-+        // quiet.md: what the system's 粘贴 just read (`allow_paste`), while the pasteboard is
++        // Halo notes: what the system's 粘贴 just read (`allow_paste`), while the pasteboard is
 +        // unchanged: reading it again here would ask "允许粘贴". changeCount doesn't read.
 +        let count = unsafe { pasteboard.changeCount() };
 +        if let Some(text) = ALLOWED_PASTE.with(|p| p.borrow().as_ref().filter(|(c, _)| *c == count).map(|(_, t)| t.clone())) {
@@ -104,11 +104,11 @@ index f48ab59592977faf769ef4c652dcf2538d985cf0..7ad32f5e1f05465db187573357fa9cc1
  }
 +
 +thread_local! {
-+    // quiet.md: the pasteboard's text as the system's 粘贴 read it, with its changeCount.
++    // Halo notes: the pasteboard's text as the system's 粘贴 read it, with its changeCount.
 +    static ALLOWED_PASTE: std::cell::RefCell<Option<(isize, String)>> = const { std::cell::RefCell::new(None) };
 +}
 +
-+/// quiet.md: keeps what `paste:` read (a read the system allows without asking) for
++/// Halo notes: keeps what `paste:` read (a read the system allows without asking) for
 +/// `read_from_clipboard`, as long as the pasteboard's changeCount stays `count`.
 +pub(super) fn allow_paste(count: isize, text: String) {
 +    ALLOWED_PASTE.with(|p| *p.borrow_mut() = Some((count, text)));
@@ -121,7 +121,7 @@ index 7eea67dea0264969960c797c15fbf6cdb91cdc50..65a2ef31b6da7d1f0af3920b5f88a54c
      selection_changed: Cell<bool>,
      content_changed: Cell<bool>,
      native_edit: Cell<bool>,
-+    // quiet.md: the system edit menu (`show_edit_menu`), made on first use.
++    // Halo notes: the system edit menu (`show_edit_menu`), made on first use.
 +    edit_menu: RefCell<Option<(Retained<UIEditMenuInteraction>, Retained<EditMenuDelegate>)>>,
  }
  
@@ -130,7 +130,7 @@ index 7eea67dea0264969960c797c15fbf6cdb91cdc50..65a2ef31b6da7d1f0af3920b5f88a54c
              if !handled { let _: () = unsafe { msg_send![super(self), pressesBegan: presses, withEvent: event] }; }
          }
  
-+        // quiet.md: 粘贴 in the system edit menu (`show_edit_menu`) and anything else UIKit sends
++        // Halo notes: 粘贴 in the system edit menu (`show_edit_menu`) and anything else UIKit sends
 +        // paste: for. A read from here doesn't ask "允许粘贴": what it read is kept for GPUI's
 +        // read_from_clipboard, and GPUI gets ⌘V, so the field or editor pastes as it always does.
 +        #[unsafe(method(paste:))]
@@ -158,7 +158,7 @@ index 7eea67dea0264969960c797c15fbf6cdb91cdc50..65a2ef31b6da7d1f0af3920b5f88a54c
  );
  
  impl TextInputView {
-+    /// quiet.md: the system edit menu over `point` (the window's view's coordinates), or the one
++    /// Halo notes: the system edit menu over `point` (the window's view's coordinates), or the one
 +    /// showing moved there when it has the same items (`PlatformWindow::show_edit_menu`).
 +    pub(super) fn show_edit_menu(&self, point: CGPoint, items: Vec<gpui::EditMenuItem>, pick: Box<dyn Fn(Option<usize>)>) {
 +        let mtm = self.mtm();
@@ -208,7 +208,7 @@ index 7eea67dea0264969960c797c15fbf6cdb91cdc50..65a2ef31b6da7d1f0af3920b5f88a54c
      }
  }
 +
-+// quiet.md: the edit menu's delegate (`TextInputView::show_edit_menu`): GPUI's items, with the
++// Halo notes: the edit menu's delegate (`TextInputView::show_edit_menu`): GPUI's items, with the
 +// system's own paste command for the one marked `paste`, so choosing it reads the clipboard
 +// without the "允许粘贴" prompt (`TextInputView::paste`).
 +pub(super) struct EditMenuIvars {
@@ -315,7 +315,7 @@ index e7740137cd6f730c238457fb8e31730c9a2fc247..654726b3df4ca6bea740ef8ac7b20771
          self.text_input_view.set_configuration(&configuration);
      }
 +
-+    // quiet.md: the system edit menu, hung on the hidden text input view so its 粘贴 reaches
++    // Halo notes: the system edit menu, hung on the hidden text input view so its 粘贴 reaches
 +    // the view's paste: (text_input.rs).
 +    fn show_edit_menu(&self, position: Point<Pixels>, items: Vec<gpui::EditMenuItem>, pick: Box<dyn Fn(Option<usize>)>) -> bool {
 +        self.text_input_view.show_edit_menu(CGPoint::new(f32::from(position.x) as f64, f32::from(position.y) as f64), items, pick);

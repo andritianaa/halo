@@ -1,6 +1,6 @@
 //! End-to-end encryption of cloud sync (docs/design/cloud-e2ee.md): the service keeps
 //! ciphertext and the few facts listed in §4, nothing else. Only this module touches
-//! keys; the engine still compares plaintext git blob ids, [`QuietCloud`](super::QuietCloud)
+//! keys; the engine still compares plaintext git blob ids, [`HaloCloud`](super::HaloCloud)
 //! seals what it uploads and opens what it fetches.
 //!
 //! - [`keys`]: the library key, its HKDF subkeys, keyed object ids, Padmé, the envelope (§3).

@@ -8,7 +8,7 @@
 //! (and cached next to it). So the base never depends on a snapshot this
 //! device had to take, and a device that lost its cache just fetches it.
 //!
-//! Only the files Quiet manages are synced ([`synced`], D10); the rest of
+//! Only the files Halo notes manages are synced ([`synced`], D10); the rest of
 //! the remote's tree is carried along untouched by each commit.
 
 use super::{Error, Result, Sha, SyncRemote, blob_sha, safe_path};
@@ -55,23 +55,23 @@ pub const BATCH_COUNT: usize = 6 * 32;
 /// Where `path` comes in a first download (`round`'s order, which the browser's fetching ahead
 /// follows): the library's own records first, then pages and tables, pictures and attachments
 /// ([`attachment`], in batches of their own) last, empty folders' marks after everything.
-pub fn take_order(path: &str) -> (bool, bool, bool) { (marked_folder(path).is_some(), !path.starts_with(".quiet/"), attachment(path)) }
+pub fn take_order(path: &str) -> (bool, bool, bool) { (marked_folder(path).is_some(), !path.starts_with(".halo/"), attachment(path)) }
 
 
 
-/// Quiet's own bookkeeping, there as soon as a device opens a library: its marker and the
+/// Halo notes's own bookkeeping, there as soon as a device opens a library: its marker and the
 /// devices' metadata (not the trash, nor themes: someone put those there).
-fn own_only(path: &str) -> bool { path == FORMAT_FILE || path.starts_with(".quiet/meta/") }
+fn own_only(path: &str) -> bool { path == FORMAT_FILE || path.starts_with(".halo/meta/") }
 
 /// The library's marker: its layout version and its id, one library-wide value each; the one file
-/// of `.quiet/` every device has.
-pub const FORMAT_FILE: &str = ".quiet/format.json";
+/// of `.halo/` every device has.
+pub const FORMAT_FILE: &str = ".halo/format.json";
 
 /// Whether two sides' `path` come together on their own, never as a conflict: the marker
 /// ([`merge_format`]). Records of one from builds before that are dropped (`conflict`).
 pub fn merges_itself(path: &str) -> bool { path == FORMAT_FILE }
 
-/// The marker both sides changed: always the library's id (a folder Quiet opened while it was
+/// The marker both sides changed: always the library's id (a folder Halo notes opened while it was
 /// still coming down wrote one of its own, with a new id, and that is no reason to rewrite the
 /// library's), with the newer layout of the two (a folder joining on its first sync may be laid
 /// out newer than the library; its files are). Anything unreadable: the library's.
@@ -104,7 +104,7 @@ pub fn titles(paths: &[String]) -> Vec<String> {
     out
 }
 
-pub use crate::library_paths::{gitignore, quiet_gitignore};
+pub use crate::library_paths::{gitignore, halo_gitignore};
 
 // ------------------------------------------------------------ the local folder
 
@@ -199,7 +199,7 @@ impl Folder for Dir {
 // ------------------------------------------------------------ what this device remembers
 
 /// What this device knows of the remote (`github.json` in the folder the
-/// caller gives, later `quiet-md/sync/<root key>/`).
+/// caller gives, later `halo-notes/sync/<root key>/`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
     /// `owner/name`, for the caller; sync doesn't read it.
@@ -300,7 +300,7 @@ pub struct Sending {
 /// A commit-message trailer naming a file whose conflict the committing
 /// device settled by keeping its own blocks over the ones it pulled; the
 /// device whose blocks lost is told (a reversed record) when it pulls.
-pub const KEPT_MINE: &str = "Quiet-Kept-Mine: ";
+pub const KEPT_MINE: &str = "Halo-Kept-Mine: ";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Seen { pub size: u64, pub modified: u128, pub sha: Sha }
@@ -339,7 +339,7 @@ impl State {
 pub fn unsynced(folder: &dyn Folder, dir: &Path) -> Result<Vec<String>> {
     let mut state = State::load(dir)?;
     let ours = scan(folder, &mut state)?;
-    // Before anything went up, Quiet's bookkeeping alone is held back on purpose (`sync`): nothing lost.
+    // Before anything went up, Halo notes's bookkeeping alone is held back on purpose (`sync`): nothing lost.
     let first = state.commit.is_none();
     Ok(ours.into_iter().filter(|(p, s)| state.files.get(p) != Some(s) && !(first && own_only(p))).map(|(p, _)| p).collect())
 }
@@ -449,7 +449,7 @@ pub struct Options<'a> {
     pub stop: Option<&'a dyn Fn() -> bool>,
     /// Set: the push goes in small requests, this told after each (a first upload's progress).
     pub on_sent: Option<&'a dyn Fn(super::Sent)>,
-    /// This device's id: its own metadata (`.quiet/meta/<id>/`), which no other device writes,
+    /// This device's id: its own metadata (`.halo/meta/<id>/`), which no other device writes,
     /// always goes up as it is here, never as a conflict with itself.
     pub own: Option<&'a str>,
     /// Set (cloud sync, cloud-sync.md §6.5.1): who made the remote's head (by its commit), and a clash
@@ -616,7 +616,7 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
         (_, None) => {}
         (None, Some(h)) => {
             let tree = remote.tree(h)?;
-            // Only Quiet's own bookkeeping (another device opened the library before any file reached it,
+            // Only Halo notes's own bookkeeping (another device opened the library before any file reached it,
             // e.g. the web while this one's first upload was going): nothing to choose between.
             if !ours.is_empty() && o.first == First::Ask && tree.iter().any(|e| synced(&e.path) && !own_only(&e.path)) { out.needs_choice = true; return Ok(()) }
             // The list first, the contents as they are written (below).
@@ -670,14 +670,14 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
 
     let first = state.commit.is_none();
     let paths: BTreeSet<&String> = base.keys().chain(ours.keys()).chain(theirs.keys()).collect();
-    let own = |p: &str| o.own.is_some_and(|id| !id.is_empty() && (p.strip_prefix(".quiet/meta/").and_then(|r| r.strip_prefix(id)).is_some_and(|r| r.starts_with('/') || r == ".json")
-        || p.strip_prefix(".quiet/comments/").and_then(|r| r.strip_prefix(id)).is_some_and(|r| r.starts_with('/'))));
+    let own = |p: &str| o.own.is_some_and(|id| !id.is_empty() && (p.strip_prefix(".halo/meta/").and_then(|r| r.strip_prefix(id)).is_some_and(|r| r.starts_with('/') || r == ".json")
+        || p.strip_prefix(".halo/comments/").and_then(|r| r.strip_prefix(id)).is_some_and(|r| r.starts_with('/'))));
     let mut acts = vec![];
     for p in paths {
         let (b, l, r) = (base.get(p), ours.get(p), theirs.get(p));
         let act = if l == r { continue }
             // Joining a library (nothing synced yet), its marker is the library's, not the one
-            // Quiet just wrote in the folder it was downloaded into (a conflict nobody can act on).
+            // Halo notes just wrote in the folder it was downloaded into (a conflict nobody can act on).
             else if l == b || (b.is_none() && r.is_some() && p == FORMAT_FILE) { Act::Take(r.cloned()) }
             // Unchanged there; or this device's own metadata, changed here: only it writes that, so ours is the latest.
             else if r == b || (l.is_some() && own(p)) { Act::Push }
@@ -823,7 +823,7 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
                 let other = fetch(&sha, &mut known)?;
                 keep_base(dir, o, &p, &sha, &other);
                 // Two folders put together: one file each, made apart. Both kept, the library's in its place.
-                if let Some(name) = o.both_kept && first && !base.contains_key(&p) && !p.starts_with(".quiet/") && !merges_itself(&p) {
+                if let Some(name) = o.both_kept && first && !base.contains_key(&p) && !p.starts_with(".halo/") && !merges_itself(&p) {
                     let copy = free_name(folder, &name(&p), &taken_copies);
                     folder.write(&copy, &mine)?;
                     folder.write(&p, &other)?;
@@ -909,7 +909,7 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
     }
     out.too_large.dedup();
     out.large.dedup();
-    // A library's first commit never of Quiet's bookkeeping alone: a device that only opened an empty
+    // A library's first commit never of Halo notes's bookkeeping alone: a device that only opened an empty
     // library would otherwise put it there first, and the device whose upload is under way
     // would find files on both sides.
     if changes.is_empty() || head.is_none() && changes.iter().all(|(p, _)| own_only(p)) { state.sending.clear(); return finish(dir, state) }
@@ -931,7 +931,7 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
         message += "\n";
         for k in kept { message += &format!("\n{KEPT_MINE}{k}") }
     }
-    // Who wrote what (an agent's files): `Quiet-By:` lines.
+    // Who wrote what (an agent's files): `Halo-By:` lines.
     let by = folder.root().map(|r| crate::writers::trailer_for(r, &paths)).unwrap_or_default();
     if !by.is_empty() { message = format!("{}\n\n{}", message.trim_end(), by.trim_end()); }
     let sent = match o.on_sent { Some(f) => remote.commit_sent(&state.branch, head.as_deref(), &changes, &message, f), None => remote.commit(&state.branch, head.as_deref(), &changes, &message) };

@@ -11,7 +11,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-comment-draft-")
+work = scratch_dir("halo-comment-draft-")
 source = work / "source"
 (source / "Inbox").mkdir(parents=True)
 (source / "Inbox" / "草稿.xml").write_text("<title>草稿</title>\n<p>第一段里有一句要评论的话，后面还有更多的字。</p>\n<p>第二段。</p>\n")

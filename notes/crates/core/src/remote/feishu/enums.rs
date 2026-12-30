@@ -46,7 +46,7 @@ fn swatches(p: Palette) -> &'static [Swatch] {
     match p { Palette::Text => TEXT, Palette::Highlight => HIGHLIGHT, Palette::Fill => FILL, Palette::Cell => CELL, Palette::Border => BORDER }
 }
 
-/// The name Feishu keeps for `name` in `p`: Quiet's other spellings of the same swatch mapped
+/// The name Feishu keeps for `name` in `p`: Halo notes's other spellings of the same swatch mapped
 /// (`medium-red` highlight → `red`, `red` fill → `medium-red`, `light-red` border → `red`,
 /// `neutral` → `gray`); None when Feishu has no such swatch there (it would drop it).
 pub fn canon(p: Palette, name: &str) -> Option<&'static str> {
@@ -109,7 +109,7 @@ const LANGUAGES: &[(&str, u8)] = &[("plaintext", 1), ("abap", 2), ("ada", 3), ("
     ("scheme", 58), ("scratch", 59), ("shell", 60), ("swift", 61), ("thrift", 62), ("typescript", 63), ("vbscript", 64), ("vb", 65 /* † */), ("xml", 66),
     ("yaml", 67), ("cmake", 68), ("diff", 69), ("gherkin", 70), ("graphql", 71), ("glsl", 72 /* † */), ("properties", 73), ("solidity", 74), ("toml", 75)];
 
-/// Whether `docs_ai` keeps this DocxXML `lang` token (all of Quiet's menu does).
+/// Whether `docs_ai` keeps this DocxXML `lang` token (all of Halo notes's menu does).
 pub fn language_ok(token: &str) -> bool { crate::lang::LANGS.iter().any(|l| l.1 == token) }
 
 pub fn language_number(token: &str) -> Option<u8> { LANGUAGES.iter().find(|l| l.0 == token).map(|l| l.1) }
@@ -121,7 +121,7 @@ pub fn language_of_number(n: Option<u64>) -> &'static str {
 
 // ------------------------------------------------------------------ callout emoji
 
-/// The ids (emoji-mart's, as `crate::emoji` has them) of the emoji a callout keeps: of Quiet's
+/// The ids (emoji-mart's, as `crate::emoji` has them) of the emoji a callout keeps: of Halo notes's
 /// table, the 927 that Feishu stored and wrote back as the same character with the same id.
 /// The rest (newer emoji, ZWJ sequences, most with U+FE0F) it replaces with 💡, and four it
 /// changes (👍 and 👫 come back with no emoji in XML, 🐞 as 🪲, 🤵 as 🤵‍♂️).
@@ -164,7 +164,7 @@ mod tests {
         assert_eq!((canon(Palette::Highlight, "medium-red"), canon(Palette::Fill, "red"), canon(Palette::Border, "light-blue")), (Some("red"), Some("medium-red"), Some("blue")));
         assert_eq!((canon(Palette::Highlight, "neutral"), canon(Palette::Text, "light-red"), canon(Palette::Cell, "medium-gray")), (None, Some("red"), Some("medium-gray")));
         assert_eq!(callout_border_for("medium-gray"), "gray");
-        // Quiet's own palettes name only swatches Feishu has, once canonical.
+        // Halo notes's own palettes name only swatches Feishu has, once canonical.
         for n in crate::palette::BG_COLORS.iter().flatten() { assert!(canon(Palette::Highlight, n).is_some(), "{n}") }
         for n in crate::palette::CELL_BG_COLORS.iter().flatten() { assert!(canon(Palette::Cell, n).is_some(), "{n}") }
         for n in crate::palette::CALLOUT_BG_COLORS.iter().flatten() { assert!(canon(Palette::Fill, n).is_some(), "{n}") }

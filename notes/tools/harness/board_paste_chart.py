@@ -29,7 +29,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_PASTE_CHART_OUT") or tempfile.mkdtemp(prefix="quiet-board-paste-chart-"))
+work = Path(os.environ.get("BOARD_PASTE_CHART_OUT") or tempfile.mkdtemp(prefix="halo-board-paste-chart-"))
 work.mkdir(parents=True, exist_ok=True)
 TSV = work / "sales.tsv"
 TSV.write_text("Month\tSales\nJan\t10\nFeb\t20\nMar\t15\nApr\t25\n")

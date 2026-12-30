@@ -21,7 +21,7 @@ from PIL import Image, ImageChops
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-tabstrip-")
+work = scratch_dir("halo-tabstrip-")
 W, H = 1200, 760
 STRIP_H = 48
 MIDDLE = 24  # the traffic lights' line (HEADER_H / 2), the tabs' too
@@ -75,7 +75,7 @@ def run(look):
     out = work / look
     subprocess.run([sys.executable, str(here / "run.py"), str(script), str(library(look)), str(out)],
                    env=dict(os.environ, FDL_NOBLINK="1"), check=True, timeout=300)
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     return out
 

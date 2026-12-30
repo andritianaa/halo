@@ -21,22 +21,22 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-folder-window-")
+work = scratch_dir("halo-folder-window-")
 
 
 def run(name, script, lang="en", look="light"):
     """The script on a fresh library; the log."""
     out = work / name
     lib = out / "Notes"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": look, "english": lang != "zh", "language": lang, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(json.dumps({"appearance": look, "english": lang != "zh", "language": lang, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (lib / "Project").mkdir()
     (lib / "Project" / "Alpha.xml").write_text("<title>Alpha</title>\n<p>Alpha text</p>\n")
     (lib / "Beta.xml").write_text("<title>Beta</title>\n<p>Beta text</p>\n")
     (out / "home").mkdir()
     (out / "s.txt").write_text("resize 1100 760\nwait 300\nmove 1050 700\nwait 1200\n" + script + "\nquit\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": str(out / "home"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+    env = {"HOME": str(out / "home"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1"}
     if "TMPDIR" in os.environ: env["TMPDIR"] = os.environ["TMPDIR"]
     code = subprocess.run(binary, env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=180).returncode

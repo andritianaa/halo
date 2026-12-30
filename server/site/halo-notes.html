@@ -1,0 +1,104 @@
+<section class="sheet">
+  <svg class="bands" viewBox="0 0 1440 860" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <circle cx="1440" cy="900" r="1000" fill="#bfe8d3"/><circle cx="1440" cy="900" r="800" fill="#a5dfc3"/>
+    <circle cx="1440" cy="900" r="610" fill="#7fd8b0"/><circle cx="1440" cy="900" r="430" fill="#1f9d6b"/>
+  </svg>
+  <div class="sheet-text">
+    <h1>{{h_h1}}</h1>
+    <p>{{h_lead}}</p>
+    <div class="actions">
+      <a class="button" href="/download/latest/Halo-Setup.exe">{{get_windows}}</a>
+      <a class="button plain" href="/docs/halo-notes">{{read_docs}}</a>
+    </div>
+  </div>
+  <div class="win win-notes" data-notes><img src="/static/img/note.webp" alt="{{note_alt}}" width="1920" height="1230"></div>
+  <script type="application/json" id="desk-words">{{desk}}</script>
+</section>
+
+<section class="add">
+  <h2>{{h_add_title}}</h2>
+  <p class="intro">{{h_add_text}}</p>
+  <div class="choose">
+    <label><input type="radio" name="add" checked><strong>{{h_o1}}</strong><span>{{h_o1_text}}</span></label>
+    <label><input type="radio" name="add"><strong>{{h_o2}}</strong><span>{{h_o2_text}}</span></label>
+    <label><input type="radio" name="add"><strong>{{h_o3}}</strong><span>{{h_o3_text}}</span></label>
+    <label><input type="radio" name="add"><strong>{{h_o4}}</strong><span>{{h_o4_text}}</span></label>
+  </div>
+  <div class="shown">
+    <img src="/static/img/note.webp" alt="{{h_o1_alt}}" width="1920" height="1230">
+    <img src="/static/img/note-table.webp" alt="{{h_o2_alt}}" width="1920" height="1230" loading="lazy">
+    <img src="/static/img/note-board.webp" alt="{{h_o3_alt}}" width="1920" height="1230" loading="lazy">
+    <img src="/static/img/note-rich.webp" alt="{{h_o4_alt}}" width="1920" height="1230" loading="lazy">
+  </div>
+</section>
+
+<section class="field day">
+  <div>
+    <h2>{{h_day_title}}</h2>
+    <p>{{h_day_text}}</p>
+  </div>
+  <div class="compare">
+    <img src="/static/img/note.webp" alt="{{note_alt}}" width="1920" height="1230" loading="lazy">
+    <img src="/static/img/note-dark.webp" alt="{{note_dark_alt}}" width="1920" height="1230" loading="lazy">
+    <input type="range" min="0" max="100" value="50" aria-label="{{h_day_label}}">
+  </div>
+</section>
+
+<section class="does">
+  <h2>{{h_do_title}}</h2>
+  <dl>
+    <div><dt>{{h_d1}}</dt><dd>{{h_d1_text}}</dd></div>
+    <div><dt>{{h_d2}}</dt><dd>{{h_d2_text}}</dd></div>
+    <div><dt>{{h_d3}}</dt><dd>{{h_d3_text}}</dd></div>
+    <div><dt>{{h_d4}}</dt><dd>{{h_d4_text}}</dd></div>
+    <div><dt>{{h_d5}}</dt><dd>{{h_d5_text}}</dd></div>
+    <div><dt>{{h_d6}}</dt><dd>{{h_d6_text}}</dd></div>
+    <div><dt>{{h_d7}}</dt><dd>{{h_d7_text}}</dd></div>
+    <div><dt>{{h_d8}}</dt><dd>{{h_d8_text}}</dd></div>
+  </dl>
+</section>
+
+<section class="files">
+  <div>
+    <h2>{{h_file_title}}</h2>
+    <p>{{h_file_text}}</p>
+    <p>{{h_file_more}}</p>
+  </div>
+  <dl>
+    <div><dt>.md</dt><dd>{{h_t_md}}</dd></div>
+    <div><dt>.xml</dt><dd>{{h_t_xml}}</dd></div>
+    <div><dt>.excalidraw</dt><dd>{{h_t_board}}</dd></div>
+    <div><dt>.sqlite</dt><dd>{{h_t_table}}</dd></div>
+  </dl>
+</section>
+
+<section class="hands">
+  <h2>{{h_keys_title}}</h2>
+  <ul>
+    <li>{{h_c1}}{{h_k1}}</li>
+    <li>{{h_c2}}{{h_k2}}</li>
+    <li>{{h_c3}}{{h_k3}}</li>
+    <li>{{h_c4}}{{h_k4}}</li>
+    <li>{{h_c5}}{{h_k5}}</li>
+    <li>{{h_c6}}{{h_k6}}</li>
+  </ul>
+  <a class="button" href="/docs/halo-notes-raccourcis">{{h_keys_more}}</a>
+</section>
+
+<section class="faq">
+  <h2>{{faq_title}}</h2>
+  <div>
+    <details open><summary>{{h_b1}}</summary><p>{{h_b1_text}}</p></details>
+    <details><summary>{{h_b2}}</summary><p>{{h_b2_text}} <a href="/docs/confidentialite">{{a3_more}}</a></p></details>
+    <details><summary>{{h_b3}}</summary><p>{{h_b3_text}}</p></details>
+    <details><summary>{{h_b4}}</summary><p>{{h_b4_text}} <a href="/docs/halo-notes">{{h_b4_more}}</a></p></details>
+  </div>
+</section>
+
+<section class="end">
+  <h2>{{h_last}}</h2>
+  <div class="actions">
+    <a class="button light" href="/download/latest/Halo-Setup.exe">{{get_windows}}</a>
+    <a class="button ghost" href="/">{{h_all_halo}}</a>
+  </div>
+</section>

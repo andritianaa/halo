@@ -1838,7 +1838,7 @@ pub(crate) fn run_seeds(seeds: std::ops::Range<u64>, run: impl Fn(u64) + Sync) -
     }
     let next = std::sync::atomic::AtomicU64::new(seeds.start);
     let fails = std::sync::Mutex::new(vec![]);
-    // Quiet only on the seed threads: other tests running alongside keep their panic messages.
+    // Halo notes only on the seed threads: other tests running alongside keep their panic messages.
     thread_local! { static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) } }
     static HOOK: std::sync::Once = std::sync::Once::new();
     HOOK.call_once(|| { let prev = std::panic::take_hook(); std::panic::set_hook(Box::new(move |i| if !QUIET.with(|q| q.get()) { prev(i) })) });

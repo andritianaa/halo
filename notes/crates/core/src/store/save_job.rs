@@ -42,7 +42,7 @@ pub struct SaveJob {
     /// What the file held when the editor last read or wrote it (`Store::loaded`).
     base: Option<String>,
     locks: Vec<PathBuf>,
-    /// `.quiet/format.json`, and the layouts this library was opened as (`begin_write`'s checks).
+    /// `.halo/format.json`, and the layouts this library was opened as (`begin_write`'s checks).
     format: (PathBuf, bool, bool),
     noting: Option<PathBuf>,
     history: Option<Keep>,
@@ -55,7 +55,7 @@ pub struct SaveJob {
 struct MdJob { top: PathBuf, path: PathBuf, copied: Option<HashMap<PathBuf, String>>, mentions: HashMap<String, String>, reads_as: Option<std::sync::Arc<String>> }
 
 /// Where the text a save replaces is kept, and whether it was this library's own last save.
-struct Keep { quiet_dir: PathBuf, top: PathBuf, recording: bool, objects: Option<(crate::objects::Objects, String)>, limit: u32, ours: bool }
+struct Keep { halo_dir: PathBuf, top: PathBuf, recording: bool, objects: Option<(crate::objects::Objects, String)>, limit: u32, ours: bool }
 
 /// What `SaveJob::run` did, for `Store::save_done`.
 pub struct Written { id: String, title: String, outcome: Outcome, row: Option<SavedRow>, doc: Option<Document>, md: Option<MarkdownMeta> }
@@ -128,7 +128,7 @@ impl SaveJob {
         let mut held = vec![];
         for p in &self.locks { match lock_file(p) { Ok(f) => held.push(f), Err(e) => return Outcome::Failed(e) } }
         let _lock = WriteLock(held, self.noting.clone());
-        // As `begin_write`: a library a newer Quiet changed meanwhile isn't written to here.
+        // As `begin_write`: a library a newer Halo notes changed meanwhile isn't written to here.
         let (format, v5, v6) = &self.format;
         let Some(marker) = crate::vfs::read(format).ok().and_then(|b| serde_json::from_slice::<FormatMarker>(&b).ok()) else { return Outcome::Again };
         if marker.format > FORMAT || (!v5 && marker.format >= 5) || (!v6 && marker.format >= 6) { return Outcome::Again }
@@ -162,7 +162,7 @@ impl SaveJob {
             if let Some(k) = &self.history {
                 let ours = k.ours;
                 if k.recording { if ours { crate::objects::keep(&k.top, disk.as_bytes()) } else if let Some((o, rel)) = &k.objects { record_previous_in(o, &k.top, rel, disk.as_bytes(), true) } }
-                else if let Err(e) = crate::versions::snapshot(&k.quiet_dir, &self.id, if self.md.is_some() { "md" } else { "xml" }, &disk, crate::time::now_ms(), k.limit, !ours) {
+                else if let Err(e) = crate::versions::snapshot(&k.halo_dir, &self.id, if self.md.is_some() { "md" } else { "xml" }, &disk, crate::time::now_ms(), k.limit, !ours) {
                     warnings.push(format!("保存版本历史失败：{e}"));
                 }
             }
@@ -198,7 +198,7 @@ impl Store {
         let base = self.loaded.borrow().get(id).cloned();
         let (keeps, limit) = self.history_setting();
         let history = keeps.then(|| Keep {
-            quiet_dir: self.history_base(), top: self.top_dir.clone(), recording: self.recording(), objects: self.objects().zip(self.rel_of(id)), limit,
+            halo_dir: self.history_base(), top: self.top_dir.clone(), recording: self.recording(), objects: self.objects().zip(self.rel_of(id)), limit,
             ours: base.is_some() && self.written.borrow().get(id) == Some(&true),
         });
         let mut locks = vec![self.lock_path()];

@@ -25,7 +25,7 @@ pages = {
     "changelog": "row Settings\nwait 900\nrow Changelog\nwait 1200\n",
 }
 for page, open_it in pages.items():
-    work = Path(tempfile.mkdtemp(prefix=f"quiet-wheel-{page}-"))
+    work = Path(tempfile.mkdtemp(prefix=f"halo-wheel-{page}-"))
     script = work / "script.txt"
     script.write_text("resize 1280 800\nwait 2500\n" + open_it + traces + "quit\n")
     out = work / "run"

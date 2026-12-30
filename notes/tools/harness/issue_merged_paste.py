@@ -37,8 +37,8 @@ def main():
     baseline = os.environ.get('BASELINE') == '1'
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp)/'source'
-        (src/'.quiet').mkdir(parents=True)
-        (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
+        (src/'.halo').mkdir(parents=True)
+        (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
             auto_update=False, quick_hotkey=False, seen_version='9.9.9', always_show_tabs=True)))
         def grid(rows):
             return '<table>' + ''.join('<tr>' + (f'<td colspan="2">{r[0]}</td>' if len(r) == 1 else

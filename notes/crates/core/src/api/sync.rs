@@ -1,5 +1,5 @@
 //! Sync and history, item by item: a remote and its transport (`remote`), the sync engine
-//! (`engine`), Quiet Cloud (`cloud`), a library's history and its undo, git export and push, a
+//! (`engine`), Halo notes Cloud (`cloud`), a library's history and its undo, git export and push, a
 //! file's diff between versions, mirrors, and the running app (`control`, desktop only).
 
 pub mod remote {
@@ -11,7 +11,7 @@ pub mod engine { pub use crate::remote::engine::{BATCH_BYTES, BATCH_COUNT, BATCH
 #[cfg(not(any(target_family = "wasm", target_os = "ios")))]
 pub mod proxy { pub use crate::remote::proxy::{Source, refresh}; }
 pub mod cloud {
-    pub use crate::remote::cloud::{Ahead, FakeCloud, QuietCloud, now};
+    pub use crate::remote::cloud::{Ahead, FakeCloud, HaloCloud, now};
     /// The service's requests and answers.
     pub mod api { pub use crate::remote::cloud::api::{CLOSED_BETA, ClearHistory, EMAIL_CODE_EXPIRED, EMAIL_CODE_WRONG, H_APP, H_PROTOCOL, Library, LibrarySpace, SpaceType, PROTOCOL, SpaceList, SpaceSort, Usage, User, decode_batch}; }
     /// What an end-to-end encrypted folder of an older build needs to be read (its fixtures for tests).

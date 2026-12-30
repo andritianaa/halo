@@ -3,12 +3,12 @@
 
 mod support;
 
-use quiet_pdf::edit::*;
-use quiet_pdf::worker::{Client, WorkerLimits};
-use quiet_pdf::*;
+use halo_pdf::edit::*;
+use halo_pdf::worker::{Client, WorkerLimits};
+use halo_pdf::*;
 use support::*;
 
-fn worker() -> &'static str { env!("CARGO_BIN_EXE_quiet-pdf-worker") }
+fn worker() -> &'static str { env!("CARGO_BIN_EXE_halo-pdf-worker") }
 fn open_with(b: Vec<u8>, p: Option<&str>) -> Result<Client, Error> { Client::open(worker(), b, p, Limits::default(), WorkerLimits::default()) }
 fn open(b: Vec<u8>) -> Client { open_with(b, None).expect("opens") }
 fn saved(c: &Client) -> Vec<u8> { c.bytes().unwrap().parts().concat() }
@@ -326,7 +326,7 @@ fn changes_outlive_the_worker() {
     assert_eq!(open(saved(&c)).marks().unwrap().len(), 2);
 }
 
-/// Every shape on one page, for eyes: `FDL_PDF_SHEET=<folder> cargo test -p quiet_pdf --test edit sheet -- --ignored`.
+/// Every shape on one page, for eyes: `FDL_PDF_SHEET=<folder> cargo test -p halo_pdf --test edit sheet -- --ignored`.
 #[test]
 #[ignore]
 fn sheet() {
@@ -515,7 +515,7 @@ fn what_is_blacked_out_is_gone_from_the_file() {
     let has = |b: &[u8], w: &[u8]| unpacked(b).windows(w.len()).any(|x| x == w);
     for lock in [None, Some("pw")] {
         let c = open(hello(false));
-        c.edit(&Edit::SetInfo(vec![("Title".into(), "All about Quiet things".into())]), &[]).unwrap();
+        c.edit(&Edit::SetInfo(vec![("Title".into(), "All about Halo notes things".into())]), &[]).unwrap();
         let mut png = std::io::Cursor::new(vec![]);
         image::RgbaImage::from_fn(40, 20, |x, _| image::Rgba(if x < 20 { [255, 0, 0, 255] } else { [0, 0, 255, 255] })).write_to(&mut png, image::ImageFormat::Png).unwrap();
         c.edit(&Edit::PutImage { page: 0, rect: r(100., 400., 180., 440.) }, png.get_ref()).unwrap();
@@ -537,13 +537,13 @@ fn what_is_blacked_out_is_gone_from_the_file() {
         assert_eq!(ink(&c, 0, r(100., 400., 138., 440.), Some([255, 0, 0])), 0);
         assert!(ink(&c, 0, r(144., 402., 178., 438.), Some([0, 0, 255])) > 900, "the rest of the picture stays");
         assert_eq!(c.marks().unwrap().len(), 0, "the note under it goes too");
-        assert!(c.about().unwrap().info.iter().all(|i| !i.1.contains("Quiet")), "{:?}", c.about().unwrap().info);
+        assert!(c.about().unwrap().info.iter().all(|i| !i.1.contains("Halo notes")), "{:?}", c.about().unwrap().info);
         if lock.is_none() {
             assert!(has(&before, b"a secret note") && !has(&after, b"a secret note"));
             // the file's own number is made by chance, and may well have these digits in it
             let mut bare = after.clone();
             while let Some(i) = bare.windows(5).position(|w| w == b"/ID [" || w == b"/ID[<") { let end = bare[i..].iter().position(|c| *c == b']').unwrap(); bare.drain(i..=i + end); }
-            assert!(!has(&bare, b"All about Quiet") && !has(&bare, b"6222"));
+            assert!(!has(&bare, b"All about Halo notes") && !has(&bare, b"6222"));
         } else {
             assert_eq!(open_with(after.clone(), None).err(), Some(Error::Password));
             assert!(open_with(after, lock).is_ok());
@@ -677,7 +677,7 @@ fn a_thing_lifted_off_its_page() {
 /// the other way in another file, and look there as they did.
 #[test]
 fn things_are_copied_and_put_down() {
-    use quiet_pdf::clip::Thing;
+    use halo_pdf::clip::Thing;
     let c = open(hello(false));
     let original = saved(&c);
     let mut png = std::io::Cursor::new(vec![]);
@@ -736,7 +736,7 @@ fn things_are_copied_and_put_down() {
 /// Moved or pasted onto other words, a paragraph stays one of its own.
 #[test]
 fn words_put_over_others_stay_themselves() {
-    use quiet_pdf::clip::Thing;
+    use halo_pdf::clip::Thing;
     let c = open(hello(false));
     let texts = |c: &Client| { let mut t: Vec<String> = c.contents(0).unwrap().words.into_iter().map(|w| w.text).collect(); t.sort(); t };
     let was = texts(&c);

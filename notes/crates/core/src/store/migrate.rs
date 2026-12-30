@@ -1,11 +1,11 @@
 //! FORMAT 3 → 4: the old layout (`docs/<id>.xml`, folders only in
 //! `index.json`) becomes real folders and files named by title, with links
-//! rewritten as relative paths and the library's own data in `.quiet/`.
+//! rewritten as relative paths and the library's own data in `.halo/`.
 //!
 //! Nothing old is changed until the end: the new files are written beside the
-//! old ones (each path listed in `.quiet/migration.json` first), then
-//! `.quiet/format.json` commits the move and the old layout is set aside,
-//! whole, in `.quiet/before-folders-4/`. A failure, or a crash found on the
+//! old ones (each path listed in `.halo/migration.json` first), then
+//! `.halo/format.json` commits the move and the old layout is set aside,
+//! whole, in `.halo/before-folders-4/`. A failure, or a crash found on the
 //! next launch, removes what was written and leaves the old library as it was.
 
 use super::*;
@@ -16,7 +16,7 @@ pub(super) const BACKUP: &str = "before-folders-4";
 const PLAN: &str = "migration.json";
 /// What the old layout kept at the top of the library.
 const OLD: &[&str] = &["docs", "trash", "index.json", "index.json.bak", "format.json", "settings.json", "preferences.json", "preferences.json.tmp", "shortcuts.json", "emoji.json", "themes", "index.before-folders.json"];
-/// Old files the new layout keeps, in `.quiet/`.
+/// Old files the new layout keeps, in `.halo/`.
 const KEPT: &[&str] = &["settings.json", "preferences.json", "shortcuts.json", "emoji.json", "themes"];
 
 /// Marks a library the user took back to the old layout: not moved again without asking.
@@ -105,7 +105,7 @@ pub fn sync_of(path: &Path) -> SyncService {
 /// The service that already keeps `path` in sync with other devices: `icloud` (also 文稿 and 桌面
 /// with 桌面与文稿 on), `onedrive`, `dropbox`, `google`, `nutstore` (坚果云), `baidu` (百度网盘),
 /// `box`, or the name of another under `~/Library/CloudStorage` — found there, or by the folders
-/// they make on Windows and in the home folder. Quiet's sync on top of it keeps a second copy in
+/// they make on Windows and in the home folder. Halo notes's sync on top of it keeps a second copy in
 /// step (Settings › Sync says so).
 pub fn sync_drive(path: &Path) -> Option<String> {
     match sync_of(path) {
@@ -207,7 +207,7 @@ pub(super) fn restore(root: &Path) -> Result<RestoreReport> {
     let internal = root.join(INTERNAL);
     let backup = internal.join(BACKUP);
     anyhow::ensure!(internal.join("format.json").fs_is_file() && (backup.join("format.json").fs_is_file() || backup.join("index.json").fs_is_file()), "没有可恢复的迁移前备份");
-    // A FORMAT 4 library: older builds lock `.quiet/.lock`.
+    // A FORMAT 4 library: older builds lock `.halo/.lock`.
     let _new = WriteLock(vec![lock_file(&internal.join(".lock"))?], None);
     let since = reread::<BackupInfo>(&internal.join(BACKUP_INFO)).map_or(0, |i| if i.done_ms > 0 { i.done_ms } else { i.created as u128 * 1000 });
     let kept = internal.join(format!("{AFTER}-{}", now()));
@@ -268,7 +268,7 @@ struct Plan {
     files: Vec<String>,
     /// Folders made, outermost first.
     dirs: Vec<String>,
-    /// Entries made in `.quiet/`.
+    /// Entries made in `.halo/`.
     internal: Vec<String>,
     /// `assets/` renamed `.assets/`.
     assets: bool,
@@ -279,9 +279,9 @@ struct Plan {
 pub(super) fn run(root: &Path, warnings: &mut Vec<String>) -> Result<MigrationReport> {
     let internal = root.join(INTERNAL);
     crate::vfs::create_dir_all(&internal)?;
-    // Old builds take the lock at the top, this one in `.quiet/`: hold both.
+    // Old builds take the lock at the top, this one in `.halo/`: hold both.
     // FORMAT 4 builds and this one (`Store::lock_files` before 5) also
-    // take `.quiet/.lock`, so the move runs once whoever comes second.
+    // take `.halo/.lock`, so the move runs once whoever comes second.
     let _old = WriteLock(vec![lock_file(&root.join(".lock"))?], None);
     let _new = WriteLock(vec![lock_file(&internal.join(".lock"))?], None);
     // Another copy may have finished while this one waited.
@@ -311,7 +311,7 @@ pub(super) fn run(root: &Path, warnings: &mut Vec<String>) -> Result<MigrationRe
 
 /// Undo what an unfinished move wrote (`plan`), and forget the plan. One this build
 /// would not have written (a path out of the library or through a link, a file of
-/// the old layout, an entry of `.quiet/` a move never makes) is not followed: nothing
+/// the old layout, an entry of `.halo/` a move never makes) is not followed: nothing
 /// is removed, the plan is kept aside as `migration.json.rejected`, and the library
 /// opens as it is.
 fn settle(root: &Path, plan: &Plan, warnings: &mut Vec<String>) {
@@ -328,7 +328,7 @@ fn settle(root: &Path, plan: &Plan, warnings: &mut Vec<String>) {
 
 /// Whether every path in `plan` is one a move writes: documents and folders named by
 /// `file_name_for`, inside the library, none of them a link nor under one, none
-/// the old layout's; in `.quiet/` only what a move makes there.
+/// the old layout's; in `.halo/` only what a move makes there.
 fn planned(root: &Path, plan: &Plan) -> bool {
     let Ok(library) = root.fs_canonicalize() else { return false };
     // The old layout's names at the top (as it wrote them): a move numbers its own around them.
@@ -365,7 +365,7 @@ fn undo(root: &Path, plan: &Plan) {
     if plan.assets && !root.join("assets").fs_exists() && root.join(ASSETS).fs_is_dir() { let _ = crate::vfs::rename(root.join(ASSETS), root.join("assets")); }
 }
 
-/// Set the old layout aside, whole, in `.quiet/before-folders-4/`.
+/// Set the old layout aside, whole, in `.halo/before-folders-4/`.
 pub(super) fn finish(root: &Path, warnings: &mut Vec<String>) {
     let backup = root.join(INTERNAL).join(BACKUP);
     let mut names: Vec<String> = OLD.iter().map(|s| s.to_string()).collect();
@@ -381,7 +381,7 @@ pub(super) fn finish(root: &Path, warnings: &mut Vec<String>) {
             while to.fs_symlink_metadata().is_ok() { to = backup.join(format!("{name}.{n}")); n += 1; }
             crate::vfs::rename(&from, to)
         });
-        if let Err(e) = r { warnings.push(format!("旧格式的 {name} 未能移入 .quiet/{BACKUP}：{e}")); }
+        if let Err(e) = r { warnings.push(format!("旧格式的 {name} 未能移入 .halo/{BACKUP}：{e}")); }
     }
     let _ = crate::vfs::remove_file(root.join(".lock"));
 }
@@ -537,7 +537,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
         f.write_all(text.as_bytes())?;
         crate::vfs::sync_all(&f)?;
     }
-    // The 回收站: same files under `.quiet/trash/`, same index.
+    // The 回收站: same files under `.halo/trash/`, same index.
     let trash_dir = internal.join("trash");
     crate::vfs::create_dir_all(&trash_dir)?;
     if let Ok(rd) = crate::vfs::read_dir(root.join("trash")) {

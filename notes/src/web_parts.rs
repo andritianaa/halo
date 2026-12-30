@@ -1,7 +1,7 @@
 //! The web client's parts fetched when first needed, not with the client (crates/web-parts):
 //! KaTeX (`katex`, the first equation on a page) and Mermaid (`mermaid`, the first diagram, or
 //! the board's Mermaid dialog). Each is a wasm module of its own, named by its content and kept a
-//! year like the client's other files; `window.quietPart(name)` (web/boot.js, web/index.html)
+//! year like the client's other files; `window.haloPart(name)` (web/boot.js, web/index.html)
 //! fetches and starts it. Until it's in, an equation shows its source faint and a diagram its
 //! placeholder; when it comes, every window draws again (`generation` changes).
 
@@ -11,8 +11,8 @@ use wasm_bindgen::{JsCast, JsValue, prelude::*};
 
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_namespace = window, js_name = quietPart, catch)]
-    fn quiet_part(name: &str) -> Result<js_sys::Promise, JsValue>;
+    #[wasm_bindgen(js_namespace = window, js_name = haloPart, catch)]
+    fn halo_part(name: &str) -> Result<js_sys::Promise, JsValue>;
 }
 
 #[derive(Clone)]
@@ -49,7 +49,7 @@ fn get(name: &'static str) -> Option<JsValue> {
 }
 
 fn start(name: &'static str) -> Option<js_sys::Promise> {
-    let promise = quiet_part(name).map_err(|e| log::warn!("{name}: {e:?}")).ok()?;
+    let promise = halo_part(name).map_err(|e| log::warn!("{name}: {e:?}")).ok()?;
     set(name, Some(State::Loading(promise.clone())));
     let p = promise.clone();
     wasm_bindgen_futures::spawn_local(async move {

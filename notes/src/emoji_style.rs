@@ -1,7 +1,7 @@
 //! 表情样式 (设置 › 外观): emoji drawn as Fluent Emoji (Microsoft, MIT; 3D, built by
 //! tools/fluent-emoji) on macOS, Windows and Linux alike, or as the system draws them.
 //!
-//! GPUI's `BitmapEmoji` sends every emoji the pictures cover to "Quiet Fluent Emoji", a font
+//! GPUI's `BitmapEmoji` sends every emoji the pictures cover to "Halo notes Fluent Emoji", a font
 //! that only shapes them (one glyph a picture, sequences by ligature, Apple Color Emoji's 1em),
 //! and draws its glyphs from `fluent-3d.pack` here. What the pictures lack (flags, the newest
 //! emoji, ZWJ sequences Fluent has no picture of) stays with the system's font, as the text is
@@ -12,9 +12,9 @@ use std::ops::Range;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, OnceLock};
 
-const FONT: &str = "fonts/emoji/fluent/QuietFluentEmoji.ttf";
+const FONT: &str = "fonts/emoji/fluent/HaloFluentEmoji.ttf";
 const PACK: &str = "fonts/emoji/fluent/fluent-3d.pack";
-const FAMILY: &str = "Quiet Fluent Emoji";
+const FAMILY: &str = "Halo notes Fluent Emoji";
 
 /// 0: not loaded (no pictures in this build), 1: the system's, 2: Fluent.
 static STATE: AtomicU8 = AtomicU8::new(0);

@@ -1033,15 +1033,12 @@ mod tests {
         let exp0 = view.frame(1200.0);
         let fly_e0 = exp0.flying_cover.unwrap();
         assert!((fly_e0.center.1 - compact_h * 0.5).abs() < 1e-6);
-        assert!(
-            (fly_e0.shadow_opacity - 0.5).abs() < 1e-6 && (fly_e0.pin_size - 12.0).abs() < 1e-6
-        );
+        assert!((fly_e0.pin_size - 12.0).abs() < 1e-6);
         assert!(exp0.music.unwrap().hide_cover);
         let exp_mid = view.frame(1300.0);
         let cover_mid = exp_mid.flying_cover.unwrap();
         let left_gap = cover_mid.center.0 - cover_mid.size * 0.5 + exp_mid.width * 0.5;
         assert!((left_gap - 12.0).abs() < 1e-5);
-        assert!(cover_mid.shadow_opacity > 0.0 && cover_mid.shadow_opacity < 0.5);
         assert!(cover_mid.pin_size > 12.0 && cover_mid.pin_size < 18.0);
         assert!(view.frame(1400.0).music.is_none());
         Ok(())
@@ -1059,7 +1056,7 @@ mod tests {
         let col0 = view.frame(2000.0);
         let fly_c0 = col0.flying_cover.unwrap();
         assert!((fly_c0.center.0 - (-col0.width * 0.5 + 63.0)).abs() < 1e-5);
-        assert!((fly_c0.center.1 - 90.5).abs() < 1e-5 && fly_c0.shadow_opacity.abs() < 1e-6);
+        assert!((fly_c0.center.1 - 90.5).abs() < 1e-5);
         assert!((fly_c0.pin_size - 18.0).abs() < 1e-6 && col0.music.unwrap().hide_cover);
         view.playback
             .artwork
@@ -1216,7 +1213,6 @@ pub struct FlyingCover {
     pub size: f64,
     pub radius: f64,
     pub alpha: f64,
-    pub shadow_opacity: f64,
     pub pin_size: f64,
 }
 
@@ -1325,18 +1321,12 @@ impl FlyingMorph {
         let local_x = lx0 + (lx1 - lx0) * eased;
         let cx = -frame_width * 0.5 + inset + local_x + size * 0.5;
         let cy = self.from_y + (self.to_y - self.from_y) * eased;
-        let shadow_opacity = if self.opening {
-            0.5 * (1.0 - r_eased)
-        } else {
-            0.5 * (1.0 - (1.0 - t).powi(2))
-        };
         let pin_size = mix(12.0, 18.0, ((size - 22.0) / 80.0).clamp(0.0, 1.0));
         Some(FlyingCover {
             center: (cx, cy),
             size,
             radius: mix(r0, r1, r_eased),
             alpha: 1.0,
-            shadow_opacity,
             pin_size,
         })
     }
@@ -1593,7 +1583,6 @@ pub struct Frame {
     pub aux_collapse_y: f64,
     pub handoff: Option<(f64, f64)>,
     pub focus_ring: Option<FocusRing>,
-    pub glass_shadow_fade: f64,
     pub idle_shimmer: Option<f64>,
     pub pip_alpha: f64,
     pub now: f64,
@@ -2022,7 +2011,6 @@ pub struct MainView {
     flying_morph: Option<FlyingMorph>,
     island_morph: Option<IslandMorph>,
     completion_restore: Option<f64>,
-    glass_shadow_start: Option<f64>,
     pip_fade: PipFade,
     shimmer: ShimmerMode,
     motion_mode: MotionMode,
@@ -2094,7 +2082,6 @@ impl MainView {
             flying_morph: None,
             island_morph: None,
             completion_restore: None,
-            glass_shadow_start: None,
             pip_fade: PipFade::default(),
             shimmer: ShimmerMode::Off,
             motion_mode: MotionMode::Full,
@@ -2422,7 +2409,6 @@ impl MainView {
             || self.media_width_tween.is_some()
             || self.completion_restore.is_some()
             || self.flying_morph.is_some()
-            || self.glass_shadow_start.is_some()
             || self.active_shimmer()
             || self.notice_or_page_high_fps()
     }
@@ -2504,7 +2490,6 @@ impl MainView {
         self.media_width_tween = None;
         self.completion_restore = None;
         self.compact_restore = None;
-        self.glass_shadow_start = None;
     }
 
     pub fn play_return_bounce(&mut self, now: f64) {
@@ -2889,14 +2874,6 @@ impl MainView {
         } else {
             Transition::Shell
         };
-        if self.transition_kind == Transition::Shell
-            && self
-                .settings
-                .notch_style
-                .eq_ignore_ascii_case("liquidglass")
-        {
-            self.glass_shadow_start = None;
-        }
     }
 
     fn reset_navigation_state(&mut self, (previous, target): (NotchView, NotchView), now: f64) {
@@ -3420,7 +3397,6 @@ impl MainView {
             .notch_style
             .eq_ignore_ascii_case("liquidglass");
         frame.morphing = was_morphing && glass;
-        frame.glass_shadow_fade = 1.0 - self.glass_shadow_alpha(glass, &frame, now);
         self.sample_live_effects(&mut frame, now);
         if self.target() == NotchView::Camera {
             frame.camera_time = now;
@@ -3456,24 +3432,6 @@ impl MainView {
         }
     }
 
-    fn glass_shadow_alpha(&mut self, glass: bool, frame: &Frame, now: f64) -> f64 {
-        if !glass || self.reduced() || frame.morphing || self.target() != NotchView::Compact {
-            self.glass_shadow_start = None;
-            return 1.0;
-        }
-        if self.music.active()
-            && let Some(start) = self.glass_shadow_start
-        {
-            let t = progress(now - start, 250.0);
-            if t >= 1.0 {
-                self.glass_shadow_start = None;
-                return 1.0;
-            }
-            return 1.0 - (1.0 - t).powi(2);
-        }
-        1.0
-    }
-
     fn transition_duration(&self, opening: bool) -> f64 {
         if self.reduced() {
             return 0.0;
@@ -3494,11 +3452,7 @@ impl MainView {
         }
     }
 
-    fn complete_transition_if_due(
-        &mut self,
-        opening: bool,
-        (elapsed, duration, now): (f64, f64, f64),
-    ) {
+    fn complete_transition_if_due(&mut self, opening: bool, elapsed: f64, duration: f64) {
         if !self.running() || elapsed < duration {
             return;
         }
@@ -3513,15 +3467,6 @@ impl MainView {
         self.compact.network_y = -6.0;
         self.compact.update_y = -6.0;
         self.compact.settings_y = -6.0;
-        if self
-            .settings
-            .notch_style
-            .eq_ignore_ascii_case("liquidglass")
-            && self.music.active()
-            && !self.reduced()
-        {
-            self.glass_shadow_start = Some(now);
-        }
     }
 
     fn sync_media_lyrics_width(&mut self, now: f64) {
@@ -3547,7 +3492,7 @@ impl MainView {
         let elapsed = (now - self.started).max(0.0);
         let duration = self.transition_duration(opening);
         let sample_elapsed = if self.reduced() { 10_000.0 } else { elapsed };
-        self.complete_transition_if_due(opening, (elapsed, duration, now));
+        self.complete_transition_if_due(opening, elapsed, duration);
         let mut frame = if self.transition_kind == Transition::Page {
             self.switch_page(sample_elapsed)
         } else if opening && self.target() == NotchView::Timer && self.from.completion_ms.is_some()

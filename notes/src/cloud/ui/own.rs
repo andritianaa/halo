@@ -1,6 +1,6 @@
-//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「Quiet 账号 / 自己的
+//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「Halo notes 账号 / 自己的
 //! 服务器」 at the top; picked and none connected, on a computer one button, 部署到 Cloudflare (the page
-//! Quiet fills in opens, the token copied there is taken off the clipboard, a domain asked for only in
+//! Halo notes fills in opens, the token copied there is taken off the clipboard, a domain asked for only in
 //! mainland China, then its steps), with 连接已有的服务器 (a link pasted) a link away; connected, the server — its address, version, storage, region, space — with
 //! 添加设备 (a one-time link and its QR code), 更换密钥, 升级服务器 and 断开连接, then the folders as
 //! with an account. Drawn from a [`CloudStatus`] alone (the text boxes come from the window).
@@ -20,12 +20,12 @@ pub struct Inputs { pub connect: AnyElement, pub token: AnyElement, pub domain: 
 
 /// What a paste that is neither a connection link nor a server's address gets.
 pub fn not_a_link() -> &'static str {
-    tr("没认出这是服务器的连接链接。连接链接长这样：https://quiet-sync.你的名字.workers.dev/pair#qk_…，在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条。", "That doesn’t look like a server’s connection link, which looks like https://quiet-sync.yourname.workers.dev/pair#qk_…. Get one with Settings › Sync › Add Device on a device that’s connected.")
+    tr("没认出这是服务器的连接链接。连接链接长这样：https://halo-sync.你的名字.workers.dev/pair#qk_…，在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条。", "That doesn’t look like a server’s connection link, which looks like https://halo-sync.yourname.workers.dev/pair#qk_…. Get one with Settings › Sync › Add Device on a device that’s connected.")
 }
 
 /// What the connection link is and where it comes from, said wherever one is asked for.
 pub(crate) fn what_link_is() -> &'static str {
-    if crate::platform::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 Halo notes 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步，不经过 quiet.md；部署服务器要在 Halo notes 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; Halo notes also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server, not through quiet.md; deploy a server from the Halo notes app or the command line.") }
+    if crate::platform::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 Halo notes 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步，不经过 Halo notes；部署服务器要在 Halo notes 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; Halo notes also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server, not through Halo notes; deploy a server from the Halo notes app or the command line.") }
     else if phone_like() { tr("在已经连上的电脑上打开「设置 › 同步」，点「添加设备」，用相机扫它显示的二维码。也可以把连接链接（https://…/pair#…）粘贴到这里；只有服务器地址也可以，粘贴进来会告诉你下一步。", "On a computer that’s connected, open Settings › Sync, choose Add Device and scan its QR code with the Camera. Or paste the connection link (https://…/pair#…) here; the server’s address alone works too, and you’re told what’s next.") }
     else { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。部署完成时 Halo notes 显示过它；在已经连上的设备上点「设置 › 同步 › 添加设备」也能拿到一条新的。只有服务器地址也可以，粘贴进来会告诉你下一步。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Halo notes showed it when the server was deployed; Settings › Sync › Add Device on a device that’s connected gives a new one. The server’s address alone works too: paste it and you’re told what’s next.") }
 }
@@ -122,7 +122,7 @@ pub fn link_file(link: &str, base: &str) -> String {
     crate::localized_format!("Halo notes 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 Halo notes 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n手机：用相机扫已连接电脑上「添加设备」显示的二维码，或者粘贴这条链接。\n", "Halo notes sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in Halo notes, open Settings › Sync › Your own server, paste the link above and choose Connect.\nOn a phone: scan the QR code Add Device shows on a connected computer, or paste this link.\n", host(base), link)
 }
 
-/// A link to add a device with: its QR code (a phone's camera opens Quiet with it), the link to copy,
+/// A link to add a device with: its QR code (a phone's camera opens Halo notes with it), the link to copy,
 /// how long it works.
 pub(crate) fn link_row(link: &str, app_link: &str, expires: Option<u64>, key: bool, on: &OnAct) -> AnyElement {
     let g = geo();
@@ -218,26 +218,26 @@ pub fn choosing(s: &CloudStatus) -> bool {
     matches!(s.setup, Some(Setup::Offer { .. })) || s.server.is_none() && matches!(s.setup, Some(Setup::Choose | Setup::Token { .. } | Setup::Address { .. } | Setup::Connecting | Setup::Deploying { .. } | Setup::Failed { .. }))
 }
 
-/// Whether the page shows 「Quiet 账号 / 自己的服务器」: signed out, or on (or setting up) a server of one's own.
+/// Whether the page shows 「Halo notes 账号 / 自己的服务器」: signed out, or on (or setting up) a server of one's own.
 /// The web client holds one at a time (its copies and session are this browser's): only before connecting.
-/// Without [`crate::cloud::selfhost_entries`] only while on one already (to go back to Quiet's).
+/// Without [`crate::cloud::selfhost_entries`] only while on one already (to go back to Halo notes's).
 pub fn shows_chooser(s: &CloudStatus) -> bool {
     let on = crate::cloud::selfhost_entries();
     if crate::platform::web_client() { return on && s.server.is_none() && (choosing(s) || matches!(s.account, AccountState::SignedOut | AccountState::SigningIn)) }
     s.server.is_some() || on && (choosing(s) || matches!(s.account, AccountState::SignedOut | AccountState::SigningIn))
 }
 
-/// 「Quiet 账号 / 自己的服务器」.
+/// 「Halo notes 账号 / 自己的服务器」.
 pub fn chooser(s: &CloudStatus, on: &OnAct) -> Div {
     let own = s.server.is_some() || choosing(s);
     div().w_full().flex().justify_center().child(Segmented::new("sync-server")
-        .child(Segment::new(("sync-server", 0usize), tr("api.quiet.md 账号", "api.quiet.md account")).selected(!own).on_click(send(on, Act::UseOfficial)))
+        .child(Segment::new(("sync-server", 0usize), tr("api.halo.invalid 账号", "api.halo.invalid account")).selected(!own).on_click(send(on, Act::UseOfficial)))
         .child(Segment::new(("sync-server", 1usize), tr("自己的服务器", "Your own server")).selected(own).on_click(send(on, Act::UseOwn))))
 }
 
 /// None connected. A computer's app: one card, 部署到 Cloudflare, with 已经有服务器？ opening the box for a
 /// link; once Cloudflare's token page is open, what to do there (the token is taken off the clipboard
-/// when Quiet comes back to the front: [`watch`]), a domain only where it's needed, then the deploy's
+/// when Halo notes comes back to the front: [`watch`]), a domain only where it's needed, then the deploy's
 /// progress. A phone and the web client connect only (Cloudflare's API takes no calls from them).
 pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
     let g = geo();
@@ -295,7 +295,7 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
             let start = Card::new("sync-own-intro").w_full().items_center().px(px(32.)).py(px(28.)).gap(px(10.))
                 .child(div().size(px(48.)).rounded_full().bg(color::muted()).flex().items_center().justify_center().child(icon("cloud", 22., color::foreground())))
                 .child(div().pt(px(4.)).child(title(tr("用你自己的服务器同步", "Sync through a server of your own"))))
-                .child(muted(tr("一键部署到你自己的 Cloudflare 账号，大约一分钟。免费套餐就够用，不需要 api.quiet.md 账号，文件只经过你的账号。", "Deploy to your own Cloudflare account in about a minute. The free plan is enough, there’s no api.quiet.md account, and your files only pass through your account.")).max_w(px(440.)).text_center())
+                .child(muted(tr("一键部署到你自己的 Cloudflare 账号，大约一分钟。免费套餐就够用，不需要 api.halo.invalid 账号，文件只经过你的账号。", "Deploy to your own Cloudflare account in about a minute. The free plan is enough, there’s no api.halo.invalid account, and your files only pass through your account.")).max_w(px(440.)).text_center())
                 .child(div().pt(px(6.)).child(Button::primary("sync-own-start").label(tr("部署到 Cloudflare", "Deploy to Cloudflare")).disabled(busy).on_click(send(on, Act::StartDeploy))))
                 .when(!connect_open && !matches!(s.setup, Some(Setup::Connecting)), |c| c.child(Button::link("sync-own-show-connect").sized(ButtonSize::Sm).label(tr("已经有服务器？连接它", "Have a server? Connect to it")).on_click(send(on, Act::ShowConnect))));
             body.child(start).when(connect_open || matches!(s.setup, Some(Setup::Connecting)), |b| b.child(connect_group))
@@ -322,7 +322,7 @@ pub fn server_card(s: &CloudStatus, srv: &OwnServer, on: &OnAct) -> Card {
                 .child(div().text_size(px(g.text)).line_height(px(g.text * 1.375)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(host(&srv.base)))
                 .child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground()).truncate().child(if desc.is_empty() { tr("你自己的服务器", "Your own server").to_string() } else { desc }))));
     if info.is_some_and(|i| i.key != "set") {
-        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥（QUIET_KEY），新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set (QUIET_KEY), so new devices can’t connect. Choose Change Key here to make one.")).plain()));
+        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥（HALO_NOTES_KEY），新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set (HALO_NOTES_KEY), so new devices can’t connect. Choose Change Key here to make one.")).plain()));
     }
     if let Some(u) = &s.usage {
         let q = u.quota.max(1) as f32;
@@ -355,7 +355,7 @@ pub fn disconnected(srv: &OwnServer, s: &CloudStatus, on: &OnAct, inputs: Option
     page.child(setup(&CloudStatus { setup: s.setup.clone(), known: s.known.clone(), ..Default::default() }, on, inputs))
 }
 
-/// The clipboard's text, once, when Quiet comes back to the front while Cloudflare's token page is out:
+/// The clipboard's text, once, when Halo notes comes back to the front while Cloudflare's token page is out:
 /// a token there deploys (where a domain is wanted and none is typed yet, it waits in the token box).
 /// Stops when the setup moves on. Polls the active window, so nothing in the app's own focus handling changes.
 #[cfg(not(target_family = "wasm"))]

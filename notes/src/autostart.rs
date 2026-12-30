@@ -1,4 +1,4 @@
-//! 设置 › 通用's 登录时启动 Quiet (#486): the system starts Quiet when the person logs in, quietly —
+//! 设置 › 通用's 登录时启动 Halo notes (#486): the system starts Halo notes when the person logs in, quietly —
 //! no window, only the tray icon (Windows, Linux) or the Dock (macOS); a click there opens it.
 //! The system holds the answer, not the preferences (it can be switched off there too):
 //! macOS's login items (SMAppService, macOS 13 on), Windows' Run key, Linux's XDG autostart entry.
@@ -6,22 +6,22 @@
 
 #![cfg_attr(not(any(target_os = "macos", windows, target_os = "linux")), allow(dead_code))]
 
-/// The argument the Run key and the autostart entry start Quiet with.
+/// The argument the Run key and the autostart entry start Halo notes with.
 pub const BACKGROUND: &str = "--background";
 
-/// Whether this system has login items Quiet can join: a desktop, macOS from 13.
+/// Whether this system has login items Halo notes can join: a desktop, macOS from 13.
 pub fn supported() -> bool { imp::supported() }
 
 /// What the system said last: read once a run (the settings page draws often), then what `set` made it.
 static ON: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
 
-/// Whether the system starts Quiet at login.
+/// Whether the system starts Halo notes at login.
 pub fn enabled() -> bool {
     use std::sync::atomic::Ordering;
     match ON.load(Ordering::Relaxed) { 2 => { let on = imp::enabled(); ON.store(on as u8, Ordering::Relaxed); on } v => v == 1 }
 }
 
-/// Start Quiet at login, or no longer.
+/// Start Halo notes at login, or no longer.
 pub fn set(on: bool) -> Result<(), String> {
     let r = imp::set(on);
     ON.store(2, std::sync::atomic::Ordering::Relaxed);
@@ -112,7 +112,7 @@ mod imp {
 mod imp {
     use std::path::PathBuf;
 
-    fn entry() -> Option<PathBuf> { Some(dirs::config_dir()?.join("autostart").join("com.s1dashu.quietmd.desktop")) }
+    fn entry() -> Option<PathBuf> { Some(dirs::config_dir()?.join("autostart").join("com.araylab.halonotes.desktop")) }
 
     /// The AppImage itself when run from one (its mount point changes each run), else this program.
     fn program() -> Option<PathBuf> { std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok()) }
@@ -130,7 +130,7 @@ mod imp {
         let exe = program().ok_or("current_exe")?;
         // Exec quotes the path (the desktop entry spec: `"`, `` ` ``, `$` and `\` escaped inside).
         let quoted: String = exe.to_string_lossy().chars().flat_map(|c| if matches!(c, '"' | '`' | '$' | '\\') { vec!['\\', c] } else { vec![c] }).collect();
-        let text = format!("[Desktop Entry]\nType=Application\nName=Halo notes\nExec=\"{quoted}\" {}\nIcon=com.s1dashu.quietmd\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", super::BACKGROUND);
+        let text = format!("[Desktop Entry]\nType=Application\nName=Halo notes\nExec=\"{quoted}\" {}\nIcon=com.araylab.halonotes\nTerminal=false\nX-GNOME-Autostart-enabled=true\n", super::BACKGROUND);
         std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
         std::fs::write(&path, text).map_err(|e| e.to_string())
     }

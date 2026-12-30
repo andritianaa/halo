@@ -1,10 +1,10 @@
 //! [`Http`] in a Web Worker: a synchronous XMLHttpRequest, which a worker
 //! may make (a page may not), so the engine's blocking calls stay as they
 //! are. Requests go to the page's own origin, so the browser adds the session
-//! cookie; `Quiet-Device` says which browser this is (a web session has no
+//! cookie; `Halo-Device` says which browser this is (a web session has no
 //! device of its own), so the live feed doesn't echo its own commits. To a
 //! server of the person's own they go across origins (its CORS lets
-//! app.quiet.md in), without cookies, the session in `Authorization: Bearer`
+//! app.halo.invalid in), without cookies, the session in `Authorization: Bearer`
 //! as the engine sets it for any token (cloud-self-host.md §1.3).
 
 use fdl_core::api::sync::remote::{Error, Http, Request, Response, Result};
@@ -29,7 +29,7 @@ impl Http for Xhr {
             if k.eq_ignore_ascii_case("content-length") || k.eq_ignore_ascii_case("connection") { continue }
             x.set_request_header(k, v).map_err(|e| Error::Other(js(e)))?;
         }
-        if !self.device.is_empty() { let _ = x.set_request_header("Quiet-Device", &self.device); }
+        if !self.device.is_empty() { let _ = x.set_request_header("Halo-Device", &self.device); }
         let sent = match &req.body { Some(b) => x.send_with_opt_u8_array(Some(b)), None => x.send() };
         // A network error (or the timeout) throws; status 0 is the same without the throw.
         if let Err(e) = sent { return Err(Error::Offline(js(e))) }

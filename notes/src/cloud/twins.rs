@@ -1,5 +1,5 @@
 //! A cloud folder that came down beside a folder of its name as `<name> (2)` (a phone an older
-//! build had given a 「Quiet Notes」 of guides showed the account's 「Quiet Notes」 so). When
+//! build had given a 「Halo notes」 of guides showed the account's 「Halo notes」 so). When
 //! everything in the folder left here is also in the cloud's, byte for byte, or is one of the
 //! bundled guides as seeded, the two are one: the folder here is put away where it can be had
 //! back (`guides::put_away`) and the cloud's takes its name. Anything else in it, and both stay,
@@ -44,12 +44,12 @@ pub(crate) fn pairs(links: &[Link], synced: &[Link], names: &HashMap<String, Str
 }
 
 /// Whether `rel` (in the folder left here) is the app's own and not anything the person wrote: its
-/// records (`.quiet/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
+/// records (`.halo/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
 fn own(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     if matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini" | ".guides-pending") || name.ends_with(".tmp") { return true }
     if rel == ".assets/thumbs" || rel.starts_with(".assets/thumbs/") { return true }
-    match rel.strip_prefix(".quiet") {
+    match rel.strip_prefix(".halo") {
         // the folder itself is walked: its 回收站 and 评论 count
         Some("") => false,
         Some(r) if r.starts_with('/') => !(r.starts_with("/trash/") || r == "/trash" || r.starts_with("/comments/") || r == "/comments"),
@@ -161,10 +161,10 @@ mod tests {
             vfs::create_dir_all(root.join("空")).unwrap();
         }
         // The app's own: its records, thumbnails, litter.
-        w(&here, ".quiet/meta/dev/07.json", b"{}");
+        w(&here, ".halo/meta/dev/07.json", b"{}");
         w(&here, ".assets/thumbs/a/b.png", b"t");
         w(&here, ".DS_Store", b"x");
-        vfs::create_dir_all(here.join(".quiet/trash")).unwrap();
+        vfs::create_dir_all(here.join(".halo/trash")).unwrap();
         assert_eq!(compare(&here, &cloud), Twin::Same);
         // A word changed.
         w(&here, "周报.md", b"same, edited");
@@ -183,10 +183,10 @@ mod tests {
         vfs::create_dir_all(here.join("只在这里")).unwrap();
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec!["只在这里".into()]));
         vfs::remove_dir_all(here.join("只在这里")).unwrap();
-        w(&here, ".quiet/trash/x/old.md", b"deleted page");
-        assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".quiet/trash/x/old.md".into()]));
+        w(&here, ".halo/trash/x/old.md", b"deleted page");
+        assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".halo/trash/x/old.md".into()]));
         // The cloud's 回收站 has it too: nothing lost.
-        w(&cloud, ".quiet/trash/x/old.md", b"deleted page");
+        w(&cloud, ".halo/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Same);
         for d in [here, cloud] { let _ = vfs::remove_dir_all(d); }
     }

@@ -40,7 +40,7 @@ A música fica sempre. Quando chegar a oito, desative um ícone para adicionar o
 - **Cor e borda**: escolha uma amostra ou digite um código como #1F9D6B.
 - **Tamanho**: largura, altura, arredondamento e opacidade têm cada um o seu controle.
 - **Ilha flutuante**: a opção “Dynamic Island” solta o notch da borda.
-- **Vidro líquido**: o tema Vidro Líquido deixa ver o que está atrás. Nas laterais e embaixo, ele sempre flutua e continua na horizontal.
+- **Vidro líquido**: o tema Vidro Líquido deixa ver o que está atrás. Nas laterais e embaixo, ele sempre flutua e continua na horizontal. Nos ajustes do tema, dois controles separados escolhem a opacidade e o escurecimento do fundo.
 
 ## Deixar que ele desapareça
 

@@ -1,12 +1,12 @@
-//! `quiet sync` end to end against staging: two computers (each its own
+//! `halo-note --cli sync` end to end against staging: two computers (each its own
 //! temporary folders, cloud home and test account session) sign in, upload,
 //! clone, edit both ways, look at a document's history, restore a version and
 //! export. Ignored by default; run with
 //!
 //! ```sh
-//! QUIET_CLOUD_API=https://staging.api.quiet.md \
-//! QUIET_CLOUD_TEST_SECRET="$(cat ~/.config/quiet/staging-test-secret)" \
-//!   cargo test --release -p quiet_cli --test sync_staging -- --ignored
+//! HALO_NOTES_CLOUD_API=https://staging.api.halo.invalid \
+//! HALO_NOTES_CLOUD_TEST_SECRET="$(cat ~/.config/halo-note-cli/staging-test-secret)" \
+//!   cargo test --release -p halo_cli --test sync_staging -- --ignored
 //! ```
 
 use std::path::{Path, PathBuf};
@@ -17,23 +17,23 @@ use serde_json::Value;
 struct Pc { home: PathBuf, cloud: PathBuf, folders: Option<PathBuf>, email: String }
 
 impl Pc {
-    fn quiet(&self, args: &[&str]) -> (bool, String, String) {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_quiet"));
-        c.env("QUIET_NO_TELEMETRY", "1").env("QUIET_MD_HOME", &self.home).env("QUIET_CLOUD_HOME", &self.cloud).env("QUIET_CLOUD_TEST_EMAIL", &self.email).env_remove("QUIET_MD_FOLDERS");
-        if let Some(f) = &self.folders { c.env("QUIET_MD_FOLDERS", f); }
+    fn halo(&self, args: &[&str]) -> (bool, String, String) {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_halo-note-cli"));
+        c.env("HALO_NOTES_NO_TELEMETRY", "1").env("HALO_NOTES_HOME", &self.home).env("HALO_NOTES_CLOUD_HOME", &self.cloud).env("HALO_NOTES_CLOUD_TEST_EMAIL", &self.email).env_remove("HALO_NOTES_FOLDERS");
+        if let Some(f) = &self.folders { c.env("HALO_NOTES_FOLDERS", f); }
         let o = c.args(args).output().unwrap();
         (o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
     }
     fn ok(&self, args: &[&str]) -> String {
-        let (ok, out, err) = self.quiet(args);
-        assert!(ok, "quiet {args:?} failed:\n{out}\n{err}");
+        let (ok, out, err) = self.halo(args);
+        assert!(ok, "halo-note-cli {args:?} failed:\n{out}\n{err}");
         out
     }
     fn json(&self, args: &[&str]) -> Value { let mut a = args.to_vec(); a.push("--json"); serde_json::from_str(&self.ok(&a)).unwrap() }
 }
 
 fn temp(what: &str) -> PathBuf {
-    let p = std::env::temp_dir().join(format!("quiet-sync-e2e-{what}-{}", uuid::Uuid::new_v4().simple()));
+    let p = std::env::temp_dir().join(format!("halo-sync-e2e-{what}-{}", uuid::Uuid::new_v4().simple()));
     std::fs::create_dir_all(&p).unwrap();
     p
 }
@@ -43,9 +43,9 @@ fn read(p: &Path) -> String { std::fs::read_to_string(p).unwrap() }
 #[test]
 #[ignore]
 fn two_computers_through_the_cli() {
-    assert!(std::env::var("QUIET_CLOUD_API").is_ok_and(|a| a.contains("staging")), "set QUIET_CLOUD_API to staging");
-    assert!(std::env::var("QUIET_CLOUD_TEST_SECRET").is_ok(), "set QUIET_CLOUD_TEST_SECRET");
-    let email = format!("cli-{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..12]);
+    assert!(std::env::var("HALO_NOTES_CLOUD_API").is_ok_and(|a| a.contains("staging")), "set HALO_NOTES_CLOUD_API to staging");
+    assert!(std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").is_ok(), "set HALO_NOTES_CLOUD_TEST_SECRET");
+    let email = format!("cli-{}@test.halo.invalid", &uuid::Uuid::new_v4().simple().to_string()[..12]);
     let a_root = temp("a");
     let notes = a_root.join("Notes");
     std::fs::create_dir_all(&notes).unwrap();
@@ -102,7 +102,7 @@ fn two_computers_through_the_cli() {
     a.ok(&["sync", "logout"]);
     b.ok(&["sync", "logout"]);
     assert!(a.ok(&["sync", "status"]).contains("not signed in"));
-    let (ok, _, err) = b.quiet(&["sync", "now"]);
+    let (ok, _, err) = b.halo(&["sync", "now"]);
     assert!(!ok && err.contains("signed_out"), "{err}");
     for d in [a_root, b_root] { let _ = std::fs::remove_dir_all(d); }
 }

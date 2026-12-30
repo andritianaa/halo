@@ -1,5 +1,5 @@
 //! A folder's history as Git (docs/design/history-and-sync.md §6):
-//! `quiet export --git DEST [--in FOLDER]`. A synced folder exports the cloud's
+//! `halo-note --cli export --git DEST [--in FOLDER]`. A synced folder exports the cloud's
 //! history (the whole of it the service keeps); local history for folders that
 //! don't sync comes with §5. Run again on the same DEST, it appends what is new.
 
@@ -41,7 +41,7 @@ fn bad_repo(full: &str) -> crate::fail::Fail { fail("bad_args", format!("not a r
 /// A folder's history ("cloud"): the cloud's, for now the only one (a local one for unsynced folders comes with history-and-sync.md §5).
 fn source_for(home: &Home, key: &str, path: &Path) -> R<(&'static str, Box<dyn Source>)> {
     let Some(l) = home.load().folders.into_iter().find(|l| l.key == key) else {
-        return Err(fail("no_history", format!("{} keeps no history yet: it doesn't sync", name_of(path))).hint("`quiet sync on FOLDER` syncs it; its history starts then"))
+        return Err(fail("no_history", format!("{} keeps no history yet: it doesn't sync", name_of(path))).hint("`halo-note --cli sync on FOLDER` syncs it; its history starts then"))
     };
     let r = run(home)?;
     Ok(("cloud", Box::new(CloudHistory::new(&r, api(home), &l.library, Some(l.path.clone())).map_err(|e| fail("locked", e.to_string()))?)))
@@ -57,7 +57,7 @@ fn export_one(home: &Home, key: &str, path: &Path, dest: &Path) -> R<Value> {
 fn picked(only: Option<&str>) -> R<Vec<(String, PathBuf)>> {
     let (entries, _) = TopFolders::entries();
     let v: Vec<(String, PathBuf)> = entries.into_iter().filter(|e| only.is_none_or(|o| e.key == o || name_of(&e.path).eq_ignore_ascii_case(o.trim_end_matches(['/', '\\'])))).map(|e| (e.key, e.path)).collect();
-    if v.is_empty() { return Err(fail("not_found", format!("no folder {:?}", only.unwrap_or(""))).hint("`quiet folders` lists them")) }
+    if v.is_empty() { return Err(fail("not_found", format!("no folder {:?}", only.unwrap_or(""))).hint("`halo-note --cli folders` lists them")) }
     Ok(v)
 }
 
@@ -66,7 +66,7 @@ fn place(home: &Home) -> mirror::Place { mirror::place_in(&home.dir(), home.keyc
 /// Push `key`'s mirror now; a line for the output.
 fn mirror_one(home: &Home, key: &str, path: &Path, force: bool) -> R<Value> {
     let p = place(home);
-    let m = p.get(key).ok_or_else(|| fail("not_found", format!("{} has no mirror", name_of(path))).hint("`quiet sync mirror URL --in FOLDER` sets one"))?;
+    let m = p.get(key).ok_or_else(|| fail("not_found", format!("{} has no mirror", name_of(path))).hint("`halo-note --cli sync mirror URL --in FOLDER` sets one"))?;
     let (_, src) = source_for(home, key, path)?;
     let http = local::http_for(&m.url, None);
     let r = p.run(key, &*src, &*http, force).map_err(|e| {
@@ -84,7 +84,7 @@ fn mirror_line(v: &Value) -> String {
     s
 }
 
-/// After `quiet sync now`: each synced folder with a mirror pushes, at most every 10 seconds.
+/// After `halo-note --cli sync now`: each synced folder with a mirror pushes, at most every 10 seconds.
 pub fn mirror_after_sync(home: &Home, keys: &[String], out: &mut String) {
     let p = place(home);
     for (key, path) in picked(None).unwrap_or_default() {
@@ -98,7 +98,7 @@ pub fn mirror_after_sync(home: &Home, keys: &[String], out: &mut String) {
     }
 }
 
-/// `quiet sync mirror [URL] [--in FOLDER] [--branch B] [--token -] [--repo OWNER/NAME] [--create NAME] [--now] [--off] [--force]`.
+/// `halo-note --cli sync mirror [URL] [--in FOLDER] [--branch B] [--token -] [--repo OWNER/NAME] [--create NAME] [--now] [--off] [--force]`.
 pub fn mirror(home: &Home, a: &Args, out: &mut String) -> R<()> {
     let p = place(home);
     let json_out = a.has("json");
@@ -111,8 +111,8 @@ pub fn mirror(home: &Home, a: &Args, out: &mut String) -> R<()> {
     }
     // `--repo` / `--create`: the GitHub CLI names the repository and keeps the credential.
     let by_gh = a.get("repo").is_some() || a.get("create").is_some();
-    if url.is_some() && by_gh { return Err(fail("usage", "say the repository once: a URL, or --repo / --create").hint("`quiet sync mirror --in FOLDER --repo me/notes`")) }
-    if !by_gh && url.is_none() && a.get("token").is_some() { return Err(fail("usage", "--token goes with the repository: URL --token -").hint("`quiet sync mirror URL --in FOLDER --token -`")) }
+    if url.is_some() && by_gh { return Err(fail("usage", "say the repository once: a URL, or --repo / --create").hint("`halo-note --cli sync mirror --in FOLDER --repo me/notes`")) }
+    if !by_gh && url.is_none() && a.get("token").is_some() { return Err(fail("usage", "--token goes with the repository: URL --token -").hint("`halo-note --cli sync mirror URL --in FOLDER --token -`")) }
     if by_gh {
         let folders = picked(a.get("in"))?;
         if folders.len() > 1 { return Err(fail("usage", "say which folder: --in FOLDER").hint("one remote repository per folder")) }
@@ -120,7 +120,7 @@ pub fn mirror(home: &Home, a: &Args, out: &mut String) -> R<()> {
         let gh = Gh::system();
         // The credential is gh's; a URL or --token beside it would ask for a second one.
         match (gh.status().map_err(gh_err)?, a.get("token")) {
-            (GhStatus::Missing, _) => return Err(fail("gh_missing", "GitHub CLI (gh) is not installed").hint("`quiet sync mirror URL --in FOLDER --token -` mirrors without it; https://cli.github.com installs it")),
+            (GhStatus::Missing, _) => return Err(fail("gh_missing", "GitHub CLI (gh) is not installed").hint("`halo-note --cli sync mirror URL --in FOLDER --token -` mirrors without it; https://cli.github.com installs it")),
             (GhStatus::SignedOut, _) => return Err(fail("gh_signed_out", "gh is not signed in to github.com").hint("`gh auth login --hostname github.com --git-protocol https --web`, then run this again")),
             (GhStatus::Ready, Some(_)) => return Err(fail("bad_args", "gh signs in for you: --token would be a second credential").hint("drop --token, or drop --repo / --create")),
             (GhStatus::Ready, None) => {}
@@ -148,11 +148,11 @@ pub fn mirror(home: &Home, a: &Args, out: &mut String) -> R<()> {
         let folders = picked(a.get("in"))?;
         if folders.len() > 1 { return Err(fail("usage", "say which folder: --in FOLDER").hint("one remote repository per folder")) }
         let (key, path) = &folders[0];
-        // The token: from stdin (`--token -`) or QUIET_MIRROR_TOKEN, never on the command line.
+        // The token: from stdin (`--token -`) or HALO_NOTES_MIRROR_TOKEN, never on the command line.
         let token = match a.get("token") {
             Some("-") => { let mut t = String::new(); std::io::stdin().read_line(&mut t).map_err(|e| fail("io", e.to_string()))?; Some(t.trim().to_string()) }
-            Some(_) => return Err(fail("bad_args", "--token takes - (read it from stdin), not the token itself").hint("echo \"$TOKEN\" | quiet sync mirror URL --token -, or set QUIET_MIRROR_TOKEN")),
-            None => std::env::var("QUIET_MIRROR_TOKEN").ok().filter(|t| !t.is_empty()),
+            Some(_) => return Err(fail("bad_args", "--token takes - (read it from stdin), not the token itself").hint("echo \"$TOKEN\" | halo-note --cli sync mirror URL --token -, or set HALO_NOTES_MIRROR_TOKEN")),
+            None => std::env::var("HALO_NOTES_MIRROR_TOKEN").ok().filter(|t| !t.is_empty()),
         };
         if let Some(t) = token { p.set_token(&url, &t).map_err(io)?; }
         let branch = a.get("branch").unwrap_or("main").to_string();
@@ -167,13 +167,13 @@ pub fn mirror(home: &Home, a: &Args, out: &mut String) -> R<()> {
     if a.has("now") {
         let mut all = vec![];
         for (key, path) in picked(a.get("in"))? { if p.get(&key).is_some() { all.push(mirror_one(home, &key, &path, a.has("force"))?) } }
-        *out += &if json_out { format!("{}\n", json!(all)) } else if all.is_empty() { "no folder has a mirror (`quiet sync mirror URL --in FOLDER`)\n".into() } else { all.iter().map(mirror_line).collect() };
+        *out += &if json_out { format!("{}\n", json!(all)) } else if all.is_empty() { "no folder has a mirror (`halo-note --cli sync mirror URL --in FOLDER`)\n".into() } else { all.iter().map(mirror_line).collect() };
         return Ok(())
     }
     let names: std::collections::HashMap<String, String> = picked(None).unwrap_or_default().into_iter().map(|(k, p)| (k, name_of(&p))).collect();
     let list: Vec<Value> = p.all().into_iter().map(|(k, m)| json!({ "folder": names.get(&k).cloned().unwrap_or(k), "url": m.url, "branch": m.branch, "pushed_at": m.pushed_at, "head": m.head })).collect();
     if json_out { *out += &format!("{}\n", json!(list)); return Ok(()) }
-    if list.is_empty() { *out += "no folder has a mirror (`quiet sync mirror URL --in FOLDER`)\n"; }
+    if list.is_empty() { *out += "no folder has a mirror (`halo-note --cli sync mirror URL --in FOLDER`)\n"; }
     for v in list { *out += &format!("{}\t{} ({})\n", v["folder"].as_str().unwrap_or(""), v["url"].as_str().unwrap_or(""), v["branch"].as_str().unwrap_or("")); }
     Ok(())
 }
@@ -225,12 +225,12 @@ fn said(e: anyhow::Error) -> crate::fail::Fail {
 /// `--in FOLDER` (the only synced folder without either).
 fn locate(home: &Home, spec: Option<&str>, only: Option<&str>) -> R<(Link, String)> {
     let links = home.load().folders;
-    if links.is_empty() { return Err(fail("not_synced", "no folder syncs: history comes from the cloud's").hint("`quiet sync on FOLDER`")) }
+    if links.is_empty() { return Err(fail("not_synced", "no folder syncs: history comes from the cloud's").hint("`halo-note --cli sync on FOLDER`")) }
     let named = |n: &str| links.iter().find(|l| name_of(&l.path).eq_ignore_ascii_case(n.trim_end_matches(['/', '\\'])) || l.key == n).cloned();
     let Some(spec) = spec else {
-        if let Some(o) = only { return named(o).map(|l| (l, String::new())).ok_or_else(|| fail("not_found", format!("{o:?} doesn't sync")).hint("`quiet sync status` lists the synced folders")) }
+        if let Some(o) = only { return named(o).map(|l| (l, String::new())).ok_or_else(|| fail("not_found", format!("{o:?} doesn't sync")).hint("`halo-note --cli sync status` lists the synced folders")) }
         if links.len() == 1 { return Ok((links[0].clone(), String::new())) }
-        return Err(fail("usage", "say which folder: --in FOLDER, or a path in it").hint("`quiet sync status` lists the synced folders"))
+        return Err(fail("usage", "say which folder: --in FOLDER, or a path in it").hint("`halo-note --cli sync status` lists the synced folders"))
     };
     if let Ok(abs) = std::path::absolute(spec) && abs.exists() {
         let abs = abs.canonicalize().unwrap_or(abs);
@@ -246,8 +246,8 @@ fn locate(home: &Home, spec: Option<&str>, only: Option<&str>) -> R<(Link, Strin
     Ok((l, rest))
 }
 
-/// Quiet's own files (`.quiet/`: who pinned what, when a page was made) are left out unless --all.
-fn keeper<'a>(a: &'a Args, rel: &'a str) -> impl Fn(&str) -> bool + 'a { move |p: &str| under(p, rel) && (a.has("all") || !p.starts_with(".quiet/")) }
+/// Halo notes's own files (`.halo/`: who pinned what, when a page was made) are left out unless --all.
+fn keeper<'a>(a: &'a Args, rel: &'a str) -> impl Fn(&str) -> bool + 'a { move |p: &str| under(p, rel) && (a.has("all") || !p.starts_with(".halo/")) }
 
 fn when(s: &str) -> R<u64> { ops::when(s).ok_or_else(|| fail("bad_args", format!("not a time: {s:?}")).hint("2h, 3d, yesterday, 15:00 or 2026-12-08 15:00")) }
 
@@ -272,7 +272,7 @@ fn commit_json(c: &Commit, files: &[String]) -> Value {
     json!({ "commit": c.id, "time": c.time_ms, "device": c.device_name, "by": by, "message": ops::first_line(&c.message), "files": files })
 }
 
-/// `quiet log [PATH] [--in FOLDER] [--by WHO] [--since TIME] [--limit N]`.
+/// `halo-note --cli log [PATH] [--in FOLDER] [--by WHO] [--since TIME] [--limit N]`.
 pub fn log(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
     let (link, rel) = locate(&home, a.pos.first().map(String::as_str), a.get("in"))?;
@@ -308,10 +308,10 @@ fn diff_text(d: &FileDiff) -> String {
     s
 }
 
-/// `quiet show CHANGE [PATH] [--in FOLDER]`: what one change did, block by block.
+/// `halo-note --cli show CHANGE [PATH] [--in FOLDER]`: what one change did, block by block.
 pub fn show(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
-    let which = a.pos.first().ok_or_else(|| fail("usage", "quiet show CHANGE [PATH]").hint("CHANGE: an id from `quiet log`, @0 for the last"))?;
+    let which = a.pos.first().ok_or_else(|| fail("usage", "halo-note --cli show CHANGE [PATH]").hint("CHANGE: an id from `halo-note --cli log`, @0 for the last"))?;
     let (link, rel) = locate(&home, a.pos.get(1).map(String::as_str), a.get("in"))?;
     let h = open(&home, &link)?;
     let i = find(&h, which)?;
@@ -323,7 +323,7 @@ pub fn show(a: &Args, out: &mut String) -> R<()> {
     Ok(())
 }
 
-/// `quiet diff [PATH] [FROM [TO]]`: from a change or time (the last change without it) to another, or to the files as they are now.
+/// `halo-note --cli diff [PATH] [FROM [TO]]`: from a change or time (the last change without it) to another, or to the files as they are now.
 pub fn diff(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
     let (link, rel) = locate(&home, a.pos.first().map(String::as_str), a.get("in"))?;
@@ -347,7 +347,7 @@ fn write_and_sync(home: &Home, link: &Link, writes: &[(String, Option<Vec<u8>>)]
     Ok(())
 }
 
-/// `quiet restore PATH --at TIME [--exact] [--dry-run]`: a file or folder as it was then, files
+/// `halo-note --cli restore PATH --at TIME [--exact] [--dry-run]`: a file or folder as it was then, files
 /// removed since included; files made since stay unless --exact. The restoring goes up as a new change.
 pub fn restore_at(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
@@ -358,7 +358,7 @@ pub fn restore_at(a: &Args, out: &mut String) -> R<()> {
     let c = &h.commits[i];
     let keep = keeper(a, &rel);
     let r = h.restore(i, &keep, a.has("exact")).map_err(said)?;
-    if r.empty && !rel.is_empty() { return Err(fail("not_found", format!("{rel} wasn't there at {}", crate::sync::fmt_time(c.time_ms))).hint("`quiet log PATH` shows when it was")) }
+    if r.empty && !rel.is_empty() { return Err(fail("not_found", format!("{rel} wasn't there at {}", crate::sync::fmt_time(c.time_ms))).hint("`halo-note --cli log PATH` shows when it was")) }
     let dry = a.has("dry-run");
     if !dry { write_and_sync(&home, &link, &r.writes)?; }
     if a.has("json") { *out += &format!("{}\n", json!({ "commit": c.id, "time": c.time_ms, "restored": r.back, "removed": r.gone, "dry_run": dry })); return Ok(()) }
@@ -370,11 +370,11 @@ pub fn restore_at(a: &Args, out: &mut String) -> R<()> {
     Ok(())
 }
 
-/// `quiet blame DOC [--limit N]`: who last changed each block, from which device, when.
+/// `halo-note --cli blame DOC [--limit N]`: who last changed each block, from which device, when.
 pub fn blame(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
     let (link, rel) = locate(&home, a.pos.first().map(String::as_str), a.get("in"))?;
-    if rel.is_empty() || link.path.join(&rel).is_dir() { return Err(fail("usage", "quiet blame DOC: a page, not a folder")) }
+    if rel.is_empty() || link.path.join(&rel).is_dir() { return Err(fail("usage", "halo-note --cli blame DOC: a page, not a folder")) }
     let h = open(&home, &link)?;
     let (rows, labels) = h.blame(&rel, a.get("limit").and_then(|n| n.parse().ok()).unwrap_or(60usize)).map_err(|e| match e.downcast_ref::<Problem>() {
         Some(p) if p.code == "no_history" => fail("no_history", format!("{rel} has no versions in the cloud yet")),
@@ -393,8 +393,8 @@ pub fn blame(a: &Args, out: &mut String) -> R<()> {
     Ok(())
 }
 
-/// `quiet revert CHANGE [PATH] [--take PATH]… [--dry-run]` or `quiet revert --batch ID`: undo a change, or every
-/// change an agent's round (its `Quiet-By:` batch) made, as a new change. A file changed since is merged
+/// `halo-note --cli revert CHANGE [PATH] [--take PATH]… [--dry-run]` or `halo-note --cli revert --batch ID`: undo a change, or every
+/// change an agent's round (its `Halo-By:` batch) made, as a new change. A file changed since is merged
 /// block by block (a page); where that can't be done it is listed and left, unless --take names it.
 pub fn revert(a: &Args, out: &mut String) -> R<()> {
     let home = Home::new();
@@ -404,7 +404,7 @@ pub fn revert(a: &Args, out: &mut String) -> R<()> {
     let h = open(&home, &link)?;
     let undo = match batch {
         Some(b) => Undo::Batch(b.to_string()),
-        None => Undo::Change(find(&h, a.pos.first().ok_or_else(|| fail("usage", "quiet revert CHANGE [PATH] | quiet revert --batch ID").hint("CHANGE: an id from `quiet log`, @0 for the last"))?)?),
+        None => Undo::Change(find(&h, a.pos.first().ok_or_else(|| fail("usage", "halo-note --cli revert CHANGE [PATH] | halo-note --cli revert --batch ID").hint("CHANGE: an id from `halo-note --cli log`, @0 for the last"))?)?),
     };
     let take: Vec<&String> = a.all("take").iter().collect();
     let r = h.revert(&undo, &keeper(a, &rel), &|p| take.iter().any(|t| p == t.as_str() || under(p, t))).map_err(said)?;

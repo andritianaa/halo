@@ -6,14 +6,14 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-with tempfile.TemporaryDirectory(prefix="quiet-three-pane-") as tmp:
+with tempfile.TemporaryDirectory(prefix="halo-three-pane-") as tmp:
     root = Path(tmp)
     book = root / "book"
-    (book / ".quiet").mkdir(parents=True)
-    (book / ".quiet" / "preferences.json").write_text(json.dumps({
+    (book / ".halo").mkdir(parents=True)
+    (book / ".halo" / "preferences.json").write_text(json.dumps({
         "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False,
     }))
-    (book / ".quiet" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": "asc"}))
+    (book / ".halo" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": "asc"}))
     for volume, chapter in [("A", "One"), ("B", "Two")]:
         (book / volume).mkdir()
         (book / volume / f"{chapter}.md").write_text(f"# {chapter}\n\nOpening of {chapter}.\n")

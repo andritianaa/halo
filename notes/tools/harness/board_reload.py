@@ -11,7 +11,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-root = scratch_dir("quiet-board-reload-")
+root = scratch_dir("halo-board-reload-")
 source = root / "source"
 (source / "docs").mkdir(parents=True)
 uid = "aaaaaaaa-0000-0000-0000-000000000001"

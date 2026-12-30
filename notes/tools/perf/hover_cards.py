@@ -1,9 +1,9 @@
 """Hovering folder cards, measured: tools/harness/examples/hover-cards.txt on the library it needs, one run per binary.
 
-usage: python3 tools/perf/hover_cards.py <quiet_md> [<quiet_md>...]   (built with --features devtools)
+usage: python3 tools/perf/hover_cards.py <halo_notes> [<halo_notes>...]   (built with --features devtools)
 The script hovers two album cards of gen_gallery.py's Gallery/ in the 15,000-note vault (docs/PERFORMANCE.md,
 "Folder pages"); on any other library it stops at `row Gallery` (exit 3). The vault is made once, in
-$TMPDIR/perf/hover-vault (QUIET_PERF_VAULT for another), and copied fresh for each run by run.py.
+$TMPDIR/perf/hover-vault (HALO_NOTES_PERF_VAULT for another), and copied fresh for each run by run.py.
 For each binary, the frames drawn from the first move onto a card on (FDL_FRAMES), as docs/PERFORMANCE.md's
 hover table has them: draw P50, P90, P99 and worst, the draws over 8.3 ms (a 120 Hz frame), and the median of
 the instructions retired a frame (minstr, which unlike the time doesn't move with the core or the load).
@@ -15,7 +15,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 repo = os.path.dirname(os.path.dirname(here))
 bins = sys.argv[1:]
 if not bins: sys.exit(__doc__)
-vault = os.environ.get('QUIET_PERF_VAULT') or os.path.join(tempfile.gettempdir(), 'perf', 'hover-vault')
+vault = os.environ.get('HALO_NOTES_PERF_VAULT') or os.path.join(tempfile.gettempdir(), 'perf', 'hover-vault')
 if not os.path.isdir(os.path.join(vault, 'Gallery')):
     print(f'making the vault in {vault} (a few minutes, once)', flush=True)
     subprocess.run([sys.executable, os.path.join(here, 'gen_library.py'), '--vault', '15000', vault], check=True, stdout=subprocess.DEVNULL)
@@ -24,7 +24,7 @@ FRAME = re.compile(rb'devtools: frame-time [\d.]+ draw ([\d.]+) gap [\d.]+ minst
 def pct(xs, p): return xs[min(len(xs) - 1, int(len(xs) * p))] if xs else float('nan')
 failed = 0
 for i, b in enumerate(bins):
-    work = tempfile.mkdtemp(prefix=f'quiet-hover-{i}-')
+    work = tempfile.mkdtemp(prefix=f'halo-hover-{i}-')
     env = dict(os.environ, FDL_BIN=os.path.abspath(b), FDL_FRAMES='1')
     r = subprocess.run([sys.executable, os.path.join(repo, 'tools', 'harness', 'run.py'), os.path.join(repo, 'tools', 'harness', 'examples', 'hover-cards.txt'), vault, work], env=env)
     lp = os.path.join(work, 'log'); log = open(lp, 'rb').read() if os.path.exists(lp) else b''

@@ -164,7 +164,7 @@ impl IosApplicationState {
         self.open_urls.with(|callback| callback(urls));
     }
 
-    /// quiet.md: a Home Screen quick action (UIApplicationShortcutItem) goes to `on_open_urls`
+    /// Halo notes: a Home Screen quick action (UIApplicationShortcutItem) goes to `on_open_urls`
     /// as its type, which the app picks so that no link could carry it.
     fn perform_shortcut(&self, item: &NSObject) {
         let kind: Option<Retained<NSString>> = unsafe { msg_send![item, type] };
@@ -207,7 +207,7 @@ impl SceneConnectionOptions {
         #[unsafe(method_family = none)]
         fn user_activities(&self) -> Option<Retained<NSSet<NSUserActivity>>>;
 
-        // quiet.md: the Home Screen quick action the app was launched from, if any.
+        // Halo notes: the Home Screen quick action the app was launched from, if any.
         #[unsafe(method(shortcutItem))]
         #[unsafe(method_family = none)]
         fn shortcut_item(&self) -> Option<Retained<NSObject>>;
@@ -301,7 +301,7 @@ define_class!(
             unsafe { msg_send![super(this), init] }
         }
 
-        // quiet.md: a quick action picked while the app was running.
+        // Halo notes: a quick action picked while the app was running.
         #[unsafe(method(windowScene:performActionForShortcutItem:completionHandler:))]
         fn perform_action_for_shortcut_item(
             &self,
@@ -354,7 +354,7 @@ define_class!(
                     application.continue_user_activity(&activity);
                 }
             }
-            // quiet.md: launched from a quick action (UIKit then skips performActionForShortcutItem).
+            // Halo notes: launched from a quick action (UIKit then skips performActionForShortcutItem).
             if let Some(item) = options.shortcut_item() {
                 application.perform_shortcut(&item);
             }

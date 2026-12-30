@@ -1,4 +1,4 @@
-//! [`QuietCloud`]: one library in Quiet's cloud as a [`SyncRemote`], so
+//! [`HaloCloud`]: one library in Halo notes's cloud as a [`SyncRemote`], so
 //! [`engine::sync`](super::super::engine::sync) runs on it unchanged. All the
 //! work of trees and commits happens here; the service only stores objects
 //! and guards the head.
@@ -19,18 +19,18 @@ use std::sync::{Arc, Mutex};
 /// Who is syncing: the account's session and this device.
 #[derive(Clone, Debug)]
 pub struct Session {
-    /// `https://api.quiet.md` (no trailing slash).
+    /// `https://api.halo.invalid` (no trailing slash).
     pub base: String,
     /// Empty in the browser, where the session is a cookie the page can't read.
     pub token: String,
     /// FORMAT 6's device id and the name the person knows it by.
     pub device_id: String,
     pub device_name: String,
-    /// `<version>/<platform>` (`Quiet-App`).
+    /// `<version>/<platform>` (`Halo-App`).
     pub app: String,
 }
 
-pub struct QuietCloud {
+pub struct HaloCloud {
     http: Arc<dyn Http + Send + Sync>,
     session: Session,
     library: String,
@@ -96,7 +96,7 @@ fn take_fed(base: &str, library: &str, from: Option<&str>) -> Option<(Changes, V
 /// Services (by address) that answered `no route` to `/commit` or `/changes`: not asked again in this process.
 static LEGACY: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
-/// Downloads at once in a batch of files ([`QuietCloud::blobs`]): each request is a Worker of its
+/// Downloads at once in a batch of files ([`HaloCloud::blobs`]): each request is a Worker of its
 /// own on the service, whose R2 reads go six at a time (32 files ~1 s), so side by side is what
 /// makes a first download fast. A computer eight (the engine's batch, 32 MB at most, split eight
 /// ways), a phone four.
@@ -109,7 +109,7 @@ pub const PARALLEL: usize = 4;
 /// stays (the next try asks what's missing).
 const UPLOAD_PART_BYTES: u64 = 4 * 1024 * 1024;
 
-/// A first upload's requests side by side ([`QuietCloud::upload_all`]): each is a Worker of its
+/// A first upload's requests side by side ([`HaloCloud::upload_all`]): each is a Worker of its
 /// own on the service, whose R2 writes go six at a time, so 40 small objects take ~1.7 s whatever
 /// their bytes; eight at once go about seven times as fast (staging, 2026-12-08). Fewer on a phone
 /// (its radio and memory), one in the browser (a worker's requests are synchronous there).
@@ -120,7 +120,7 @@ pub const UPLOAD_PARALLEL: usize = 3;
 #[cfg(target_family = "wasm")]
 pub const UPLOAD_PARALLEL: usize = 1;
 
-/// Contents fetched ahead by blob id, taken (and let go of) by the next [`QuietCloud::blobs`] that
+/// Contents fetched ahead by blob id, taken (and let go of) by the next [`HaloCloud::blobs`] that
 /// wants them. The browser's sync worker can't make requests side by side from the engine (its
 /// requests are synchronous), so it fetches a first download's next batches with several async
 /// requests between the engine's steps ([`Ahead::keep`]) and the engine finds them here. One per
@@ -158,12 +158,12 @@ impl Ahead {
 /// What a one-request push came to when it didn't move the head.
 enum Pushed { Moved, Unsupported, Missing }
 
-/// How a request of [`QuietCloud::upload_all`] is getting on: part `i`, `w` bytes of its body out; part `i` stored.
+/// How a request of [`HaloCloud::upload_all`] is getting on: part `i`, `w` bytes of its body out; part `i` stored.
 enum Up { Sent(usize, u64), Done(usize) }
 
-impl QuietCloud {
+impl HaloCloud {
     pub fn new(http: Arc<dyn Http + Send + Sync>, session: Session, library: &str) -> Self {
-        QuietCloud { http, session, library: library.into(), cache: Mutex::default(), disk: None, chunked: Mutex::default(), primed: Mutex::default(), pulled: Mutex::default(), inline: Mutex::default(), tried: Mutex::default(), stop: None, ahead: None, next: Mutex::default(), codec: Codec::Plain, located: Arc::default(), heights: Mutex::default(), floor: Mutex::default() }
+        HaloCloud { http, session, library: library.into(), cache: Mutex::default(), disk: None, chunked: Mutex::default(), primed: Mutex::default(), pulled: Mutex::default(), inline: Mutex::default(), tried: Mutex::default(), stop: None, ahead: None, next: Mutex::default(), codec: Codec::Plain, located: Arc::default(), heights: Mutex::default(), floor: Mutex::default() }
     }
 
     /// An encrypted library: objects sealed and opened with `vault`'s keys (cloud-e2ee.md §3).
@@ -753,7 +753,7 @@ impl QuietCloud {
         Ok(got)
     }
 
-    /// [`QuietCloud::batch_blobs`] for one request's worth. A request that times out or is cut
+    /// [`HaloCloud::batch_blobs`] for one request's worth. A request that times out or is cut
     /// off (a slow link: a phone fetching pictures across the world at 50 KB/s never got a 16 MB
     /// answer inside the timeout, and started the same batch over each time) is asked again as
     /// two of half the size, down to one object a request; what came is kept.
@@ -790,7 +790,7 @@ impl QuietCloud {
 /// How many commits above the highest seen a new head is followed down to it (beyond, the height alone: a device long offline).
 const ANCESTRY_WALK: u64 = 256;
 
-impl SyncRemote for QuietCloud {
+impl SyncRemote for HaloCloud {
     fn head(&self, _branch: &str) -> Result<Option<Sha>> {
         if let Some(h) = self.primed.lock().unwrap().take() { return self.check_head(h.as_deref()) }
         let h = self.head_seq()?.commit;
@@ -872,12 +872,12 @@ impl SyncRemote for QuietCloud {
         #[cfg(not(target_family = "wasm"))]
         if self.ahead.is_none() {
             let small: Vec<Sha> = { let ch = self.chunked.lock().unwrap(); shas.iter().filter(|s| !ch.contains_key(*s)).cloned().collect() };
-            let mut c = QuietCloud::new(self.http.clone(), self.session.clone(), &self.library).with_stop(self.stop.clone());
+            let mut c = HaloCloud::new(self.http.clone(), self.session.clone(), &self.library).with_stop(self.stop.clone());
             (c.codec, c.located) = (self.codec.clone(), self.located.clone());
             let (tx, rx) = std::sync::mpsc::channel();
             // What came with `/changes` is here already (blobs takes it then).
             let want: Vec<Sha> = { let inline = self.inline.lock().unwrap(); small.iter().filter(|s| !inline.contains_key(*s)).cloned().collect() };
-            if std::thread::Builder::new().name("quiet-prefetch".into()).spawn(move || { let _ = tx.send(c.small_blobs(&want)); }).is_ok() {
+            if std::thread::Builder::new().name("halo-prefetch".into()).spawn(move || { let _ = tx.send(c.small_blobs(&want)); }).is_ok() {
                 *self.next.lock().unwrap() = Some((small, rx));
             }
         }
@@ -934,7 +934,7 @@ impl SyncRemote for QuietCloud {
     }
 }
 
-impl QuietCloud {
+impl HaloCloud {
     /// `changes` on `parent` up and the head moved to them; `sent` (a first upload): in small requests, told after each.
     fn put(&self, parent: Option<&str>, changes: &[(String, Option<Vec<u8>>)], message: &str, sent: Option<&dyn Fn(Sent)>) -> Result<Sha> {
         // None until this push's commit is made: an error before that leaves no commit to look for.

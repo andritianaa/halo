@@ -432,7 +432,7 @@ fn renderer_image_end(data: &[u8], bi: usize) -> Option<(usize, usize, usize)> {
         _ => return None,
     };
     let end_data = start.checked_add(len)?;
-    // quiet: the released tokenizer doesn't tell where it stopped; its `EI` is the next thing after the data.
+    // halo: the released tokenizer doesn't tell where it stopped; its `EI` is the next thing after the data.
     let mut end = end_data;
     while tail.get(end).is_some_and(|b| is_ws(*b)) {
         end += 1;

@@ -12,7 +12,7 @@ initial, target = ('loose', 'compact') if reverse else ('compact', 'loose')
 assert case in ('both', 'line', 'gap')
 with tempfile.TemporaryDirectory() as temp:
     src = Path(temp)/'library'
-    meta = src/'.quiet'
+    meta = src/'.halo'
     device = str(uuid.uuid4())
     folder = '读书卡片'
     (src/folder).mkdir(parents=True)
@@ -54,7 +54,7 @@ wait 1200
 shot {target}
 """)
     subprocess.run([sys.executable,Path(__file__).with_name('run.py'),steps,src,out],check=True)
-    prefs = json.loads((out/'lib/.quiet/preferences.json').read_text())
+    prefs = json.loads((out/'lib/.halo/preferences.json').read_text())
     assert prefs['line_height'] == (initial if case == 'gap' else target)
     assert prefs['para_gap'] == (initial if case == 'line' else target)
     for i in range(1,7):

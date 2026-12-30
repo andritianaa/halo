@@ -76,7 +76,7 @@ mod source_map;
 pub use parsed::{ParseOptions, ParsedDiagram, parse};
 
 /// A flowchart's model, as Pele's JavaScript API hands it out (`model.nodes`, `model.edges`,
-/// `model.subgraphs`): what a converter reads alongside the SVG (Quiet: local change, see
+/// `model.subgraphs`): what a converter reads alongside the SVG (Halo notes: local change, see
 /// README.md).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlowchartModel {

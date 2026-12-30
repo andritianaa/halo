@@ -69,7 +69,7 @@ pub fn font_changed(cx: &mut App) {
         }
     }
 }
-/// The app coming forward: preferences `quiet settings --set` wrote meanwhile take over (and
+/// The app coming forward: preferences `halo-note-cli settings --set` wrote meanwhile take over (and
 /// aren't overwritten by the next change made here).
 pub(crate) fn reread(this: &mut Workspace, cx: &mut Context<Workspace>) {
     if !crate::prefs::written_elsewhere() { return }
@@ -243,6 +243,7 @@ impl Workspace {
     }
 
     pub(crate) fn open_settings(&mut self, page: Page, cx: &mut Context<Self>) {
+        let page = if page == Page::Sync && !crate::cloud::offered(cx) { Page::General } else { page };
         // Coming into 设置 opens a phone's on its list (`show_view`); a page asked for opens on that page.
         let switching = self.view != View::Settings || self.settings.read(cx).settings_page != page;
         if self.view != View::Settings { self.show_view(View::Settings, cx); }
@@ -254,6 +255,7 @@ impl Workspace {
         crate::devtools::rows_begin(window);
         let current = (self.view == View::Settings).then_some(self.settings.read(cx).settings_page);
         let in_trash = self.view == View::Trash;
+        let sync = crate::cloud::offered(cx);
         let nav_row = |page: Option<Page>, cx: &mut Context<Self>| {
             let on = if page.is_some() { page == current } else { in_trash };
             let (title, icon) = page.map_or((tr("回收站", "Trash"), "bin"), |p| (p.title(), p.icon()));
@@ -276,7 +278,7 @@ impl Workspace {
             .child(div().px(px(sb::SB_X)).flex().flex_col().gap(px(sb::ROW_GAP))
                 .child(div().h(px(sb::ROW_H)).flex().items_center().pl(px(4.))
                     .child(div().px(px(4.)).text_size(px(theme::ui_font())).line_height(px(theme::ui_font() + 7.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::sidebar_section()).child(tr("设置", "Settings"))))
-                .child(crate::design::focus::Roving::new("settings-nav", div().flex().flex_col().gap(px(sb::ROW_GAP)).children(NAV.iter().filter(|p| !(cfg!(any(mobile, target_os = "windows")) && **p == Some(Page::Agents) || cfg!(target_os = "windows") && **p == Some(Page::Changelog))).map(|p| nav_row(*p, cx)).collect::<Vec<_>>())).picks()))
+                .child(crate::design::focus::Roving::new("settings-nav", div().flex().flex_col().gap(px(sb::ROW_GAP)).children(NAV.iter().filter(|p| !(cfg!(any(mobile, target_os = "windows")) && **p == Some(Page::Agents) || cfg!(target_os = "windows") && **p == Some(Page::Changelog) || **p == Some(Page::Sync) && !sync)).map(|p| nav_row(*p, cx)).collect::<Vec<_>>())).picks()))
             .into_any_element()
     }
 
@@ -334,7 +336,7 @@ impl Workspace {
 /// verified in the background (update.rs): a small green disc with a white
 /// arrow, the size of the header's icon buttons, and one click restarts into
 /// it. Over the sidebar, beside its buttons; with the sidebar hidden, by the
-/// button that shows it again. While the helper waits for Quiet to quit, the
+/// button that shows it again. While the helper waits for Halo notes to quit, the
 /// arrow turns into a spinner. The download itself stays out of sight.
 pub(crate) fn update_pill(cx: &mut Context<Workspace>) -> Option<AnyElement> {
     use crate::design::{color, Spinner};

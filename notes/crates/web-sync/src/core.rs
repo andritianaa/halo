@@ -17,7 +17,7 @@ use fdl_core::api::sync::cloud::api::{self, Library, Usage, User};
 use fdl_core::api::sync::cloud::conflict;
 use fdl_core::api::sync::cloud::local::{self, Api, Device, Done, Home, Link, Run};
 use fdl_core::api::sync::cloud::status::{Phase, SyncState};
-use fdl_core::api::sync::cloud::{QuietCloud, now};
+use fdl_core::api::sync::cloud::{HaloCloud, now};
 use fdl_core::api::sync::engine::{Dir, Folder, Local, Outcome};
 use fdl_core::api::sync::remote::{Error, Http, Result, SyncRemote};
 use fdl_core::api::util::vfs::{self, PathExt};
@@ -92,14 +92,14 @@ pub struct Worker {
 fn other(e: impl std::fmt::Display) -> Error { Error::Local(e.to_string()) }
 
 /// The service this browser syncs with (`data`: the worker's app data, kept in OPFS): a server of
-/// the person's own when one is connected (`local::select`), else Quiet's, reached through the page's
+/// the person's own when one is connected (`local::select`), else Halo notes's, reached through the page's
 /// own origin (`origin`) with its cookie.
 pub fn server_base(data: &Path, origin: &str) -> String { local::selected(data).unwrap_or_else(|| origin.to_string()) }
 
 /// Connects this browser to a server of the person's own (cloud-self-host.md §1.3) with a connection
 /// link (`https://<server>/pair#<key or code>`): pairs, keeps the session token beside the copies
 /// (`<data>/cloud/<host>/session`, in OPFS) and syncs with it from now on. The worker starts over
-/// on it. `http` reaches the server across origins; nothing goes through quiet.md.
+/// on it. `http` reaches the server across origins; nothing goes through Halo notes.
 pub fn connect(data: &Path, http: Arc<dyn Http + Send + Sync>, link: &str) -> Result<String> {
     let c = fdl_core::api::util::app_url::Connection::parse(link).ok_or_else(|| Error::Other("not a connection link".into()))?;
     local::connect_in(&Home::at(data, &c.base), http, &c, "web")?;
@@ -119,7 +119,7 @@ impl Worker {
             states: HashMap::new(), failures: HashMap::new(), from_page: HashSet::new(), resend: HashSet::new(), done: HashSet::new(), moves: vec![], naming: HashMap::new(), names: RefCell::new(HashMap::new()) })
     }
 
-    /// The account's calls with the browser's session: a cookie for Quiet's service (app.quiet.md's
+    /// The account's calls with the browser's session: a cookie for Halo notes's service (app.halo.invalid's
     /// own `/v1`), the token kept here for a server of the person's own (cloud-self-host.md §1.3).
     pub fn api(&self) -> Api { Api { http: self.http.clone(), base: self.home.base.clone(), token: self.home.token(), app: local::app_header("web") } }
 
@@ -338,7 +338,7 @@ impl Worker {
             if top.file_name().is_some_and(|n| guides.iter().any(|g| n == *g)) { continue }
             out.extend(files_under(&top));
         }
-        // The person's files only: a library's own records (`.quiet/`: the devices' metadata, pins
+        // The person's files only: a library's own records (`.halo/`: the devices' metadata, pins
         // and order) mean nothing in a list or a zip, and come back from the cloud with a sign-in.
         out.retain(|p| !p.components().any(|c| c.as_os_str() == fdl_core::api::library::library_paths::INTERNAL));
         out.sort();
@@ -381,7 +381,7 @@ impl Worker {
     /// not the worker's own state (sync state, device, settings a library would write).
     pub fn private(&self, p: &Path) -> bool { !(p.starts_with(&self.root) || p.starts_with(LOCAL) || p.starts_with(self.home.data.join("roots"))) }
 
-    /// The libraries the page lists as folders: those whose marker (`.quiet/format.json`) has
+    /// The libraries the page lists as folders: those whose marker (`.halo/format.json`) has
     /// come, which a first download brings first, or that a sync has been through (an empty
     /// library). Not before: the app would open the empty folder as a library of its own and
     /// write a marker with a new id, the start of a conflict with the library's.
@@ -567,7 +567,7 @@ impl Worker {
 
     fn sync_inner(&mut self, id: &str, edit: bool, stop: &dyn Fn() -> bool, progress: &dyn Fn(Phase, u64, u64, Option<(u64, u64)>)) -> Result<((Done, Outcome), usize)> {
         let mut link = self.home.load().link(id).cloned().ok_or_else(|| Error::NotFound(format!("{id} isn't open here")))?;
-        // The folder is Quiet's own, made empty for the library: files in it before the first sync
+        // The folder is Halo notes's own, made empty for the library: files in it before the first sync
         // finished are a download cut short (a reload) or edits made meanwhile, put together with
         // the library (libraries opened before this was so are linked with `merge: false`).
         link.merge = true;
@@ -596,7 +596,7 @@ impl Worker {
         out
     }
 
-    fn remote(&self, lib: &str) -> Result<QuietCloud> { self.run()?.remote(lib) }
+    fn remote(&self, lib: &str) -> Result<HaloCloud> { self.run()?.remote(lib) }
 
     pub fn history(&self, lib: &str, path: &str) -> Result<Vec<FileVersion>> {
         // An encrypted folder's versions are worked out here: the service has no paths to ask about.
@@ -690,7 +690,7 @@ pub fn zip_stored(files: &[ZipFile]) -> Vec<u8> {
 fn sanitize(name: &str) -> String {
     let s: String = name.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '-' } else { c }).collect();
     let s = s.trim().trim_end_matches(['.', ' ']).to_string();
-    if s.is_empty() || s == "." || s == ".." { "Quiet".into() } else { s }
+    if s.is_empty() || s == "." || s == ".." { "Halo notes".into() } else { s }
 }
 
 #[cfg(test)]

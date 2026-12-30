@@ -161,7 +161,7 @@ impl Page {
 /// The sidebar list, one evenly spaced run (ten rows need no unlabelled
 /// groups); `None` is 回收站 (its own view, shown with this sidebar). 更新日志
 /// sits by 关于, which says where updates stand. Agent is left out on Windows: its steps install
-/// Quiet's own skill and command, which halo-note does not ship; so is
+/// Halo notes's own skill and command, which halo-note does not ship; so is
 /// 更新日志, the versions of the app it was made from.
 pub(crate) const NAV: [Option<Page>; 10] = [Some(Page::General), Some(Page::Appearance), Some(Page::Editing), Some(Page::Agents), Some(Page::Shortcuts), Some(Page::Sync), Some(Page::Privacy), None, Some(Page::Changelog), Some(Page::About)];
 
@@ -422,7 +422,7 @@ pub(crate) fn sample_page(t: &themes::Theme, s: f32) -> Div {
         .border_1().border_color(st.color("code.border").unwrap_or_else(|| st.token("code_chip_border"))).font_family(mono.clone()).text_color(st.color("code.color").unwrap_or(text)).child(s);
     let para = p(div().flex().flex_wrap().items_center())
         .child(tr("Halo notes 是一款", "Halo notes is a "))
-        .child(div().font_weight(FontWeight(st.num("strong.weight"))).text_color(st.color("strong.color").unwrap_or(text)).child(tr("安静的本地笔记应用", "quiet, local notes app")))
+        .child(div().font_weight(FontWeight(st.num("strong.weight"))).text_color(st.color("strong.color").unwrap_or(text)).child(tr("安静的本地笔记应用", "calm, local notes app")))
         .child(tr("，", ", "))
         .child(tr("文档就是电脑上的文件。", "your notes are files. "))
         .child(tr("输入 ", "Type "))

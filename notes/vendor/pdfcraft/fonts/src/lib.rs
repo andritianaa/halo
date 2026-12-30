@@ -105,7 +105,7 @@ pub fn wrap_with(text: &str, size: f64, width: f64, measure: impl Fn(&str, f64) 
         // No word is on the line yet; an empty word (a leading space) still starts it.
         let mut fresh = true;
         for word in para.split(' ') {
-            // quiet: Chinese and Japanese break between any two characters.
+            // halo: Chinese and Japanese break between any two characters.
             if word.chars().any(is_ideograph) {
                 for (k, seg) in cjk_segments(word).into_iter().enumerate() {
                     let gap = if k == 0 && !fresh { space } else { 0.0 };
@@ -167,10 +167,10 @@ pub fn wrap_with(text: &str, size: f64, width: f64, measure: impl Fn(&str, f64) 
     lines
 }
 
-/// quiet: a character a line may break on either side of.
+/// halo: a character a line may break on either side of.
 fn is_ideograph(c: char) -> bool { matches!(u32::from(c), 0x2E80..=0x9FFF | 0xF900..=0xFAFF | 0xFF00..=0xFF60 | 0x20000..=0x3FFFF) }
 
-/// quiet: what of a word stays together: a run of letters, an ideograph with the closing mark after it
+/// halo: what of a word stays together: a run of letters, an ideograph with the closing mark after it
 /// or the opening one before it.
 fn cjk_segments(word: &str) -> Vec<&str> {
     let closing = |c: char| "，。、；：？！）】》」』〉”’…—,.;:?!)]}".contains(c);

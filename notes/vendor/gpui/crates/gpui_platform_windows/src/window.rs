@@ -58,7 +58,7 @@ pub struct WindowsWindowState {
 
     pub callbacks: Callbacks,
     pub frame_signal: Arc<PlatformFrameSignal>,
-    /// quiet.md: the vsync thread invalidates the window only while this is set (`want_frame`).
+    /// Halo notes: the vsync thread invalidates the window only while this is set (`want_frame`).
     pub frame_wanted: Arc<AtomicBool>,
     pub input_handler: Cell<Option<PlatformInputHandler>>,
     pub ime_enabled: Cell<bool>,
@@ -105,7 +105,7 @@ pub(crate) struct WindowsWindowInner {
     system_settings: WindowsSystemSettings,
     pub(crate) handle: AnyWindowHandle,
     pub(crate) hide_title_bar: bool,
-    /// quiet.md: Windows 10 window without a system title bar: the client area covers the
+    /// Halo notes: Windows 10 window without a system title bar: the client area covers the
     /// whole window (see `WindowsWindow::new`).
     pub(crate) frameless: bool,
     pub(crate) is_movable: bool,
@@ -540,7 +540,7 @@ impl WindowsWindow {
         .or_else(WindowsDisplay::primary_monitor)
         .context("failed to find any monitor")?;
         let appearance = system_appearance().unwrap_or_default();
-        // quiet.md: Windows 10 draws its 1px window border only around the non-client frame. A
+        // Halo notes: Windows 10 draws its 1px window border only around the non-client frame. A
         // window that takes back just the caption's room keeps the frame on the left, right and
         // bottom, so the border shows on those three edges and not on top: dark lines on a dark
         // system theme (tauri#16304, zed#63812). There the client area covers the whole window
@@ -601,7 +601,7 @@ impl WindowsWindow {
 
         register_drag_drop(&this)?;
         if frameless {
-            // quiet.md: a one-pixel glass ring under the content keeps the DWM shadow
+            // Halo notes: a one-pixel glass ring under the content keeps the DWM shadow
             // of a window whose client area covers it all; the content hides the ring's lines.
             let margins = MARGINS { cxLeftWidth: 1, cxRightWidth: 1, cyTopHeight: 1, cyBottomHeight: 1 };
             unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.log_err();
@@ -1102,7 +1102,7 @@ impl PlatformWindow for WindowsWindow {
             .set(Some(callback));
     }
 
-    // quiet.md: the vsync thread sleeps until a window wants a frame (see `want_frame`).
+    // Halo notes: the vsync thread sleeps until a window wants a frame (see `want_frame`).
     fn frame_waker(&self) -> Option<Rc<dyn Fn()>> {
         let wanted = self.state.frame_wanted.clone();
         Some(Rc::new(move || want_frame(&wanted)))
@@ -1120,7 +1120,7 @@ impl PlatformWindow for WindowsWindow {
             .log_err();
     }
 
-    // quiet.md: also outside tests, for the release self-test and scripted captures.
+    // Halo notes: also outside tests, for the release self-test and scripted captures.
     fn render_to_image(&self, scene: &Scene) -> anyhow::Result<image::RgbaImage> {
         self.state
             .renderer
@@ -1142,7 +1142,7 @@ impl PlatformWindow for WindowsWindow {
 
     fn set_ime_active(&self, active: bool) {
         use windows::Win32::UI::Input::Ime::{CPS_CANCEL, HIMC, IACE_CHILDREN, IACE_DEFAULT, ImmAssociateContextEx, ImmGetContext, ImmNotifyIME, ImmReleaseContext, NI_COMPOSITIONSTR};
-        // quiet.md: windows whose input method is off. Off, the window has no input context, so keys
+        // Halo notes: windows whose input method is off. Off, the window has no input context, so keys
         // reach it as WM_KEYDOWN instead of VK_PROCESSKEY; on again, it gets the default one back.
         thread_local! { static OFF: std::cell::RefCell<std::collections::HashSet<isize>> = Default::default(); }
         let hwnd = self.inner.hwnd;
@@ -1725,7 +1725,7 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
 }
 
 impl WindowsWindowInner {
-    // quiet.md: split out of `set_background_appearance` so device-lost recovery
+    // Halo notes: split out of `set_background_appearance` so device-lost recovery
     // can apply it again.
     pub(crate) fn apply_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
         let hwnd = self.hwnd;

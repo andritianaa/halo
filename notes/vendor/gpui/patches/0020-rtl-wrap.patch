@@ -1,4 +1,4 @@
-quiet.md #30: wrap right-to-left text in reading order
+Halo notes #30: wrap right-to-left text in reading order
 
 A line is shaped once and its glyphs come back in display order; cutting that
 into rows puts the end of an Arabic paragraph on its first row and breaks
@@ -28,7 +28,7 @@ index 5f586d1a9dde7a48af504c511aed124368e96a0c..f2b237639ec95e87672a9133ba72a42e
              } else {
                  SmallVec::new()
              };
-+            // quiet.md: right-to-left text is shaped in visual order, so the
++            // Halo notes: right-to-left text is shaped in visual order, so the
 +            // boundaries above cut it in the wrong places and order.
 +            if let Some(wrap_width) = wrap_width
 +                && !wrap_boundaries.is_empty()
@@ -52,7 +52,7 @@ index 5f586d1a9dde7a48af504c511aed124368e96a0c..f2b237639ec95e87672a9133ba72a42e
          }
      }
  
-+    /// quiet.md: wrap text that contains right-to-left scripts in logical
++    /// Halo notes: wrap text that contains right-to-left scripts in logical
 +    /// order: break with each character's advance taken in reading order,
 +    /// shape every row on its own (so the platform reorders within the row),
 +    /// then lay the rows end to end so the usual painting cuts them apart.
@@ -129,7 +129,7 @@ index 5f586d1a9dde7a48af504c511aed124368e96a0c..f2b237639ec95e87672a9133ba72a42e
      }
  }
 +
-+/// quiet.md: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
++/// Halo notes: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
 +/// Thaana, N'Ko and their presentation forms).
 +pub(crate) fn is_rtl(c: char) -> bool {
 +    matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF)

@@ -1,4 +1,4 @@
-ListState::keep_at: at the next layout, put a share of one item's height at a given height in the list, measuring that item and the ones above it before anything is drawn. Quiet's text zoom (⌘+ / ⌘−) changes every row's height and keeps the line being read in place in the very frame that changes them, instead of correcting the scroll a frame later (the page jittered).
+ListState::keep_at: at the next layout, put a share of one item's height at a given height in the list, measuring that item and the ones above it before anything is drawn. Halo notes's text zoom (⌘+ / ⌘−) changes every row's height and keeps the line being read in place in the very frame that changes them, instead of correcting the scroll a frame later (the page jittered).
 
 diff --git a/crates/gpui/src/elements/list.rs b/crates/gpui/src/elements/list.rs
 index 066ed8791776bee8a149351610fa0cb7cade9a28..f41ed036eb6d8092df3b334aa91f505c2f7e96ec 100644

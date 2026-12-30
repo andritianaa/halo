@@ -1,4 +1,4 @@
-//! Files opened while Quiet runs go to the copy already running (#436). Windows'
+//! Files opened while Halo notes runs go to the copy already running (#436). Windows'
 //! Open With and Linux's desktop entry start a new process for each file; macOS
 //! sends them to the running app itself (`on_open_urls`), so this is Windows and Linux only.
 //! Every copy listens (a named pipe, or a socket in `$XDG_RUNTIME_DIR`), one per user,
@@ -8,10 +8,10 @@
 
 /// Sent by a copy started with nothing: the running one brings its window forward (`Incoming::deliver`).
 #[cfg(any(windows, target_os = "linux"))]
-pub const SHOW: &str = "quiet:show";
+pub const SHOW: &str = "halo:show";
 /// Sent by a copy the system started at login (autostart) while one runs: nothing to do, only to find it there.
 #[cfg(any(windows, target_os = "linux"))]
-pub const HERE: &str = "quiet:here";
+pub const HERE: &str = "halo:here";
 
 /// What came from copies started later, for `Incoming::deliver`.
 #[cfg(any(windows, target_os = "linux"))]
@@ -29,7 +29,7 @@ fn decode(bytes: &[u8]) -> Vec<String> {
 fn key(user: &str, program: &str, home: &str) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(format!("{user}\0{program}\0{home}"));
-    format!("quiet-md-{}", digest[..8].iter().map(|b| format!("{b:02x}")).collect::<String>())
+    format!("halo-notes-{}", digest[..8].iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
 #[cfg(any(windows, target_os = "linux"))]
@@ -40,7 +40,7 @@ fn own_key() -> String {
     #[cfg(windows)]
     let program = program.to_lowercase();
     let user = std::env::var("USERNAME").or_else(|_| std::env::var("USER")).unwrap_or_default();
-    let home = std::env::var_os("QUIET_MD_HOME").map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
+    let home = std::env::var_os("HALO_NOTES_HOME").map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     key(&user, &program, &home)
 }
 
@@ -185,7 +185,7 @@ mod tests {
 
     #[test]
     fn handoff_round_trips() {
-        let args: Vec<String> = [r"C:\Users\韩梅梅\笔记\会议 记录.md", "/home/u/Notes/naïve 📝.md", "quietmd://open?path=a%20b"].map(String::from).into();
+        let args: Vec<String> = [r"C:\Users\韩梅梅\笔记\会议 记录.md", "/home/u/Notes/naïve 📝.md", "halonotes://open?path=a%20b"].map(String::from).into();
         assert_eq!(super::decode(&super::encode(&args)), args);
         assert!(super::decode(&super::encode(&[])).is_empty());
         // a broken path is dropped, the rest kept
@@ -194,11 +194,11 @@ mod tests {
 
     #[test]
     fn one_name_per_user_program_and_library() {
-        let k = super::key("u", "/opt/Quiet.AppImage", "");
-        assert_eq!(k, super::key("u", "/opt/Quiet.AppImage", ""));
-        assert!(k.starts_with("quiet-md-") && k.len() == 25 && k.is_ascii());
-        assert_ne!(k, super::key("v", "/opt/Quiet.AppImage", ""));
+        let k = super::key("u", "/opt/Halo notes.AppImage", "");
+        assert_eq!(k, super::key("u", "/opt/Halo notes.AppImage", ""));
+        assert!(k.starts_with("halo-notes-") && k.len() == 27 && k.is_ascii());
+        assert_ne!(k, super::key("v", "/opt/Halo notes.AppImage", ""));
         assert_ne!(k, super::key("u", "/opt/Other.AppImage", ""));
-        assert_ne!(k, super::key("u", "/opt/Quiet.AppImage", "/tmp/lib"));
+        assert_ne!(k, super::key("u", "/opt/Halo notes.AppImage", "/tmp/lib"));
     }
 }

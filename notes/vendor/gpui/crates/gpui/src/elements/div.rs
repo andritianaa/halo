@@ -699,7 +699,7 @@ impl Interactivity {
     where
         Self: Sized,
     {
-        // quiet.md: checked in the app's tests too (test-support), which build without debug
+        // Halo notes: checked in the app's tests too (test-support), which build without debug
         // assertions: a second listener silently replaced the first in a release build.
         if cfg!(any(debug_assertions, feature = "test-support")) {
             assert!(
@@ -3497,7 +3497,7 @@ impl Interactivity {
                         }
                         _ => Pixels::ZERO,
                     };
-                    // quiet.md: a container that scrolls on one axis only takes
+                    // Halo notes: a container that scrolls on one axis only takes
                     // gestures that lean its way. Otherwise a mouse wheel over a
                     // wide table turned into sideways scrolling, and a trackpad
                     // swipe's small sideways drift slid the table while the page

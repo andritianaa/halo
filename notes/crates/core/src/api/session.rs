@@ -121,7 +121,7 @@ pub enum Mark { Bold, Italic, Underline, Strike, Code }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Paste<'a> { pub plain: bool, pub text: Option<&'a str>, pub docxml: Option<&'a str>, pub markdown: Option<&'a str>, pub html: Option<&'a str> }
 
-/// What the clipboard is given for the selection: plain text, HTML for other programs, the blocks for Quiet.
+/// What the clipboard is given for the selection: plain text, HTML for other programs, the blocks for Halo notes.
 pub struct Copied { pub text: String, pub html: String, pub blocks: Vec<Block> }
 
 /// 格式化 / 压缩 JSON's outcome (`format_json`).
@@ -375,7 +375,7 @@ impl DocSession {
 
     // ---- inserting
 
-    /// The clipboard pasted, its best form for where the caret is: Quiet's own blocks, a board, Markdown,
+    /// The clipboard pasted, its best form for where the caret is: Halo notes's own blocks, a board, Markdown,
     /// HTML (unless it only restates the text, so Markdown in it still converts), the text.
     pub fn paste(&mut self, p: Paste) {
         let c = &mut self.core;

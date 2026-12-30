@@ -23,7 +23,7 @@ impl Brand {
 pub enum SavedParent { Folder { token: String }, Wiki { space: String, node: String } }
 
 /// What a page's metadata says of its Feishu counterpart: kept in Meta (field `feishu`), so a
-/// device the folder comes to through Quiet's cloud uses the same node instead of making one.
+/// device the folder comes to through Halo notes's cloud uses the same node instead of making one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageLink {
     #[serde(default)]

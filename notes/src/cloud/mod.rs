@@ -2,18 +2,18 @@
 //! [`Cloud`] global that the interface reads and asks things of. The runtime
 //! behind it (a sync loop per folder, file watching, the live feed) is
 //! [`runtime`], its glue to the app `desktop`, the browser sign-in [`auth`];
-//! what it shares with `quiet sync` (the session in the keychain, the links,
+//! what it shares with `halo-note --cli sync` (the session in the keychain, the links,
 //! one sync of a folder) is `fdl_core::remote::cloud::local`.
 //!
 //! The interface never talks to the service: it reads [`Cloud::status`]
 //! (re-rendering on `cx.observe_global::<Cloud>`) and calls the actions
 //! below, which return at once and report through the status.
 //!
-//! `QUIET_CLOUD_FAKE=<state>` fills the status with a made-up one and makes
+//! `HALO_NOTES_CLOUD_FAKE=<state>` fills the status with a made-up one and makes
 //! the actions play along without a network, for building and checking the
 //! interface: `signed-out`, `signing-in`, `synced`, `syncing`, `attention`,
-//! `offline`, `expired`, `full`. `QUIET_CLOUD_API` points the runtime at another
-//! service (staging: `https://staging.api.quiet.md`).
+//! `offline`, `expired`, `full`. `HALO_NOTES_CLOUD_API` points the runtime at another
+//! service (staging: `https://staging.api.halo.invalid`).
 
 
 #[cfg(not(target_family = "wasm"))]
@@ -36,7 +36,7 @@ use web as backend;
 pub mod ui;
 
 /// Who vouches for the person when signing in: Google, Apple, or a code sent to their email
-/// (asked for and typed in the app, `ui::email`; the web client's own pages on app.quiet.md).
+/// (asked for and typed in the app, `ui::email`; the web client's own pages on app.halo.invalid).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider { Google, Apple, Email }
 
@@ -168,12 +168,18 @@ pub fn on_ask(answer: fn(Ask, &mut App) -> bool) { let _ = ANSWER.set(answer); }
 pub fn ask(a: Ask, cx: &mut App) -> bool { ANSWER.get().is_some_and(|f| f(a, cx)) }
 
 pub fn init(cx: &mut App) {
-    let fake = std::env::var("QUIET_CLOUD_FAKE").ok();
+    let fake = std::env::var("HALO_NOTES_CLOUD_FAKE").ok();
     let status = fake.as_deref().map(fake_status).unwrap_or_default();
-    let off = cfg!(target_family = "wasm") && !crate::platform::web_client();
+    let off = cfg!(target_family = "wasm") && !crate::platform::web_client() || !SYNC_PUBLIC && !cfg!(any(mobile, target_family = "wasm", test));
     cx.set_global(Cloud { status, fake: fake.is_some(), conflicts: HashMap::new(), conflicted: Default::default(), off, view: Default::default(), pairs: Default::default(), pop: None });
     if fake.is_none() && !off { backend::init(cx) }
 }
+
+/// Sync is not offered on computers for now: 设置 › 同步 and every way to turn it on are hidden, and nothing
+/// runs behind them (`fdl_core::remote::cloud::SYNC_PUBLIC`, the command line's too).
+pub use fdl_core::remote::cloud::SYNC_PUBLIC;
+/// Whether the interface names sync: offered, a phone or the web (which can't do without), or a made-up status.
+pub fn offered(cx: &App) -> bool { SYNC_PUBLIC || cfg!(any(mobile, target_family = "wasm")) || cx.try_global::<Cloud>().is_some_and(|c| c.fake) }
 
 /// Nothing works without sync here (iOS, as the web client): the app opens on signing in, then on
 /// the account's folders (`ui::mobile`), and holds only folders from the cloud.
@@ -187,20 +193,20 @@ pub const MOBILE_PUBLIC: bool = false;
 pub fn phones_shown() -> bool { MOBILE_PUBLIC || cfg!(mobile) }
 
 /// Whether the ways to start using a server of one's own show (cloud-self-host.md): deploying, connecting,
-/// a scanned 添加设备 code or `quietmd://` link, 添加设备 itself. On since 0.2.8; `QUIET_SELFHOST=0` hides
+/// a scanned 添加设备 code or `halonotes://` link, 添加设备 itself. On since 0.2.8; `HALO_NOTES_SELFHOST=0` hides
 /// them (in the web client `?selfhost=0` once, kept in localStorage; `?selfhost=1` shows them again).
-/// A device already on its own server keeps it, and can go back to Quiet's.
+/// A device already on its own server keeps it, and can go back to Halo notes's.
 pub fn selfhost_entries() -> bool {
     #[cfg(not(target_family = "wasm"))]
-    { static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *ON.get_or_init(|| std::env::var("QUIET_SELFHOST").map_or(true, |v| v != "0")) }
+    { static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *ON.get_or_init(|| std::env::var("HALO_NOTES_SELFHOST").map_or(true, |v| v != "0")) }
     #[cfg(target_family = "wasm")]
     {
         let Some(w) = web_sys::window() else { return true };
         let Some(s) = w.local_storage().ok().flatten() else { return true };
         let q = w.location().search().unwrap_or_default();
-        if q.contains("selfhost=0") { let _ = s.set_item("quiet.selfhost", "0"); }
-        if q.contains("selfhost=1") { let _ = s.remove_item("quiet.selfhost"); }
-        s.get_item("quiet.selfhost").ok().flatten().as_deref() != Some("0")
+        if q.contains("selfhost=0") { let _ = s.set_item("halo.selfhost", "0"); }
+        if q.contains("selfhost=1") { let _ = s.remove_item("halo.selfhost"); }
+        s.get_item("halo.selfhost").ok().flatten().as_deref() != Some("0")
     }
 }
 
@@ -227,7 +233,7 @@ impl Cloud {
     /// The folder's sync, if sync is on for it.
     pub fn folder<'a>(key: &str, cx: &'a App) -> Option<&'a FolderSync> { Self::status(cx).folders.iter().find(|f| f.key == key && f.library.is_some()) }
 
-    /// A made-up status (`QUIET_CLOUD_FAKE`) lends its folders' states to the sidebar's top-level
+    /// A made-up status (`HALO_NOTES_CLOUD_FAKE`) lends its folders' states to the sidebar's top-level
     /// folders `tops` (key, name), in order, as 设置 › 同步 does, so a harness run shows each mark.
     pub fn is_fake(cx: &App) -> bool { cx.global::<Cloud>().fake }
     pub fn lend_fake(tops: &[(String, String, PathBuf, Option<String>)], cx: &mut App) {
@@ -246,7 +252,7 @@ impl Cloud {
     /// Opens Google's page in the browser; the status goes SigningIn, then SignedIn
     /// (or back to SignedOut with [`Cloud::sign_in_error`] saying why).
     pub fn sign_in(cx: &mut App) { Self::sign_in_with(Provider::Google, cx) }
-    /// Sign in with Apple (iOS: the system's sheet; elsewhere app.quiet.md's page in the browser);
+    /// Sign in with Apple (iOS: the system's sheet; elsewhere app.halo.invalid's page in the browser);
     /// the status goes as with [`Cloud::sign_in`].
     pub fn sign_in_apple(cx: &mut App) { Self::sign_in_with(Provider::Apple, cx) }
     pub fn sign_in_with(provider: Provider, cx: &mut App) {
@@ -427,7 +433,7 @@ impl Cloud {
     pub fn moved(key: &str, path: &std::path::Path, cx: &mut App) { real!(cx, backend::moved(key, path, cx)); }
     /// A window came forward: every synced library checks its head.
     pub fn focused(cx: &mut App) { real!(cx, backend::focused(cx)); }
-    /// Quiet saved `file`: a synced folder holding it pushes it at once (not after the watcher's quiet spell).
+    /// Halo notes saved `file`: a synced folder holding it pushes it at once (not after the watcher's quiet spell).
     pub fn saved(file: &Path, cx: &mut App) { if cx.has_global::<Cloud>() { real!(cx, backend::saved(file, cx)); } }
     /// `file` is synced and another device has its library open: the editor saves sooner (0.3 s, not 0.5).
     pub fn watched(file: &Path, cx: &mut App) -> bool { cx.has_global::<Cloud>() && !cx.global::<Cloud>().fake && !cx.global::<Cloud>().off && backend::watched(file, cx) }
@@ -501,12 +507,12 @@ impl Cloud {
         if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Choose)); return }
         real!(cx, backend::use_own(cx));
     }
-    /// Back to Quiet's service (its sign-in and folders as they were).
+    /// Back to Halo notes's service (its sign-in and folders as they were).
     pub fn use_official(cx: &mut App) {
         if cx.global::<Cloud>().fake { Self::set(cx, |s| { s.setup = None; s.server = None }); return }
         real!(cx, backend::use_server(None, cx));
     }
-    /// A connection link from outside (a scanned QR code, a `quietmd://` link): the Sync page (a phone's
+    /// A connection link from outside (a scanned QR code, a `halonotes://` link): the Sync page (a phone's
     /// sign-in screen) asks whether to connect to its server.
     pub fn offer(link: &str, cx: &mut App) {
         if !selfhost_entries() { return }
@@ -540,12 +546,12 @@ impl Cloud {
     }
     /// A one-time link (and its QR code) to add another device.
     pub fn pair_device(cx: &mut App) {
-        if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_fake000000000000000000000".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_fake000000000000000000000".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false })); return }
+        if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Link { link: "https://halo-sync.han.workers.dev/pair#qp_fake000000000000000000000".into(), app_link: "halonotes://open?view=sync&connect=https%3A%2F%2Fhalo-sync.han.workers.dev%2Fpair%23qp_fake000000000000000000000".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false })); return }
         real!(cx, backend::pair_device(cx));
     }
     /// A new server key; the old link stops working.
     pub fn rotate_key(cx: &mut App) { real!(cx, backend::rotate_key(cx)); }
-    /// Brings the server to this version of Quiet.
+    /// Brings the server to this version of Halo notes.
     pub fn upgrade_server(cx: &mut App) {
         #[cfg(not(target_family = "wasm"))]
         real!(cx, backend::upgrade_server(cx));
@@ -558,7 +564,7 @@ impl Cloud {
         real!(cx, backend::dismiss_setup(cx));
     }
 
-    /// One of `QUIET_CLOUD_FAKE`'s made-up states, for the 组件库 panel.
+    /// One of `HALO_NOTES_CLOUD_FAKE`'s made-up states, for the 组件库 panel.
     pub fn sample(state: &str) -> CloudStatus { fake_status(state) }
 }
 
@@ -578,34 +584,34 @@ fn fake_status(state: &str) -> CloudStatus {
         "closed-beta" => CloudStatus { sign_in_error: Some(fdl_core::remote::cloud::api::CLOSED_BETA.into()), ..Default::default() },
         "signing-in" => CloudStatus { account: AccountState::SigningIn, ..Default::default() },
         "syncing" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Syncing { phase: Phase::FirstUpload, done: 312, total: 2048, bytes: None }, true),
+            folder("k1", "Halo.md", SyncState::Syncing { phase: Phase::FirstUpload, done: 312, total: 2048, bytes: None }, true),
             folder("k2", "Notes", SyncState::Synced { at: now - 120_000 }, true),
         ], elsewhere,
             export: Some(fdl_core::remote::cloud::api::Export { id: "x2".into(), status: "running".into(), history: true, created: now - 20_000, ready: None, expires: None, bytes: 0, files: 0, url: None }),
             ..Default::default() },
         "attention" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Attention(Reason::TooLarge { files: vec![("videos/demo.mov".into(), 3 << 30)] }), true),
+            folder("k1", "Halo.md", SyncState::Attention(Reason::TooLarge { files: vec![("videos/demo.mov".into(), 3 << 30)] }), true),
             folder("k2", "Notes", SyncState::Attention(Reason::FirstChoice), true),
             folder("k3", "Archive", SyncState::Off, false),
         ], elsewhere, ..Default::default() },
         // a first download that left one file out (12-13: stopped at 744 of 1,460 every time)
         "missing" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Attention(Reason::Missing { files: vec![("pictures/IMG_0745.heic".into(), fdl_core::remote::engine::Why::Failed("timed out".into()))] }), true),
+            folder("k1", "Halo.md", SyncState::Attention(Reason::Missing { files: vec![("pictures/IMG_0745.heic".into(), fdl_core::remote::engine::Why::Failed("timed out".into()))] }), true),
             folder("k2", "Notes", SyncState::Synced { at: now - 120_000 }, true),
         ], elsewhere, ..Default::default() },
         // a folder still end-to-end encrypted that no device here can open: 输入恢复码… in its row
         "locked" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Attention(Reason::Locked), true),
+            folder("k1", "Halo.md", SyncState::Attention(Reason::Locked), true),
             folder("k2", "Notes", SyncState::Synced { at: now - 120_000 }, true),
         ], elsewhere, ..Default::default() },
-        "offline" => CloudStatus { account, usage, folders: vec![folder("k1", "Quiet.md", SyncState::Offline, true)], elsewhere: vec![], ..Default::default() },
+        "offline" => CloudStatus { account, usage, folders: vec![folder("k1", "Halo.md", SyncState::Offline, true)], elsewhere: vec![], ..Default::default() },
         // the sign-in ran out: the folders keep working, a phone's drawer says 登录 where the account was
-        "expired" => CloudStatus { account: AccountState::Expired { email: "han.meimei@example.com".into() }, usage, folders: vec![folder("k1", "Quiet.md", SyncState::Attention(Reason::SignIn), true)], elsewhere: vec![], ..Default::default() },
+        "expired" => CloudStatus { account: AccountState::Expired { email: "han.meimei@example.com".into() }, usage, folders: vec![folder("k1", "Halo.md", SyncState::Attention(Reason::SignIn), true)], elsewhere: vec![], ..Default::default() },
         "full" => {
             // 管理空间 open: a folder whose deleted pages left their pictures behind, and one removed from the cloud
             use fdl_core::remote::cloud::api::{Ages, Amount, Duplicates, Kept, Kinds, LibrarySpace, Sized, Space, SpaceFile, Types};
             let am = |mb: u64, files: u64| Amount { bytes: mb << 20, files };
-            let notes = LibrarySpace { id: "lib-k1".into(), name: "Quiet.md".into(), deleted: None, current: am(1900, 1331),
+            let notes = LibrarySpace { id: "lib-k1".into(), name: "Halo.md".into(), deleted: None, current: am(1900, 1331),
                 kinds: Kinds { documents: am(1, 8), attachments: am(1897, 655), trash: am(2, 602), other: Amount { bytes: 40 << 10, files: 66 } },
                 history: am(148, 37),
                 largest: vec![Sized { path: ".assets/旅行视频.mov".into(), size: 210 << 20 }, Sized { path: ".assets/IMG_2041.HEIC".into(), size: 18 << 20 }, Sized { path: ".assets/扫描件.pdf".into(), size: 12 << 20 }],
@@ -621,11 +627,11 @@ fn fake_status(state: &str) -> CloudStatus {
                 users: [(".assets/IMG_2041.HEIC".to_string(), vec!["旅行/京都.md".to_string()]), (".assets/files/7c21e9/扫描件.pdf".to_string(), vec!["合同.xml".to_string()]), (".assets/6191bdf9-研究地图.png".to_string(), vec!["研究地图.xml".to_string(), "周报.md".to_string()])].into(),
                 ..Default::default() };
             let unused = [("lib-k1".to_string(), ("k1".to_string(), vec![("旧封面.png".to_string(), 6 << 20), ("截图 3.png".to_string(), 2 << 20)]))].into();
-            CloudStatus { account, usage: Some(usage), folders: vec![folder("k1", "Quiet.md", SyncState::Attention(Reason::QuotaFull), true)], elsewhere: vec![],
+            CloudStatus { account, usage: Some(usage), folders: vec![folder("k1", "Halo.md", SyncState::Attention(Reason::QuotaFull), true)], elsewhere: vec![],
                 space: Some(SpaceView { space: Some(Space { usage, libraries: vec![notes], deleted: vec![old] }), open: Some(open), unused, ..Default::default() }), ..Default::default() }
         }
         _ => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Synced { at: now - 120_000 }, true),
+            folder("k1", "Halo.md", SyncState::Synced { at: now - 120_000 }, true),
             folder("k2", "Notes", SyncState::Off, false),
         ], elsewhere, devices: vec![
             device("d1", "app", "Han’s MacBook Pro", "0.2.1", now - 60_000, true),
@@ -642,14 +648,14 @@ fn fake_status(state: &str) -> CloudStatus {
 }
 
 /// An end-to-end encrypted cloud folder this device can't name yet (no keys here): shown locked, never
-/// downloaded (under a made-up name it would come down as an empty 「Quiet」, then 「Quiet (2)」…).
+/// downloaded (under a made-up name it would come down as an empty 「Halo notes」, then 「Halo notes (2)」…).
 pub fn locked(l: &fdl_core::remote::cloud::api::Library) -> bool { l.encrypted() && l.name.is_empty() }
 
 /// Where a cloud folder named `name` goes by default: 文稿/<name>, or `<name> (2)`… when that is taken.
 /// A folder of that name holding only the guides as seeded (`guides::pristine`), synced with
 /// nothing, is not taken where it can be put away to be had back (`guides::put_away`): it makes way
-/// for the cloud folder (a phone an older build gave a 「Quiet Notes」 of guides showed the
-/// account's 「Quiet Notes」 as 「Quiet Notes (2)」).
+/// for the cloud folder (a phone an older build gave a 「Halo notes」 of guides showed the
+/// account's 「Halo notes」 as 「Halo notes (2)」).
 pub(crate) fn default_place(name: &str, cx: &App) -> PathBuf {
     let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
     let clean: String = name.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { '_' } else { c }).collect();

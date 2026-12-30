@@ -6,7 +6,7 @@
 
 use crate::l10n::tr;
 
-/// What a templates folder is called when Quiet makes one: one of `template::FOLDER_NAMES`.
+/// What a templates folder is called when Halo notes makes one: one of `template::FOLDER_NAMES`.
 pub(crate) fn folder_name() -> &'static str { tr("模板", "Templates") }
 
 /// Weekdays in Chinese for a Chinese interface.

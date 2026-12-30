@@ -6,59 +6,59 @@ use std::cell::RefCell;
 // ------------------------------------------------------------ rules
 
 #[test]
-fn only_quiet_mds_files_are_synced() {
+fn only_halo_notess_files_are_synced() {
     for p in [
         "周报.xml", "a/b/提案.md", "白板.excalidraw", "表.sqlite", "README.MD", ".gitignore",
-        ".assets/a1b2.png", ".assets/x/y.pdf", ".quiet/format.json", ".quiet/meta/device-1.json",
-        ".quiet/meta/device-1/device.json", ".quiet/meta/device-1/3f.json", ".quiet/meta/device-1/07 2.json",
-        ".quiet/trash/周报.xml", ".quiet/trash/a/b.png", ".quiet/themes/暖色.json", ".quiet/comments/device-1/3e5c.json",
+        ".assets/a1b2.png", ".assets/x/y.pdf", ".halo/format.json", ".halo/meta/device-1.json",
+        ".halo/meta/device-1/device.json", ".halo/meta/device-1/3f.json", ".halo/meta/device-1/07 2.json",
+        ".halo/trash/周报.xml", ".halo/trash/a/b.png", ".halo/themes/暖色.json", ".halo/comments/device-1/3e5c.json",
         // An Obsidian vault's attachments wherever it keeps them, and the setting that says where.
         "photo.png", "Vault/attachments/截图 1.PNG", "Vault/attachments/a.jpeg", "x/paper.pdf", "notes.markdown", "a/b.mdown",
         ".obsidian/app.json", "Vault/.obsidian/app.json",
     ] { assert!(synced(p), "{p}") }
     for p in [
-        ".quiet/history/周报/1.xml", ".quiet/history-trash/x.xml", ".quiet/index.json", ".quiet/settings.json", ".quiet/.lock",
-        ".quiet/meta/x.txt", ".quiet/trash", ".assets/thumbs/a.png", ".assets", "表.sqlite-journal", "周报.xml.1234.tmp",
+        ".halo/history/周报/1.xml", ".halo/history-trash/x.xml", ".halo/index.json", ".halo/settings.json", ".halo/.lock",
+        ".halo/meta/x.txt", ".halo/trash", ".assets/thumbs/a.png", ".assets", "表.sqlite-journal", "周报.xml.1234.tmp",
         ".DS_Store", "a/.DS_Store", "Thumbs.db", ".git/config", ".obsidian/x.md", "a/.hidden/x.xml", "notes.txt", "song.mp3", "a/main.rs",
         "node_modules/x.png", "app/node_modules/a/README.md", "a/__pycache__/x.md", "a/.hidden/x.png", ".obsidian/workspace.json",
         ".obsidian/plugins/p/app.json", "a/.hidden/.obsidian/app.json", "node_modules/v/.obsidian/app.json",
-        "a/.gitignore", "x.lock", ".quiet/trash/index.json", ".quiet/trash/index.json.v5",
-        ".quiet/meta/device-1.json.single", ".quiet/meta/device-1.tmp/07.json", ".quiet/meta/device-1.tmp/device.json",
-        ".quiet/meta/device-1/07.json.bak", ".quiet/meta/device-1/07.json.1234.tmp", ".quiet/meta/device-1/x/07.json",
-        ".quiet/comments/x.json", ".quiet/comments/device-1/a.json.1234.tmp", ".quiet/comments/device-1/x/a.json",
+        "a/.gitignore", "x.lock", ".halo/trash/index.json", ".halo/trash/index.json.v5",
+        ".halo/meta/device-1.json.single", ".halo/meta/device-1.tmp/07.json", ".halo/meta/device-1.tmp/device.json",
+        ".halo/meta/device-1/07.json.bak", ".halo/meta/device-1/07.json.1234.tmp", ".halo/meta/device-1/x/07.json",
+        ".halo/comments/x.json", ".halo/comments/device-1/a.json.1234.tmp", ".halo/comments/device-1/x/a.json",
     ] { assert!(!synced(p), "{p}") }
     // A conversion's folder is not even looked into.
-    assert!(skipped_dir(".quiet/meta/device-1.tmp") && !skipped_dir(".quiet/meta/device-1"));
+    assert!(skipped_dir(".halo/meta/device-1.tmp") && !skipped_dir(".halo/meta/device-1"));
     assert!(!skipped_dir("Vault/.obsidian") && skipped_dir("Vault/.obsidian/plugins") && skipped_dir("a/node_modules") && skipped_dir(".git") && !skipped_dir("Vault/attachments"));
 }
 
 #[test]
 fn gitignore_keeps_the_persons_rules() {
     let block = gitignore("");
-    assert!(block.starts_with("# >>> Quiet.md") && block.ends_with("# <<< Quiet.md\n") && block.contains("\n.quiet/history/\n"), "{block}");
+    assert!(block.starts_with("# >>> Halo notes") && block.ends_with("# <<< Halo notes\n") && block.contains("\n.halo/history/\n"), "{block}");
     // Added after what is there.
     assert_eq!(gitignore("node_modules/"), format!("node_modules/\n\n{block}"));
     assert_eq!(gitignore("a\n"), format!("a\n\n{block}"));
     // An old part replaced, the rest left as it was.
-    let old = "a\n# >>> Quiet.md（旧）\nold-rule\n# <<< Quiet.md\nb\n";
+    let old = "a\n# >>> Halo notes（旧）\nold-rule\n# <<< Halo notes\nb\n";
     assert_eq!(gitignore(old), format!("a\n{block}b\n"));
     assert_eq!(gitignore(&gitignore(old)), gitignore(old));
     // An end marker gone: the part ran to the end.
-    assert_eq!(gitignore("a\n# >>> Quiet.md\nold\n"), format!("a\n{block}"));
+    assert_eq!(gitignore("a\n# >>> Halo notes\nold\n"), format!("a\n{block}"));
 }
 
 #[test]
-fn the_quiet_folders_own_gitignore() {
-    let g = quiet_gitignore();
+fn the_halo_folders_own_gitignore() {
+    let g = halo_gitignore();
     for r in ["history/", "index.json", "settings.json", ".lock", "trash/index.json", "moving/", "migration.json", "*.tmp", ".DS_Store"] { assert!(g.lines().any(|l| l == r), "{r}: {g}") }
-    // Only rules for .quiet/ and for any folder; the trash itself is synced.
-    assert!(!g.contains(".quiet/") && !g.contains(".assets") && !g.lines().any(|l| l == "trash/"), "{g}");
+    // Only rules for .halo/ and for any folder; the trash itself is synced.
+    assert!(!g.contains(".halo/") && !g.contains(".assets") && !g.lines().any(|l| l == "trash/"), "{g}");
     assert!(g.ends_with('\n'));
 }
 
 #[test]
 fn titles_of_the_documents() {
-    let paths = ["方案/方案.xml", "周报.xml", ".assets/a.png", "周报.xml", ".quiet/meta/d.json", "白板.excalidraw"].map(String::from);
+    let paths = ["方案/方案.xml", "周报.xml", ".assets/a.png", "周报.xml", ".halo/meta/d.json", "白板.excalidraw"].map(String::from);
     assert_eq!(titles(&paths), ["方案", "周报", "白板"]);
 }
 
@@ -67,7 +67,7 @@ fn titles_of_the_documents() {
 /// A device: its library folder and the folder its sync state lives in.
 struct Device { name: &'static str, root: vfs::TestDir, state: vfs::TestDir }
 
-fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("quiet-sync-{what}")) }
+fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("halo-sync-{what}")) }
 
 fn copy_name(name: &str, path: &str) -> String {
     match path.rsplit_once('.') { Some((s, e)) => format!("{s}（冲突 · {name}）.{e}"), None => format!("{path}（冲突 · {name}）") }
@@ -406,20 +406,20 @@ fn first_sync_three_ways() {
     assert_eq!(remote_text(&r), map(&[("周报.xml", "other"), ("自己的.md", "mine"), (".assets/a.png", "png")]));
 }
 
-/// A device that only opened the empty library (the web, the phone: Quiet's own `.quiet/` and
+/// A device that only opened the empty library (the web, the phone: Halo notes's own `.halo/` and
 /// nothing else) puts nothing there; one that did all the same (0.2.3's web, while a computer's
 /// first upload was going) is no reason to ask: the upload goes on, the marker merged.
 #[test]
-fn quiet_files_alone_never_need_a_choice() {
+fn halo_files_alone_never_need_a_choice() {
     let (r, web, mac) = (FakeRemote::new(), Device::new("Chrome"), Device::new("MacBook"));
-    web.write(".quiet/format.json", "{\"format\":6,\"id\":\"web\"}");
-    web.write(".quiet/meta/web/device.json", "{}");
+    web.write(".halo/format.json", "{\"format\":6,\"id\":\"web\"}");
+    web.write(".halo/meta/web/device.json", "{}");
     let o = web.sync(&r);
     assert!(o.commit.is_none() && o.uploaded.is_empty());
     assert_eq!(r.head("main").unwrap(), None);
-    // As 0.2.3's web left it: a first commit of `.quiet/` alone.
-    let first = r.commit("main", None, &[(".quiet/format.json".into(), Some(b"{\"format\":6,\"id\":\"web\"}".to_vec()))], "m").unwrap();
-    mac.write(".quiet/format.json", "{\"format\":6,\"id\":\"mac\"}");
+    // As 0.2.3's web left it: a first commit of `.halo/` alone.
+    let first = r.commit("main", None, &[(".halo/format.json".into(), Some(b"{\"format\":6,\"id\":\"web\"}".to_vec()))], "m").unwrap();
+    mac.write(".halo/format.json", "{\"format\":6,\"id\":\"mac\"}");
     mac.write("周报.xml", "1");
     mac.write("a/提案.md", "2");
     let o = mac.sync_with(&r, |o| o.first = First::Ask).unwrap();
@@ -468,19 +468,19 @@ fn an_icloud_placeholder_is_its_file_as_last_synced() {
     assert!(placeholder("a/.x.md.icloud").as_deref() == Some("a/x.md") && placeholder(".icloud").is_none() && !synced("a/.x.md.icloud"));
 }
 
-/// A folder downloaded into (Quiet already wrote its own marker there) takes the library's
-/// marker: no conflict over `.quiet/format.json`, and ours goes nowhere.
+/// A folder downloaded into (Halo notes already wrote its own marker there) takes the library's
+/// marker: no conflict over `.halo/format.json`, and ours goes nowhere.
 #[test]
 fn joining_takes_the_librarys_marker() {
     let (r, a, b) = (FakeRemote::new(), Device::new("MacBook"), Device::new("iPhone"));
-    a.write(".quiet/format.json", "{\"format\":6,\"id\":\"lib\"}");
+    a.write(".halo/format.json", "{\"format\":6,\"id\":\"lib\"}");
     a.write("周报.xml", "a");
     a.sync(&r);
-    b.write(".quiet/format.json", "{\"format\":6,\"id\":\"new\"}");
+    b.write(".halo/format.json", "{\"format\":6,\"id\":\"new\"}");
     let o = b.sync(&r);
     assert!(o.conflicts.is_empty(), "{:?}", o.conflicts);
-    assert_eq!(b.read(".quiet/format.json").as_deref(), Some("{\"format\":6,\"id\":\"lib\"}"));
-    assert_eq!(remote_text(&r)[".quiet/format.json"], "{\"format\":6,\"id\":\"lib\"}");
+    assert_eq!(b.read(".halo/format.json").as_deref(), Some("{\"format\":6,\"id\":\"lib\"}"));
+    assert_eq!(remote_text(&r)[".halo/format.json"], "{\"format\":6,\"id\":\"lib\"}");
     assert_eq!(b.read("周报.xml").as_deref(), Some("a"));
 }
 
@@ -489,23 +489,23 @@ fn joining_takes_the_librarys_marker() {
 #[test]
 fn metadata_shards_sync_and_the_conversions_leftovers_stay() {
     let (r, a, b) = (FakeRemote::new(), Device::new("MacBook"), Device::new("iPad"));
-    a.write(".quiet/format.json", "{\"format\":6}");
-    a.write(".quiet/meta/aaaa/device.json", "{\"id\":\"aaaa\"}");
-    a.write(".quiet/meta/aaaa/07.json", "{\"v\":1}");
-    a.write(".quiet/meta/aaaa/07.json.bak", "old");
-    a.write(".quiet/meta/aaaa.json.single", "whole");
-    a.write(".quiet/meta/aaaa.tmp/07.json", "half");
+    a.write(".halo/format.json", "{\"format\":6}");
+    a.write(".halo/meta/aaaa/device.json", "{\"id\":\"aaaa\"}");
+    a.write(".halo/meta/aaaa/07.json", "{\"v\":1}");
+    a.write(".halo/meta/aaaa/07.json.bak", "old");
+    a.write(".halo/meta/aaaa.json.single", "whole");
+    a.write(".halo/meta/aaaa.tmp/07.json", "half");
     a.write("周报.xml", "1");
     a.sync(&r);
-    b.write(".quiet/meta/bbbb/3f.json", "{\"v\":1}");
+    b.write(".halo/meta/bbbb/3f.json", "{\"v\":1}");
     b.sync(&r);
     a.sync(&r);
-    let want = map(&[("周报.xml", "1"), (".quiet/format.json", "{\"format\":6}"), (".quiet/meta/aaaa/device.json", "{\"id\":\"aaaa\"}"), (".quiet/meta/aaaa/07.json", "{\"v\":1}"), (".quiet/meta/bbbb/3f.json", "{\"v\":1}")]);
+    let want = map(&[("周报.xml", "1"), (".halo/format.json", "{\"format\":6}"), (".halo/meta/aaaa/device.json", "{\"id\":\"aaaa\"}"), (".halo/meta/aaaa/07.json", "{\"v\":1}"), (".halo/meta/bbbb/3f.json", "{\"v\":1}")]);
     assert_eq!((remote_text(&r), b.files()), (want.clone(), want));
-    assert_eq!(a.read(".quiet/meta/bbbb/3f.json").as_deref(), Some("{\"v\":1}"));
+    assert_eq!(a.read(".halo/meta/bbbb/3f.json").as_deref(), Some("{\"v\":1}"));
     // A later write of one shard moves that shard alone.
-    a.write(".quiet/meta/aaaa/07.json", "{\"v\":1,\"items\":{}}");
-    assert_eq!(a.sync(&r).uploaded, [".quiet/meta/aaaa/07.json"].map(String::from));
+    a.write(".halo/meta/aaaa/07.json", "{\"v\":1,\"items\":{}}");
+    assert_eq!(a.sync(&r).uploaded, [".halo/meta/aaaa/07.json"].map(String::from));
 }
 
 #[test]
@@ -513,7 +513,7 @@ fn only_managed_files_move_and_the_rest_of_the_remote_stays() {
     let (r, a, b) = (FakeRemote::new(), Device::new("MacBook"), Device::new("iPad"));
     r.push("main", &[("README.txt".into(), Some(b"hi".to_vec())), (".github/x.yml".into(), Some(b"y".to_vec()))], "made on github.com");
     a.write("周报.xml", "1");
-    for p in [".DS_Store", ".quiet/history/周报/1.xml", ".quiet/index.json", ".assets/thumbs/t.png", "song.mp3", ".git/HEAD"] { a.write(p, "local") }
+    for p in [".DS_Store", ".halo/history/周报/1.xml", ".halo/index.json", ".assets/thumbs/t.png", "song.mp3", ".git/HEAD"] { a.write(p, "local") }
     a.sync(&r);
     let want = map(&[("README.txt", "hi"), (".github/x.yml", "y"), ("周报.xml", "1")]);
     assert_eq!(remote_text(&r), want);
@@ -682,7 +682,7 @@ impl Rng {
 
 fn seeds() -> u64 { std::env::var("FDL_FUZZ_SEEDS").ok().and_then(|s| s.parse().ok()).unwrap_or(20) }
 
-const NAMES: &[&str] = &["周报.xml", "提案.md", "a/甲.xml", "a/乙.md", ".assets/i.png", "b/c/丙.xml", ".DS_Store", ".quiet/history/h.xml"];
+const NAMES: &[&str] = &["周报.xml", "提案.md", "a/甲.xml", "a/乙.md", ".assets/i.png", "b/c/丙.xml", ".DS_Store", ".halo/history/h.xml"];
 
 /// Two devices edit, rename, remove, sync, get pushed ahead of, go
 /// offline and lose a commit's answer, at random. Every sync loses nothing: what this device changed is
@@ -809,26 +809,26 @@ fn merged_sync(d: &Device, r: &FakeRemote, seed: u64) {
 #[test]
 fn the_marker_is_the_librarys_and_never_a_conflict() {
     let (r, a, b) = (FakeRemote::new(), Device::new("MacBook"), Device::new("Chrome"));
-    a.write(".quiet/format.json", "{\"format\":6,\"id\":\"lib-a\"}");
+    a.write(".halo/format.json", "{\"format\":6,\"id\":\"lib-a\"}");
     a.write("周报.xml", "1");
     a.sync(&r);
-    // Quiet opened b's folder before the library came and made a marker of its own.
-    b.write(".quiet/format.json", "{\"format\":6,\"id\":\"new-b\"}");
+    // Halo notes opened b's folder before the library came and made a marker of its own.
+    b.write(".halo/format.json", "{\"format\":6,\"id\":\"new-b\"}");
     let found = RefCell::new(vec![]);
     let record = |f: &Found| { found.borrow_mut().push(f.path.to_string()); Ok(()) };
     let o = b.sync_heard(&r, Some(&record), None, None).unwrap();
     assert!(found.borrow().is_empty() && o.conflicts.is_empty() && o.commit.is_none(), "{o:?}");
-    assert_eq!(b.read(".quiet/format.json").as_deref(), Some("{\"format\":6,\"id\":\"lib-a\"}"));
-    assert_eq!(remote_text(&r)[".quiet/format.json"], "{\"format\":6,\"id\":\"lib-a\"}");
+    assert_eq!(b.read(".halo/format.json").as_deref(), Some("{\"format\":6,\"id\":\"lib-a\"}"));
+    assert_eq!(remote_text(&r)[".halo/format.json"], "{\"format\":6,\"id\":\"lib-a\"}");
     // Later both change it: the library's id, the newer layout.
-    a.write(".quiet/format.json", "{\"format\":6,\"id\":\"renewed\"}");
+    a.write(".halo/format.json", "{\"format\":6,\"id\":\"renewed\"}");
     a.sync(&r);
-    b.write(".quiet/format.json", "{\"format\":7,\"id\":\"lib-a\"}");
+    b.write(".halo/format.json", "{\"format\":7,\"id\":\"lib-a\"}");
     let o = b.sync_heard(&r, Some(&record), None, None).unwrap();
     assert!(found.borrow().is_empty() && o.conflicts.is_empty(), "{o:?}");
-    let m: serde_json::Value = serde_json::from_str(&b.read(".quiet/format.json").unwrap()).unwrap();
+    let m: serde_json::Value = serde_json::from_str(&b.read(".halo/format.json").unwrap()).unwrap();
     assert_eq!((m["format"].as_u64(), m["id"].as_str()), (Some(7), Some("renewed")));
-    assert_eq!(remote_text(&r)[".quiet/format.json"], b.read(".quiet/format.json").unwrap());
+    assert_eq!(remote_text(&r)[".halo/format.json"], b.read(".halo/format.json").unwrap());
 }
 
 #[test]
@@ -837,15 +837,15 @@ fn a_first_download_brings_the_librarys_records_first() {
     // Pictures too big for a batch, each alone: a stop comes between them.
     let big = "x".repeat(BATCH_SMALL as usize + 1);
     for i in 0..2 { a.write(&format!(".assets/{i}.png"), &big); }
-    a.write(".quiet/format.json", "{\"format\":6,\"id\":\"lib\"}");
-    a.write(".quiet/meta/aaaa/device.json", "{\"id\":\"aaaa\"}");
+    a.write(".halo/format.json", "{\"format\":6,\"id\":\"lib\"}");
+    a.write(".halo/meta/aaaa/device.json", "{\"id\":\"aaaa\"}");
     a.sync(&r);
     let taken = std::cell::Cell::new(0u64);
     let on = |n: u64, _: u64| taken.set(n);
     let stop = || taken.get() > 0;
     let o = b.sync_heard(&r, None, Some(&on), Some(&stop)).unwrap();
     assert!(o.stopped);
-    assert!(b.read(".quiet/format.json").is_some() && b.read(".quiet/meta/aaaa/device.json").is_some(), "{:?}", b.files());
+    assert!(b.read(".halo/format.json").is_some() && b.read(".halo/meta/aaaa/device.json").is_some(), "{:?}", b.files());
 }
 
 /// A first download tells the remote each next batch as soon as the one before has come, before
@@ -882,7 +882,7 @@ fn a_first_download_tells_the_remote_its_next_batch_before_writing() {
 
 impl Device {
     /// A sync as cloud sync makes one: documents merged by block, conflicts recorded (their paths
-    /// kept in `found`), this device's own metadata under `.quiet/meta/<its name>/`; `big`: the
+    /// kept in `found`), this device's own metadata under `.halo/meta/<its name>/`; `big`: the
     /// push in small requests (a first upload's way).
     fn cloud_sync(&self, r: &dyn SyncRemote, found: &RefCell<Vec<String>>, big: bool) -> Result<Outcome> {
         if !self.state.join(STATE).fs_exists() { State::new("o/r", "main").save(&self.state).unwrap() }
@@ -905,7 +905,7 @@ impl Device {
 fn lost_answer_then(para: usize, big: bool) {
     let (r, a, b) = (FakeRemote::new(), Device::new("Chrome"), Device::new("iPad"));
     let found = RefCell::new(vec![]);
-    let shard = ".quiet/meta/Chrome/0e.json";
+    let shard = ".halo/meta/Chrome/0e.json";
     a.write("段落.xml", &xml(&["一", "二", "三"]));
     a.write(shard, "{\"段落\":1}");
     a.cloud_sync(&r, &found, big).unwrap();
@@ -1016,7 +1016,7 @@ fn a_lost_answer_is_known_by_its_files_where_the_commit_is_not() {
 fn this_devices_own_metadata_never_conflicts() {
     let (r, a) = (FakeRemote::new(), Device::new("Chrome"));
     let found = RefCell::new(vec![]);
-    let (mine, other) = (".quiet/meta/Chrome/0e.json", ".quiet/meta/iPad/0e.json");
+    let (mine, other) = (".halo/meta/Chrome/0e.json", ".halo/meta/iPad/0e.json");
     a.write(mine, "1");
     a.write(other, "1");
     a.cloud_sync(&r, &found, false).unwrap();
@@ -1046,7 +1046,7 @@ fn random_lost_answers_never_conflict_with_oneself() {
                     let i = rng.below(paras.len());
                     paras[i] = format!("{}-{n}", paras[i]);
                     a.write("段落.xml", &xml(&paras.iter().map(String::as_str).collect::<Vec<_>>()));
-                    a.write(".quiet/meta/Chrome/0e.json", &format!("{{\"n\":{n}}}"));
+                    a.write(".halo/meta/Chrome/0e.json", &format!("{{\"n\":{n}}}"));
                 }
                 3 => r.lose_reply(1 + rng.below(2)),
                 _ => match a.cloud_sync(&r, &found, rng.below(2) == 0) {
@@ -1064,12 +1064,12 @@ fn random_lost_answers_never_conflict_with_oneself() {
     }
 }
 
-/// An agent's files go up named in a `Quiet-By:` trailer, and the notes it carried go.
+/// An agent's files go up named in a `Halo-By:` trailer, and the notes it carried go.
 #[test]
 fn an_agents_files_are_named_in_the_commit() {
     let (r, a) = (FakeRemote::new(), Device::new("MacBook"));
     let lib = format!("lib-{}", uuid::Uuid::new_v4().simple());
-    a.write(".quiet/format.json", &format!("{{\"format\":6,\"id\":\"{lib}\"}}"));
+    a.write(".halo/format.json", &format!("{{\"format\":6,\"id\":\"{lib}\"}}"));
     a.sync(&r);
     crate::journal::watch(&a.root, &lib);
     crate::provenance::as_actor(crate::provenance::Actor::new(crate::provenance::ActorKind::Cli, "Claude Code"), || {
@@ -1205,7 +1205,7 @@ fn a_left_out_file_removed_there_is_forgotten() {
 
 /// 文件的软链接 (`store::links`): synced as the file it points to, and what comes from the remote
 /// goes into that file with the link left a link; a link to a folder, one whose file is gone,
-/// and one in `.quiet` are not sent.
+/// and one in `.halo` are not sent.
 #[cfg(unix)]
 #[test]
 fn file_links_sync_as_their_files_and_stay_links() {
@@ -1216,15 +1216,15 @@ fn file_links_sync_as_their_files_and_stay_links() {
     vfs::create_dir_all(out.join("repo")).unwrap();
     vfs::write(out.join("repo/inner.md"), "里面").unwrap();
     vfs::create_dir_all(lib.join("汇总 › 指示")).unwrap();
-    vfs::create_dir_all(lib.join(".quiet/trash")).unwrap();
+    vfs::create_dir_all(lib.join(".halo/trash")).unwrap();
     symlink(out.join("CLAUDE.md"), lib.join("汇总 › 指示/全局.md")).unwrap();
     symlink(out.join("repo"), lib.join("仓库")).unwrap();
     symlink(out.join("gone.md"), lib.join("失效.md")).unwrap();
-    symlink(out.join("CLAUDE.md"), lib.join(".quiet/trash/x.md")).unwrap();
+    symlink(out.join("CLAUDE.md"), lib.join(".halo/trash/x.md")).unwrap();
     let dir = Dir(lib.to_path_buf());
     let files: Vec<String> = dir.list().unwrap().into_iter().map(|f| f.path).collect();
     assert!(files.contains(&"汇总 › 指示/全局.md".to_string()), "{files:?}");
-    assert!(!files.iter().any(|f| f.contains("仓库") || f.contains("失效") || f.starts_with(".quiet/trash")), "{files:?}");
+    assert!(!files.iter().any(|f| f.contains("仓库") || f.contains("失效") || f.starts_with(".halo/trash")), "{files:?}");
     assert_eq!(dir.read("汇总 › 指示/全局.md").unwrap(), "说明".as_bytes());
     dir.write("汇总 › 指示/全局.md", "从别的设备来".as_bytes()).unwrap();
     assert!(crate::links::is_link(&lib.join("汇总 › 指示/全局.md")));

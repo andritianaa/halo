@@ -59,13 +59,13 @@ impl<'a> PageMap<'a> {
 
     /// The page a link from the page at `from` names, and the heading after `#` ("" none).
     fn resolve(&self, from: &str, href: &str) -> Option<(&LinkPage, String)> {
-        if let Some(raw) = href.strip_prefix("quiet-wiki:") {
+        if let Some(raw) = href.strip_prefix("halo-wiki:") {
             let (name, anchor) = crate::markdown::wiki_parts(raw);
             let name = name.to_lowercase();
             let p = self.pages.iter().find(|p| stem(&p.path).to_lowercase() == name).or_else(|| self.pages.iter().find(|p| p.title.to_lowercase() == name))?;
             return Some((p, anchor.to_string()));
         }
-        if href.contains("://") || href.starts_with("mailto:") || href.starts_with("quietmd:") { return None }
+        if href.contains("://") || href.starts_with("mailto:") || href.starts_with("halonotes:") { return None }
         let (name, anchor) = href.split_once('#').unwrap_or((href, ""));
         let name = crate::paths::percent_decode(name);
         let anchor = crate::paths::percent_decode(anchor);

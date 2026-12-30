@@ -1,4 +1,4 @@
-//! Where things are in a library's folder, from its path alone: Quiet's own folder (`INTERNAL`), the
+//! Where things are in a library's folder, from its path alone: Halo notes's own folder (`INTERNAL`), the
 //! pictures' and attachments' (`ASSETS`, or `assets/` in a library from before real folders), the
 //! file an image or a link names (`image_path_in`, `export_path_in`), and the library this run is on
 //! (`active`, set by the store). What the formats need of a library, below the store that keeps it.
@@ -7,7 +7,7 @@ use crate::vfs::PathExt as _;
 use std::path::{Path, PathBuf};
 
 /// The hidden folder holding the library's own data.
-pub const INTERNAL: &str = ".quiet";
+pub const INTERNAL: &str = ".halo";
 /// The hidden folder holding pasted and inserted images and attachments.
 pub const ASSETS: &str = ".assets";
 
@@ -25,6 +25,23 @@ pub fn active_or_none() -> PathBuf { active().unwrap_or_default() }
 pub fn set_active(root: &Path) {
     let mut r = ROOT.write().unwrap();
     if r.as_deref() != Some(root) { *r = Some(root.to_path_buf()); }
+}
+
+/// A library this computer's 1.0.0 made kept its own data in a hidden folder of another name: renamed to
+/// `INTERNAL`, so its order, trash, versions and settings are still there. Only when `INTERNAL` isn't there
+/// yet, and only a folder with this layout that no other device (`me` is this one) has written: another
+/// app's, or one shared with other computers, stays as it is. Whether one was taken over.
+pub fn take_over(root: &Path, me: &str) -> bool {
+    let to = root.join(INTERNAL);
+    if to.fs_exists() || me.is_empty() { return false }
+    let Ok(rd) = crate::vfs::read_dir(root) else { return false };
+    let ours = |p: &Path| p.join("format.json").fs_is_file() && crate::vfs::read_dir(p.join("meta")).is_ok_and(|rd| {
+        let names: Vec<_> = rd.flatten().filter(|e| e.path().fs_is_dir()).map(|e| e.file_name()).collect();
+        !names.is_empty() && names.iter().all(|n| n.to_str() == Some(me))
+    });
+    let mut found = rd.flatten().filter(|e| e.file_name().to_str().is_some_and(|n| n.starts_with('.') && n != ASSETS)).map(|e| e.path()).filter(|p| p.fs_is_dir() && ours(p));
+    let (Some(from), None) = (found.next(), found.next()) else { return false };
+    crate::vfs::rename(&from, &to).is_ok()
 }
 
 /// A library from before real folders (`format.json` at its top, or `index.json` and `docs/`).
@@ -135,31 +152,31 @@ pub fn file_name_for(title: &str) -> String {
     s
 }
 
-const GITIGNORE_START: &str = "# >>> Quiet.md（自动生成，请勿修改这一段）";
-const GITIGNORE_END: &str = "# <<< Quiet.md";
+const GITIGNORE_START: &str = "# >>> Halo notes（自动生成，请勿修改这一段）";
+const GITIGNORE_END: &str = "# <<< Halo notes";
 /// What a clone of the repository should leave alone (2.4); mostly older
 /// layouts' local files, since FORMAT 5 keeps them outside the library.
 const GITIGNORE: &[&str] = &[
-    ".quiet/.lock", ".quiet/index.json", ".quiet/index.json.bak", ".quiet/*.corrupt-*", ".quiet/settings.json",
-    ".quiet/history/", ".quiet/history-trash/", ".quiet/before-folders-*/", ".quiet/trash/index.json", ".quiet/trash/index.json.v5", ".assets/thumbs/",
-    ".quiet/meta/*.json.single", ".quiet/meta/*.tmp/", ".quiet/moving/", ".quiet/removed-assets/", ".quiet/migration.json", ".quiet/migration.json.rejected",
+    ".halo/.lock", ".halo/index.json", ".halo/index.json.bak", ".halo/*.corrupt-*", ".halo/settings.json",
+    ".halo/history/", ".halo/history-trash/", ".halo/before-folders-*/", ".halo/trash/index.json", ".halo/trash/index.json.v5", ".assets/thumbs/",
+    ".halo/meta/*.json.single", ".halo/meta/*.tmp/", ".halo/moving/", ".halo/removed-assets/", ".halo/migration.json", ".halo/migration.json.rejected",
     "*.sqlite-journal", "*.tmp", ".DS_Store", "Thumbs.db",
 ];
 
-/// `.quiet/.gitignore`, written once when a library is made: `GITIGNORE`'s
-/// rules for `.quiet/` and for any folder, so a vault already in git (an
-/// Obsidian one) keeps Quiet's local files out without a rule of its own.
-pub fn quiet_gitignore() -> String {
-    let rules = GITIGNORE.iter().filter_map(|r| r.strip_prefix(".quiet/").or((!r.contains('/')).then_some(*r)));
-    format!("# Quiet.md：本机文件，不进 git\n{}\n", rules.collect::<Vec<_>>().join("\n"))
+/// `.halo/.gitignore`, written once when a library is made: `GITIGNORE`'s
+/// rules for `.halo/` and for any folder, so a vault already in git (an
+/// Obsidian one) keeps Halo notes's local files out without a rule of its own.
+pub fn halo_gitignore() -> String {
+    let rules = GITIGNORE.iter().filter_map(|r| r.strip_prefix(".halo/").or((!r.contains('/')).then_some(*r)));
+    format!("# Halo notes：本机文件，不进 git\n{}\n", rules.collect::<Vec<_>>().join("\n"))
 }
 
-/// `.gitignore` with Quiet's marked part put in or brought up to date;
+/// `.gitignore` with Halo notes's marked part put in or brought up to date;
 /// everything outside the markers stays as the person wrote it.
 pub fn gitignore(existing: &str) -> String {
     let block = format!("{GITIGNORE_START}\n{}\n{GITIGNORE_END}\n", GITIGNORE.join("\n"));
     let lines: Vec<&str> = existing.split_inclusive('\n').collect();
-    let start = lines.iter().position(|l| l.trim_end().starts_with("# >>> Quiet.md"));
+    let start = lines.iter().position(|l| l.trim_end().starts_with("# >>> Halo notes"));
     let Some(start) = start else {
         if existing.is_empty() { return block }
         let sep = if existing.ends_with("\n\n") { "" } else if existing.ends_with('\n') { "\n" } else { "\n\n" };
@@ -170,8 +187,8 @@ pub fn gitignore(existing: &str) -> String {
     format!("{}{block}{}", lines[..start].concat(), lines[end..].concat())
 }
 
-/// Version of the on-disk layout, kept in `.quiet/format.json`. Bump it when
+/// Version of the on-disk layout, kept in `.halo/format.json`. Bump it when
 /// a change would make older builds misread the library. 4: real folders,
-/// files named by title, internal data in `.quiet/`. 5: what the files
-/// cannot say split by device, `.quiet/meta/<device id>.json` (`meta.rs`).
+/// files named by title, internal data in `.halo/`. 5: what the files
+/// cannot say split by device, `.halo/meta/<device id>.json` (`meta.rs`).
 pub const FORMAT: u32 = 6;

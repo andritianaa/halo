@@ -124,7 +124,7 @@ const RESIZE_CORNER: f32 = 14.;
 /// 10's frameless window keeps the same, vendor patch 0092).
 const RESIZE_THIN: f32 = 3.;
 
-/// Linux: Quiet draws its own window frame (`WindowDecorations::Client`), so nothing round the window
+/// Linux: Halo notes draws its own window frame (`WindowDecorations::Client`), so nothing round the window
 /// resized it (#704, GNOME on Wayland). Its edges do, unseen, over all the page has; not where the
 /// window is held by the screen's edge, nor maximized, nor framed by the system.
 pub(crate) fn resize_edges(window: &Window) -> Vec<Deferred> {
@@ -270,8 +270,8 @@ pub fn squircle_outline(radius: f32, width: f32, color: impl Into<Background>) -
     }).absolute().inset_0()
 }
 
-/// `path` as someone finds it on the phone: 「文件」 › Quiet › … for the app's own storage,
-/// 内部存储 › Documents › Quiet › … for the shared folder; None for a path elsewhere.
+/// `path` as someone finds it on the phone: 「文件」 › Halo notes › … for the app's own storage,
+/// 内部存储 › Documents › Halo notes › … for the shared folder; None for a path elsewhere.
 #[cfg(target_os = "android")]
 fn shown(path: &std::path::Path) -> Option<String> {
     use crate::l10n::tr;

@@ -2434,7 +2434,7 @@ impl PlatformWindow for MacWindow {
     }
 
     fn set_ime_active(&self, active: bool) {
-        // quiet.md: the input source is the whole system's, so one window at a time holds it: the one
+        // Halo notes: the input source is the whole system's, so one window at a time holds it: the one
         // that turned the input method off, with the source to give back (null when it was already
         // an ASCII one). Another window's `true` (each window calls every frame) leaves it alone.
         static HELD: Mutex<Option<(usize, usize)>> = Mutex::new(None);
@@ -2925,7 +2925,7 @@ fn add_mouse_tracking_area(native_view: &NSView) {
 ///
 /// Must be called on the AppKit main thread.
 pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
-    // quiet.md: never nil and no private cursor that may throw. AppKit calls this from
+    // Halo notes: never nil and no private cursor that may throw. AppKit calls this from
     // `resetCursorRects` in its display cycle, where an Objective-C exception can't pass the Rust
     // frames and aborts the app: #688, from 0.2.8 a board opened under the pointer showed
     // `+[NSCursor _moveCursor]` over a shape, which answers `respondsToSelector:` and then throws
@@ -2951,7 +2951,7 @@ pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
 
             // Undocumented, private class methods:
             // https://stackoverflow.com/questions/27242353/cocoa-predefined-resize-mouse-cursor
-            // quiet.md: the public frame-resize cursors (macOS 15) first, top-left 3 and
+            // Halo notes: the public frame-resize cursors (macOS 15) first, top-left 3 and
             // top-right 9 both ways; the private ones only where those aren't
             CursorStyle::ResizeUpLeftDownRight => frame_resize_cursor(3)
                 .unwrap_or_else(|| private_cursor(sel!(_windowResizeNorthWestSouthEastCursor))),
@@ -2968,7 +2968,7 @@ pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
             CursorStyle::DragCopy => msg_send![class!(NSCursor), dragCopyCursor],
             CursorStyle::ContextualMenu => msg_send![class!(NSCursor), contextualMenuCursor],
             CursorStyle::None => blank_cursor(),
-            // quiet.md: our own, for WebKit's private `_moveCursor` throws (above)
+            // Halo notes: our own, for WebKit's private `_moveCursor` throws (above)
             CursorStyle::Move => move_cursor(),
         }
     };
@@ -3050,7 +3050,7 @@ unsafe fn private_cursor(selector: Sel) -> *mut AnyObject {
 
 /// A cursor with nothing to show (`CursorStyle::None`): a 1×1 image of one clear pixel, made
 /// once. Hiding with `+[NSCursor hide]` would be the whole app's and counted, and outlast the
-/// window. quiet.md: the image has a real bitmap (an image with no representation is no cursor
+/// window. Halo notes: the image has a real bitmap (an image with no representation is no cursor
 /// to every macOS); nil when one can't be made, and `native_cursor` shows the arrow.
 ///
 /// # Safety
@@ -3081,7 +3081,7 @@ unsafe fn blank_cursor() -> *mut AnyObject {
     }) as *mut AnyObject
 }
 
-/// quiet.md: an AppKit callback's body, kept from unwinding into AppKit. An Objective-C exception
+/// Halo notes: an AppKit callback's body, kept from unwinding into AppKit. An Objective-C exception
 /// (a private selector AppKit no longer answers, #688) or a Rust panic meeting the `extern "C"`
 /// frame aborts the app; caught here, it is logged (a panic by the panic hook as well) and the
 /// event or frame dropped.
@@ -3277,7 +3277,7 @@ extern "C" fn handle_key_event(
                     .as_ref()
                     .is_some_and(|key_char| key_char.chars().all(|c| !c.is_control()))
                 && !key_down_event.keystroke.modifiers.control
-                // quiet.md: let Option shortcuts match before an idle IME inserts text.
+                // Halo notes: let Option shortcuts match before an idle IME inserts text.
                 // Unbound Option keys still fall through to the input context below.
                 && !key_down_event.keystroke.modifiers.alt
                 && !key_down_event.keystroke.modifiers.function

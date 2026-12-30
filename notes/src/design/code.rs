@@ -1,11 +1,11 @@
 //! The code editor's text (T68): GPUI Kit's `EditorState` (unstyled: a gutter with line numbers and folding, several
-//! carets, undo, indenting, pairs closed) under Quiet's code colours, its words told apart by `quiet_highlight`.
+//! carets, undo, indenting, pairs closed) under Halo notes's code colours, its words told apart by `halo_highlight`.
 //! What is around it (the file, saving, 查找's bar) is `editor::code`'s.
 
 use super::color;
 use gpui::*;
 use gpui_base::input::{Copy, Cut, Editor, EditorState, FoldRange, HighlightStyleResolver, InputEdit, InputEditorStyle, InputEvent, InputHighlighter, Indent, Outdent, Paste, Position, Rope, RopeExt as _, SelectAll, TabSize};
-use quiet_highlight::{Class, Grammar, Lines};
+use halo_highlight::{Class, Grammar, Lines};
 use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -41,7 +41,7 @@ impl Code {
         let paint = Rc::new(RefCell::new(Paint { text: Rope::from(""), lines: grammar.map(|g| Lines::new(g, 1)), colors: look.colors, going: None }));
         let of = paint.clone();
         let state = cx.new(|cx| {
-            let mut s = EditorState::new(window, cx).language("quiet").line_number(true).folding(true).soft_wrap(false).searchable(false).auto_close(true).smart_indent(true).tab_size(tab).context_menu(false);
+            let mut s = EditorState::new(window, cx).language("halo").line_number(true).folding(true).soft_wrap(false).searchable(false).auto_close(true).smart_indent(true).tab_size(tab).context_menu(false);
             s.set_highlighter_factory(Rc::new(move |_| Some(Box::new(Painter(of.clone())) as Box<dyn InputHighlighter>)), cx);
             s.set_value(text, window, cx);
             s
@@ -173,7 +173,7 @@ fn go_on(paint: &Rc<RefCell<Paint>>, cx: &mut Context<EditorState>) {
 struct Painter(Rc<RefCell<Paint>>);
 
 impl InputHighlighter for Painter {
-    fn language(&self) -> SharedString { "quiet".into() }
+    fn language(&self) -> SharedString { "halo".into() }
 
     fn update(&mut self, edit: Option<InputEdit>, text: &Rope, _: bool, _: &mut Window, cx: &mut Context<EditorState>) {
         {
@@ -225,7 +225,7 @@ impl InputHighlighter for Painter {
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
         if text.lines_len() > FOLDS_UP_TO { return vec![] }
         let indent = |row| { let mut n = 0; for c in text.slice_line(row).chars() { match c { ' ' => n += 1, '\t' => n += 4, '\r' => {} _ => return Some(n) } } None };
-        quiet_highlight::folds((0..text.lines_len()).map(indent)).into_iter().map(|(a, b)| FoldRange::new(a, b)).collect()
+        halo_highlight::folds((0..text.lines_len()).map(indent)).into_iter().map(|(a, b)| FoldRange::new(a, b)).collect()
     }
 }
 

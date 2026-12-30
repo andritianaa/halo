@@ -1,4 +1,4 @@
-quiet.md #14: tell same-named fallback faces apart by glyph count
+Halo notes #14: tell same-named fallback faces apart by glyph count
 
 CoreText's fallback copy of PingFang SC (PingFangUI.ttc) and the PingFang SC
 family in PingFang.ttc share the PostScript name PingFangSC-Regular but not
@@ -16,7 +16,7 @@ index 53393ce8a7f9f6e2e8770bcd27b24f547e20ba11..de67fefb458af44a860994fb406e3d27
      fonts: Vec<FontKitFont>,
      font_selections: FxHashMap<Font, FontId>,
 -    font_ids_by_postscript_name: FxHashMap<String, FontId>,
-+    /// quiet.md: several faces can share a PostScript name with different
++    /// Halo notes: several faces can share a PostScript name with different
 +    /// glyph tables (CoreText's fallback copy of PingFang SC vs. the family
 +    /// in PingFang.ttc), so keep them all and tell them apart by glyph count.
 +    font_ids_by_postscript_name: FxHashMap<String, SmallVec<[FontId; 2]>>,

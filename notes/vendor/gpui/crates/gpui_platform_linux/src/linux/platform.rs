@@ -125,7 +125,7 @@ impl LinuxCommon {
         let (power_sender, power_receiver) = calloop::channel::channel();
 
         #[cfg(any(feature = "wayland", feature = "x11"))]
-        // quiet.md: `.SystemUIFont` is the system's sans, not Zed's bundled IBM Plex Sans.
+        // Halo notes: `.SystemUIFont` is the system's sans, not Zed's bundled IBM Plex Sans.
         let text_system = Arc::new(crate::linux::CosmicTextSystem::new(&crate::linux::system_ui_font_family()));
         #[cfg(not(any(feature = "wayland", feature = "x11")))]
         let text_system = Arc::new(gpui::NoopTextSystem::new());
@@ -1766,7 +1766,7 @@ async fn await_idle_sleep_prevention(
     }
 }
 
-/// quiet.md: a `text/html` clipboard target as text. UTF-8 normally;
+/// Halo notes: a `text/html` clipboard target as text. UTF-8 normally;
 /// Firefox has offered UTF-16 with a byte-order mark.
 #[cfg(any(feature = "wayland", feature = "x11"))]
 pub(crate) fn clipboard_html(bytes: &[u8]) -> Option<String> {

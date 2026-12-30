@@ -1,4 +1,4 @@
-//! The `quiet` binary against libraries made in temporary folders.
+//! The `halo-note --cli` binary against libraries made in temporary folders.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -11,7 +11,7 @@ use fdl_core::api::library::store::Store;
 /// A fresh library holding `docs` (title, Markdown body).
 /// Inside a folder of its own, so what goes beside it (`with_extension`: a usage file, sources) goes with it.
 fn library(docs: &[(&str, &str)]) -> TestDir {
-    let dir = TestDir::inside("quiet-cli-test", "lib");
+    let dir = TestDir::inside("halo-cli-test", "lib");
     let mut store = Store::open_at(dir.to_path_buf()).unwrap();
     for (title, md) in docs {
         let blocks = fdl_core::api::convert::paste::markdown_to_blocks(md, fdl_core::api::convert::paste::Off { file: true, ..Default::default() });
@@ -20,13 +20,13 @@ fn library(docs: &[(&str, &str)]) -> TestDir {
     dir
 }
 
-fn quiet(lib: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").arg("--library").arg(lib).args(args).output().unwrap()
+fn halo(lib: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").arg("--library").arg(lib).args(args).output().unwrap()
 }
 
 fn ok(lib: &Path, args: &[&str]) -> String {
-    let o = quiet(lib, args);
-    assert!(o.status.success(), "quiet {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
+    let o = halo(lib, args);
+    assert!(o.status.success(), "halo-note-cli {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
     String::from_utf8(o.stdout).unwrap()
 }
 
@@ -39,7 +39,7 @@ fn json(lib: &Path, args: &[&str]) -> serde_json::Value {
 fn script(lib: &Path, code: &str, extra: &[&str]) -> Output {
     let mut a = vec!["run", "-e", code];
     a.extend_from_slice(extra);
-    quiet(lib, &a)
+    halo(lib, &a)
 }
 
 /// A ref's position, without its fingerprint.
@@ -61,7 +61,7 @@ fn reads_outline_blocks_and_search() {
     let found = json(&lib, &["find", "MEASURE"]);
     assert_eq!(found["total"], 1);
     assert_eq!(at(&found["results"][0]["hits"][0]["ref"]), "#6");
-    let missing = quiet(&lib, &["read", "Pla"]);
+    let missing = halo(&lib, &["read", "Pla"]);
     assert_eq!(missing.status.code(), Some(3));
     assert!(String::from_utf8_lossy(&missing.stderr).contains("did you mean: Plan.xml"));
 }
@@ -73,7 +73,7 @@ fn writes_check_the_revision() {
     let w = json(&lib, &["insert", "Plan#6", "--md", "- [ ] ship it", "--expect-rev", &rev]);
     assert_eq!(at(&w["inserted"][0]["ref"]), "#7");
     assert_ne!(w["changes"][0]["rev"].as_str().unwrap(), rev);
-    let stale = quiet(&lib, &["delete", "Plan#1", "--expect-rev", &rev]);
+    let stale = halo(&lib, &["delete", "Plan#1", "--expect-rev", &rev]);
     assert_eq!(stale.status.code(), Some(4));
     assert!(String::from_utf8_lossy(&stale.stderr).contains("stale_rev"));
     assert!(ok(&lib, &["read", "Plan"]).contains("Goals"), "the stale delete must not have run");
@@ -128,26 +128,26 @@ fn set_turns_heading_auto_numbering_on_and_off() {
     assert!(file().contains("<h2 seq=\"auto\">Appendix</h2>"));
     // Only headings take it; other blocks say what they are.
     let todo = at(&json(&lib, &["blocks", "Plan", "--kind", "todo", "--undone"])["blocks"][0]["ref"]);
-    let o = quiet(&lib, &["set", &format!("Plan{todo}"), "--seq-auto"]);
+    let o = halo(&lib, &["set", &format!("Plan{todo}"), "--seq-auto"]);
     assert_eq!(o.status.code(), Some(1));
     let err = String::from_utf8_lossy(&o.stderr);
     assert!(err.starts_with("error[bad_kind]") && err.contains("only headings"), "{err}");
     // Contradicting or malformed input is refused, not silently ignored.
     for args in [&["set", "Plan#Goals", "--seq-auto", "--no-seq-auto"][..], &["set", "Plan#Goals", "--seq-auto=maybe"][..], &["set", "Plan#Goals", "--no-seq-auto=true"][..]] {
-        let o = quiet(&lib, args);
+        let o = halo(&lib, args);
         assert_eq!(o.status.code(), Some(2), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
         assert!(String::from_utf8_lossy(&o.stderr).starts_with("error[usage]"), "{args:?}");
     }
-    let o = quiet(&lib, &["call", "set", r##"{"doc": "Plan", "at": "#1", "seq_auto": "yes"}"##]);
+    let o = halo(&lib, &["call", "set", r##"{"doc": "Plan", "at": "#1", "seq_auto": "yes"}"##]);
     assert_eq!(o.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&o.stderr).starts_with("error[bad_args]"));
-    let o = quiet(&lib, &["read", "Plan", "--seq-auto"]);
+    let o = halo(&lib, &["read", "Plan", "--seq-auto"]);
     assert_eq!(o.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&o.stderr).contains("apply to `quiet set` only"));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("apply to `halo-note --cli set` only"));
     // A Markdown page cannot keep heading numbering: refused, and its file is untouched.
     ok(&lib, &["new", "Note", "--kind", "md", "--md", "## T"]);
     let before = std::fs::read(lib.join("Note.md")).unwrap();
-    let o = quiet(&lib, &["set", "Note#T", "--seq-auto"]);
+    let o = halo(&lib, &["set", "Note#T", "--seq-auto"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&o.stderr).contains("Markdown"), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(std::fs::read(lib.join("Note.md")).unwrap(), before);
@@ -221,26 +221,26 @@ fn reads_a_data_table() {
     assert_eq!(t["table"], "Shelf");
     assert_eq!(t["fields"][0], "Column 1");
     assert_eq!(t["rows"].as_array().unwrap().len(), 5);
-    let edit = quiet(&lib, &["insert", "Books", "--md", "x"]);
+    let edit = halo(&lib, &["insert", "Books", "--md", "x"]);
     assert!(String::from_utf8_lossy(&edit.stderr).starts_with("error[read_only]"));
 }
 
 #[test]
 fn not_a_library() {
-    let dir = fdl_core::api::util::vfs::TestDir::new("quiet-cli-test-empty");
+    let dir = fdl_core::api::util::vfs::TestDir::new("halo-cli-test-empty");
     std::fs::create_dir_all(&dir).unwrap();
-    let o = quiet(&dir, &["ls"]);
+    let o = halo(&dir, &["ls"]);
     assert!(String::from_utf8_lossy(&o.stderr).starts_with("error[no_library]"));
-    assert!(!dir.join(".quiet").exists(), "the CLI must not turn a folder into a library");
+    assert!(!dir.join(".halo").exists(), "the CLI must not turn a folder into a library");
 }
 
 #[test]
 fn a_library_begun_but_never_written_opens_empty() {
-    // An earlier Quiet left only an empty `.quiet` at its first-launch pages.
-    let dir = fdl_core::api::util::vfs::TestDir::new("quiet-cli-test-begun");
+    // An earlier Halo notes left only an empty `.halo` at its first-launch pages.
+    let dir = fdl_core::api::util::vfs::TestDir::new("halo-cli-test-begun");
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.join(".quiet")).unwrap();
-    let o = quiet(&dir, &["ls", "-r", "--json"]);
+    std::fs::create_dir_all(dir.join(".halo")).unwrap();
+    let o = halo(&dir, &["ls", "-r", "--json"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap(), serde_json::json!([]));
     assert!(ok(&dir, &["new", "First", "--md", "hello"]).contains("First"));
@@ -257,7 +257,7 @@ fn refs_find_their_block_after_others_edit() {
     ok(&lib, &["set", &format!("Plan{notes}"), "--text", "Notes, renamed"]);
     assert_eq!(json(&lib, &["blocks", "Plan", "--kind", "h1"])["blocks"][1]["text"], "Notes, renamed");
     // The block changed since that ref was read: it is refused, not misapplied.
-    let stale = quiet(&lib, &["delete", &format!("Plan{notes}")]);
+    let stale = halo(&lib, &["delete", &format!("Plan{notes}")]);
     assert_eq!(stale.status.code(), Some(3));
     assert!(String::from_utf8_lossy(&stale.stderr).contains("no longer the one you read"));
 }
@@ -298,7 +298,7 @@ fn data_table_rows_are_written_in_one_commit() {
     let o = script(&lib, "const b = lib.doc('Books'); b.addRows([{ Title: 'Lost' }]); throw new Error('no')", &[]);
     assert_eq!(o.status.code(), Some(1));
     assert_eq!(json(&lib, &["table", "Books"])["total"], 2);
-    let bad = quiet(&lib, &["table", "add", "Books", "--set", "Nope=1"]);
+    let bad = halo(&lib, &["table", "add", "Books", "--set", "Nope=1"]);
     assert!(String::from_utf8_lossy(&bad.stderr).contains("no field \"Nope\""));
     ok(&lib, &["table", "delete", "Books", &id]);
     assert_eq!(json(&lib, &["table", "Books"])["total"], 1);
@@ -361,7 +361,7 @@ fn imports_files_but_not_from_scripts() {
     assert!(String::from_utf8_lossy(&o.stderr).starts_with("error[sandbox]"));
 }
 
-/// `quiet path` (#549): the file on disk, and its path from the folder; both name the document back.
+/// `halo-note --cli path` (#549): the file on disk, and its path from the folder; both name the document back.
 #[test]
 fn path_prints_the_file_and_takes_it_back() {
     let lib = library(&[("Plan", PLAN)]);
@@ -385,7 +385,7 @@ fn every_command_has_help() {
     let lib = library(&[]);
     for c in ["ls", "find", "outline", "read", "blocks", "links", "path", "check", "new", "mkdir", "insert", "replace", "delete", "move", "set", "rename", "mv", "rm", "table", "board", "history", "restore", "trash", "untrash", "import", "run", "call", "mcp", "guide", "telemetry", "folders", "open", "duplicate", "pin", "lock", "replace-text", "tidy-spacing", "settings", "assets", "info", "props", "convert", "export", "batch"] {
         let out = ok(&lib, &["help", c]);
-        assert!(out.starts_with(&format!("quiet {c}")), "{c}: {out}");
+        assert!(out.starts_with(&format!("halo-note --cli {c}")), "{c}: {out}");
     }
     assert!(ok(&lib, &["insert", "--help"]).contains("--after"));
 }
@@ -394,22 +394,22 @@ fn every_command_has_help() {
 fn serves_mcp() {
     use std::io::Write;
     let lib = library(&[("Plan", PLAN)]);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").args(["mcp", "--library"]).arg(&lib)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").args(["mcp", "--library"]).arg(&lib)
         .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
     let msgs = [
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}"#,
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
-        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"quiet","arguments":{"args":["outline","Plan"]}}}"#,
-        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"quiet_run","arguments":{"code":"lib.doc('Plan').append('via mcp'); return 1"}}}"#,
-        r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"quiet","arguments":{"args":["read","Nope"]}}}"#,
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"halo_notes","arguments":{"args":["outline","Plan"]}}}"#,
+        r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"halo_notes_run","arguments":{"code":"lib.doc('Plan').append('via mcp'); return 1"}}}"#,
+        r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"halo_notes","arguments":{"args":["read","Nope"]}}}"#,
     ];
     child.stdin.as_mut().unwrap().write_all((msgs.join("\n") + "\n").as_bytes()).unwrap();
     drop(child.stdin.take());
     let out = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
     let replies: Vec<serde_json::Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(replies.len(), 5, "the notification gets no reply: {out}");
-    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "quiet");
+    assert_eq!(replies[0]["result"]["serverInfo"]["name"], "halo_notes");
     assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 2);
     assert!(replies[2]["result"]["content"][0]["text"].as_str().unwrap().contains("Goals"));
     assert_eq!(replies[3]["result"]["isError"], false);
@@ -430,7 +430,7 @@ fn wiki_links_become_mentions_that_follow_moves() {
     ok(&lib, &["mkdir", "Old"]);
     ok(&lib, &["mv", "Plan", "Old"]);
     assert!(ok(&lib, &["read", "Notes"]).contains("See [[Old/Plan]]"));
-    let missing = quiet(&lib, &["insert", "Notes", "--md", "[[Nowhere]]"]);
+    let missing = halo(&lib, &["insert", "Notes", "--md", "[[Nowhere]]"]);
     assert_eq!(missing.status.code(), Some(3));
     assert!(String::from_utf8_lossy(&missing.stderr).contains("[[Nowhere]]: no such document"));
     ok(&lib, &["set", "Notes#1", "--text", "Now about [[Old/Plan]]"]);
@@ -553,21 +553,21 @@ fn titles_may_hold_a_hash() {
 #[test]
 fn the_guide_is_the_skills_reference() {
     let lib = library(&[]);
-    let repo = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/quiet-md/references/guide.md")).unwrap();
-    assert_eq!(ok(&lib, &["guide"]).replace("\r\n", "\n"), format!("quiet {}\n\n{}", env!("CARGO_PKG_VERSION"), repo.replace("\r\n", "\n")), "this quiet's version, then the guide");
-    assert!(!quiet(&lib, &["skill", "install"]).stdout.is_empty(), "quiet skill is the guide too; nothing installs");
-    let skill = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/quiet-md/SKILL.md")).unwrap().replace("\r\n", "\n");
-    assert!(skill.contains("quiet skill --compact") && skill.contains("quiet help COMMAND") && skill.contains("--md-file PATH"));
-    assert!(skill.starts_with("---\nname: quiet-md\ndescription: "), "the frontmatter comes first");
+    let repo = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/halo-notes/references/guide.md")).unwrap();
+    assert_eq!(ok(&lib, &["guide"]).replace("\r\n", "\n"), format!("halo-note-cli {}\n\n{}", env!("CARGO_PKG_VERSION"), repo.replace("\r\n", "\n")), "this halo-note-cli's version, then the guide");
+    assert!(!halo(&lib, &["skill", "install"]).stdout.is_empty(), "halo-note --cli skill is the guide too; nothing installs");
+    let skill = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/halo-notes/SKILL.md")).unwrap().replace("\r\n", "\n");
+    assert!(skill.contains("halo-note --cli skill --compact") && skill.contains("halo-note --cli help COMMAND") && skill.contains("--md-file PATH"));
+    assert!(skill.starts_with("---\nname: halo-notes\ndescription: "), "the frontmatter comes first");
 }
 
-/// `quiet` counting into `usage` (a file of the test's own), nothing in the environment turning it off.
+/// `halo-note --cli` counting into `usage` (a file of the test's own), nothing in the environment turning it off.
 fn counted(lib: &Path, usage: &Path, args: &[&str], url: Option<&str>) -> Output {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_quiet"));
-    c.env_remove("QUIET_NO_TELEMETRY").env_remove("DO_NOT_TRACK").env_remove("CI").env_remove("QUIET_NO_UPDATE_NOTICE").env("QUIET_MD_HOME", lib).env("QUIET_TELEMETRY_FILE", usage);
+    let mut c = Command::new(env!("CARGO_BIN_EXE_halo-note-cli"));
+    c.env_remove("HALO_NOTES_NO_TELEMETRY").env_remove("DO_NOT_TRACK").env_remove("CI").env_remove("HALO_NOTES_NO_UPDATE_NOTICE").env("HALO_NOTES_HOME", lib).env("HALO_NOTES_TELEMETRY_FILE", usage);
     // The releases the app has downloaded: the test's own folder, empty unless it fills it.
-    c.env("QUIET_UPDATES_DIR", lib.with_extension("updates"));
-    c.env("QUIET_TELEMETRY_URL", url.unwrap_or("http://127.0.0.1:9/never"));
+    c.env("HALO_NOTES_UPDATES_DIR", lib.with_extension("updates"));
+    c.env("HALO_NOTES_TELEMETRY_URL", url.unwrap_or("http://127.0.0.1:9/never"));
     c.args(args).output().unwrap()
 }
 
@@ -576,9 +576,9 @@ fn usage_is_counted_by_command_name_only() {
     let lib = library(&[("Secret plan", PLAN)]);
     let usage = lib.with_extension("usage.json");
     let first = counted(&lib, &usage, &["read", "Secret plan"], None);
-    assert!(String::from_utf8_lossy(&first.stderr).contains("quiet telemetry off"), "said once that it counts");
+    assert!(String::from_utf8_lossy(&first.stderr).contains("halo-note --cli telemetry off"), "said once that it counts");
     let again = counted(&lib, &usage, &["table", "add", "Secret plan", "--set", "x=1"], None);
-    assert!(!String::from_utf8_lossy(&again.stderr).contains("quiet telemetry off"));
+    assert!(!String::from_utf8_lossy(&again.stderr).contains("halo-note --cli telemetry off"));
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&usage).unwrap()).unwrap();
     let today = v["days"].as_object().unwrap().values().next().unwrap().clone();
     assert_eq!((today["runs"].as_u64(), today["errors"].as_u64()), (Some(2), Some(1)));
@@ -592,15 +592,15 @@ fn usage_is_counted_by_command_name_only() {
     assert!(v.get("days").is_none() && v.get("id").is_none(), "{v}");
     // The app's 自动检查更新 off: nothing is written at all.
     let other = lib.with_extension("usage2.json");
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": false}"#).unwrap();
+    std::fs::write(lib.join(".halo/preferences.json"), r#"{"auto_update": false}"#).unwrap();
     counted(&lib, &other, &["ls"], None);
     assert!(!other.exists());
     // 匿名使用统计, once touched, decides on its own.
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": false, "usage_stats": true}"#).unwrap();
+    std::fs::write(lib.join(".halo/preferences.json"), r#"{"auto_update": false, "usage_stats": true}"#).unwrap();
     counted(&lib, &other, &["ls"], None);
     assert!(other.exists());
     let third = lib.with_extension("usage3.json");
-    std::fs::write(lib.join(".quiet/preferences.json"), r#"{"auto_update": true, "usage_stats": false}"#).unwrap();
+    std::fs::write(lib.join(".halo/preferences.json"), r#"{"auto_update": true, "usage_stats": false}"#).unwrap();
     counted(&lib, &third, &["ls"], None);
     assert!(!third.exists());
 }
@@ -652,30 +652,30 @@ fn a_newer_release_is_mentioned_on_stderr_once_a_day() {
     // The stats server's word: a line on stderr, --json's stdout as it was.
     let o = counted(&lib, &usage, &["--json", "ls"], None);
     assert!(o.status.success() && serde_json::from_slice::<serde_json::Value>(&o.stdout).is_ok());
-    assert!(err(&o).contains("quiet 99.0.0 is out") && err(&o).contains("https://quiet.md"), "{}", err(&o));
+    assert!(err(&o).contains("halo-note --cli 99.0.0 is out") && err(&o).contains("https://halo.araylab.com"), "{}", err(&o));
     // Once a day for a version.
     assert!(!err(&counted(&lib, &usage, &["ls"], None)).contains("99.0.0"));
-    // `quiet version` says it on stdout.
+    // `halo-note --cli version` says it on stdout.
     let v = String::from_utf8_lossy(&counted(&lib, &usage, &["version"], None).stdout).into_owned();
-    assert!(v.starts_with("quiet ") && v.contains("99.0.0"), "{v}");
-    // A release the app has downloaded: restart Quiet.
+    assert!(v.starts_with("halo-note --cli ") && v.contains("99.0.0"), "{v}");
+    // A release the app has downloaded: restart Halo notes.
     let staged = lib.with_extension("updates").join("99.1.0");
     std::fs::create_dir_all(&staged).unwrap();
     std::fs::write(staged.join("manifest.json"), "{}").unwrap();
     let e = err(&counted(&lib, &usage, &["ls"], None));
-    assert!(e.contains("Quiet 99.1.0 is downloaded: restart Quiet"), "{e}");
+    assert!(e.contains("Halo notes 99.1.0 is downloaded: restart Halo notes"), "{e}");
     // Off by the environment; an older or equal release says nothing.
     std::fs::write(&usage, r#"{"noticed":true}"#).unwrap();
-    let mut c = Command::new(env!("CARGO_BIN_EXE_quiet"));
-    c.env("QUIET_NO_UPDATE_NOTICE", "1").env("QUIET_MD_HOME", &lib).env("QUIET_TELEMETRY_FILE", &usage).env("QUIET_TELEMETRY_URL", "http://127.0.0.1:9/never").env("QUIET_UPDATES_DIR", lib.with_extension("updates"));
+    let mut c = Command::new(env!("CARGO_BIN_EXE_halo-note-cli"));
+    c.env("HALO_NOTES_NO_UPDATE_NOTICE", "1").env("HALO_NOTES_HOME", &lib).env("HALO_NOTES_TELEMETRY_FILE", &usage).env("HALO_NOTES_TELEMETRY_URL", "http://127.0.0.1:9/never").env("HALO_NOTES_UPDATES_DIR", lib.with_extension("updates"));
     assert!(!err(&c.arg("ls").output().unwrap()).contains("99.1.0"));
     std::fs::remove_dir_all(lib.with_extension("updates")).unwrap();
     std::fs::write(&usage, format!(r#"{{"noticed":true,"latest":"{}"}}"#, env!("CARGO_PKG_VERSION"))).unwrap();
-    assert!(!err(&counted(&lib, &usage, &["ls"], None)).contains("quiet.md"));
+    assert!(!err(&counted(&lib, &usage, &["ls"], None)).contains("halo.araylab.com"));
 }
 
 /// Two top-level folders, as the app keeps them: folders `Work` and `Personal` and a
-/// `folders.json` of their own (`QUIET_MD_FOLDERS`, so this computer's list is untouched).
+/// `folders.json` of their own (`HALO_NOTES_FOLDERS`, so this computer's list is untouched).
 fn two_folders(work: &[(&str, &str)], personal: &[(&str, &str)]) -> (PathBuf, PathBuf, PathBuf, TestDir) {
     let (mut dirs, file, base) = top_folders(&[("Work", work), ("Personal", personal)]);
     (dirs.remove(0), dirs.remove(0), file, base)
@@ -683,7 +683,7 @@ fn two_folders(work: &[(&str, &str)], personal: &[(&str, &str)]) -> (PathBuf, Pa
 
 /// Top-level folders named and filled as given, in that order, their `folders.json`, and the folder holding them.
 fn top_folders(list: &[(&str, &[(&str, &str)])]) -> (Vec<PathBuf>, PathBuf, TestDir) {
-    let base = TestDir::new("quiet-cli-folders");
+    let base = TestDir::new("halo-cli-folders");
     let mut dirs = vec![];
     for (name, docs) in list {
         let dir = base.join(name);
@@ -700,14 +700,14 @@ fn top_folders(list: &[(&str, &[(&str, &str)])]) -> (Vec<PathBuf>, PathBuf, Test
     (dirs, file, base)
 }
 
-/// `quiet` on the top-level folders in `file`, as it runs beside the app (no --library).
+/// `halo-note --cli` on the top-level folders in `file`, as it runs beside the app (no --library).
 fn folders_run(file: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").env_remove("QUIET_MD_HOME").env("QUIET_MD_FOLDERS", file).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").env_remove("HALO_NOTES_HOME").env("HALO_NOTES_FOLDERS", file).args(args).output().unwrap()
 }
 
 fn folders_ok(file: &Path, args: &[&str]) -> String {
     let o = folders_run(file, args);
-    assert!(o.status.success(), "quiet {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success(), "halo-note-cli {args:?} failed: {}", String::from_utf8_lossy(&o.stderr));
     String::from_utf8(o.stdout).unwrap()
 }
 
@@ -757,7 +757,7 @@ fn paths_start_at_the_top_folders() {
 
 #[test]
 fn two_folders_of_one_name_are_told_apart_by_key() {
-    let base = TestDir::new("quiet-cli-twins");
+    let base = TestDir::new("halo-cli-twins");
     let (a, b) = (base.join("one/笔记"), base.join("two/笔记"));
     for (dir, title) in [(&a, "甲"), (&b, "乙")] {
         let mut store = Store::open_at(dir.clone()).unwrap();
@@ -881,7 +881,7 @@ fn wiki_links_look_in_their_own_folder_first() {
     assert!(String::from_utf8_lossy(&folders_run(&file, &["insert", "Notes", "--md", "[[Box]]"]).stderr).contains("other top-level folders match"));
 }
 
-/// `quiet folders`: the sidebar's list in `folders.json`, written by the same code as the app's
+/// `halo-note --cli folders`: the sidebar's list in `folders.json`, written by the same code as the app's
 /// 添加文件夹 / 从侧栏移除, with its checks.
 #[test]
 fn folders_add_list_and_remove() {
@@ -895,10 +895,10 @@ fn folders_add_list_and_remove() {
     assert_eq!(list["folders"][0]["default"], true);
     // Dry run writes nothing.
     folders_ok(&file, &["folders", "add", notes.to_str().unwrap(), "--dry-run"]);
-    assert!(!notes.join(".quiet").exists());
+    assert!(!notes.join(".halo").exists());
     let added = folders_json(&file, &["folders", "add", notes.to_str().unwrap()]);
     assert_eq!(added["added"]["name"], "Notes");
-    assert!(notes.join(".quiet").is_dir(), "opened where it is");
+    assert!(notes.join(".halo").is_dir(), "opened where it is");
     let written: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     assert_eq!(written["folders"].as_array().unwrap().len(), 2);
     assert!(folders_ok(&file, &["ls", "Notes"]).contains("a.md"), "its documents are listed at once");
@@ -913,7 +913,7 @@ fn folders_add_list_and_remove() {
     let sub = notes.join("sub");
     std::fs::write(sub.join("b.md"), "# B\n").unwrap();
     assert_eq!(folders_json(&file, &["folders", "add", sub.to_str().unwrap()])["added"]["name"], "sub");
-    assert!(sub.join(".quiet").is_dir() && folders_ok(&file, &["ls", "sub"]).contains("b.md") && folders_ok(&file, &["ls", "Notes/sub"]).contains("b.md"));
+    assert!(sub.join(".halo").is_dir() && folders_ok(&file, &["ls", "sub"]).contains("b.md") && folders_ok(&file, &["ls", "Notes/sub"]).contains("b.md"));
     assert!(folders_ok(&file, &["folders", "add", base.to_str().unwrap(), "--dry-run", "--force"]).starts_with("would add"));
     folders_ok(&file, &["folders", "remove", sub.to_str().unwrap()]);
     // A code project is added like any folder: its Markdown is shown.
@@ -928,16 +928,16 @@ fn folders_add_list_and_remove() {
     let left = folders_json(&file, &["folders"]);
     assert_eq!(left["folders"].as_array().unwrap().len(), 1);
     assert_eq!(left["folders"][0]["name"], "Work");
-    assert!(notes.join("a.md").is_file() && notes.join(".quiet").is_dir() && code.join("Cargo.toml").is_file());
+    assert!(notes.join("a.md").is_file() && notes.join(".halo").is_dir() && code.join("Cargo.toml").is_file());
 }
 
-/// `quiet open`: the link handed to the system names the document, its block (pinned), a
+/// `halo-note --cli open`: the link handed to the system names the document, its block (pinned), a
 /// folder or the trash; `new --open` opens what it made.
 #[test]
 fn open_hands_over_a_link() {
     let (_, file, _base) = top_folders(&[("Work", &[("Plan", PLAN)])]);
     let caught = file.with_file_name("links.txt");
-    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").env_remove("QUIET_MD_HOME").env("QUIET_MD_FOLDERS", &file).env("QUIET_MD_OPEN_LOG", &caught).args(args).output().unwrap();
+    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").env_remove("HALO_NOTES_HOME").env("HALO_NOTES_FOLDERS", &file).env("HALO_NOTES_OPEN_LOG", &caught).args(args).output().unwrap();
     let ok = |args: &[&str]| { let o = run(args); assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr)); serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap() };
     let parse = |v: &serde_json::Value| fdl_core::api::util::app_url::Target::parse(v["url"].as_str().unwrap()).unwrap();
     let to_doc = ok(&["--json", "open", "Work/Plan#Tasks", "--dry-run"]);
@@ -961,7 +961,7 @@ fn open_hands_over_a_link() {
     let links = std::fs::read_to_string(&caught).unwrap();
     assert_eq!(links.lines().count(), 2);
     assert!(matches!(fdl_core::api::util::app_url::Target::parse(links.lines().last().unwrap()), Ok(fdl_core::api::util::app_url::Target::Doc { .. })));
-    // Quiet stays behind unless --focus (2026-12-18: an agent opening a page must not take the keyboard).
+    // Halo notes stays behind unless --focus (2026-12-18: an agent opening a page must not take the keyboard).
     assert!(links.lines().all(fdl_core::api::util::app_url::background), "{links}");
     let front = ok(&["--json", "open", "Plan#3", "--focus"]);
     assert_eq!(front["focus"], true);
@@ -976,7 +976,7 @@ fn open_hands_over_a_link() {
 #[test]
 fn load_is_the_operation_and_open_its_old_name() {
     let lib = library(&[("Plan", PLAN)]);
-    let run = |args: &[&str]| quiet(&lib, args);
+    let run = |args: &[&str]| halo(&lib, args);
     let loaded = run(&["--json", "call", "load", r#"{"doc": "Plan"}"#]);
     assert!(loaded.status.success() && loaded.stderr.is_empty(), "{}", String::from_utf8_lossy(&loaded.stderr));
     let old = run(&["--json", "call", "open", r#"{"doc": "Plan"}"#]);
@@ -1010,32 +1010,32 @@ fn pins_and_duplicates() {
     assert!(entry(&lib, "Copy 2").is_object());
 }
 
-/// `quiet guide import` (设置 › 关于 › 导入最新的开始指南): a dry run writes nothing; then the
+/// `halo-note --cli guide import` (设置 › 关于 › 导入最新的开始指南): a dry run writes nothing; then the
 /// guide in each language as a folder of its own, beside what is there, numbered the second
-/// time; its links all reach a page inside (`quiet check`); `quiet guide` still prints the guide.
+/// time; its links all reach a page inside (`halo-note --cli check`); `halo-note --cli guide` still prints the guide.
 #[test]
 fn guide_import_makes_a_folder_of_its_own() {
     let lib = library(&[("Plan", PLAN)]);
     let dry = json(&lib, &["guide", "import", "--lang", "en", "--dry-run"]);
     assert_eq!(dry["committed"], false);
-    assert!(!lib.join("Quiet Guide").exists());
-    for (lang, name) in [("en", "Quiet Guide"), ("zh", "Quiet 指南"), ("en", "Quiet Guide (2)")] {
+    assert!(!lib.join("Halo notes Guide").exists());
+    for (lang, name) in [("en", "Halo notes Guide"), ("zh", "Halo notes 指南"), ("en", "Halo notes Guide (2)")] {
         let v = json(&lib, &["guide", "import", "--lang", lang]);
         assert_eq!(v["changes"][0]["path"], name, "{v}");
         assert!(lib.join(name).is_dir());
     }
     let ls = ok(&lib, &["ls"]);
-    assert!(ls.contains("Plan") && ls.contains("Quiet 指南/"), "{ls}");
-    assert!(ok(&lib, &["ls", "Quiet Guide (2)"]).contains("Welcome to Quiet"));
+    assert!(ls.contains("Plan") && ls.contains("Halo notes 指南/"), "{ls}");
+    assert!(ok(&lib, &["ls", "Halo notes Guide (2)"]).contains("Welcome to Halo notes"));
     let check = json(&lib, &["check"]);
     assert_eq!(check["issues"].as_array().map_or(0, Vec::len), 0, "{check}");
-    assert!(!quiet(&lib, &["guide", "import", "--lang", "fr"]).status.success());
-    assert!(!quiet(&lib, &["guide", "import", "--in", "Quiet Guide"]).status.success());
-    assert!(ok(&lib, &["guide"]).contains("# quiet"));
+    assert!(!halo(&lib, &["guide", "import", "--lang", "fr"]).status.success());
+    assert!(!halo(&lib, &["guide", "import", "--in", "Halo notes Guide"]).status.success());
+    assert!(ok(&lib, &["guide"]).contains("# halo-note --cli"));
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// `quiet props` reads and writes 属性 as the panel under the title does:
+/// `halo-note --cli props` reads and writes 属性 as the panel under the title does:
 /// only the lines of what changed are rewritten in a Markdown file.
 #[test]
 fn props_read_and_write_front_matter() {
@@ -1054,24 +1054,24 @@ fn props_read_and_write_front_matter() {
     assert_eq!(get("tags")["value"], serde_json::json!(["科幻", "小说"]));
     assert_eq!(get("评分"), serde_json::json!({ "name": "评分", "type": "number", "value": "4.5" }));
     assert_eq!(get("截止")["type"], "date");
-    // a Quiet document holds them too; --yaml replaces them all, and nothing left leaves none
+    // a Halo notes document holds them too; --yaml replaces them all, and nothing left leaves none
     ok(&lib, &["props", "周报", "--set", "done=true"]);
     assert_eq!(json(&lib, &["props", "周报"])["properties"][0], serde_json::json!({ "name": "done", "type": "checkbox", "value": true }));
     ok(&lib, &["props", "笔记", "--yaml", ""]);
     assert_eq!(std::fs::read_to_string(lib.join("笔记.md")).unwrap(), "正文\n");
-    assert!(!quiet(&lib, &["props", "笔记", "--unset", "无"]).status.success());
+    assert!(!halo(&lib, &["props", "笔记", "--unset", "无"]).status.success());
 }
 
-/// What fails in `quiet`'s error form: its code and the hint.
+/// What fails in `halo-note --cli`'s error form: its code and the hint.
 fn failure(lib: &Path, args: &[&str]) -> (Option<i32>, String) {
-    let o = quiet(lib, args);
+    let o = halo(lib, args);
     assert!(o.stdout.is_empty() || !String::from_utf8_lossy(&o.stdout).contains("saved"), "{args:?} wrote: {}", String::from_utf8_lossy(&o.stdout));
     (o.status.code(), String::from_utf8_lossy(&o.stderr).into_owned())
 }
 
 #[test]
 fn writes_that_change_nothing_fail() {
-    let lib = library(&[("Plan", "# Goals\nShip **the CLI** with [docs](https://quiet.md) and `quiet run`.\n\n## Tasks\n- [x] parse arguments\n\n## Tasks\n- [ ] measure")]);
+    let lib = library(&[("Plan", "# Goals\nShip **the CLI** with [docs](https://halo.araylab.com) and `halo-note --cli run`.\n\n## Tasks\n- [x] parse arguments\n\n## Tasks\n- [ ] measure")]);
     let rev = json(&lib, &["outline", "Plan"])["rev"].as_str().unwrap().to_string();
     // replace-text with no hit: no_match, the closest text and its ref, nothing written
     let (code, err) = failure(&lib, &["replace-text", "Plan", "Ship the cli now", "x"]);
@@ -1098,18 +1098,18 @@ fn writes_that_change_nothing_fail() {
 
 #[test]
 fn replace_text_matches_text_as_it_reads() {
-    let lib = library(&[("Plan", "Ship **the CLI** with [docs](https://quiet.md) and `quiet run`.")]);
+    let lib = library(&[("Plan", "Ship **the CLI** with [docs](https://halo.araylab.com) and `halo-note --cli run`.")]);
     // styled text matches as plain text, and keeps its style
     assert_eq!(json(&lib, &["replace-text", "Plan", "the CLI", "the tool"])["replaced"], 1);
     assert_eq!(json(&lib, &["replace-text", "Plan", "docs", "guides"])["replaced"], 1);
-    assert_eq!(json(&lib, &["replace-text", "Plan", "quiet run", "quiet call"])["replaced"], 1);
-    assert_eq!(ok(&lib, &["read", "Plan"]).trim(), "Ship **the tool** with [guides](https://quiet.md) and `quiet call`.");
+    assert_eq!(json(&lib, &["replace-text", "Plan", "halo-note --cli run", "halo-note --cli call"])["replaced"], 1);
+    assert_eq!(ok(&lib, &["read", "Plan"]).trim(), "Ship **the tool** with [guides](https://halo.araylab.com) and `halo-note --cli call`.");
     // Markdown marks in FIND: matched as the text, with a note on stderr
-    let o = quiet(&lib, &["replace-text", "Plan", "**the tool**", "the app"]);
+    let o = halo(&lib, &["replace-text", "Plan", "**the tool**", "the app"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     assert!(String::from_utf8_lossy(&o.stderr).contains("Markdown marks ignored"));
     assert!(String::from_utf8_lossy(&o.stdout).contains("rev "));
-    assert_eq!(ok(&lib, &["read", "Plan"]).trim(), "Ship **the app** with [guides](https://quiet.md) and `quiet call`.");
+    assert_eq!(ok(&lib, &["read", "Plan"]).trim(), "Ship **the app** with [guides](https://halo.araylab.com) and `halo-note --cli call`.");
     let j = json(&lib, &["replace-text", "Plan", "_guides_", "notes"]);
     assert!(j["warning"].as_str().unwrap().contains("Markdown marks ignored"), "{j}");
 }
@@ -1148,7 +1148,7 @@ fn paths_as_ls_prints_them() {
     let paths = ok(&lib, &["ls", "-r", "--paths"]);
     let lines: Vec<&str> = paths.lines().collect();
     assert!(lines.contains(&"审核/周报") && lines.contains(&"Plan") && lines.contains(&"审核"), "{paths}");
-    for p in &lines { assert!(quiet(&lib, &["info", p]).status.success(), "{p}"); }
+    for p in &lines { assert!(halo(&lib, &["info", p]).status.success(), "{p}"); }
     let j = json(&lib, &["ls", "审核"]);
     assert!(j.as_array().unwrap().iter().any(|e| e["arg"] == "审核/周报"), "{j}");
 }
@@ -1167,12 +1167,12 @@ fn dry_run_shows_every_edit_and_writes_nothing() {
     assert_eq!(json(&lib, &["outline", "Plan"])["rev"], rev.as_str());
 }
 
-/// Every `quiet …` line in the guide's examples (`quiet skill`; SKILL.md only points to it) runs in a
+/// Every `halo-note-cli …` line in the guide's examples (`halo-note --cli skill`; SKILL.md only points to it) runs in a
 /// library made for them and is understood: no `usage` or `bad_args` (most name documents of the
 /// guide's own examples, so they need not succeed here).
 #[test]
 fn the_skills_examples_run() {
-    let skill = include_str!("../../../skills/quiet-md/references/guide.md");
+    let skill = include_str!("../../../skills/halo-notes/references/guide.md");
     let lib = library(&[("周报", "# 本周进展\n发布延误两周\n\n## 风险\n- 无\n\n## 二、计划\n- [ ] 补测试"), ("其他", "正文")]);
     ok(&lib, &["mkdir", "项目"]);
     ok(&lib, &["new", "书单", "--kind", "table", "--fields", "书名,状态,评分"]);
@@ -1183,15 +1183,15 @@ fn the_skills_examples_run() {
     ok(&lib, &["table", "view", "add", "书单", "在读"]);
     let mut ran = 0;
     for block in skill.split("```").skip(1).step_by(2) {
-        for line in block.lines().map(str::trim).filter(|l| l.starts_with("quiet ")) {
+        for line in block.lines().map(str::trim).filter(|l| l.starts_with("halo-note --cli ")) {
             // the example, without the note after it (two spaces or more), as a shell would split it
             let cmd = line.split("   ").next().unwrap().split("  ").next().unwrap().trim();
-            // a usage line (`quiet rename ITEM TITLE`, `DOC#REF`) rather than an example
+            // a usage line (`halo-note --cli rename ITEM TITLE`, `DOC#REF`) rather than an example
             let placeholder = cmd.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w.len() > 1 && w.chars().all(|c| c.is_ascii_uppercase() || c == '_'));
-            if placeholder || cmd.contains('…') || cmd.contains('|') || cmd.contains("script.js") || cmd.starts_with("quiet open") || cmd.starts_with("quiet window") { continue; }
-            let args = shell_words(cmd.trim_start_matches("quiet "));
+            if placeholder || cmd.contains('…') || cmd.contains('|') || cmd.contains("script.js") || cmd.starts_with("halo-note --cli open") || cmd.starts_with("halo-note --cli window") { continue; }
+            let args = shell_words(cmd.trim_start_matches("halo-note --cli "));
             let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            let o = quiet(&lib, &args);
+            let o = halo(&lib, &args);
             let err = String::from_utf8_lossy(&o.stderr);
             assert!(!err.contains("error[usage]") && !err.contains("error[bad_args]"), "skill example `{cmd}`: {err}");
             ran += 1;
@@ -1216,17 +1216,17 @@ fn shell_words(s: &str) -> Vec<String> {
 }
 
 #[test]
-fn window_needs_quiet_running_and_reads_its_arguments() {
-    // a home of its own: no running Quiet of the user's is asked
+fn window_needs_halo_running_and_reads_its_arguments() {
+    // a home of its own: no running Halo notes of the user's is asked
     let home = library(&[]);
     let run = |args: &[&str]| {
-        let o = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").env("QUIET_MD_HOME", &home).arg("window").args(args).output().unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").env("HALO_NOTES_HOME", &home).arg("window").args(args).output().unwrap();
         (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
     };
     for a in [&["status"][..], &["center"], &["size", "1280x800"], &["move", "10,20", "--screen", "2"], &["fullscreen", "--exit"]] {
         let (code, _, err) = run(a);
         assert_eq!(code, Some(1), "{a:?}: {err}");
-        assert!(err.contains("not_running") && err.contains("quiet window front"), "{a:?}: {err}");
+        assert!(err.contains("not_running") && err.contains("halo-note --cli window front"), "{a:?}: {err}");
     }
     let (code, out, _) = run(&["--json", "--dry-run", "size", "1280×800"]);
     assert_eq!(code, Some(0));
@@ -1246,20 +1246,20 @@ fn window_needs_quiet_running_and_reads_its_arguments() {
 #[test]
 fn options_given_for_nothing_are_named() {
     let lib = library(&[("Plan", "# Goals\nShip it.")]);
-    let o = quiet(&lib, &["ls", "--to", "x"]);
+    let o = halo(&lib, &["ls", "--to", "x"]);
     assert!(o.status.success());
-    assert!(String::from_utf8_lossy(&o.stderr).contains("note: --to was ignored: not an option of quiet ls"), "{}", String::from_utf8_lossy(&o.stderr));
-    let o = quiet(&lib, &["read", "Plan", "--depht", "2", "--seciton=x"]);
+    assert!(String::from_utf8_lossy(&o.stderr).contains("note: --to was ignored: not an option of halo-note --cli ls"), "{}", String::from_utf8_lossy(&o.stderr));
+    let o = halo(&lib, &["read", "Plan", "--depht", "2", "--seciton=x"]);
     assert!(String::from_utf8_lossy(&o.stderr).contains("--depht, --seciton were ignored"), "{}", String::from_utf8_lossy(&o.stderr));
     // what the command reads says nothing
-    let o = quiet(&lib, &["find", "Ship", "--limit", "3"]);
+    let o = halo(&lib, &["find", "Ship", "--limit", "3"]);
     assert!(!String::from_utf8_lossy(&o.stderr).contains("ignored"), "{}", String::from_utf8_lossy(&o.stderr));
 }
 
 #[test]
 fn render_reads_its_arguments_before_drawing() {
     let lib = library(&[("Plan", "# Goals\nShip it.\n\n# Risks\nNone.")]);
-    let run = |args: &[&str]| { let o = quiet(&lib, &[&["render"][..], args].concat()); (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()) };
+    let run = |args: &[&str]| { let o = halo(&lib, &[&["render"][..], args].concat()); (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()) };
     for (a, code, says) in [(&["Plan", "--png", "--width", "100"][..], 2, "--width"), (&["Plan", "--png", "--theme", "sepia"], 2, "--theme"), (&["Plan", "--png", "--scale", "9"], 2, "--scale"),
         (&["Plan", "--png", "--out", "x.jpg"], 2, ".png"), (&["Plan", "--png", "--region", "1,2,3"], 2, "--region"), (&["Plan", "--png", "--frame", "f"], 2, "画板"),
         (&["Plan", "--png", "--section"], 2, "heading"), (&["Nope", "--png"], 3, "not_found"), (&["Plan", "Risks"], 2, "one document"), (&["Plan", "--format", "svg"], 2, "PNG only")] {
@@ -1267,7 +1267,7 @@ fn render_reads_its_arguments_before_drawing() {
         assert_eq!(c, Some(code), "{a:?}: {err}");
         assert!(err.contains(says), "{a:?}: {err}");
     }
-    let dir = TestDir::inside("quiet-cli-test", "out");
+    let dir = TestDir::inside("halo-cli-test", "out");
     std::fs::create_dir_all(&*dir).unwrap();
     let file = dir.join("goals.png");
     let (c, out, err) = run(&["Plan#Risks", "--section", "--png", "--theme", "dark", "--out", file.to_str().unwrap(), "--dry-run", "--json"]);
@@ -1285,7 +1285,7 @@ fn render_reads_its_arguments_before_drawing() {
 fn locked_items_refuse_writes_until_unlocked() {
     let lib = library(&[("Plan", PLAN), ("Notes", PLAN)]);
     let refused = |lib: &Path, args: &[&str]| {
-        let o = quiet(lib, args);
+        let o = halo(lib, args);
         let err = String::from_utf8_lossy(&o.stderr).to_string();
         assert!(!o.status.success() && err.contains("error[locked]"), "{args:?}: {err}");
     };
@@ -1322,7 +1322,7 @@ fn locked_items_refuse_writes_until_unlocked() {
 #[test]
 fn file_links_list_read_and_edit_through() {
     let lib = library(&[]);
-    let out = TestDir::new("quiet-cli-links-out");
+    let out = TestDir::new("halo-cli-links-out");
     std::fs::create_dir_all(out.join("项目 › 子")).unwrap();
     std::fs::write(out.join("项目 › 子/CLAUDE.md"), "# 项目说明\n\n先跑测试。\n").unwrap();
     std::fs::create_dir_all(lib.join("Claude 指示")).unwrap();
@@ -1343,7 +1343,7 @@ fn file_links_list_read_and_edit_through() {
 /// their cell), and a table read as Markdown and written back with `replace` keeps them.
 #[test]
 fn table_cell_todos_are_listed_and_survive_read_and_replace() {
-    let dir = TestDir::inside("quiet-cli-cell-todos", "lib");
+    let dir = TestDir::inside("halo-cli-cell-todos", "lib");
     let mut store = Store::open_at(dir.to_path_buf()).unwrap();
     let xml = "<title>Demo</title><checkbox done=\"false\">outside the table</checkbox><table><tr><td>Task</td><td>Who</td></tr>\
         <tr><td><checkbox done=\"false\">inside the table</checkbox></td><td>Anna</td></tr>\
@@ -1384,7 +1384,7 @@ fn replace_preserves_table_pictures_and_attachments() {
     assert!(saved.contains("plain.png") && saved.contains("p.png") && saved.contains(r#"width="240""#) && saved.contains("<source ") && saved.contains("f.pdf") && saved.contains("afterwards"), "{saved}");
     let out = lib.parent().unwrap().join("demo.md");
     let to = out.to_str().unwrap();
-    let plain = quiet(&lib, &["export", "Demo", "--to", to]);
+    let plain = halo(&lib, &["export", "Demo", "--to", to]);
     assert!(plain.status.success() && String::from_utf8_lossy(&plain.stderr).contains("--all"));
     assert!(!String::from_utf8_lossy(&plain.stdout).contains("--all"));
     for name in ["plain.png", "p.png", "f.pdf"] { std::fs::write(lib.join(name), name).unwrap(); }
@@ -1423,7 +1423,7 @@ fn blocks_section_includes_nested_headings_but_stops_at_peer() {
 #[test]
 fn markdown_file_is_utf8_and_unambiguous() {
     let lib = library(&[("Plan", PLAN)]);
-    let tmp = TestDir::new("quiet-md-file");
+    let tmp = TestDir::new("halo-notes-file");
     let path = tmp.join("内容 1.md");
     let file = path.to_str().unwrap();
     std::fs::write(file, "\u{feff}# 京都散步\n\n路线").unwrap();
@@ -1434,11 +1434,11 @@ fn markdown_file_is_utf8_and_unambiguous() {
     assert!(ok(&lib, &["read", "Holiday"]).contains("地图"));
     ok(&lib, &["replace", "Holiday#京都散步", "--section", "--md-file", file]);
     assert_eq!(ok(&lib, &["read", "Holiday"]).trim(), "地图");
-    assert!(!quiet(&lib, &["new", "Conflict", "--md", "x", "--md-file", file]).status.success());
+    assert!(!halo(&lib, &["new", "Conflict", "--md", "x", "--md-file", file]).status.success());
     std::fs::write(file, [0xff]).unwrap();
-    assert!(!quiet(&lib, &["insert", "Holiday", "--md-file", file]).status.success());
+    assert!(!halo(&lib, &["insert", "Holiday", "--md-file", file]).status.success());
     let brief = ok(&lib, &["skill", "--compact"]);
-    assert!(brief.contains("quiet replace") && brief.contains("--dry-run") && brief.len() < 9000);
+    assert!(brief.contains("halo-note --cli replace") && brief.contains("--dry-run") && brief.len() < 9000);
 }
 
 #[test]
@@ -1486,7 +1486,7 @@ fn contradictory_inputs_never_write_or_silently_pick_a_source() {
         vec!["blocks", "Plan#Tasks", "--section", "--done", "--undone"],
         vec!["set", "Plan#Tasks", "--done", "--undone"],
     ] {
-        let result = quiet(&lib, &args);
+        let result = halo(&lib, &args);
         assert!(!result.status.success() && String::from_utf8_lossy(&result.stderr).contains("usage"), "{args:?}: {result:?}");
     }
     assert_eq!(ok(&lib, &["read", "Plan"]), before);

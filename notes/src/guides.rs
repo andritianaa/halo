@@ -3,26 +3,27 @@ use fdl_core::vfs::PathExt as _;
 use std::path::Path;
 use fdl_core::vfs as fs;
 
-// The bundle is core's (`quiet guide import` brings it too).
+// The bundle is core's (`halo-note --cli guide import` brings it too).
 use fdl_core::guides::files;
 #[cfg(test)]
 use fdl_core::guides::{FILES, zh};
 
 /// Any entry but the lock file means an existing library, even if all
-/// documents were deleted (`.quiet/` keeps its index); a pending directory is
+/// documents were deleted (`.halo/` keeps its index); a pending directory is
 /// a first launch to finish. Other hidden files (`.DS_Store`) are not a library.
 pub(crate) fn seeded(root: &Path) -> std::io::Result<bool> {
     if root.join(".guides-pending").fs_exists() { return Ok(false); }
-    let quiet = root.join(fdl_core::library_paths::INTERNAL);
-    let internal = quiet.fs_is_dir() && fs::read_dir(&quiet)?.any(|e| e.map_or(true, |e| e.file_name() != ".lock"));
+    fdl_core::library_paths::take_over(root, &fdl_core::device::device().id);
+    let halo = root.join(fdl_core::library_paths::INTERNAL);
+    let internal = halo.fs_is_dir() && fs::read_dir(&halo)?.any(|e| e.map_or(true, |e| e.file_name() != ".lock"));
     Ok(internal || fs::read_dir(root)?.any(|e| e.map_or(true, |e| { let n = e.file_name().to_string_lossy().into_owned(); !n.starts_with('.') || n == fdl_core::library_paths::ASSETS })))
 }
 
 /// Whether `root` holds the guides as this build seeds them and nothing else: every file
-/// outside `.quiet/` is one of the bundle's (English or Chinese) byte for byte as `seed` writes it
-/// on this system, and `.quiet/trash` holds nothing. A guide deleted doesn't count against it, a
+/// outside `.halo/` is one of the bundle's (English or Chinese) byte for byte as `seed` writes it
+/// on this system, and `.halo/trash` holds nothing. A guide deleted doesn't count against it, a
 /// file added or edited does; so do the app's own caches not (`.assets/thumbs/`, `.DS_Store`).
-/// `.quiet/`'s records are the guides' order and pins, not anything written.
+/// `.halo/`'s records are the guides' order and pins, not anything written.
 pub(crate) fn pristine(root: &Path) -> bool {
     let mut bundle: std::collections::HashMap<&str, Vec<std::borrow::Cow<'static, [u8]>>> = Default::default();
     for (n, b) in import_files(false).into_iter().chain(import_files(true)) { bundle.entry(n).or_default().push(b) }
@@ -47,7 +48,7 @@ pub(crate) fn pristine(root: &Path) -> bool {
 /// the way, where it can be had back, for a cloud folder of its name to come in its place: the
 /// Trash on the Mac, elsewhere the app's own `removed/<date> <time> <name>` beside its settings (on
 /// a phone the Files app doesn't reach it, nor another app). An error leaves it where it was.
-/// `QUIET_REMOVED_DIR` (test runs) names another folder to put it in, the Trash left alone.
+/// `HALO_NOTES_REMOVED_DIR` (test runs) names another folder to put it in, the Trash left alone.
 pub(crate) fn put_away(root: &Path) -> std::io::Result<()> {
     // A watch's handle on it would stop the move on Windows (`disk_watch::let_go`).
     crate::disk_watch::let_go(root);
@@ -58,7 +59,7 @@ pub(crate) fn put_away(root: &Path) -> std::io::Result<()> {
 
 fn put_away_now(root: &Path) -> std::io::Result<()> {
     #[cfg(not(target_family = "wasm"))]
-    if let Some(dir) = std::env::var_os("QUIET_REMOVED_DIR").filter(|d| !d.is_empty()) { return move_into(root, Path::new(&dir)) }
+    if let Some(dir) = std::env::var_os("HALO_NOTES_REMOVED_DIR").filter(|d| !d.is_empty()) { return move_into(root, Path::new(&dir)) }
     #[cfg(target_os = "macos")]
     {
         use objc::runtime::{BOOL, NO, Object};
@@ -201,9 +202,9 @@ fn seed(root: &Path, chinese: bool) -> anyhow::Result<()> {
     if seeded(root)? { return Ok(()); }
     // Copies of the app may share a library: two started together on a new
     // one seed it in turn. Released when `lock` drops.
-    let quiet = root.join(fdl_core::library_paths::INTERNAL);
-    fs::create_dir_all(&quiet)?;
-    let lock = fs::OpenOptions::new().create(true).truncate(false).write(true).open(quiet.join(".lock"))?;
+    let halo = root.join(fdl_core::library_paths::INTERNAL);
+    fs::create_dir_all(&halo)?;
+    let lock = fs::OpenOptions::new().create(true).truncate(false).write(true).open(halo.join(".lock"))?;
     lock.lock()?;
     if seeded(root)? { return Ok(()); }
     let pending = root.join(".guides-pending");
@@ -231,7 +232,7 @@ fn seed(root: &Path, chinese: bool) -> anyhow::Result<()> {
     let mut marker: serde_json::Value = serde_json::from_slice(&fs::read(&format)?)?;
     marker["id"] = uuid::Uuid::new_v4().to_string().into();
     fs::write(&format, serde_json::to_vec_pretty(&marker)?)?;
-    // Published top level first, `.quiet/` (the metadata, then the format)
+    // Published top level first, `.halo/` (the metadata, then the format)
     // last: an interrupted launch is still pending, never a library missing its notes.
     let mut names: Vec<_> = fs::read_dir(&pending)?.collect::<Result<Vec<_>, _>>()?.into_iter().map(|e| e.file_name()).collect();
     names.sort_by_key(|n| *n == *fdl_core::library_paths::INTERNAL);
@@ -240,7 +241,7 @@ fn seed(root: &Path, chinese: bool) -> anyhow::Result<()> {
             let mut inner: Vec<_> = fs::read_dir(pending.join(&name))?.collect::<Result<Vec<_>, _>>()?.into_iter().map(|e| e.file_name()).collect();
             inner.sort_by_key(|n| n == "format.json");
             for n in inner {
-                let dest = quiet.join(&n);
+                let dest = halo.join(&n);
                 if !dest.fs_exists() { fs::rename(pending.join(&name).join(&n), dest)?; }
             }
             continue;
@@ -311,7 +312,7 @@ mod tests {
             assert!(!super::pristine(&root), "added");
             fdl_core::vfs::remove_file(root.join("我的笔记.md")).unwrap();
             // A page the user wrote and deleted.
-            fdl_core::vfs::create_dir_all(root.join(".quiet/trash/x")).unwrap();
+            fdl_core::vfs::create_dir_all(root.join(".halo/trash/x")).unwrap();
             assert!(!super::pristine(&root), "trash");
             fdl_core::vfs::remove_dir_all(&root).unwrap();
         }
@@ -330,7 +331,7 @@ mod tests {
         fdl_core::vfs::write(&first, "<title>mine</title>").unwrap();
         super::initialize(&root, false).unwrap();
         assert_eq!(fdl_core::vfs::read_to_string(&first).unwrap(), "<title>mine</title>");
-        // Every note and folder deleted: `.quiet/` still says it is a library.
+        // Every note and folder deleted: `.halo/` still says it is a library.
         for e in fdl_core::vfs::read_dir(&root).unwrap() {
             let p = e.unwrap().path();
             if p.file_name().unwrap().to_string_lossy().starts_with('.') { continue; }
@@ -346,12 +347,12 @@ mod tests {
     #[test]
     fn guides_are_in_the_current_format() {
         for files in [super::FILES, super::zh::FILES] {
-            let (_, marker) = files.iter().find(|(n, _)| *n == ".quiet/format.json").unwrap();
+            let (_, marker) = files.iter().find(|(n, _)| *n == ".halo/format.json").unwrap();
             let marker: serde_json::Value = serde_json::from_slice(marker).unwrap();
             assert_eq!(marker["format"], fdl_core::library_paths::FORMAT, "rebuild the guides with shared-mock/guides/build.py");
             assert!(marker.get("id").is_none(), "each library gets its own id when seeded");
-            let meta: Vec<&str> = files.iter().map(|(n, _)| *n).filter(|n| n.starts_with(".quiet/") && *n != ".quiet/format.json").collect();
-            assert!(meta.iter().all(|n| n.starts_with(&format!(".quiet/meta/{}/", super::BUNDLED_DEVICE))), "{meta:?}");
+            let meta: Vec<&str> = files.iter().map(|(n, _)| *n).filter(|n| n.starts_with(".halo/") && *n != ".halo/format.json").collect();
+            assert!(meta.iter().all(|n| n.starts_with(&format!(".halo/meta/{}/", super::BUNDLED_DEVICE))), "{meta:?}");
             assert!(meta.len() > 1);
         }
     }
@@ -367,15 +368,15 @@ mod tests {
     fn seeded_library_opens(chinese: bool) {
         let root = fdl_core::vfs::TestDir::new("qmd-guides-open");
         super::seed(&root, chinese).unwrap();
-        let quiet = root.join(fdl_core::library_paths::INTERNAL);
+        let halo = root.join(fdl_core::library_paths::INTERNAL);
         let me = crate::device::device().id;
-        assert_eq!(fdl_core::vfs::read_dir(quiet.join("meta")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect::<Vec<_>>(), std::slice::from_ref(&me));
-        let shared = || (tree(&quiet.join("meta")), fdl_core::vfs::read(quiet.join("format.json")).unwrap());
+        assert_eq!(fdl_core::vfs::read_dir(halo.join("meta")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect::<Vec<_>>(), std::slice::from_ref(&me));
+        let shared = || (tree(&halo.join("meta")), fdl_core::vfs::read(halo.join("format.json")).unwrap());
         let before = shared();
         let mut store = crate::store::Store::open_at(root.to_path_buf()).unwrap();
         let list = store.list();
         assert!(store.warnings.is_empty(), "{:?}", store.warnings);
-        // This computer's caches (`.quiet/local/`) aside.
+        // This computer's caches (`.halo/local/`) aside.
         assert!(shared() == before, "opening the seeded library rewrote its metadata");
         assert_eq!(store.devices().iter().map(|d| d.device.id.clone()).collect::<Vec<_>>(), [me]);
         // The top level in build.py's TOP order: the first guide, then its folders.
@@ -455,7 +456,7 @@ mod tests {
         // Each item's fields from the shards, but its path, times and the stamps.
         let index = |files: &[(&str, &[u8])]| -> Vec<(String, String)> {
             let mut v = vec![];
-            for (_, json) in files.iter().filter(|(n, _)| n.starts_with(".quiet/meta/") && !n.ends_with("/device.json")) {
+            for (_, json) in files.iter().filter(|(n, _)| n.starts_with(".halo/meta/") && !n.ends_with("/device.json")) {
                 let shard: serde_json::Value = serde_json::from_slice(json).unwrap();
                 for (id, fields) in shard["items"].as_object().unwrap() {
                     let f: serde_json::Map<_, _> = fields.as_object().unwrap().iter().filter(|(k, _)| !matches!(k.as_str(), "created" | "modified" | "path")).map(|(k, w)| (k.clone(), w[0].clone())).collect();

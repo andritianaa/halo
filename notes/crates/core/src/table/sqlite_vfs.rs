@@ -145,6 +145,6 @@ pub fn install() {
     if DONE.with(|d| d.replace(true)) { return }
     // SAFETY: the registration lives as long as the module (leaked), Data matches Store's AppData,
     // and wasm32 has one thread.
-    let reg = unsafe { register_vfs::<Io, Vfs>("quiet", Data::default(), true) };
+    let reg = unsafe { register_vfs::<Io, Vfs>("halo", Data::default(), true) };
     if let Ok(reg) = reg { reg.into_raw(); }
 }

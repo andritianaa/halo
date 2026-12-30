@@ -75,7 +75,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// An attachment Quiet edits (`opens_here`): opened where it is like 打开文件…, in a new tab
+    /// An attachment Halo notes edits (`opens_here`): opened where it is like 打开文件…, in a new tab
     /// here, or the tab already showing it brought forward.
     pub(crate) fn open_attachment(&mut self, path: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
         match self.store.open_local(path) {
@@ -91,7 +91,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// A `quietmd://` link another program handed over (`quiet open`): what it names is
+    /// A `halonotes://` link another program handed over (`halo-note --cli open`): what it names is
     /// shown here, or a toast says why not. Links only navigate (`fdl_core::app_url`).
     pub(crate) fn open_link(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) { self.open_link_in(url, crate::shell::OpenIn::Here, window, cx) }
 
@@ -140,6 +140,7 @@ impl Workspace {
             }
             Ok(Target::Trash) => self.show_view(crate::shell::View::Trash, cx),
             // A connection link (a QR code scanned): Settings › Sync asks before connecting.
+            Ok(Target::Sync { .. }) if !crate::cloud::offered(cx) => {}
             Ok(Target::Sync { connect }) => {
                 if let Some(link) = connect { crate::cloud::Cloud::offer(&link, cx) }
                 // A phone signed out asks on its sign-in screen; signed in (or on a computer), on 设置 › 同步.
@@ -204,7 +205,7 @@ impl Workspace {
         // A move may have just rewritten the link on disk.
         let url = &self.follow_moved_links(cx).and_then(|m| m.get(url).cloned()).unwrap_or_else(|| url.to_string());
         let bare = |name: &str| !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\']);
-        let wiki = url.strip_prefix("quiet-wiki:");
+        let wiki = url.strip_prefix("halo-wiki:");
         let (path, anchor) = match wiki {
             // `[[page]]`, looked up across the vault the way Obsidian does.
             Some(raw) => {
@@ -371,11 +372,11 @@ impl Incoming {
                         // Files and links wait for the folders to be listed: what they name may be in one,
                         // and the tabs the window had come back first (`open_start`), the files' beside them.
                         if w.starting() { cold.set(true); return }
-                        // `quiet open` without --focus: shown where the user can see it, the keyboard left
+                        // `halo-note --cli open` without --focus: shown where the user can see it, the keyboard left
                         // where it is (they may be typing in another app; `show_aside`).
                         if behind { if !crate::devtools::scripted() { crate::show_aside::present(window, crate::show_aside::On::from_pref(&crate::prefs::prefs().agent_open_on), cx) } } else { bring_forward(window, cx) }
                         let paths = std::mem::take(&mut self.0.borrow_mut().0);
-                        // Quiet already running: each file a window of its own (browser-like, the user's
+                        // Halo notes already running: each file a window of its own (browser-like, the user's
                         // call, 2026-12-15); the window just started for them (the app launched, or its
                         // last window closed): there, in place of its page.
                         let here = cold.replace(false) || born.elapsed() < std::time::Duration::from_secs(3);
@@ -400,7 +401,7 @@ pub(crate) fn front_window(cx: &mut App) -> Option<crate::app::Win> {
     order.iter().copied().find(|h| h.read_with(cx, |w, _| w.frame != crate::quick_note::Frame::Quick).unwrap_or(false)).or_else(|| order.first().copied())
 }
 
-/// Quiet's window forward (the tray's icon clicked, the program started again): the one in front,
+/// Halo notes's window forward (the tray's icon clicked, the program started again): the one in front,
 /// else a new main window.
 pub(crate) fn show_app(cx: &mut App) {
     let Some(w) = front_window(cx) else { return crate::open_main_window(crate::devtools::scripted(), None, cx) };

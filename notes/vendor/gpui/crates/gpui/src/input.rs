@@ -137,7 +137,7 @@ pub trait EntityInputHandler: 'static + Sized {
         TextInputConfiguration::default()
     }
 
-    /// quiet.md: see [`InputHandler::keyboard_kind`] for details
+    /// Halo notes: see [`InputHandler::keyboard_kind`] for details
     fn keyboard_kind(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> KeyboardKind {
         KeyboardKind::Text
     }

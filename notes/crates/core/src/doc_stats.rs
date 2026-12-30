@@ -1,5 +1,5 @@
 //! 文档信息's counts (文档统计): 字数 and 字符数 as Feishu counts them, over a
-//! document's title and text. The app's dialog and `quiet info` both count here.
+//! document's title and text. The app's dialog and `halo-note --cli info` both count here.
 
 use crate::model::Document;
 
@@ -44,7 +44,7 @@ pub fn doc_text(doc: &Document) -> String {
 }
 
 /// When a document was made, as the 文档信息 row under its title, the 文档信息 dialog and
-/// `quiet info` say: what its front matter writes (`created`, `date`… as an import reads them,
+/// `halo-note --cli info` say: what its front matter writes (`created`, `date`… as an import reads them,
 /// `markdown::front_matter_times`), the same on every device and kept by other apps; else the
 /// library's record (`Meta::created`: when it was made here, or the file's birth time when it was
 /// found, the earliest any device recorded: `meta.rs`); 0 when neither knows.

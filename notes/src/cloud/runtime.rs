@@ -35,7 +35,7 @@ const PING: Duration = Duration::from_secs(45);
 const FOCUS_PULL: Duration = Duration::from_secs(30);
 /// A file sync just wrote, reported by the watcher within this and still as sync left it, is sync's own write.
 const OWN_WRITE: Duration = Duration::from_secs(5);
-/// An edit session: within this of the last save in Quiet, the connection to the service is kept warm.
+/// An edit session: within this of the last save in Halo notes, the connection to the service is kept warm.
 const EDITING: Duration = Duration::from_secs(300);
 /// A request this often while editing keeps the connection (the HTTP client drops one idle 55 s): no new TLS handshake on the next push.
 const WARM: Duration = Duration::from_secs(30);
@@ -88,7 +88,7 @@ pub enum Event {
     E2ee(super::e2ee::News),
 }
 
-/// `Saved`: Quiet itself saved these files: pushed at once, not after the watcher's quiet spell.
+/// `Saved`: Halo notes itself saved these files: pushed at once, not after the watcher's quiet spell.
 enum Cmd { Dirty(Vec<String>), Saved(Vec<String>), Pull, Now, Pause(bool), Stop }
 
 struct Worker {
@@ -157,7 +157,7 @@ pub struct Runtime {
     account_busy: Arc<AtomicBool>,
     /// When coming forward last pulled every folder ([`Runtime::pull_on_focus`]).
     last_focus_pull: Option<Instant>,
-    /// The person's own server's account of itself (None: Quiet's service, or not asked yet).
+    /// The person's own server's account of itself (None: Halo notes's service, or not asked yet).
     pub server: Option<api::ServerInfo>,
     /// Setting up or connecting to a server of one's own, or adding a device to it (the Sync page shows it).
     pub setup: Option<fdl_core::remote::cloud::status::Setup>,
@@ -251,7 +251,7 @@ impl Runtime {
     fn holding(&self, file: &Path) -> Option<(&Worker, String)> {
         self.workers.values().filter_map(|w| Some((w, file.strip_prefix(&w.path).ok()?.to_string_lossy().replace('\\', "/")))).find(|(_, rel)| !rel.is_empty() && engine::synced(rel))
     }
-    /// Quiet saved `file`: pushed now if a synced folder holds it.
+    /// Halo notes saved `file`: pushed now if a synced folder holds it.
     pub fn saved(&self, file: &Path) {
         if let Some((w, rel)) = self.holding(file) && !w.paused.load(Ordering::SeqCst) { let _ = w.tx.send(Cmd::Saved(vec![rel])); }
     }
@@ -381,7 +381,7 @@ impl Runtime {
 fn boot(home: Home, tx: Sender<Event>) {
     std::thread::Builder::new().name("cloud-boot".into()).spawn(move || {
         let t = Instant::now();
-        // A keychain not readable yet (locked while the computer logs in, Quiet started with it; a prompt
+        // A keychain not readable yet (locked while the computer logs in, Halo notes started with it; a prompt
         // left unanswered) is asked again for a few minutes: never taken for being signed out, which on a
         // server of one's own read as the connection lost and a link to paste again.
         let mut waits = [2u64, 5, 10, 20, 30, 60, 60, 120].into_iter();
@@ -564,9 +564,9 @@ fn sync_loop(ctx: Ctx, link: Link, rx: Receiver<Cmd>, busy: Arc<AtomicBool>, pau
     // they stay so; an edit in those seconds (another app saving after a pull) is not.
     let mut own: HashMap<String, (Instant, Option<(std::time::SystemTime, u64)>)> = HashMap::new();
     let stamp = |p: &str| std::fs::metadata(link.path.join(p)).ok().and_then(|m| Some((m.modified().ok()?, m.len())));
-    // Quiet saved a file: push at once. One push at a time: saves meanwhile wait in the channel and go right after it.
+    // Halo notes saved a file: push at once. One push at a time: saves meanwhile wait in the channel and go right after it.
     let mut saved_now = false;
-    // The last save in Quiet, and the last request: the connection is kept warm while editing.
+    // The last save in Halo notes, and the last request: the connection is kept warm while editing.
     let (mut last_saved, mut warmed): (Option<Instant>, Instant) = (None, Instant::now());
     if paused.load(Ordering::SeqCst) { report(match state { SyncState::Paused { .. } => state.clone(), _ => SyncState::Paused { done: 0, total: 0 } }) }
     loop {

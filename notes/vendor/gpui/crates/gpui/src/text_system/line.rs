@@ -455,7 +455,7 @@ pub struct WrappedLine {
 }
 
 impl WrappedLine {
-    /// quiet.md: a paragraph that wraps and opens with a right-to-left script
+    /// Halo notes: a paragraph that wraps and opens with a right-to-left script
     /// sits against the right edge, as those scripts read. Only the default
     /// (left) alignment changes; single rows and `paint_rows` keep theirs.
     fn rtl_align(&self, align: TextAlign) -> TextAlign {
@@ -500,7 +500,7 @@ impl WrappedLine {
         Ok(())
     }
 
-    /// quiet.md: in the prepaint, the glyphs [`Self::paint`] will paint at `origin`: those the
+    /// Halo notes: in the prepaint, the glyphs [`Self::paint`] will paint at `origin`: those the
     /// atlas lacks are rasterized together, on several threads, before the paint.
     pub fn want_glyphs(
         &self,
@@ -528,7 +528,7 @@ impl WrappedLine {
         );
     }
 
-    /// quiet.md: [`Self::want_glyphs`] for [`Self::paint_rows`].
+    /// Halo notes: [`Self::want_glyphs`] for [`Self::paint_rows`].
     pub fn want_glyphs_rows(
         &self,
         origin: Point<Pixels>,
@@ -552,7 +552,7 @@ impl WrappedLine {
         );
     }
 
-    /// quiet.md: paint this line with explicit row tops (relative to
+    /// Halo notes: paint this line with explicit row tops (relative to
     /// `origin`), for rows of different heights (inline formulas, buttons).
     pub fn paint_rows(
         &self,
@@ -579,7 +579,7 @@ impl WrappedLine {
         )
     }
 
-    /// quiet.md: background counterpart of [`Self::paint_rows`].
+    /// Halo notes: background counterpart of [`Self::paint_rows`].
     pub fn paint_background_rows(
         &self,
         origin: Point<Pixels>,
@@ -668,7 +668,7 @@ fn paint_line(
         let mut decoration_runs = decoration_runs.iter();
         let mut wraps = wrap_boundaries.iter().peekable();
         let mut run_end = 0;
-        // quiet.md: start of the current decoration run (see below).
+        // Halo notes: start of the current decoration run (see below).
         let mut run_start = 0;
         let mut color = black();
         let mut current_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> = None;
@@ -759,7 +759,7 @@ fn paint_line(
                 let mut finished_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> =
                     None;
                 let mut finished_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
-                // quiet.md: right-to-left glyphs come in visual order, so their
+                // Halo notes: right-to-left glyphs come in visual order, so their
                 // byte indices run backwards: look the run up again from the start.
                 if glyph.index < run_start {
                     decoration_runs = all_decoration_runs.iter();
@@ -920,7 +920,7 @@ fn paint_line(
     })
 }
 
-/// quiet.md: the glyphs `paint_line` paints, placed and coloured as it does them, handed to
+/// Halo notes: the glyphs `paint_line` paints, placed and coloured as it does them, handed to
 /// `Window::want_glyph` instead (underlines and the rest aside: they move no glyph).
 fn want_line_glyphs(
     origin: Point<Pixels>,
@@ -1078,7 +1078,7 @@ fn paint_line_background(
                 }
 
                 let mut finished_background: Option<(Point<Pixels>, Hsla)> = None;
-                // quiet.md: as in `paint_line`, for right-to-left glyphs.
+                // Halo notes: as in `paint_line`, for right-to-left glyphs.
                 if glyph.index < run_start {
                     decoration_runs = all_decoration_runs.iter();
                     run_end = 0;
@@ -1155,7 +1155,7 @@ fn paint_line_background(
     })
 }
 
-/// quiet.md: distance from row `row_ix` to the next one: uniform rows unless
+/// Halo notes: distance from row `row_ix` to the next one: uniform rows unless
 /// explicit row tops are given (rows grown by inline objects).
 fn row_step(row_tops: &[Pixels], row_ix: usize, line_height: Pixels) -> Pixels {
     match (row_tops.get(row_ix), row_tops.get(row_ix + 1)) {

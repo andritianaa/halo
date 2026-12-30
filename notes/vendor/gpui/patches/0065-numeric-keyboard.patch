@@ -17,7 +17,7 @@ index 815ea9246e87f0fe66d575ccab3554ab746848a6..9f145864bd708a1b88320a257ce54b85
          TextInputConfiguration::default()
      }
  
-+    /// quiet.md: see [`InputHandler::keyboard_kind`] for details
++    /// Halo notes: see [`InputHandler::keyboard_kind`] for details
 +    fn keyboard_kind(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> KeyboardKind {
 +        KeyboardKind::Text
 +    }
@@ -44,7 +44,7 @@ index ece1732be93b8c0bf9d33483514bca1cfe048206..f33090ebc8c409f955844c5844877a32
      /// element on web). Called only when the configuration changes, because
      /// reconfiguring a live input session can restart the IME connection.
      fn set_text_input_configuration(&mut self, _configuration: TextInputConfiguration) {}
-+    /// quiet.md: the software keyboard the focused text region asks for ([`KeyboardKind`]). Called
++    /// Halo notes: the software keyboard the focused text region asks for ([`KeyboardKind`]). Called
 +    /// when it changes, then [`Self::set_text_input_configuration`] follows, so a platform that
 +    /// reloads its keyboard on a new configuration picks this up there.
 +    fn set_keyboard_kind(&mut self, _kind: KeyboardKind) {}
@@ -55,7 +55,7 @@ index ece1732be93b8c0bf9d33483514bca1cfe048206..f33090ebc8c409f955844c5844877a32
          self.handler.text_input_configuration(window, cx)
      }
  
-+    /// quiet.md: see [`InputHandler::keyboard_kind`].
++    /// Halo notes: see [`InputHandler::keyboard_kind`].
 +    pub fn keyboard_kind(&mut self, window: &mut Window, cx: &mut App) -> KeyboardKind {
 +        self.handler.keyboard_kind(window, cx)
 +    }
@@ -68,7 +68,7 @@ index ece1732be93b8c0bf9d33483514bca1cfe048206..f33090ebc8c409f955844c5844877a32
          TextInputConfiguration::default()
      }
 +
-+    /// quiet.md: the software keyboard this handler asks for ([`KeyboardKind`]), queried with
++    /// Halo notes: the software keyboard this handler asks for ([`KeyboardKind`]), queried with
 +    /// [`Self::text_input_configuration`].
 +    fn keyboard_kind(&mut self, _window: &mut Window, _cx: &mut App) -> KeyboardKind {
 +        KeyboardKind::Text
@@ -80,7 +80,7 @@ index ece1732be93b8c0bf9d33483514bca1cfe048206..f33090ebc8c409f955844c5844877a32
      pub input_action: TextInputAction,
  }
  
-+/// quiet.md: which software keyboard the focused text region asks for. Kept out of
++/// Halo notes: which software keyboard the focused text region asks for. Kept out of
 +/// [`TextInputConfiguration`] so code that builds that struct field by field (GPUI Kit's inputs)
 +/// builds unchanged; [`InputHandler::keyboard_kind`] reports it and
 +/// [`PlatformWindow::set_keyboard_kind`] receives it, right before the configuration.
@@ -117,7 +117,7 @@ index 665ff6b90b1c08442e19472f16e6cfd21bfb2434..455bb7f343b53deb081c15bf5c07020b
      /// window, so that only actual changes are forwarded (reconfiguring a live
      /// input session can restart the IME connection).
      last_text_input_configuration: Option<TextInputConfiguration>,
-+    /// quiet.md: the [`KeyboardKind`] most recently forwarded to the platform window.
++    /// Halo notes: the [`KeyboardKind`] most recently forwarded to the platform window.
 +    last_keyboard_kind: KeyboardKind,
      focused_text_input: Option<FocusId>,
      pub(crate) image_cache_stack: Vec<AnyImageCache>,
@@ -146,7 +146,7 @@ index 665ff6b90b1c08442e19472f16e6cfd21bfb2434..455bb7f343b53deb081c15bf5c07020b
 -            None => TextInputConfiguration::default(),
 +            None => (TextInputConfiguration::default(), KeyboardKind::Text),
          };
-+        // quiet.md: the keyboard kind goes first, and a change of it alone sends the configuration
++        // Halo notes: the keyboard kind goes first, and a change of it alone sends the configuration
 +        // again, for a platform that reloads its keyboard only on a new configuration
 +        if self.last_keyboard_kind != kind {
 +            self.platform_window.set_keyboard_kind(kind);
@@ -181,7 +181,7 @@ index cf72a35a405b48e62e5c6e222b68a492ad0ad917..1df31c2921223c86fd012e1de10dc0f3
      unsafe impl UITextInputTraits for TextInputView {
          #[unsafe(method(keyboardType))]
 -        fn keyboard_type(&self) -> UIKeyboardType { UIKeyboardType::Default }
-+        // quiet.md: a digits-only field gets the number pad, an email field the email keyboard
++        // Halo notes: a digits-only field gets the number pad, an email field the email keyboard
 +        fn keyboard_type(&self) -> UIKeyboardType { match self.ivars().keyboard_kind.get() { KeyboardKind::Number => UIKeyboardType::NumberPad, KeyboardKind::Email => UIKeyboardType::EmailAddress, KeyboardKind::Text => UIKeyboardType::Default } }
          #[unsafe(method(autocorrectionType))]
          fn autocorrection_type(&self) -> UITextAutocorrectionType {
@@ -198,7 +198,7 @@ index cf72a35a405b48e62e5c6e222b68a492ad0ad917..1df31c2921223c86fd012e1de10dc0f3
          }
      }
  
-+    /// quiet.md: the keyboard kind, applied with the configuration that follows it
++    /// Halo notes: the keyboard kind, applied with the configuration that follows it
 +    /// (`PlatformWindow::set_keyboard_kind`).
 +    pub(super) fn set_keyboard_kind(&self, kind: KeyboardKind) {
 +        if self.ivars().keyboard_kind.replace(kind) != kind {
@@ -218,7 +218,7 @@ index 0086cb9de5604f80caabc1a57ed78c526f1352f8..47eeb6944e0ea75a43679962dca64d13
          handler
      }
  
-+    // quiet.md: the keyboard a field asks for (patch 0065)
++    // Halo notes: the keyboard a field asks for (patch 0065)
 +    fn set_keyboard_kind(&mut self, kind: gpui::KeyboardKind) {
 +        self.text_input_view.set_keyboard_kind(kind);
 +    }

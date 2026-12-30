@@ -32,9 +32,9 @@ pub enum ShapedScript {
     /// ([`crate::document_latin_fonts`]), which every build has: for the ones WinAnsiEncoding
     /// lacks, beside the standard font that draws the rest.
     Latin,
-    /// quiet: Chinese and kana, in the host's face for them.
+    /// halo: Chinese and kana, in the host's face for them.
     Han,
-    /// quiet: Korean.
+    /// halo: Korean.
     Hangul,
 }
 
@@ -109,10 +109,10 @@ pub fn shape_thai(text: &str) -> Result<Vec<ShapedCluster>, GlyphError> {
 }
 
 /// Whether the bundled Inter face has a glyph for `c`.
-// quiet: or the host's Chinese or Korean face has it, so all that asks here writes those too.
+// halo: or the host's Chinese or Korean face has it, so all that asks here writes those too.
 pub fn latin_has(c: char) -> bool { owner(c).is_some() }
 
-/// quiet: the first face that has `c`.
+/// halo: the first face that has `c`.
 fn owner(c: char) -> Option<ShapedScript> {
     [ShapedScript::Latin, ShapedScript::Han, ShapedScript::Hangul].into_iter()
         .find(|s| face(*s).is_some_and(|(font, _)| font.charmap().map(c).is_some_and(|g| g.to_u32() != 0)))
@@ -122,7 +122,7 @@ fn owner(c: char) -> Option<ShapedScript> {
 /// accents and other marks kept with their letter. [`GlyphError::Missing`] when the face lacks a
 /// character.
 pub fn shape_latin(text: &str) -> Result<Vec<ShapedCluster>, GlyphError> {
-    // quiet: each part in the face that has it, a space in the one before it.
+    // halo: each part in the face that has it, a space in the one before it.
     let mut runs: Vec<(ShapedScript, String)> = Vec::new();
     for c in text.chars() {
         let who = match runs.last() { Some((s, _)) if c == ' ' => *s, _ => owner(c).ok_or(GlyphError::Missing)? };

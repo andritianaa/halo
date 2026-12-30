@@ -1,5 +1,5 @@
 //! A one-line text input (shadcn's `Input`, the text inside a `Field`): GPUI Kit's `InputState`
-//! (Base UI's field, unstyled) under Quiet's colours, with what Quiet's forms add to it. Kit edits,
+//! (Base UI's field, unstyled) under Halo notes's colours, with what Halo notes's forms add to it. Kit edits,
 //! composes, scrolls, undoes, selects by touch and tells a screen reader what the field holds; this
 //! adds an email address's and a code's input (full-width `＠` `。` and digits as ASCII, a length
 //! cap, the phone's email or number keyboard), and the events the forms go by (`TextFieldEvent`:
@@ -147,7 +147,7 @@ impl Input {
 
     pub fn is_focused(&self, window: &Window) -> bool { self.focus.is_focused(window) }
 
-    /// What the platform talks to: Kit's input handler and Quiet's rules.
+    /// What the platform talks to: Kit's input handler and Halo notes's rules.
     fn handler(&self) -> Handler {
         Handler { inner: ElementInputHandler::new(self.at.get(), self.state.clone()), state: self.state.clone(), rules: (self.digits, self.email, self.max_len), kind: self.keyboard(), marked: self.marked.clone(), owner: self.me.clone() }
     }
@@ -219,7 +219,7 @@ fn admit(s: &str, text: &str, range: Option<Range<usize>>, digits: bool, email: 
     s
 }
 
-/// Kit's input handler with Quiet's: what gets in (`admit`), the keyboard, the composition kept.
+/// Kit's input handler with Halo notes's: what gets in (`admit`), the keyboard, the composition kept.
 struct Handler { inner: ElementInputHandler<InputState>, state: Entity<InputState>, rules: (bool, bool, Option<usize>), kind: KeyboardKind, marked: Rc<RefCell<Option<Range<usize>>>>, owner: WeakEntity<Input> }
 
 impl Handler {
@@ -325,8 +325,8 @@ impl Render for Input {
     }
 }
 
-/// The text field's selection (`caret`: false; Quiet's blue at 24%, a line tall, under the glyphs) or
-/// caret (Quiet's blue, 2pt, the font's height, round-ended), while it has the keys, in an active
+/// The text field's selection (`caret`: false; Halo notes's blue at 24%, a line tall, under the glyphs) or
+/// caret (Halo notes's blue, 2pt, the font's height, round-ended), while it has the keys, in an active
 /// window or not (as before: Kit's own wait for the window to be in front).
 fn marks(me: &Entity<Input>, b: Bounds<Pixels>, caret: bool, window: &mut Window, cx: &mut App) {
     let i = me.read(cx);

@@ -1,4 +1,4 @@
-quiet.md #20: decode images only once they are visible
+Halo notes #20: decode images only once they are visible
 
 ImageCache gets a `peek` that reads a cached result without starting a load
 or counting as a use, and Img::load_visible_only defers decoding an image with
@@ -28,7 +28,7 @@ index 615b6826ebae8e84c81ec960e16defadd6c3494c..316c4099b91496585ad2fbada8c1b20e
  }
  
  impl AnyImageCache {
-+    /// quiet.md: read a cached result without loading or marking it used.
++    /// Halo notes: read a cached result without loading or marking it used.
 +    pub fn peek(
 +        &self,
 +        resource: &Resource,
@@ -59,7 +59,7 @@ index 615b6826ebae8e84c81ec960e16defadd6c3494c..316c4099b91496585ad2fbada8c1b20e
  /// An object that can handle the caching and unloading of images.
  /// Implementations of this trait should ensure that images are removed from all windows when they are no longer needed.
  pub trait ImageCache: 'static {
-+    /// quiet.md: inspect a cached result without starting a load or updating
++    /// Halo notes: inspect a cached result without starting a load or updating
 +    /// its last use.
 +    fn peek(&self, _resource: &Resource) -> Option<Result<Arc<RenderImage>, ImageCacheError>> {
 +        None
@@ -88,7 +88,7 @@ index 161bbf3c7f51f4653fab9a106950e1c48d0e3bd5..19fc3d6992f14efd7a259aa9fab4dd87
  }
  
  impl Img {
-+    /// quiet.md: with explicit width and height, defer decoding until the
++    /// Halo notes: with explicit width and height, defer decoding until the
 +    /// image is painted inside the visible area (cards clip most of theirs).
 +    pub fn load_visible_only(mut self) -> Self {
 +        self.load_visible_only = true;

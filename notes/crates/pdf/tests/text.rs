@@ -4,7 +4,7 @@
 
 mod support;
 
-use quiet_pdf::*;
+use halo_pdf::*;
 use support::*;
 
 fn open(b: Vec<u8>) -> Document { Document::open(b, None, &Options::default()).expect("opens") }
@@ -64,7 +64,7 @@ fn columns_of_different_lengths() {
 
 #[test]
 fn narrow_gutters() {
-    // Three columns 150pt wide with 15pt (1.4 em) between them, as Quiet's 分栏 prints, each line
+    // Three columns 150pt wide with 15pt (1.4 em) between them, as Halo notes's 分栏 prints, each line
     // filled to its column's edge; then a line with a wide space alone, which stays one line.
     let fill = |head: String| {
         let w = |c: char| match c { 'c' | 'x' => 500, 'l' => 222, ' ' => 278, _ => 556 };

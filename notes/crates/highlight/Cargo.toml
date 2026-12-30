@@ -2,12 +2,11 @@
 # from an edit to where the state comes back to what it was. No GPUI, nothing of the engine (irosashi, a port of
 # vscode-textmate) in the API, so it can be replaced. The grammars are ours to pick: languages.txt, fetch.py.
 [package]
-name = "quiet_highlight"
+name = "halo_highlight"
 version = "0.1.0"
 edition = "2024"
-description = "Quiet's code highlighting: TextMate grammars, line by line"
+description = "Halo notes's code highlighting: TextMate grammars, line by line"
 license = "MIT"
-authors = ["s1dashu"]
 publish = false
 
 [dependencies]

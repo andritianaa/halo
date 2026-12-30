@@ -2,16 +2,16 @@
 //! system curl like the app. Ignored by default; run with
 //!
 //! ```sh
-//! QUIET_CLOUD_BASE=https://staging.api.quiet.md \
-//! QUIET_CLOUD_TEST_SECRET="$(cat ~/.config/quiet/staging-test-secret)" \
+//! HALO_NOTES_CLOUD_BASE=https://staging.api.halo.invalid \
+//! HALO_NOTES_CLOUD_TEST_SECRET="$(cat ~/.config/halo/staging-test-secret)" \
 //!   cargo test --release -p fdl_core --test cloud_staging -- --ignored --test-threads 4
 //! ```
 //!
-//! Every test signs in as a fresh `…@test.quiet.md` account (the service's
+//! Every test signs in as a fresh `…@test.halo.invalid` account (the service's
 //! test sign-in, staging only) and syncs temporary folders.
 
 use fdl_core::remote::cloud::api::{self, Library, NewLibrary, SignedIn};
-use fdl_core::remote::cloud::{QuietCloud, Session};
+use fdl_core::remote::cloud::{HaloCloud, Session};
 use fdl_core::remote::engine::{self, Dir, Folder, KeepBoth, Options, State};
 use fdl_core::remote::{Error, Http, Request, Response, Result, SyncRemote, UreqHttp, blob_sha};
 use std::collections::BTreeMap;
@@ -19,16 +19,16 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-fn base() -> String { std::env::var("QUIET_CLOUD_BASE").expect("QUIET_CLOUD_BASE") }
-fn secret() -> String { std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET") }
+fn base() -> String { std::env::var("HALO_NOTES_CLOUD_BASE").expect("HALO_NOTES_CLOUD_BASE") }
+fn secret() -> String { std::env::var("HALO_NOTES_CLOUD_TEST_SECRET").expect("HALO_NOTES_CLOUD_TEST_SECRET") }
 
 fn curl() -> Arc<dyn Http + Send + Sync> { Arc::new(UreqHttp::new(None)) }
 
 fn unique(what: &str) -> String { format!("{what}-{}", &uuid::Uuid::new_v4().simple().to_string()[..12]) }
 
-/// Calls the API directly (for what QuietCloud doesn't do: sign-in, libraries).
+/// Calls the API directly (for what HaloCloud doesn't do: sign-in, libraries).
 fn call(http: &dyn Http, token: Option<&str>, method: &str, path: &str, body: Option<serde_json::Value>) -> Response {
-    let mut headers = vec![("Quiet-Protocol".into(), "1".into()), ("Content-Type".into(), "application/json".into())];
+    let mut headers = vec![("Halo-Protocol".into(), "1".into()), ("Content-Type".into(), "application/json".into())];
     if let Some(t) = token { headers.push(("Authorization".into(), format!("Bearer {t}"))) }
     http.send(Request { method: method.into(), url: format!("{}{path}", base()), headers, body: body.map(|b| b.to_string().into_bytes()) }).unwrap()
 }
@@ -50,19 +50,19 @@ impl Account {
         assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.body));
         serde_json::from_slice::<Library>(&r.body).unwrap().id
     }
-    fn remote(&self, lib: &str, device: &str, http: Arc<dyn Http + Send + Sync>) -> QuietCloud {
+    fn remote(&self, lib: &str, device: &str, http: Arc<dyn Http + Send + Sync>) -> HaloCloud {
         let s = Session { base: base(), token: self.token.clone(), device_id: format!("dev-{device}"), device_name: device.into(), app: "0.0.0/e2e".into() };
-        QuietCloud::new(http, s, lib)
+        HaloCloud::new(http, s, lib)
     }
 }
 
 fn temp(what: &str) -> PathBuf {
-    let p = std::env::temp_dir().join(format!("quiet-cloud-e2e-{}", unique(what)));
+    let p = std::env::temp_dir().join(format!("halo-cloud-e2e-{}", unique(what)));
     std::fs::create_dir_all(&p).unwrap();
     p
 }
 
-struct Dev { root: PathBuf, state: PathBuf, remote: QuietCloud }
+struct Dev { root: PathBuf, state: PathBuf, remote: HaloCloud }
 
 impl Drop for Dev {
     fn drop(&mut self) { for d in [&self.root, &self.state] { let _ = std::fs::remove_dir_all(d); } }
@@ -95,7 +95,7 @@ impl Dev {
 #[test]
 #[ignore]
 fn two_devices_sync() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("two")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("two")));
     let lib = acct.library();
     let (a, b) = (Dev::new(&acct, &lib, "Mac"), Dev::new(&acct, &lib, "PC"));
     a.write("周报.md", b"a1");
@@ -130,7 +130,7 @@ fn two_devices_sync() {
 #[test]
 #[ignore]
 fn attachments_and_empty_folders_come_along() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("vault")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("vault")));
     let lib = acct.library();
     let (a, b) = (Dev::new(&acct, &lib, "Mac"), Dev::new(&acct, &lib, "CLI"));
     let png = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 255];
@@ -159,17 +159,17 @@ fn attachments_and_empty_folders_come_along() {
 }
 
 /// 0.2.3's web opened a computer's new library while its first upload was going and put
-/// `.quiet/format.json` there first: the computer then found "files on both sides" and stopped
+/// `.halo/format.json` there first: the computer then found "files on both sides" and stopped
 /// to ask, so the web and the phone showed the folder empty. Now it goes on, nothing sent again.
 #[test]
 #[ignore]
 fn a_marker_put_there_first_doesnt_stop_the_first_upload() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("marker")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("marker")));
     let lib = acct.library();
     let web = Dev::new(&acct, &lib, "Chrome on macOS");
-    web.remote.commit("main", None, &[(".quiet/format.json".into(), Some(br#"{"format":6,"id":"web"}"#.to_vec()))], "").unwrap();
+    web.remote.commit("main", None, &[(".halo/format.json".into(), Some(br#"{"format":6,"id":"web"}"#.to_vec()))], "").unwrap();
     let mac = Dev::new(&acct, &lib, "MacBook Pro");
-    mac.write(".quiet/format.json", br#"{"format":6,"id":"mac"}"#);
+    mac.write(".halo/format.json", br#"{"format":6,"id":"mac"}"#);
     mac.write("周报.md", b"a1");
     mac.write("项目/计划.xml", b"p1");
     mac.write(".assets/图.png", &[0, 1, 2, 255]);
@@ -177,23 +177,23 @@ fn a_marker_put_there_first_doesnt_stop_the_first_upload() {
     assert!(!o.needs_choice && o.commit.is_some(), "{o:?}");
     let phone = Dev::new(&acct, &lib, "iPhone");
     phone.sync().unwrap();
-    assert_eq!(phone.files().keys().filter(|p| !p.starts_with(".quiet/")).cloned().collect::<Vec<_>>(), [".assets/图.png", "周报.md", "项目/计划.xml"]);
+    assert_eq!(phone.files().keys().filter(|p| !p.starts_with(".halo/")).cloned().collect::<Vec<_>>(), [".assets/图.png", "周报.md", "项目/计划.xml"]);
     // A device that only opened the library puts nothing there.
     let lib2 = acct.library();
     let web2 = Dev::new(&acct, &lib2, "Chrome on macOS");
-    web2.write(".quiet/format.json", br#"{"format":6,"id":"web2"}"#);
+    web2.write(".halo/format.json", br#"{"format":6,"id":"web2"}"#);
     assert!(web2.sync().unwrap().commit.is_none());
     assert_eq!(web2.remote.head("main").unwrap(), None);
 }
 
-/// A slow, flaky link (the proxy at `QUIET_SLOW_PROXY`, e.g. 30 KB/s with connections cut at
+/// A slow, flaky link (the proxy at `HALO_NOTES_SLOW_PROXY`, e.g. 30 KB/s with connections cut at
 /// random): a first upload and a first download of pictures still finish, each try going on
 /// from where the last got to. Run with the proxy from the slow-link notes; takes minutes.
 #[test]
 #[ignore]
 fn a_slow_flaky_link_still_gets_there() {
-    let Ok(proxy) = std::env::var("QUIET_SLOW_PROXY") else { return };
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("slow")));
+    let Ok(proxy) = std::env::var("HALO_NOTES_SLOW_PROXY") else { return };
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("slow")));
     let lib = acct.library();
     let slow = || Arc::new(UreqHttp::new(Some(&proxy))) as Arc<dyn Http + Send + Sync>;
     let (a, b) = (Dev::with(&acct, &lib, "Mac", slow()), Dev::with(&acct, &lib, "iPhone", slow()));
@@ -212,7 +212,7 @@ fn a_slow_flaky_link_still_gets_there() {
     };
     until(&a, "upload");
     until(&b, "download");
-    assert_eq!(a.files().into_iter().filter(|(p, _)| !p.starts_with(".quiet/")).collect::<BTreeMap<_, _>>(), b.files().into_iter().filter(|(p, _)| !p.starts_with(".quiet/")).collect::<BTreeMap<_, _>>());
+    assert_eq!(a.files().into_iter().filter(|(p, _)| !p.starts_with(".halo/")).collect::<BTreeMap<_, _>>(), b.files().into_iter().filter(|(p, _)| !p.starts_with(".halo/")).collect::<BTreeMap<_, _>>());
 }
 
 /// On that slow link, a pause pressed in the middle of a first upload stops it within a second
@@ -220,8 +220,8 @@ fn a_slow_flaky_link_still_gets_there() {
 #[test]
 #[ignore]
 fn a_pause_on_a_slow_link_takes_hold_within_a_second() {
-    let Ok(proxy) = std::env::var("QUIET_SLOW_PROXY") else { return };
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("pause")));
+    let Ok(proxy) = std::env::var("HALO_NOTES_SLOW_PROXY") else { return };
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("pause")));
     let lib = acct.library();
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut a = Dev::with(&acct, &lib, "Windows", Arc::new(UreqHttp::new(Some(&proxy))));
@@ -241,7 +241,7 @@ fn a_pause_on_a_slow_link_takes_hold_within_a_second() {
 #[test]
 #[ignore]
 fn concurrent_devices_converge() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("race")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("race")));
     let lib = acct.library();
     let devs: Vec<Dev> = (0..3).map(|i| Dev::new(&acct, &lib, &format!("d{i}"))).collect();
     std::thread::scope(|s| {
@@ -287,7 +287,7 @@ impl Http for Flaky {
 #[test]
 #[ignore]
 fn an_interrupted_upload_resumes_without_starting_over() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("resume")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("resume")));
     let lib = acct.library();
     let flaky = Arc::new(Flaky { inner: UreqHttp::new(None), left: AtomicUsize::new(usize::MAX), puts: AtomicUsize::new(0) });
     let a = Dev::with(&acct, &lib, "Mac", flaky.clone());
@@ -309,7 +309,7 @@ fn an_interrupted_upload_resumes_without_starting_over() {
 #[test]
 #[ignore]
 fn big_files_go_in_chunks() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("big")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("big")));
     let lib = acct.library();
     let a = Dev::new(&acct, &lib, "Mac");
     let big: Vec<u8> = (0..40u32 * 1024 * 1024 + 7).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
@@ -325,7 +325,7 @@ fn big_files_go_in_chunks() {
 #[test]
 #[ignore]
 fn a_full_account_says_so() {
-    let acct = sign_in(&format!("quota-2000+{}@test.quiet.md", unique("q")));
+    let acct = sign_in(&format!("quota-2000+{}@test.halo.invalid", unique("q")));
     let lib = acct.library();
     let a = Dev::new(&acct, &lib, "Mac");
     a.write("small.md", b"fits");
@@ -342,8 +342,8 @@ fn a_full_account_says_so() {
 #[test]
 #[ignore]
 fn accounts_are_apart() {
-    let a = sign_in(&format!("{}@test.quiet.md", unique("alice")));
-    let e = sign_in(&format!("{}@test.quiet.md", unique("eve")));
+    let a = sign_in(&format!("{}@test.halo.invalid", unique("alice")));
+    let e = sign_in(&format!("{}@test.halo.invalid", unique("eve")));
     let lib = a.library();
     let d = Dev::new(&a, &lib, "Mac");
     d.write("secret.md", b"only alice");
@@ -363,7 +363,7 @@ fn accounts_are_apart() {
 #[test]
 #[ignore]
 fn timings() {
-    let acct = sign_in(&format!("{}@test.quiet.md", unique("time")));
+    let acct = sign_in(&format!("{}@test.halo.invalid", unique("time")));
     let lib = acct.library();
     let a = Dev::new(&acct, &lib, "Mac");
     let times = Mutex::new(vec![]);

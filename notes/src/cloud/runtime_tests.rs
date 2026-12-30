@@ -4,7 +4,7 @@ use super::*;
 use fdl_core::remote::cloud::FakeCloud;
 
 /// Removed when it drops: bind it (`&temp(..)` in a call would go at the end of that statement).
-fn temp(what: &str) -> fdl_core::vfs::TestDir { fdl_core::vfs::TestDir::new(&format!("quiet-cloud-rt-{what}")).canonical() }
+fn temp(what: &str) -> fdl_core::vfs::TestDir { fdl_core::vfs::TestDir::new(&format!("halo-cloud-rt-{what}")).canonical() }
 
 /// After the folder's threads were told to stop: waits (answering flushes) until they're gone, at most
 /// ten seconds, so none writes into a test folder that is being removed.
@@ -177,10 +177,10 @@ fn a_folder_stopped_in_the_middle_of_a_run_is_not_paused() {
     assert!(!home.load().link("k").unwrap().paused);
 }
 
-/// Quiet's own save goes up at once, not after the watcher's quiet spell, and the watcher's
+/// Halo notes's own save goes up at once, not after the watcher's quiet spell, and the watcher's
 /// report of that same write doesn't sync it again; `watched` says when another device is there.
 #[test]
-fn a_save_in_quiet_is_pushed_at_once() {
+fn a_save_in_halo_is_pushed_at_once() {
     let cloud = Arc::new(FakeCloud::new());
     let home_dir = temp("home");
     let home = Home::at(&home_dir, "https://api.fake.test");
@@ -211,7 +211,7 @@ fn a_save_in_quiet_is_pushed_at_once() {
     // Sooner saves only while another device is there, and only for what is synced.
     assert!(!rt.watched(&file));
     rt.workers["k"].others.store(true, Ordering::SeqCst);
-    assert!(rt.watched(&file) && !rt.watched(&root.join(".quiet/x.json")) && !rt.watched(&temp("elsewhere").join("c.md")));
+    assert!(rt.watched(&file) && !rt.watched(&root.join(".halo/x.json")) && !rt.watched(&temp("elsewhere").join("c.md")));
     rt.stop_all();
     drop(rt);
     wind_down(rx);

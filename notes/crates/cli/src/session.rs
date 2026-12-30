@@ -1,4 +1,4 @@
-//! One CLI invocation or one `quiet run`: the library open, documents read
+//! One CLI invocation or one `halo-note --cli run`: the library open, documents read
 //! in as needed, every change held in memory until `commit`. Nothing is
 //! written if the script fails; at commit, a document changed on disk since
 //! it was read (the app saved it, say) stops the whole commit.
@@ -35,7 +35,7 @@ pub struct Session {
     /// Pictures from outside the library new blocks show: copied into their
     /// top-level folder's assets at commit, before the documents that point at them are saved.
     pub(crate) assets: Vec<(PathBuf, PathBuf)>,
-    /// In `quiet run`: nothing outside the library (no `import`, no local pictures).
+    /// In `halo-note --cli run`: nothing outside the library (no `import`, no local pictures).
     pub sandbox: bool,
     /// `--library DIR`: that folder on its own; paths start in it, not with a top-level folder.
     pub(crate) alone: bool,
@@ -86,14 +86,14 @@ pub(crate) enum Pending {
     Purge { top: String, id: String, title: String },
     /// Settings › 文档库 of top-level folder `top`.
     Settings { top: String, trash_days: Option<u64>, history_limit: Option<u32>, pictures_beside: Option<bool> },
-    /// Settings › 编辑 (and the like): fields of the app's preferences.json, `quiet settings --set`.
+    /// Settings › 编辑 (and the like): fields of the app's preferences.json, `halo-note --cli settings --set`.
     Prefs(Vec<(&'static str, Value)>),
     Version { id: String, what: VersionOp },
     /// 清理未使用的资源 of `top`: these files out of its `.assets/`.
     CleanAssets { top: String, names: Vec<String> },
     /// What the index keeps of a document's look: 页宽, 阅读模式, 引用列表, 目录, 文档信息 row.
     Props { id: String, width: Option<fdl_core::api::library::store::PageWidth>, reading: Option<bool>, refs: Option<bool>, outline: Option<bool>, info: Option<fdl_core::api::library::store::InfoRow> },
-    /// 转换为 Markdown (`markdown`) / 转换为 Quiet 文档.
+    /// 转换为 Markdown (`markdown`) / 转换为 Halo notes 文档.
     Convert { id: String, markdown: bool },
     /// 从模板新建: template `id` copied into `folder` of `top`, placeholders filled; renamed `title` if given.
     FromTemplate { id: String, top: String, folder: Option<String>, title: Option<String> },
@@ -151,7 +151,7 @@ fn folders_named<'a>(list: &'a [Entry], s: &str) -> Vec<&'a Entry> {
 /// made anew, and copies a crash left stay for the app to restore and report.
 pub(crate) fn open_top(e: &TopFolderEntry) -> anyhow::Result<Store> {
     anyhow::ensure!(e.path.is_dir(), "the folder is not there");
-    anyhow::ensure!(!fdl_core::api::library::library_paths::flat_at(&e.path), "it still has the old layout: open it in Quiet once");
+    anyhow::ensure!(!fdl_core::api::library::library_paths::flat_at(&e.path), "it still has the old layout: open it in Halo notes once");
     Store::open_for_tools_as(e.path.clone(), &e.key)
 }
 
@@ -167,21 +167,21 @@ fn lib_in<'a>(tops: &'a mut TopFolders, key: &str) -> R<&'a mut Store> {
 
 impl Session {
     /// `library`: that folder alone; else the top-level folders the app has
-    /// open here (`QUIET_MD_HOME`: that folder alone). Paths start with a top-level folder's name:
+    /// open here (`HALO_NOTES_HOME`: that folder alone). Paths start with a top-level folder's name:
     /// the top-level folder's name first.
     pub fn open(library: Option<&str>) -> R<Session> {
         let tops = match library {
             Some(dir) => {
                 let dir = PathBuf::from(dir);
-                // A `.quiet` folder without its format file is a library Quiet
+                // A `.halo` folder without its format file is a library Halo notes
                 // began and never wrote into (an earlier version stopped at its
                 // first-launch pages): the app opens it, so does the CLI. A plain
                 // folder is no library, and the CLI never makes one of it.
                 if !Store::is_library(&dir) && !dir.join(fdl_core::api::library::library_paths::INTERNAL).is_dir() {
-                    return Err(fail("no_library", format!("{} is not a Quiet library", dir.display())).hint("pass a folder Quiet has open, or leave out --library to use every folder it has open"));
+                    return Err(fail("no_library", format!("{} is not a Halo notes library", dir.display())).hint("pass a folder Halo notes has open, or leave out --library to use every folder it has open"));
                 }
                 if fdl_core::api::library::library_paths::flat_at(&dir) {
-                    return Err(fail("old_library", "this library still has the old layout").hint("open it in Quiet once to move it to real folders"));
+                    return Err(fail("old_library", "this library still has the old layout").hint("open it in Halo notes once to move it to real folders"));
                 }
                 TopFolders::open_with(vec![TopFolderEntry { key: "library".into(), path: dir, bookmark: None, added: 0 }], true, open_top)
             }
@@ -189,7 +189,7 @@ impl Session {
             None => TopFolders::open_with(TopFolders::entries().0, true, open_top),
         };
         if tops.folders.is_empty() {
-            return Err(fail("no_library", "Quiet has no folders open on this computer")).map_err(|f| f.hint("`quiet folders add PATH` adds the folder your notes are in (as 添加文件夹 in Quiet does), or pass --library DIR"));
+            return Err(fail("no_library", "Halo notes has no folders open on this computer")).map_err(|f| f.hint("`halo-note --cli folders add PATH` adds the folder your notes are in (as 添加文件夹 in Halo notes does), or pass --library DIR"));
         }
         let mut s = Session { tops, entries: vec![], all: vec![], docs: vec![], tables: vec![], pending: vec![], assets: vec![], sandbox: false, alone: library.is_some() };
         s.refresh();
@@ -233,7 +233,7 @@ impl Session {
 
     /// `r`'s key, when it opens.
     fn usable(&self, r: &fdl_core::api::library::top_folders::TopFolder) -> R<String> {
-        if let Some(e) = &r.error { return Err(fail("unavailable", format!("{} ({}) cannot be opened: {e}", r.name(), r.path.display())).hint("`quiet ls` shows every top-level folder and whether it opens")); }
+        if let Some(e) = &r.error { return Err(fail("unavailable", format!("{} ({}) cannot be opened: {e}", r.name(), r.path.display())).hint("`halo-note --cli ls` shows every top-level folder and whether it opens")); }
         Ok(r.key.clone())
     }
 
@@ -260,7 +260,7 @@ impl Session {
         let named = folders_named(&self.entries, s);
         match named.as_slice() {
             [e] => Ok(Some((e.top.clone(), Some(e.id.clone())))),
-            [] => Err(fail("not_found", format!("no folder {s:?}")).hint("paths start with a top-level folder: `quiet ls` lists the top-level folders, `quiet ls -r --kind folder` every folder")),
+            [] => Err(fail("not_found", format!("no folder {s:?}")).hint("paths start with a top-level folder: `halo-note --cli ls` lists the top-level folders, `halo-note --cli ls -r --kind folder` every folder")),
             _ => Err(self.ambiguous("folders", s, &named)),
         }
     }
@@ -291,7 +291,7 @@ impl Session {
     pub(crate) fn landing(&self, spec: Option<&str>) -> R<(String, Option<String>)> {
         if let Some(t) = self.locate(spec)? { return Ok(t); }
         let key = self.tops.first().map(|r| r.key.clone());
-        Ok((key.ok_or_else(|| fail("no_library", "none of Quiet's folders opens")).map_err(|f| f.hint("`quiet ls` says why; or pass --library DIR"))?, None))
+        Ok((key.ok_or_else(|| fail("no_library", "none of Halo notes's folders opens")).map_err(|f| f.hint("`halo-note --cli ls` says why; or pass --library DIR"))?, None))
     }
 
     /// Entry `e`'s path, its top-level folder first.
@@ -335,7 +335,7 @@ impl Session {
         if let Some(e) = self.docs_list().find(|e| e.id == s) { return Ok(e.id.clone()); }
         // A full path: in that top-level folder.
         if let Some((k, rest)) = self.split_top(spec)? {
-            if rest.is_empty() { return Err(fail("not_a_document", format!("{s:?} is a top-level folder")).hint(format!("`quiet ls {s}` lists what is in it"))); }
+            if rest.is_empty() { return Err(fail("not_a_document", format!("{s:?} is a top-level folder")).hint(format!("`halo-note --cli ls {s}` lists what is in it"))); }
             match match_docs(self.docs_list().filter(|e| e.top == k), &rest) {
                 Ok(Some(e)) => return Ok(e.id.clone()),
                 Err(many) => return Err(self.ambiguous("documents", s, &many)),
@@ -351,7 +351,7 @@ impl Session {
         let low = s.to_lowercase();
         let near: Vec<String> = self.docs_list().filter(|e| e.meta.rel.to_lowercase().contains(&low) || e.title.to_lowercase().contains(&low)).take(5).map(|e| self.label(e)).collect();
         let f = fail("not_found", format!("no document {s:?}"));
-        Err(if near.is_empty() { f.hint("`quiet ls -r` lists every document") } else { f.hint(format!("did you mean: {}", near.join(", "))) })
+        Err(if near.is_empty() { f.hint("`halo-note --cli ls -r` lists every document") } else { f.hint(format!("did you mean: {}", near.join(", "))) })
     }
 
     /// The document `[[spec]]` (or a link to a library file) in a document of
@@ -407,7 +407,7 @@ impl Session {
         named.retain(|e| e.top == top);
         match named.len() {
             1 => Ok(Some(named[0].id.clone())),
-            0 => Err(fail("not_found", format!("no folder {:?}", self.full_path(top, s))).hint("`quiet ls -r --kind folder` lists folders; `quiet mkdir` makes one")),
+            0 => Err(fail("not_found", format!("no folder {:?}", self.full_path(top, s))).hint("`halo-note --cli ls -r --kind folder` lists folders; `halo-note --cli mkdir` makes one")),
             _ => Err(self.ambiguous("folders", s, &named)),
         }
     }
@@ -536,7 +536,7 @@ impl Session {
         if let Some(r) = r && !o.contains_key("at") { o.insert("at".into(), json!(r)); }
         if o.remove("ref_is_after").and_then(|v| v.as_bool()) == Some(true) && let Some(r) = o.remove("at") { o.insert("after".into(), r); }
         if o.remove("need_ref").is_some() && !o.contains_key("at") {
-            return Err(fail("usage", "this command needs a block: DOC#REF").hint("refs come from `quiet outline DOC` or `quiet blocks DOC`"));
+            return Err(fail("usage", "this command needs a block: DOC#REF").hint("refs come from `halo-note --cli outline DOC` or `halo-note --cli blocks DOC`"));
         }
         o.remove("split");
         Ok(a)
@@ -548,8 +548,8 @@ impl Session {
             "ls" => self.ls(a),
             "find" => self.find(a),
             "load" => { let i = self.doc_arg(a)?; Ok(self.info(i)) }
-            // `open` until 0.3: `quiet open` is now showing a document in the app.
-            "open" => { eprintln!("quiet: operation \"open\" is now \"load\" (open will stop working in a later version)"); self.call("load", a) }
+            // `open` until 0.3: `halo-note --cli open` is now showing a document in the app.
+            "open" => { eprintln!("halo-note: operation \"open\" is now \"load\" (open will stop working in a later version)"); self.call("load", a) }
             "outline" => self.outline(a),
             "read" => self.read(a),
             "render_input" => self.render_input(a),
@@ -613,11 +613,11 @@ impl Session {
             "board" => self.board(a),
             "board_add" => self.board_add(a),
             "board_remove" => self.board_remove(a),
-            _ => Err(fail("usage", format!("unknown operation {op:?}")).hint("`quiet help` lists the commands")),
+            _ => Err(fail("usage", format!("unknown operation {op:?}")).hint("`halo-note --cli help` lists the commands")),
         }
     }
 
-    /// `quiet path`: where a document, folder or top-level folder is on disk, as Quiet's
+    /// `halo-note --cli path`: where a document, folder or top-level folder is on disk, as Halo notes's
     /// 复制路径 copies it (#549): a document's own file (a folder with a 正文: that file),
     /// a folder itself; and its path from its top-level folder (复制相对路径).
     fn disk_path(&mut self, a: &Value) -> R<Value> {
@@ -681,7 +681,7 @@ impl Session {
             "modified" => out.sort_by(|a, b| b.meta.modified.cmp(&a.meta.modified).then_with(|| a.meta.rel.cmp(&b.meta.rel))),
             "created" => out.sort_by(|a, b| b.meta.created.cmp(&a.meta.created).then_with(|| a.meta.rel.cmp(&b.meta.rel))),
             // As a folder page sorted by 标题 lists them: folders first (文件夹优先, on unless turned
-            // off), then the Finder's order in Quiet's language (拼音 in 简体中文).
+            // off), then the Finder's order in Halo notes's language (拼音 in 简体中文).
             "title" => {
                 let first = self.tops.folders.iter().filter_map(|r| r.store.as_ref()).all(|s| s.settings().page_folders_first != Some(false));
                 out.sort_by(|a, b| (first && a.meta.folder.is_none()).cmp(&(first && b.meta.folder.is_none())).then_with(|| fdl_core::api::util::natural::cmp(&a.title, &b.title)).then_with(|| a.meta.rel.cmp(&b.meta.rel)))
@@ -782,7 +782,7 @@ impl Session {
         Ok(v)
     }
 
-    /// What `quiet render` hands the app: the document as DocxXML (as it is in this session), the
+    /// What `halo-note --cli render` hands the app: the document as DocxXML (as it is in this session), the
     /// folder its pictures are in, and the block asked for by its place in `block_ref::items`.
     fn render_input(&mut self, a: &Value) -> R<Value> {
         let i = self.doc_arg(a)?;
@@ -888,7 +888,7 @@ impl Session {
         blocks::each_block(list, &mut |b| {
             let BlockKind::Image { src, .. } = &mut b.kind else { return };
             let Some((from, to)) = crate::library::picture_copy(&dir, &assets, src, self.assets.len()) else { return };
-            if self.sandbox { err.get_or_insert_with(|| fail("sandbox", format!("a script cannot bring in {}", from.display())).hint("insert the picture with `quiet insert` from the shell")); return; }
+            if self.sandbox { err.get_or_insert_with(|| fail("sandbox", format!("a script cannot bring in {}", from.display())).hint("insert the picture with `halo-note --cli insert` from the shell")); return; }
             *src = to.to_string_lossy().into_owned();
             self.assets.push((from, to));
         });
@@ -904,7 +904,7 @@ impl Session {
         match missing.first() {
             None => Ok(()),
             Some(t) => Err(fail("not_found", format!("[[{t}]]: no such document{}", if missing.len() > 1 { format!(" (nor {})", missing[1..].join(", ")) } else { String::new() }))
-                .hint("[[…]] takes a document's path or title (`quiet ls -r`); a document made in this script can be mentioned from the next run")),
+                .hint("[[…]] takes a document's path or title (`halo-note --cli ls -r`); a document made in this script can be mentioned from the next run")),
         }
     }
 
@@ -1016,7 +1016,7 @@ impl Session {
         };
         let (wrap, nowrap) = (wrap_cols("wrap")?, wrap_cols("nowrap")?);
         let looks = align.is_some() || bg.is_some() || fg.is_some() || mark.is_some();
-        if looks && self.docs[i].kind == "md" { return Err(fail("bad_kind", "a Markdown file keeps no colors or alignment").hint("convert it first: quiet convert DOC --to doc")); }
+        if looks && self.docs[i].kind == "md" { return Err(fail("bad_kind", "a Markdown file keeps no colors or alignment").hint("convert it first: halo-note --cli convert DOC --to doc")); }
         if text.is_none() && done.is_none() && kind.is_none() && seq_auto.is_none() && !looks && wrap.is_none() && nowrap.is_none() { return Err(fail("bad_args", "set needs text, done, kind, seq_auto, align, bg, color, highlight, wrap or nowrap")); }
         if seq_auto.is_some() && self.docs[i].kind == "md" {
             return Err(fail("bad_kind", format!("{} is a Markdown page, which cannot keep heading auto-numbering", self.docs[i].path)).hint("auto-numbering is stored in DocxXML documents only"));
@@ -1065,7 +1065,7 @@ impl Session {
             Ok(())
         })?;
         // A script's setDone/setText/… asks for a state, and one already so is no failure there.
-        if self.docs[i].doc == before && !flag(a, "same_ok") { return Err(fail("no_change", format!("block {} is already so; nothing changed", blocks::pin_of(&self.docs[i].doc, id).unwrap_or_default())).hint("`quiet blocks DOC` shows the block as it is")); }
+        if self.docs[i].doc == before && !flag(a, "same_ok") { return Err(fail("no_change", format!("block {} is already so; nothing changed", blocks::pin_of(&self.docs[i].doc, id).unwrap_or_default())).hint("`halo-note --cli blocks DOC` shows the block as it is")); }
         Ok(json!({ "path": self.docs[i].path, "set": self.refs(i, &[id]) }))
     }
 
@@ -1089,7 +1089,7 @@ impl Session {
         // 新建子文档: under a document (or a folder with a 正文); it lands in that folder, made at commit.
         let child_of = match arg(a, "child_of") {
             Some(_) if folder.is_some() => return Err(fail("usage", "--child-of and --in both say where; pass one")),
-            Some(_) if kind != "doc" => return Err(fail("bad_args", "a child page is a Quiet document (not --kind md, board or table)")),
+            Some(_) if kind != "doc" => return Err(fail("bad_args", "a child page is a Halo notes document (not --kind md, board or table)")),
             Some(p) => Some(self.child_parent(p)?),
             None => None,
         };
@@ -1458,7 +1458,7 @@ impl Session {
                     let from = self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default();
                     self.lib_of(&id)?.convert(&id, markdown).map_err(|e| fail("io", format!("{from}: {e:#}")))?;
                     self.refresh();
-                    report.push(json!({ "path": self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default(), "action": if markdown { "converted to Markdown" } else { "converted to a Quiet document" }, "from": from }));
+                    report.push(json!({ "path": self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default(), "action": if markdown { "converted to Markdown" } else { "converted to a Halo notes document" }, "from": from }));
                 }
                 Pending::RestoreTable { id, version } => {
                     self.lib_of(&id)?.restore_version(&id, &version).map_err(crate::fail::Fail::from)?;
@@ -1510,13 +1510,13 @@ impl Session {
                 VersionOp::Copy(n, t) => json!({ "path": t, "action": "would create from version", "source": format!("{} {n}", rel(id)) }),
             },
             Pending::Props { id, .. } => json!({ "path": rel(id), "action": "would save settings" }),
-            Pending::Convert { id, markdown } => json!({ "path": rel(id), "action": if *markdown { "would convert to Markdown" } else { "would convert to a Quiet document" } }),
+            Pending::Convert { id, markdown } => json!({ "path": rel(id), "action": if *markdown { "would convert to Markdown" } else { "would convert to a Halo notes document" } }),
             Pending::CleanAssets { top, names } => json!({ "path": self.full_path(top, fdl_core::api::library::library_paths::ASSETS), "action": format!("would move {} unused file(s) out", names.len()), "changes": names }),
         })
     }
 }
 
-/// Paths a name at a time, each as Quiet lists names (`fdl_core::api::util::natural`): a folder before what
+/// Paths a name at a time, each as Halo notes lists names (`fdl_core::api::util::natural`): a folder before what
 /// is in it, `第2章` before `第10章`, 拼音 in 简体中文.
 fn path_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     let (x, y) = (a.trim_end_matches('/'), b.trim_end_matches('/'));
@@ -1578,7 +1578,7 @@ fn near_text(doc: &Document, q: &str) -> String {
     }).collect();
     let title = doc.title.text.clone();
     if blocks::common(&title, q) >= 2 { scored.push((blocks::common(&title, q), 0, "title".into(), title)); }
-    if scored.is_empty() { return "match the text as it reads, without Markdown marks: `quiet read DOC` shows it; `quiet blocks DOC --grep WORD` finds a word".into(); }
+    if scored.is_empty() { return "match the text as it reads, without Markdown marks: `halo-note --cli read DOC` shows it; `halo-note --cli blocks DOC --grep WORD` finds a word".into(); }
     scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     let lines = scored.iter().take(3).map(|(_, _, r, t)| format!("{r} {:?}", around(t, q, 60))).collect::<Vec<_>>().join("; ");
     format!("closest text: {lines}")

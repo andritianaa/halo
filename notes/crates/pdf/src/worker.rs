@@ -1,4 +1,4 @@
-//! The same calls as `Document`, run in a child process (`quiet-pdf-worker`, src/bin/worker.rs) so a
+//! The same calls as `Document`, run in a child process (`halo-pdf-worker`, src/bin/worker.rs) so a
 //! hostile file can cost neither the app's memory nor its life. The child caps its own heap (an
 //! allocator that refuses past `memory`; the refusal aborts it) and the parent gives every call a
 //! deadline and kills the child past it. A dead child is started again, and the file reopened, on
@@ -21,23 +21,23 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// The argument the worker binary is started with.
-pub const ARG: &str = "--quiet-pdf-worker";
+pub const ARG: &str = "--halo-pdf-worker";
 
 /// Any binary can be the worker: install `Capped` as its global allocator and, first thing in
 /// `main`, hand over when started with `ARG`:
 ///
 /// ```ignore
 /// #[global_allocator]
-/// static ALLOC: quiet_pdf::worker::Capped<big_alloc::Alloc> = quiet_pdf::worker::Capped(big_alloc::Alloc);
+/// static ALLOC: halo_pdf::worker::Capped<big_alloc::Alloc> = halo_pdf::worker::Capped(big_alloc::Alloc);
 /// fn main() {
-///     if std::env::args().nth(1).as_deref() == Some(quiet_pdf::worker::ARG) { return quiet_pdf::worker::main(fonts) }
+///     if std::env::args().nth(1).as_deref() == Some(halo_pdf::worker::ARG) { return halo_pdf::worker::main(fonts) }
 ///     …
 /// }
 /// ```
 ///
 /// Without the argument nothing is capped: the allocator only counts.
 pub fn main(fonts: Fonts) {
-    let cap = std::env::var("QUIET_PDF_WORKER_MEMORY").ok().and_then(|v| v.parse().ok()).unwrap_or(1usize << 30);
+    let cap = std::env::var("HALO_NOTES_PDF_WORKER_MEMORY").ok().and_then(|v| v.parse().ok()).unwrap_or(1usize << 30);
     CAP.store(cap, Ordering::Relaxed);
     quiet();
     serve(fonts);
@@ -65,7 +65,7 @@ static USED: AtomicUsize = AtomicUsize::new(0);
 static CAP: AtomicUsize = AtomicUsize::new(usize::MAX);
 
 /// The worker's allocator: counts every allocation and, in a worker (`main`), refuses past the cap
-/// (QUIET_PDF_WORKER_MEMORY bytes, 1 GiB when unset), which aborts the process; the parent reports
+/// (HALO_NOTES_PDF_WORKER_MEMORY bytes, 1 GiB when unset), which aborts the process; the parent reports
 /// `Error::OutOfMemory` and starts another. Everything allocated is counted, not just big blocks,
 /// so a file can't get past it in small pieces.
 ///
@@ -83,7 +83,7 @@ fn take(n: usize) -> bool {
     if before.saturating_add(n) <= CAP.load(Ordering::Relaxed) { return true }
     USED.fetch_sub(n, Ordering::Relaxed);
     // Unbuffered and allocation-free, so it can't recurse; the parent looks for this line.
-    let _ = std::io::stderr().write_all(b"quiet-pdf-worker: memory cap\n");
+    let _ = std::io::stderr().write_all(b"halo-pdf-worker: memory cap\n");
     false
 }
 fn give(n: usize) { USED.fetch_sub(n, Ordering::Relaxed); }
@@ -414,7 +414,7 @@ pub struct Client {
 }
 
 impl Client {
-    /// Opens `file` in a worker started from `exe` (the `quiet-pdf-worker` binary, or any binary
+    /// Opens `file` in a worker started from `exe` (the `halo-pdf-worker` binary, or any binary
     /// that calls `serve` when started with `ARG`).
     pub fn open(exe: impl Into<PathBuf>, file: Vec<u8>, password: Option<&str>, limits: Limits, worker: WorkerLimits) -> Result<Client, Error> {
         let mut c = Client { exe: exe.into(), file: Mutex::new((Bytes { keep: file.len(), base: Arc::new(file), tail: Default::default() }, password.map(str::to_string))), limits, worker, pages: Mutex::new([].into()), repaired: false, live: Mutex::new((None, 0)) };
@@ -431,7 +431,7 @@ impl Client {
     pub fn kill(&self) { if let Some(w) = &mut self.live.lock().unwrap_or_else(|e| e.into_inner()).0 { let _ = w.child.kill(); let _ = w.child.wait(); } }
 
     fn spawn(&self) -> Result<Live, Error> {
-        let mut child = Command::new(&self.exe).arg(ARG).env("QUIET_PDF_WORKER_MEMORY", self.worker.memory.to_string())
+        let mut child = Command::new(&self.exe).arg(ARG).env("HALO_NOTES_PDF_WORKER_MEMORY", self.worker.memory.to_string())
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()
             .map_err(|e| Error::Worker(format!("can't start {}: {e}", self.exe.display())))?;
         let (input, mut output, mut err) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
@@ -450,7 +450,7 @@ impl Client {
         std::thread::spawn(move || {
             let mut s = String::new();
             if let Some(e) = err.as_mut() { let _ = e.read_to_string(&mut s); }
-            if s.contains("memory allocation of") || s.contains("quiet-pdf-worker: memory cap") { *flag.lock().unwrap_or_else(|e| e.into_inner()) = true }
+            if s.contains("memory allocation of") || s.contains("halo-pdf-worker: memory cap") { *flag.lock().unwrap_or_else(|e| e.into_inner()) = true }
         });
         Ok(Live { child, input: input.ok_or_else(|| Error::Worker("no stdin".into()))?, replies, oom })
     }

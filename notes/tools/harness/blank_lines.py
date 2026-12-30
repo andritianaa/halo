@@ -2,7 +2,7 @@
 DocxXML page, Enter pressed a few times, a line of only spaces, spaces at a
 line's start, middle and end. After the autosave the page must look the same
 when another program changes the file (here the first line, as a sync or the
-`quiet` CLI would: the app takes the file in), when it is opened again and
+`halo-note --cli` CLI would: the app takes the file in), when it is opened again and
 after a relaunch; the files must hold exactly what `EXPECTED` says.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects
@@ -21,7 +21,7 @@ from PIL import Image, ImageChops
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BLANK_LINES_OUT") or scratch_dir("quiet-blank-lines-"))
+work = Path(os.environ.get("BLANK_LINES_OUT") or scratch_dir("halo-blank-lines-"))
 work.mkdir(parents=True, exist_ok=True)
 
 DOCS = {"Notes MD": ".md", "Notes XML": ".xml"}

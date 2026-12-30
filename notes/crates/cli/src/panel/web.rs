@@ -1,14 +1,14 @@
-//! The web build `quiet mcp --app` serves (PANEL.md, "The web build"), when neither `--web` nor `QUIET_WEB_DIR`
+//! The web build `halo-note --cli mcp --app` serves (PANEL.md, "The web build"), when neither `--web` nor `HALO_NOTES_WEB_DIR`
 //! gives one. It is published apart from the packages (scripts/publish-web-panel.sh), so they don't carry its
-//! ~33 MB: each build under `https://download.quiet.md/web-panel/<build>/`, and per *channel* — the panel API
+//! ~33 MB: each build under `https://halo.araylab.com/web-panel/<build>/`, and per *channel* — the panel API
 //! (`super::API`) and the library format (`library_paths::FORMAT`) it was built for, `a<API>-f<FORMAT>` — a list
 //! `<channel>.json` naming the newest build that fits, with every file's SHA-256 and size. The list is signed
-//! with the update key (packaging/update-key.pub; trusted comment `quiet-web-panel <channel>`); a file that
+//! with the update key (packaging/update-key.pub; trusted comment `halo-web-panel <channel>`); a file that
 //! doesn't match is not kept. Most files have a brotli copy beside them (`<file>.br`, a third: the wasm
 //! 26 → 7 MB), fetched instead and unpacked here, several at once (each request waits a second for its
 //! first byte through a proxy far away).
 //! Fetched once into `<local data>/web-panel/<build>/`, the list kept beside as `<channel>.json`: from then
-//! the panel opens offline at once, and each `quiet mcp --app` looks for a newer build in the background,
+//! the panel opens offline at once, and each `halo-note --cli mcp --app` looks for a newer build in the background,
 //! fetched for the next one (a process keeps serving the build it started with). Started with the server,
 //! so it is usually under way, or done, when the panel opens; the panel shows how far it has got (`status`)
 //! and can try again.
@@ -21,23 +21,23 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-const BASE: &str = "https://download.quiet.md/web-panel/";
-const KEY: &str = match option_env!("QUIET_MD_UPDATE_PUBKEY") { Some(k) => k, None => include_str!("../../../../packaging/update-key.pub") };
+const BASE: &str = "https://halo.araylab.com/web-panel/";
+const KEY: &str = match option_env!("HALO_NOTES_UPDATE_PUBKEY") { Some(k) => k, None => include_str!("../../../../packaging/update-key.pub") };
 /// Files fetched at once.
 const AT_ONCE: usize = 4;
-/// Another build's folder is removed once no `quiet` has served it for this long.
+/// Another build's folder is removed once no `halo-note --cli` has served it for this long.
 const KEEP: Duration = Duration::from_secs(7 * 24 * 3600);
 
-/// The builds that fit this `quiet`: `a<panel API>-f<library format>`.
+/// The builds that fit this `halo-note --cli`: `a<panel API>-f<library format>`.
 pub fn channel() -> String { format!("a{}-f{}", super::API, fdl_core::api::library::library_paths::FORMAT) }
 
 fn root() -> PathBuf { fdl_core::api::util::app_dirs::local_data_dir().join("web-panel") }
 
 /// A folder holding a web build.
-pub fn whole(dir: &Path) -> bool { dir.join("quiet_md.js").is_file() && dir.join("quiet_md_bg.wasm").is_file() }
+pub fn whole(dir: &Path) -> bool { dir.join("halo_notes.js").is_file() && dir.join("halo_notes_bg.wasm").is_file() }
 
 /// The signature's trusted comment for a channel's list.
-fn comment(ch: &str) -> String { format!("quiet-web-panel {ch}") }
+fn comment(ch: &str) -> String { format!("halo-web-panel {ch}") }
 
 fn verified(list: &[u8], sig: &str, ch: &str) -> bool {
     let Ok(key) = minisign_verify::PublicKey::decode(KEY.trim()).or_else(|_| minisign_verify::PublicKey::from_base64(KEY.trim())) else { return false };
@@ -86,9 +86,9 @@ pub fn start() {
         drop(s);
         std::thread::spawn(move || {
             match fetch_now(false) {
-                Ok(d) if d != serving => eprintln!("quiet: the panel's web build {} is here, for the next panel", d.display()),
+                Ok(d) if d != serving => eprintln!("halo-note: the panel's web build {} is here, for the next panel", d.display()),
                 Ok(_) => {}
-                Err(e) => eprintln!("quiet: looking for a newer web build for the panel: {e}"),
+                Err(e) => eprintln!("halo-note: looking for a newer web build for the panel: {e}"),
             }
             prune(&serving);
         });
@@ -100,7 +100,7 @@ pub fn start() {
     drop(s);
     std::thread::spawn(|| {
         let r = fetch_now(true);
-        if let Err(e) = &r { eprintln!("quiet: the panel's web build: {e}") }
+        if let Err(e) = &r { eprintln!("halo-note: the panel's web build: {e}") }
         if let Ok(d) = &r { let _ = std::fs::write(d.join(".used"), b""); prune(d); }
         let mut s = state();
         s.phase = match r { Ok(d) => Phase::Ready(d), Err(e) => Phase::Failed(e) };
@@ -108,7 +108,7 @@ pub fn start() {
     });
 }
 
-/// The other builds no `quiet` has served for a week (`.used`: touched by the one serving it), and the
+/// The other builds no `halo-note --cli` has served for a week (`.used`: touched by the one serving it), and the
 /// per-version folders of 0.2.10–0.2.12 (`<local data>/web/<version>`) are left to those versions.
 fn prune(serving: &Path) {
     let Ok(dirs) = std::fs::read_dir(root()) else { return };
@@ -121,11 +121,11 @@ fn prune(serving: &Path) {
 }
 
 /// The newest web build, waiting for it to be fetched if it isn't here or a newer one is published
-/// (`quiet mcp --fetch-web`: the app getting it ready). `tick`: called now and then with the status while it comes.
+/// (`halo-note --cli mcp --fetch-web`: the app getting it ready). `tick`: called now and then with the status while it comes.
 pub fn fetch(tick: &dyn Fn(&Value)) -> Result<PathBuf, String> {
     if let Some(here) = ready() {
         state().checked = true;
-        return Ok(match fetch_now(false) { Ok(d) => { prune(&d); d } Err(e) => { eprintln!("quiet: looking for a newer web build: {e}"); here } });
+        return Ok(match fetch_now(false) { Ok(d) => { prune(&d); d } Err(e) => { eprintln!("halo-note: looking for a newer web build: {e}"); here } });
     }
     start();
     let mut s = state();
@@ -169,7 +169,7 @@ struct List { build: String, items: Vec<Item> }
 /// panel waits for, its progress in `STATE`.
 fn fetch_now(shown: bool) -> Result<PathBuf, String> {
     let (root, ch) = (root(), channel());
-    let base = std::env::var("QUIET_WEB_URL").unwrap_or_else(|_| BASE.into());
+    let base = std::env::var("HALO_NOTES_WEB_URL").unwrap_or_else(|_| BASE.into());
     let base = if base.ends_with('/') { base } else { base + "/" };
     // a test server on this computer may be plain http
     let http = if base.starts_with("http://127.0.0.1:") || base.starts_with("http://localhost:") { UreqHttp::local() } else { UreqHttp::new(None) };
@@ -241,8 +241,8 @@ fn fetch_now(shown: bool) -> Result<PathBuf, String> {
     });
     let r = match failed.into_inner().unwrap_or_else(|e| e.into_inner()) {
         Some(e) => Err(e),
-        None if !whole(&part) => Err(format!("{build}: no quiet_md.js / quiet_md_bg.wasm")),
-        // another `quiet` may have brought the same build meanwhile
+        None if !whole(&part) => Err(format!("{build}: no halo_notes.js / halo_notes_bg.wasm")),
+        // another `halo-note --cli` may have brought the same build meanwhile
         None if whole(&dir) => { let _ = std::fs::remove_dir_all(&part); Ok(()) }
         None => { let _ = std::fs::remove_dir_all(&dir); std::fs::rename(&part, &dir).map_err(|e| format!("{}: {e}", dir.display())) }
     };
@@ -281,17 +281,17 @@ mod tests {
     fn lists_only_files_inside() {
         let h = "a".repeat(64);
         let list = |files: &str, more: &str| format!(r#"{{"channel":"a1-f6","build":"0.2.13-1a2b3c4d",{more}"files":{{{files}}}}}"#);
-        let l = list_of(list(&format!(r#""quiet_md.js":"{h}","fonts/Inter.ttf":"{h}""#), r#""sizes":{"quiet_md.js":10},"br":{"quiet_md.js":4},"#).as_bytes(), "a1-f6").unwrap();
+        let l = list_of(list(&format!(r#""halo_notes.js":"{h}","fonts/Inter.ttf":"{h}""#), r#""sizes":{"halo_notes.js":10},"br":{"halo_notes.js":4},"#).as_bytes(), "a1-f6").unwrap();
         assert_eq!((l.build.as_str(), l.items.len()), ("0.2.13-1a2b3c4d", 2));
-        let js = l.items.iter().find(|i| i.file == "quiet_md.js").unwrap();
+        let js = l.items.iter().find(|i| i.file == "halo_notes.js").unwrap();
         assert_eq!((js.size, js.br), (10, Some(4)));
         assert_eq!(l.items.iter().find(|i| i.file == "fonts/Inter.ttf").unwrap().br, None);
         for bad in ["../x", "/etc/x", "fonts//x", "C:x", "./x"] {
             assert!(list_of(list(&format!(r#""{bad}":"{h}""#), "").as_bytes(), "a1-f6").is_err(), "{bad}");
         }
-        assert!(list_of(list(r#""quiet_md.js":"short""#, "").as_bytes(), "a1-f6").is_err());
+        assert!(list_of(list(r#""halo_notes.js":"short""#, "").as_bytes(), "a1-f6").is_err());
         // another channel's list, or a build that isn't a plain name, is refused
-        assert!(list_of(list(&format!(r#""quiet_md.js":"{h}""#), "").as_bytes(), "a2-f6").is_err());
+        assert!(list_of(list(&format!(r#""halo_notes.js":"{h}""#), "").as_bytes(), "a2-f6").is_err());
         for build in ["../x", "", ".x", "a/b"] {
             let l = format!(r#"{{"channel":"a1-f6","build":"{build}","files":{{}}}}"#);
             assert!(list_of(l.as_bytes(), "a1-f6").is_err(), "{build}");
@@ -301,8 +301,8 @@ mod tests {
     #[test]
     fn a_list_signed_for_another_channel_is_refused() {
         // not signed with the update key at all
-        assert!(!verified(b"{}", "untrusted comment: x\nRWQ\ntrusted comment: quiet-web-panel a1-f6\nx\n", "a1-f6"));
-        assert_eq!(comment("a1-f6"), "quiet-web-panel a1-f6");
+        assert!(!verified(b"{}", "untrusted comment: x\nRWQ\ntrusted comment: halo-web-panel a1-f6\nx\n", "a1-f6"));
+        assert_eq!(comment("a1-f6"), "halo-web-panel a1-f6");
         assert!(channel().starts_with(&format!("a{}-f", super::super::API)));
     }
 }

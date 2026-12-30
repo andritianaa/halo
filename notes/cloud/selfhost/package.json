@@ -1,7 +1,7 @@
 {
-  "name": "quiet-sync",
+  "name": "halo-sync",
   "private": true,
-  "description": "Quiet's sync server, on your own Cloudflare account",
+  "description": "Halo notes's sync server, on your own Cloudflare account",
   "scripts": {
     "deploy": "wrangler deploy"
   },
@@ -9,7 +9,7 @@
     "wrangler": "^4.40.0"
   },
   "cloudflare": {
-    "label": "Quiet sync server",
+    "label": "Halo notes sync server",
     "products": [
       "Workers",
       "D1",

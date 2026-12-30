@@ -20,7 +20,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-nav-buttons-")
+work = scratch_dir("halo-nav-buttons-")
 W, H = 1200, 850
 
 A, B, C = ("aaaaaaaa-0000-0000-0000-000000000001",
@@ -146,6 +146,6 @@ log = (run / "log").read_text(errors="replace")
 
 # Nothing of this run is left running.
 if os.name == "posix":
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(run / "lib") not in left and str(script) not in left, f"still running: {left}"
 print(f"ok: side buttons walked the history, also back from a board; see {run / 'log'}")

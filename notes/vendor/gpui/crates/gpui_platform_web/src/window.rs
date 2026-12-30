@@ -291,7 +291,7 @@ impl WebWindow {
             let dpr = inner.browser_window.device_pixel_ratio();
             let dpr_f32 = dpr as f32;
 
-            // quiet.md: Chrome can report device-pixel sizes at the host DPR
+            // Halo notes: Chrome can report device-pixel sizes at the host DPR
             // while a viewport override advertises a different DPR. Always
             // take layout bounds from the CSS box. Keep the observed backing
             // size only when it agrees with the CSS box within pixel rounding.

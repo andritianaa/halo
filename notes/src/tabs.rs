@@ -698,7 +698,7 @@ mod tests {
     }
 
     /// Every way a page opens (a link, a 双链, an @ 提及, a result, a 反向引用, a 子文档, a card, a row,
-    /// a `quietmd://` link) goes through `open_in`, which keeps a pinned tab's page. `try_open` and
+    /// a `halonotes://` link) goes through `open_in`, which keeps a pinned tab's page. `try_open` and
     /// `open_folder` replace the page in front whatever the tab: only these call them, each for a
     /// reason of its own. A new one belongs in `open_in`'s callers, not here.
     #[test]

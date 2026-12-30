@@ -12,7 +12,7 @@ fn token() -> String { uuid::Uuid::new_v4().to_string() }
 
 impl T {
     fn new() -> T {
-        let dir = std::env::temp_dir().join(format!("quiet-feishu-pages-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("halo-feishu-pages-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let store = Store::open_at(dir.clone()).unwrap();
         let st = StateDir::new(&dir, "dev", "k");

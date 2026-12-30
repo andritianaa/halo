@@ -40,7 +40,7 @@ Music always stays. Once you have eight, turn one icon off to add another.
 - **Color and outline**: choose a swatch or type a code such as #1F9D6B.
 - **Size**: width, height, corner radius and opacity each have their own slider.
 - **Floating island**: the “Dynamic Island mode” option detaches the notch from the edge.
-- **Liquid glass**: the Liquid Glass skin lets you see what is behind it. On the sides and at the bottom, it always floats and stays flat.
+- **Liquid glass**: the Liquid Glass skin lets you see what is behind it. On the sides and at the bottom, it always floats and stays flat. In the settings of the skin, two separate sliders set its opacity and the darkening of its background.
 
 ## Letting it disappear
 

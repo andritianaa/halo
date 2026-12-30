@@ -61,7 +61,7 @@ impl Dialog {
     /// from the top and the right); `on_close` runs on a click. shadcn's `Dialog` has it unless told
     /// not to; its `AlertDialog` and `CommandDialog` don't.
     pub fn closable(mut self, on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self { self.close = Some(Box::new(on_close)); self }
-    /// Holds the keyboard (`DialogFocus`'s handle, key context "QuietDialog": not GPUI Kit's "Dialog", whose Esc and Enter bindings would take the keys): the window's keys under it
+    /// Holds the keyboard (`DialogFocus`'s handle, key context "HaloDialog": not GPUI Kit's "Dialog", whose Esc and Enter bindings would take the keys): the window's keys under it
     /// no longer reach the editor behind; Tab and ⇧Tab stay inside. `escape` cancels, `enter` runs the
     /// default button, unless the keyboard is on a button (that one is clicked).
     pub fn keys(self, focus: &DialogFocus, escape: impl Fn(&mut Window, &mut App) + 'static, enter: Option<impl Fn(&mut Window, &mut App) + 'static>) -> Self {
@@ -69,7 +69,7 @@ impl Dialog {
     }
     /// `keys` for a dialog drawn by an entity of its own, given the window's `DialogFocus` handle.
     pub fn keys_on(mut self, focus: &FocusHandle, escape: impl Fn(&mut Window, &mut App) + 'static, enter: Option<impl Fn(&mut Window, &mut App) + 'static>) -> Self {
-        self.base = super::focus::trap(self.base, focus).key_context("QuietDialog");
+        self.base = super::focus::trap(self.base, focus).key_context("HaloDialog");
         self.escape = Some(Box::new(escape));
         self.enter = enter.map(|f| Box::new(f) as Box<dyn Fn(&mut Window, &mut App)>);
         self

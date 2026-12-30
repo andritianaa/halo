@@ -1,9 +1,9 @@
 """A synced top-level folder renamed in the app syncs on from its new place (staging).
 
-Build with --release --features devtools (and the `quiet` CLI beside it), then run with
-QUIET_CLOUD_TEST_SECRET set (the staging test sign-in, docs/testing/cloud-sync-matrix.md).
+Build with --release --features devtools (and the `halo-note --cli` CLI beside it), then run with
+HALO_NOTES_CLOUD_TEST_SECRET set (the staging test sign-in, docs/testing/cloud-sync-matrix.md).
 A temporary folder Notes is signed in and turned on with the CLI (a session of its own in a
-temporary QUIET_CLOUD_HOME, staging), the app opened on it renames it to 工作 from its heading's
+temporary HALO_NOTES_CLOUD_HOME, staging), the app opened on it renames it to 工作 from its heading's
 「…」 and a line is typed into its page. Its sync thread watched the old place; now:
 
 - the line reaches the cloud: a second device (another CLI home) clones the library and finds it;
@@ -24,35 +24,35 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-secret = os.environ.get("QUIET_CLOUD_TEST_SECRET")
-if not secret: sys.exit("QUIET_CLOUD_TEST_SECRET is needed (staging's test sign-in)")
-API = os.environ.get("QUIET_CLOUD_API", "https://staging.api.quiet.md")
-work = scratch_dir("quiet-cloud-rename-")
+secret = os.environ.get("HALO_NOTES_CLOUD_TEST_SECRET")
+if not secret: sys.exit("HALO_NOTES_CLOUD_TEST_SECRET is needed (staging's test sign-in)")
+API = os.environ.get("HALO_NOTES_CLOUD_API", "https://staging.api.halo.invalid")
+work = scratch_dir("halo-cloud-rename-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
-app = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "quiet_md")
-cli = str(Path(app).with_name("quiet"))
-email = f"rename-{uuid.uuid4().hex[:10]}@test.quiet.md"
+app = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "halo_notes")
+cli = str(Path(app).with_name("halo-note-cli"))
+email = f"rename-{uuid.uuid4().hex[:10]}@test.halo.invalid"
 
 lib = work / "lib" / "Notes"
-(lib / ".quiet").mkdir(parents=True)
-(lib / ".quiet" / "preferences.json").write_text(PREFS)
+(lib / ".halo").mkdir(parents=True)
+(lib / ".halo" / "preferences.json").write_text(PREFS)
 (lib / "Page.md").write_text("# Page\n\nfirst line\n")
 folders = work / "folders.json"
 folders.write_text(json.dumps({"v": 1, "folders": [{"key": "k-notes", "path": str(lib), "added": 1}]}))
 (work / "home").mkdir()
-base = {"HOME": str(work / "home"), "PATH": "/usr/bin:/bin", "QUIET_CLOUD_API": API, "QUIET_CLOUD_HOME": str(work / "cloud"),
-        "QUIET_MD_HOME": str(lib), "QUIET_MD_FOLDERS": str(folders), "QUIET_CLOUD_TEST_SECRET": secret, "QUIET_CLOUD_TEST_EMAIL": email}
+base = {"HOME": str(work / "home"), "PATH": "/usr/bin:/bin", "HALO_NOTES_CLOUD_API": API, "HALO_NOTES_CLOUD_HOME": str(work / "cloud"),
+        "HALO_NOTES_HOME": str(lib), "HALO_NOTES_FOLDERS": str(folders), "HALO_NOTES_CLOUD_TEST_SECRET": secret, "HALO_NOTES_CLOUD_TEST_EMAIL": email}
 if "TMPDIR" in os.environ: base["TMPDIR"] = os.environ["TMPDIR"]
 
 
-def quiet(*args, env=base):
+def halo(*args, env=base):
     r = subprocess.run([cli, *args], env=env, capture_output=True, text=True, timeout=120)
-    assert r.returncode == 0, f"quiet {' '.join(args)}: {r.stdout}{r.stderr}"
+    assert r.returncode == 0, f"halo-note-cli {' '.join(args)}: {r.stdout}{r.stderr}"
     return r.stdout
 
 
-quiet("sync", "login")
-on = json.loads(quiet("sync", "on", str(lib), "--json").strip().splitlines()[-1])
+halo("sync", "login")
+on = json.loads(halo("sync", "on", str(lib), "--json").strip().splitlines()[-1])
 library = on["library"]
 print("library", library, "for", email)
 
@@ -71,9 +71,9 @@ code = subprocess.run(app, env=env, cwd=work, stdout=open(work / "log", "w"), st
 log = (work / "log").read_text(errors="replace")
 assert code == 0, f"exit {code}: {log[-1500:]}"
 renamed = work / "lib" / "工作"
-# (the run's own settings go to QUIET_MD_HOME, the old place, at quit: nothing of the folder's)
+# (the run's own settings go to HALO_NOTES_HOME, the old place, at quit: nothing of the folder's)
 left = [p.relative_to(lib).as_posix() for p in lib.rglob("*") if p.is_file()] if lib.exists() else []
-assert renamed.is_dir() and left in ([], [".quiet/settings.json"]), f"not renamed on disk: {left}"
+assert renamed.is_dir() and left in ([], [".halo/settings.json"]), f"not renamed on disk: {left}"
 assert "typed after the rename" in (renamed / "Page.md").read_text(), (renamed / "Page.md").read_text()
 assert not re.search(r"is not there|isn't there|didn't sync", log), [l for l in log.splitlines() if "sync" in l][-10:]
 # Still on (its threads stopped in the middle of a run once left it paused for good).
@@ -81,13 +81,13 @@ links = json.loads(next((work / "cloud").rglob("config.json")).read_text())["fol
 assert [(Path(l["path"]).resolve(), l.get("paused", False)) for l in links if l["library"] == library] == [(renamed.resolve(), False)], links
 
 # A second device: what the cloud has.
-other = dict(base, QUIET_CLOUD_HOME=str(work / "cloud2"), QUIET_MD_HOME=str(work / "other"), QUIET_MD_FOLDERS=str(work / "folders2.json"))
+other = dict(base, HALO_NOTES_CLOUD_HOME=str(work / "cloud2"), HALO_NOTES_HOME=str(work / "other"), HALO_NOTES_FOLDERS=str(work / "folders2.json"))
 (work / "other").mkdir()
 (work / "folders2.json").write_text(json.dumps({"v": 1, "folders": []}))
-quiet("sync", "login", env=other)
-names = {l["id"]: l["name"] for l in json.loads(quiet("sync", "ls", "--json", env=other))["libraries"]}
+halo("sync", "login", env=other)
+names = {l["id"]: l["name"] for l in json.loads(halo("sync", "ls", "--json", env=other))["libraries"]}
 assert names.get(library) == "工作", names
-quiet("sync", "clone", library, str(work / "other" / "clone"), env=other)
+halo("sync", "clone", library, str(work / "other" / "clone"), env=other)
 got = (work / "other" / "clone" / "Page.md").read_text()
 assert "typed after the rename" in got, got
 print("ok: renamed to 工作, the edit after it reached the cloud, the library is called 工作;", work)

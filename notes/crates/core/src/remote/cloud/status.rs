@@ -1,7 +1,7 @@
 //! What the sync runtime tells the interface (cloud-sync.md §7): one
 //! [`CloudStatus`], replaced whole whenever something changes. The runtime
 //! (desktop `src/cloud/runtime.rs`, the CLI) writes it; Settings › Sync, the
-//! sidebar's icons and `quiet sync status --json` only read it. Plain data,
+//! sidebar's icons and `halo-note --cli sync status --json` only read it. Plain data,
 //! so the interface can be built against made-up states.
 
 use super::api::{Library, Session, SignInMethod, Usage};
@@ -42,7 +42,7 @@ pub struct CloudStatus {
     /// A way to sign in being added (`google`, `apple`): its page or sheet is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adding: Option<String>,
-    /// A server of the person's own this device syncs with (cloud-self-host.md); None: Quiet's service.
+    /// A server of the person's own this device syncs with (cloud-self-host.md); None: Halo notes's service.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<OwnServer>,
     /// Setting one up or adding a device to it, while it happens (desktop).
@@ -146,7 +146,7 @@ pub struct OwnServer {
 pub enum Setup {
     /// A server of one's own picked on the Sync page, none connected yet: connect to one or deploy one.
     Choose,
-    /// A connection link that came from outside (a QR code scanned, a `quietmd://` link): connect to
+    /// A connection link that came from outside (a QR code scanned, a `halonotes://` link): connect to
     /// its server? Asked, never done on its own.
     Offer { link: String },
     /// Cloudflare's token page is open: waiting for the token copied there (the app takes it from the
@@ -231,7 +231,7 @@ pub enum Reason {
     Missing { files: Vec<(String, crate::remote::engine::Why)> },
     /// Sign in again.
     SignIn,
-    /// Update Quiet.
+    /// Update Halo notes.
     Upgrade,
     /// First sync with files on both sides: download into a new folder, or put the two together.
     FirstChoice,

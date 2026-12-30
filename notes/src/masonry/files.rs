@@ -257,7 +257,7 @@ pub(crate) fn shift(moves: &Moves, redo: bool) -> (Moves, usize) {
 mod tests {
     use super::*;
 
-    fn dir() -> PathBuf { let d = std::env::temp_dir().join(format!("quiet-pics-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(d.join("in")).unwrap(); d }
+    fn dir() -> PathBuf { let d = std::env::temp_dir().join(format!("halo-pics-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(d.join("in")).unwrap(); d }
 
     #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     #[test]

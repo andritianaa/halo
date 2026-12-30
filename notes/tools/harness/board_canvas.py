@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_CANVAS_OUT") or tempfile.mkdtemp(prefix="quiet-board-canvas-"))
+work = Path(os.environ.get("BOARD_CANVAS_OUT") or tempfile.mkdtemp(prefix="halo-board-canvas-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`, a 1100 × 752 board); the sidebar is closed first.

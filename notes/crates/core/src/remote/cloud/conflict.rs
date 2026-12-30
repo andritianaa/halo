@@ -34,8 +34,8 @@ fn own_ids(app_data: &Path) -> Vec<String> {
 ///   records made before 0.2.6 said otherwise). The file has this one's. Not a record `unkept`: the
 ///   other's version has nowhere else to be here.
 fn moot(c: &Conflict, own: &[String]) -> bool {
-    let own_meta = |id: &String| c.path.strip_prefix(".quiet/meta/").and_then(|r| r.strip_prefix(id.as_str())).is_some_and(|r| r.starts_with('/') || r == ".json")
-        || c.path.strip_prefix(".quiet/comments/").and_then(|r| r.strip_prefix(id.as_str())).is_some_and(|r| r.starts_with('/'));
+    let own_meta = |id: &String| c.path.strip_prefix(".halo/meta/").and_then(|r| r.strip_prefix(id.as_str())).is_some_and(|r| r.starts_with('/') || r == ".json")
+        || c.path.strip_prefix(".halo/comments/").and_then(|r| r.strip_prefix(id.as_str())).is_some_and(|r| r.starts_with('/'));
     crate::remote::engine::merges_itself(&c.path) || own.contains(&c.theirs_device_id) || own.iter().any(own_meta)
         || (!c.outside && !c.unkept && same_computer(&c.theirs_device, &crate::device::device().label(), cfg!(target_family = "wasm")))
 }
@@ -88,7 +88,7 @@ pub fn resolve(file: &Path) -> Result<()> {
 
 // ------------------------------------------------------------ the list
 
-/// One record as 设置 › 同步 › 待确认的改动 and `quiet sync conflicts` list it: the file it is about
+/// One record as 设置 › 同步 › 待确认的改动 and `halo-note --cli sync conflicts` list it: the file it is about
 /// now (followed when it moved), who changed it, and whether the file is still there.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {
@@ -107,7 +107,7 @@ pub struct Pending {
 
 /// Every record of a top-level folder at `root`, oldest first, each on its file as it is now. A
 /// record whose file is gone follows it when the folder has exactly one file of the same name
-/// elsewhere (moved outside Quiet, which would have [`rename`]d it); otherwise it says `gone`.
+/// elsewhere (moved outside Halo notes, which would have [`rename`]d it); otherwise it says `gone`.
 pub fn pending(app_data: &Path, root_key: &str, root: &Path) -> Vec<Pending> {
     use crate::remote::engine::{Dir, Folder};
     let folder = Dir(root.to_path_buf());
@@ -118,7 +118,7 @@ pub fn pending(app_data: &Path, root_key: &str, root: &Path) -> Vec<Pending> {
         if gone {
             let name = path.rsplit('/').next().unwrap_or(&path).to_string();
             let files = files.get_or_insert_with(|| folder.list().map(|l| l.into_iter().map(|f| f.path).collect()).unwrap_or_default());
-            let same: Vec<&String> = files.iter().filter(|f| !f.starts_with(".quiet/") && f.rsplit('/').next() == Some(name.as_str())).collect();
+            let same: Vec<&String> = files.iter().filter(|f| !f.starts_with(".halo/") && f.rsplit('/').next() == Some(name.as_str())).collect();
             if let [to] = same[..] {
                 let moved = Conflict { path: to.clone(), ..c.clone() };
                 if let Ok(p) = save(app_data, root_key, &moved) { let _ = resolve(&record); record = p; path = to.clone(); gone = false; }
@@ -128,7 +128,7 @@ pub fn pending(app_data: &Path, root_key: &str, root: &Path) -> Vec<Pending> {
     }).collect()
 }
 
-/// A pick made away from the page (the list's buttons, `quiet sync resolve`): applied to the file
+/// A pick made away from the page (the list's buttons, `halo-note --cli sync resolve`): applied to the file
 /// in `root`, then the record goes. With the file gone, Theirs and Both bring their version back
 /// and Mine lets the record go.
 pub fn settle(root: &Path, record: &Path, pick: Pick) -> Result<()> {

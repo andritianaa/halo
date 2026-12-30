@@ -111,7 +111,7 @@ impl ShapedGlyphs {
         self.glyphs
     }
 
-    /// quiet.md: marks every glyph as a colour glyph (`TextSystem::set_bitmap_emoji`).
+    /// Halo notes: marks every glyph as a colour glyph (`TextSystem::set_bitmap_emoji`).
     pub(crate) fn mark_emoji(&mut self) {
         for glyph in &mut self.glyphs {
             glyph.is_emoji = true;
@@ -455,7 +455,7 @@ impl LineLayout {
             let next_x = glyphs.peek().map_or(self.width, |(_, _, x)| *x);
             let width = next_x - last_boundary_x;
 
-            // quiet.md: trailing ASCII spaces hang past `wrap_width` instead of pulling the
+            // Halo notes: trailing ASCII spaces hang past `wrap_width` instead of pulling the
             // preceding segment onto the next line (#764); the next non-space glyph still wraps
             // at its own segment start.
             if byte != b' ' && width > wrap_width && boundary > last_boundary {
@@ -684,7 +684,7 @@ pub(crate) struct LineLayoutCache {
     font_generation: Arc<AtomicUsize>,
     /// Records the generation represented by both frame caches.
     cached_font_generation: AtomicUsize,
-    /// quiet.md: emoji drawn from pictures (`BitmapEmoji`).
+    /// Halo notes: emoji drawn from pictures (`BitmapEmoji`).
     bitmap_emoji: super::SharedBitmapEmoji,
 }
 
@@ -861,7 +861,7 @@ impl LineLayoutCache {
             } else {
                 SmallVec::new()
             };
-            // quiet.md: right-to-left text is shaped in visual order, so the
+            // Halo notes: right-to-left text is shaped in visual order, so the
             // boundaries above cut it in the wrong places and order.
             if let Some(wrap_width) = wrap_width
                 && !wrap_boundaries.is_empty()
@@ -903,7 +903,7 @@ impl LineLayoutCache {
         }
     }
 
-    /// quiet.md: wrap text that contains right-to-left scripts in logical
+    /// Halo notes: wrap text that contains right-to-left scripts in logical
     /// order: break with each character's advance taken in reading order,
     /// shape every row on its own (so the platform reorders within the row),
     /// then lay the rows end to end so the usual painting cuts them apart.
@@ -1010,7 +1010,7 @@ impl LineLayoutCache {
             layout
         } else {
             let text = SharedString::from(text);
-            // quiet.md: covered emoji are shaped in the picture font and drawn as colour glyphs
+            // Halo notes: covered emoji are shaped in the picture font and drawn as colour glyphs
             let emoji = self.bitmap_emoji.read().clone();
             let split = emoji.as_ref().and_then(|e| super::split_bitmap_emoji(&text, runs, e));
             let mut layout = self
@@ -1398,7 +1398,7 @@ mod tests {
 
     #[test]
     fn test_wrap_trailing_spaces_hang_without_pulling_last_word() {
-        // quiet.md (#764): "建仓积极。        " fits within wrap_width before the trailing spaces;
+        // Halo notes (#764): "建仓积极。        " fits within wrap_width before the trailing spaces;
         // the spaces must hang instead of wrapping "极。" onto the next line.
         let text = "建仓积极。        ";
         let mut x = 0.;
@@ -1557,7 +1557,7 @@ mod tests {
     }
 }
 
-/// quiet.md: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
+/// Halo notes: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
 /// Thaana, N'Ko and their presentation forms).
 pub(crate) fn is_rtl(c: char) -> bool {
     matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF)

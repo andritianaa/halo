@@ -11,8 +11,8 @@ out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     lib = root/'source'
-    (lib/'.quiet').mkdir(parents=True)
-    (lib/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9',
+    (lib/'.halo').mkdir(parents=True)
+    (lib/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9',
         quick_hotkey=False, auto_update=False, remote_images=False, new_tab=True)))
     (lib/'杭州.xml').write_text('<title>杭州</title><p>西湖 · 苏堤 · 龙井村</p>')
     (lib/'京都.xml').write_text('<title>京都</title><p>东山 · 祇园 · 鸭川</p>')

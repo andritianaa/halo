@@ -1,4 +1,4 @@
-//! 画板 both ways (docs/design/feishu-sync.md §5.3, §9 L6): a Quiet board (Excalidraw
+//! 画板 both ways (docs/design/feishu-sync.md §5.3, §9 L6): a Halo notes board (Excalidraw
 //! elements, [`Board`]) ⇄ a Feishu whiteboard (its nodes, board v1).
 //!
 //! A board goes across as *units*, one Feishu node each, keyed by the Excalidraw id they
@@ -11,16 +11,16 @@
 //!
 //! Sync ([`sync`]) is a three-way merge by unit against [`State`]: per unit the node as we last
 //! sent it (`ours`, [`norm`]ed) and as Feishu last showed it (`theirs`). Feishu changed a unit
-//! when its node no longer [`norm`]s to `theirs`; Quiet changed it when [`down`] of the board
+//! when its node no longer [`norm`]s to `theirs`; Halo notes changed it when [`down`] of the board
 //! no longer gives `ours`. Only a unit Feishu changed is lifted into the board, onto the local
 //! elements it came from, so what Feishu can't hold (roughness, fill pattern, fonts, pressure,
-//! links, custom data) stays as it was; one both sides changed keeps Quiet's version.
+//! links, custom data) stays as it was; one both sides changed keeps Halo notes's version.
 //!
 //! What the API allows (§5.3, measured 2026-12-06): nodes are read whole, created in batches
 //! (optionally replacing the whole board, `overwrite`) and merged into one at a time (`PUT`);
 //! deleting needs `board:whiteboard:node:delete`. Without it, a deletion or a change of
 //! structure (another parent, an arrow end attached or let go, another kind) rebuilds the
-//! board in one overwrite, every node getting a new id; a board holding nodes Quiet can't
+//! board in one overwrite, every node getting a new id; a board holding nodes Halo notes can't
 //! read (mind maps, tables, UML) is never rebuilt, so their deletion comes back instead.
 
 use super::{Error, Result};
@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The key prefix of a group's unit.
 pub const GROUP: &str = "group:";
-/// The key prefix of a node Quiet can't read; kept so a rebuild knows not to happen.
+/// The key prefix of a node Halo notes can't read; kept so a rebuild knows not to happen.
 pub const RAW: &str = "raw:";
 
 /// What doesn't go across, for the loss list (each said once per board).
@@ -61,12 +61,12 @@ pub enum Loss {
     Link,
     /// Images whose file isn't here.
     Image,
-    /// Nodes Feishu has and Quiet doesn't draw (mind maps, tables, UML, flowchart extras): kept
+    /// Nodes Feishu has and Halo notes doesn't draw (mind maps, tables, UML, flowchart extras): kept
     /// on Feishu, not shown here.
     FeishuOnly,
     /// Feishu's theme colours (what its own tools pick): the nearest default here.
     ThemeColor,
-    /// A deletion Feishu couldn't take (no delete permission and nodes Quiet can't rebuild): the element came back.
+    /// A deletion Feishu couldn't take (no delete permission and nodes Halo notes can't rebuild): the element came back.
     Undeleted,
 }
 
@@ -79,7 +79,7 @@ pub struct Down { pub nodes: Vec<Value>, pub losses: BTreeSet<Loss> }
 pub struct Unit {
     /// Feishu's node id.
     pub node: String,
-    /// [`norm`] of the node Quiet's board gave then (Null for a node Quiet can't read).
+    /// [`norm`] of the node Halo notes's board gave then (Null for a node Halo notes can't read).
     #[serde(default)]
     pub ours: Value,
     /// [`norm`] of the node as Feishu showed it after that sync.
@@ -144,7 +144,7 @@ pub struct Synced {
     pub pushed: usize,
     /// The whole board was rebuilt (all node ids changed).
     pub rebuilt: bool,
-    /// Units both sides changed (Quiet's kept).
+    /// Units both sides changed (Halo notes's kept).
     pub conflicts: usize,
     pub losses: BTreeSet<Loss>,
 }
@@ -563,7 +563,7 @@ pub fn sniff(b: &[u8]) -> &'static str {
 }
 
 /// One node lifted onto the elements it came from (`prev`: the unit's container or primary
-/// element and its bound text, if Quiet had them); the unit's elements now (primary first).
+/// element and its bound text, if Halo notes had them); the unit's elements now (primary first).
 fn lift(n: &Value, th: &Theirs, prev: Option<(&Element, Option<&Element>)>, pull: &mut Pull, lost: &mut BTreeSet<Loss>) -> Option<(Element, Option<Element>)> {
     let key = th.key(st(n, "id"));
     let now = pull.now;
@@ -840,7 +840,7 @@ pub fn sync(fb: &dyn FeishuBoard, local: &Board, state: &State, o: &Options) -> 
         }
     }
 
-    // deletions on a board holding nodes Quiet can't read: a rebuild would lose them, so try
+    // deletions on a board holding nodes Halo notes can't read: a rebuild would lose them, so try
     // the deletion now, and where Feishu won't take it, the element comes back from Feishu
     let raws: Vec<&String> = theirs.keys().filter(|k| k.starts_with(RAW)).collect();
     if !raws.is_empty() { lost.insert(Loss::FeishuOnly); }
@@ -941,7 +941,7 @@ pub fn sync(fb: &dyn FeishuBoard, local: &Board, state: &State, o: &Options) -> 
         }
     }
     let mut rebuilt = false;
-    // can't rebuild without losing what Quiet can't read: structure goes in place, as far as PUT goes
+    // can't rebuild without losing what Halo notes can't read: structure goes in place, as far as PUT goes
     if rebuild && !raws.is_empty() { rebuild = false }
     let fid = |k: &str, made: &BTreeMap<String, String>| -> String { made.get(k).cloned().or_else(|| theirs.get(k).map(|t| st(t.0, "id").to_string())).unwrap_or_else(|| k.to_string()) };
     let mut made: BTreeMap<String, String> = BTreeMap::new();
@@ -1002,7 +1002,7 @@ fn refs(n: &Value, f: &dyn Fn(&str) -> String) -> Value {
 }
 
 /// Inside a section Feishu's x/y (and a connector's free ends) count from the section's corner,
-/// sections inside sections adding up; groups add nothing (measured 2026-12-06). Quiet works in
+/// sections inside sections adding up; groups add nothing (measured 2026-12-06). Halo notes works in
 /// board coordinates: [`absolute`] on what comes from Feishu, [`relative`] on what goes there.
 fn section_of<'a>(n: &Value, by_id: &BTreeMap<&str, &'a Value>) -> Option<&'a Value> {
     let (mut cur, mut seen) = (n["parent_id"].as_str(), 0);
@@ -1075,7 +1075,7 @@ impl FeishuBoard for Boards {
     }
     fn create(&self, board: &str, nodes: &[Value], overwrite: bool, token: &str) -> Result<Vec<String>> {
         use super::api::{Call, Class};
-        let t: String = format!("quiet-{token}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
+        let t: String = format!("halo-{token}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
         let d = self.api.call(&Call::post(format!("/board/v1/whiteboards/{board}/nodes"), Class::Write).doc(board).client_token_is(&t).json(json!({ "nodes": nodes, "overwrite": overwrite })))?;
         let ids: Vec<String> = d["ids"].as_array().map(|a| a.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default();
         if ids.len() != nodes.len() { return Err(Error::Other(format!("Feishu made {} of {} nodes", ids.len(), nodes.len()))) }

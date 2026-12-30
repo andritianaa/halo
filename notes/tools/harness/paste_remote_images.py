@@ -18,7 +18,7 @@ from PIL import Image
 from hlib import doc_file, scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-paste-remote-")
+work = scratch_dir("halo-paste-remote-")
 serve = work / "serve"
 serve.mkdir()
 pixels = Image.new("RGBA", (48, 24), (200, 60, 40, 255))
@@ -120,8 +120,8 @@ def owned(name, src, folder):
 print(f"Artifacts: {work}", flush=True)
 # A text-only paste must not create an empty attachment directory (#913).
 plain = work / "plain-source"
-(plain / ".quiet").mkdir(parents=True)
-(plain / ".quiet" / "preferences.json").write_text(json.dumps({
+(plain / ".halo").mkdir(parents=True)
+(plain / ".halo" / "preferences.json").write_text(json.dumps({
     "seen_version": "9.9.9", "auto_update": False, "usage_stats": False, "quick_hotkey": False,
 }))
 (plain / "Plain.md").write_text("Before\n")

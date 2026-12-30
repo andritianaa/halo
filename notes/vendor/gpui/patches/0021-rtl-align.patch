@@ -1,4 +1,4 @@
-quiet.md #32: right-align wrapped right-to-left paragraphs
+Halo notes #32: right-align wrapped right-to-left paragraphs
 
 WrappedLine::paint / paint_background: a paragraph that wraps onto several
 rows and whose first letter belongs to a right-to-left script turns the
@@ -14,7 +14,7 @@ index dd7af301a1619b27462d189653bbce407ca49b2f..42fca255a804ab1136864f8cb22d697b
  }
  
  impl WrappedLine {
-+    /// quiet.md: a paragraph that wraps and opens with a right-to-left script
++    /// Halo notes: a paragraph that wraps and opens with a right-to-left script
 +    /// sits against the right edge, as those scripts read. Only the default
 +    /// (left) alignment changes; single rows and `paint_rows` keep theirs.
 +    fn rtl_align(&self, align: TextAlign) -> TextAlign {

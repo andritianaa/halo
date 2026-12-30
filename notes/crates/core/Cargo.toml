@@ -4,10 +4,9 @@
 name = "fdl_core"
 version = "0.2.16"
 edition = "2024"
-description = "The document engine behind Quiet.md: model, DocxXML, editing core, library"
+description = "The document engine behind Halo notes: model, DocxXML, editing core, library"
 license = "MIT"
 readme = "../../README.md"
-authors = ["s1dashu"]
 
 [features]
 # Mermaid drawn by pele-rs (`diagram::draw`, `board::mermaid`): off in the web client's own

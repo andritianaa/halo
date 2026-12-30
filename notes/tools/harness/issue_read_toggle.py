@@ -10,8 +10,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         opaque_window=True, seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
     name = '旅行计划.xml'
     (src/name).write_text('<title>旅行计划</title><p>出发时间</p>')
@@ -88,10 +88,10 @@ with tempfile.TemporaryDirectory() as tmp:
     import subprocess
     import sys
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         opaque_window=True, seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
-    (src/'.quiet/shortcuts.json').write_text(json.dumps({'workspace::ReadMode': 'ctrl-alt-9'}))
+    (src/'.halo/shortcuts.json').write_text(json.dumps({'workspace::ReadMode': 'ctrl-alt-9'}))
     (src/'行程.md').write_text('抵达时间\n')
     steps = Path(tmp)/'steps'
     steps.write_text("""resize 1120 740

@@ -80,7 +80,7 @@ pub(crate) mod hotkey {
         HELD.with(|h| *h.borrow_mut() = [false; 3]);
         for slot in [&KEY, &LAST_KEY, &TOGGLE_KEY] { slot.with(|k| { let mut k = k.borrow_mut(); if !k.0.is_null() { unsafe { UnregisterEventHotKey(k.0); } } *k = (ptr::null_mut(), String::new()); }); }
     }
-    /// Hotkey `id` (1 快速笔记, 2 打开上次的文档, 3 显示 / 隐藏 Quiet) on `combo`; an empty `combo` turns it off.
+    /// Hotkey `id` (1 快速笔记, 2 打开上次的文档, 3 显示 / 隐藏 Halo notes) on `combo`; an empty `combo` turns it off.
     pub fn install(cx: &mut App, id: u32, code: u32, modifiers: u32, combo: &str) -> Result<(), i32> {
         let slot = match id { 2 => &LAST_KEY, 3 => &TOGGLE_KEY, _ => &KEY };
         if slot.with(|k| k.borrow().1 == combo) { return Ok(()); }
@@ -104,7 +104,7 @@ pub(crate) mod hotkey {
     }
 }
 
-/// Why each global hotkey (快速笔记, 打开上次的文档, 显示 / 隐藏 Quiet) isn't registered, if it failed.
+/// Why each global hotkey (快速笔记, 打开上次的文档, 显示 / 隐藏 Halo notes) isn't registered, if it failed.
 pub(crate) static HOTKEY_ERROR: std::sync::Mutex<[Option<String>; 3]> = std::sync::Mutex::new([None, None, None]);
 pub fn hotkey_error(id: u32) -> Option<String> { HOTKEY_ERROR.lock().unwrap()[id as usize - 1].clone() }
 
@@ -199,9 +199,9 @@ pub(crate) fn sane(s: [f32; 2]) -> Option<[f32; 2]> { s.iter().all(|v| v.is_fini
 /// first-launch film fills it with little cropped, and the 280pt sidebar
 /// leaves the notes 1000. A screen too small for it gets the same shape,
 /// shrunk to leave room for the menu bar and the Dock.
-/// `QUIET_MD_WINDOW=1280x800` sets it instead, for previews at a given size.
+/// `HALO_NOTES_WINDOW=1280x800` sets it instead, for previews at a given size.
 fn first_window_size(cx: &App) -> [f32; 2] {
-    if let Some((w, h)) = std::env::var("QUIET_MD_WINDOW").ok().and_then(|v| { let (w, h) = v.split_once('x')?; Some((w.parse().ok()?, h.parse().ok()?)) }) { return [w, h] }
+    if let Some((w, h)) = std::env::var("HALO_NOTES_WINDOW").ok().and_then(|v| { let (w, h) = v.split_once('x')?; Some((w.parse().ok()?, h.parse().ok()?)) }) { return [w, h] }
     let Some(d) = cx.primary_display().map(|d| d.bounds().size) else { return [1280., 800.] };
     let k = ((f32::from(d.width) - 40.) / 1280.).min(f32::from(d.height) * 0.84 / 800.).min(1.);
     [(1280. * k).round(), (800. * k).round()]

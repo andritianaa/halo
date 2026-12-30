@@ -327,12 +327,12 @@ fn a_new_local_file_fills_an_empty_feishu_document() {
 
 #[test]
 fn the_state_survives_on_disk() {
-    let dir = std::env::temp_dir().join(format!("quiet-feishu-state-{}", uuid::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("halo-feishu-state-{}", uuid::Uuid::new_v4()));
     let s = StateDir::new(&dir, "device-1", "conn/1");
     let (f, l) = (FakeFeishu::new(), MemDoc::default());
     let doc = f.add_doc(&paragraphs("t", &["一"]));
     sync_doc(&f, &l, &s, &doc, &opts()).unwrap();
-    assert!(s.0.ends_with(".quiet/local/device-1/feishu/conn_1"));
+    assert!(s.0.ends_with(".halo/local/device-1/feishu/conn_1"));
     assert_eq!(s.doc(&doc).unwrap().base.unwrap().revision, f.revision_of(&doc).unwrap());
     let st = s.doc(&doc).unwrap();
     let back: DocState = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();
@@ -416,7 +416,7 @@ impl Drop for Tree { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.
 
 impl Tree {
     fn new() -> Tree {
-        let tmp = std::env::temp_dir().join(format!("quiet-feishu-tree-{}", uuid::Uuid::new_v4()));
+        let tmp = std::env::temp_dir().join(format!("halo-feishu-tree-{}", uuid::Uuid::new_v4()));
         let dir = StateDir::new(&tmp, "dev", "wiki");
         Tree { f: FakeFeishu::new(), p: MemPages::new(), dir, root: Parent::Wiki { space: "s".into(), node: String::new() }, tmp }
     }
@@ -542,7 +542,7 @@ fn removing_for_real_when_chosen() {
 }
 
 #[test]
-fn a_node_removed_on_feishu_goes_to_quiets_trash_and_its_children_move_up() {
+fn a_node_removed_on_feishu_goes_to_halo_trash_and_its_children_move_up() {
     let t = Tree::new();
     t.feishu_page("", "父", &[]);
     t.feishu_page("父", "子", &["子的段"]);
@@ -870,7 +870,7 @@ fn asset_names_come_from_the_content() {
     assert!(asset_name("image.jpg", b"x").ends_with(".jpg"));
     let n = asset_name("a/b:c.pdf", b"x");
     assert!(n.ends_with("-a_b_c.pdf") && !n.contains('/'), "{n}");
-    let dir = std::env::temp_dir().join(format!("quiet-feishu-assets-{}", uuid::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("halo-feishu-assets-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     let fa = FolderAssets { root: dir.clone() };
     let s = fa.save("image.png", PNG).unwrap();
@@ -1083,7 +1083,7 @@ mod online {
 
     fn table_in_document(api: &Arc<Api>, d: &DocsAi, doc: &str) {
         use super::super::super::{bitable::{self, Bitable, FeishuBase}, table_sync};
-        let root = std::env::temp_dir().join(format!("quiet-feishu-l7-{}", uuid()));
+        let root = std::env::temp_dir().join(format!("halo-feishu-l7-{}", uuid()));
         let dir = root.join(".state");
         std::fs::create_dir_all(root.join(".assets")).unwrap();
         crate::table::sqlite::create(&root.join(".assets/任务.sqlite"), &table_sync::tests::sample()).unwrap();
@@ -1188,7 +1188,7 @@ mod online {
     }
 
     fn a_small_tree(d: &DocsAi, t: &Wiki, root: &Parent) {
-        let tmp = std::env::temp_dir().join(format!("quiet-feishu-online-{}", uuid()));
+        let tmp = std::env::temp_dir().join(format!("halo-feishu-online-{}", uuid()));
         let dir = StateDir::new(&tmp, "dev", "online");
         let p = MemPages::new();
         let opts = TreeOptions { now: 1, token: &uuid, progress: &|_, _| {}, delete_on_feishu: false, assets: None, boards: None, tables: None, web: None };
@@ -1458,7 +1458,7 @@ mod tables {
 
     impl Lib {
         pub(super) fn new() -> Lib {
-            let root = std::env::temp_dir().join(format!("quiet-feishu-tables-{}", uuid::Uuid::new_v4()));
+            let root = std::env::temp_dir().join(format!("halo-feishu-tables-{}", uuid::Uuid::new_v4()));
             let dir = root.join(".state");
             std::fs::create_dir_all(&dir).unwrap();
             Lib { f: FakeFeishu::new(), bases: Bases::default(), root, dir }

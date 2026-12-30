@@ -1,27 +1,27 @@
 #!/bin/bash
-# make-dmg.sh <Quiet.app> <out.dmg>: the disk image people install from (release.sh calls it; it
+# make-dmg.sh <Halo notes.app> <out.dmg>: the disk image people install from (release.sh calls it; it
 # signs and notarizes the result). One window, laid out once by Finder and kept in the image's
 # .DS_Store: the website's pixel-art meadow with a title and an arrow (packaging/macos/
-# render-dmg-background.py makes the .tiff beside it), Quiet on the left, the Applications link on
+# render-dmg-background.py makes the .tiff beside it), Halo notes on the left, the Applications link on
 # the right, 196 pt icons with 16 pt names, no toolbar, sidebar or status bar. LZMA-compressed (ULMO, macOS 10.15+). Finder lays out the window
 # through Apple Events: the first run asks to let the terminal control Finder. DMG_PLAIN=1 skips the
 # layout (an undecorated window), and so does a failed layout on an ad-hoc (CI) package.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app=$1 dmg=$2
-work=$(mktemp -d "${TMPDIR:-/tmp}/quiet-md-dmg.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/halo-notes-dmg.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 stage="$work/root"
 mkdir -p "$stage/.background"
-ditto --norsrc --noextattr --noqtn "$app" "$stage/Quiet.app"
+ditto --norsrc --noextattr --noqtn "$app" "$stage/Halo notes.app"
 ln -s /Applications "$stage/Applications"
 cp packaging/macos/dmg-background.tiff "$stage/.background/background.tiff"
 # Window geometry matches the background: 740×460 pt of content under a 32 pt title bar, icons
 # centred on the arrow's ends.
 layout() {
-  # Laid out under a name of its own: Finder finds disks by name, and another "Quiet" may be
+  # Laid out under a name of its own: Finder finds disks by name, and another "Halo notes" may be
   # mounted (an earlier download). Renamed afterwards; the window keeps its background.
-  local rw="$work/rw.dmg" name="Quiet layout $$" mount dev
+  local rw="$work/rw.dmg" name="Halo notes layout $$" mount dev
   hdiutil create -quiet -volname "$name" -srcfolder "$stage" -fs HFS+ -format UDRW "$rw"
   mount=$(hdiutil attach -readwrite -noverify -noautoopen "$rw" 2>/dev/null | sed -n 's|^/dev/.*\(/Volumes/.*\)$|\1|p')
   [ -d "$mount" ] || return 1
@@ -45,7 +45,7 @@ on run argv
     set shows item info of o to false
     set shows icon preview of o to true
     set background picture of o to bgPicture
-    set position of item "Quiet.app" of theDisk to {202, 224}
+    set position of item "Halo notes.app" of theDisk to {202, 224}
     set position of item "Applications" of theDisk to {538, 224}
     update theDisk without registering applications
     delay 1
@@ -58,7 +58,7 @@ APPLESCRIPT
   [ -f "$mount/.DS_Store" ] || ok=1
   rm -rf "$mount/.fseventsd" "$mount/.Trashes"
   dev=$(df "$mount" | awk 'NR==2 {print $1}')
-  diskutil rename "$dev" "Quiet" >/dev/null || ok=1
+  diskutil rename "$dev" "Halo notes" >/dev/null || ok=1
   mount=$(df "$dev" | awk 'NR==2 {for (i=9; i<=NF; i++) printf "%s%s", $i, (i<NF ? " " : "")}')
   sync
   hdiutil detach -quiet "$mount" || { sleep 2; hdiutil detach -quiet -force "$mount"; }
@@ -74,7 +74,7 @@ else
   # hdiutil now and then fails with "Resource busy" on CI runners; a retry gets through.
   for try in 1 2 3; do
     rm -f "$dmg"
-    hdiutil create -quiet -volname "Quiet" -srcfolder "$stage" -fs HFS+ -format ULMO "$dmg" && break
+    hdiutil create -quiet -volname "Halo notes" -srcfolder "$stage" -fs HFS+ -format ULMO "$dmg" && break
     [ $try = 3 ] && exit 1; sleep 5
   done
 fi

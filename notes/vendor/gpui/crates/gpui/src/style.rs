@@ -305,7 +305,7 @@ pub struct Style {
     /// Roughly equivalent to the Tailwind `grid-cols-<number>`
     pub grid_cols: Option<GridTemplate>,
 
-    /// quiet.md: explicit pixel widths for the grid columns (overrides `grid_cols`).
+    /// Halo notes: explicit pixel widths for the grid columns (overrides `grid_cols`).
     /// Equivalent to `grid-template-columns: <w1>px <w2>px …`
     pub grid_col_widths: Option<Vec<f32>>,
 

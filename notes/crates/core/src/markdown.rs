@@ -39,7 +39,7 @@ pub struct Options<'a> {
     /// there): its pictures and files are written relative to it, as `base`'s
     /// are, and the original's relative sources read from it (`resolve_present`).
     pub dir: Option<&'a Path>,
-    /// When Quiet moved the page, old relative paths must be rebased even
+    /// When Halo notes moved the page, old relative paths must be rebased even
     /// if the reader could recover the same asset at the new depth.
     pub relocating: bool,
     /// Writing the file itself (not a copy to paste): what a reader would
@@ -74,7 +74,7 @@ pub struct Attach {
     wiki: bool,
     format: String,
     /// Obsidian shows a single line break as one (`strictLineBreaks` off, its default):
-    /// a line of the file is what a paragraph is to Quiet.
+    /// a line of the file is what a paragraph is to Halo notes.
     lines: bool,
 }
 
@@ -1316,7 +1316,7 @@ pub fn retarget_embeds(blocks: &mut [Block], to: &mut dyn FnMut(&str) -> Option<
     })
 }
 
-/// `[[…]]` links (`quiet-wiki:` as read) whose page moved or was renamed (#522): `to` gives a link's
+/// `[[…]]` links (`halo-wiki:` as read) whose page moved or was renamed (#522): `to` gives a link's
 /// new target (the page and its path, as written before any `#heading` or `|alias`), or None to leave
 /// it. The heading and alias stay; a link shown as written (no alias) shows the new target too, so it
 /// writes back as `[[new]]`. Code never holds one (it isn't read as a link). True if any changed.
@@ -1327,11 +1327,11 @@ pub fn retarget_wiki(blocks: &mut [Block], to: &mut dyn FnMut(&str) -> Option<St
         if let BlockKind::Table(t) = &mut b.kind {
             for cell in t.rows.iter_mut().flatten() { changed |= retarget_wiki(&mut cell.blocks, to); }
         }
-        if !b.text.spans().any(|(_, m)| m.link.as_deref().is_some_and(|l| l.starts_with("quiet-wiki:"))) { continue }
+        if !b.text.spans().any(|(_, m)| m.link.as_deref().is_some_and(|l| l.starts_with("halo-wiki:"))) { continue }
         let mut fresh = RichText::default();
         for (r, m) in b.text.spans() {
             let shown = &b.text.text[r];
-            let new = m.link.as_deref().and_then(|l| l.strip_prefix("quiet-wiki:")).and_then(|raw| {
+            let new = m.link.as_deref().and_then(|l| l.strip_prefix("halo-wiki:")).and_then(|raw| {
                 let cut = raw.find(['#', '|']).unwrap_or(raw.len());
                 to(&raw[..cut]).map(|target| (format!("{target}{}", &raw[cut..]), raw))
             });
@@ -1339,7 +1339,7 @@ pub fn retarget_wiki(blocks: &mut [Block], to: &mut dyn FnMut(&str) -> Option<St
                 Some((raw2, raw)) => {
                     changed = true;
                     let mut m = m.clone();
-                    m.link = Some(format!("quiet-wiki:{raw2}"));
+                    m.link = Some(format!("halo-wiki:{raw2}"));
                     fresh.push(if !raw.contains('|') && shown == raw { &raw2 } else { shown }, m);
                 }
                 None => fresh.push(shown, m.clone()),
@@ -1350,7 +1350,7 @@ pub fn retarget_wiki(blocks: &mut [Block], to: &mut dyn FnMut(&str) -> Option<St
     changed
 }
 
-/// A `quiet-wiki:` link (`[[page#heading|alias]]` as read) split into the
+/// A `halo-wiki:` link (`[[page#heading|alias]]` as read) split into the
 /// page and the heading: the last of nested `#a#b`, none for a `#^block`.
 pub fn wiki_parts(raw: &str) -> (&str, &str) {
     let target = raw.split('|').next().unwrap_or(raw);
@@ -1424,7 +1424,7 @@ pub fn resolve_wiki(name: &str, from: &Path, vault: &Path) -> Option<PathBuf> {
     None
 }
 
-/// The page `![[name]]` shows (嵌入, #831): `resolve_wiki`'s Markdown page, else a Quiet
+/// The page `![[name]]` shows (嵌入, #831): `resolve_wiki`'s Markdown page, else a Halo notes
 /// document (`name.xml`) or a drawing (`name.excalidraw`) by that name, as the library names a
 /// page's file by its title; a name that already says its file is just that.
 pub fn resolve_wiki_page(name: &str, from: &Path, vault: &Path) -> Option<PathBuf> {
@@ -1464,7 +1464,7 @@ fn hidden_names(vault: &Path) -> std::sync::Arc<Names> {
 
 /// Folders that hold an app's own files, never a vault's attachments: the
 /// editor's configuration and local trash, a repository's, this app's library.
-const INTERNAL_FOLDERS: [&str; 5] = [".obsidian", ".trash", ".git", ".quiet", ".assets"];
+const INTERNAL_FOLDERS: [&str; 5] = [".obsidian", ".trash", ".git", ".halo", ".assets"];
 
 /// `vault` by name. `hidden`: go into the dot-folders the first pass skips,
 /// an app's own ones aside. A file whose own name starts with `.` is not a
@@ -2357,7 +2357,7 @@ fn inline(t: &RichText, files: &mut impl FnMut(&InlineKind) -> Option<String>) -
             strike: m.strike,
             underline: m.underline,
             code: m.code,
-            link: file_link.or(button).or_else(|| m.link.clone().filter(|url| crate::paste::link_ok(url) || crate::paste::relative_link(url) || url.starts_with("quiet-wiki:") || crate::paste::outside_link(url))),
+            link: file_link.or(button).or_else(|| m.link.clone().filter(|url| crate::paste::link_ok(url) || crate::paste::relative_link(url) || url.starts_with("halo-wiki:") || crate::paste::outside_link(url))),
             math: m.inline.as_ref().and_then(Inline::equation).is_some(),
         };
         match runs.last_mut() {
@@ -2385,7 +2385,7 @@ fn inline(t: &RichText, files: &mut impl FnMut(&InlineKind) -> Option<String>) -
         }
         // A `!` just before a link would make it a picture (`![…](…)`, `![[…]]`).
         let bang = |out: &mut String| if out.ends_with('!') && out.bytes().rev().skip(1).take_while(|&c| c == b'\\').count() % 2 == 0 { out.insert(out.len() - 1, '\\') };
-        if let Some(raw) = m.link.as_deref().and_then(|l| l.strip_prefix("quiet-wiki:")) {
+        if let Some(raw) = m.link.as_deref().and_then(|l| l.strip_prefix("halo-wiki:")) {
             bang(&mut out);
             let (target, label) = raw.split_once('|').unwrap_or((raw, raw));
             if s == label { out.push_str(&format!("[[{raw}]]")); }
@@ -2644,7 +2644,7 @@ mod tests {
         assert!(!Block::new(BlockKind::Text, bold).is_toc());
         assert!(!Block::new(BlockKind::Quote, RichText::plain("[TOC]")).is_toc());
         assert!(!Block::text("[TOC]").with_children(vec![Block::text("x")]).is_toc());
-        // a Quiet document keeps the line too
+        // a Halo notes document keeps the line too
         let doc = Document { blocks: vec![Block::text("[TOC]")], ..Default::default() };
         assert!(crate::docxml::parse(&crate::docxml::serialize(&doc)).unwrap().blocks[0].is_toc());
         // the first line of a file, the only one, and with Windows line ends
@@ -2831,7 +2831,7 @@ mod tests {
 
     #[test]
     fn table_block_attachments_are_copied_on_export() {
-        let root = crate::vfs::TestDir::new("quiet-table-assets");
+        let root = crate::vfs::TestDir::new("halo-table-assets");
         crate::vfs::create_dir_all(root.join(".assets")).unwrap();
         crate::vfs::write(root.join(".assets/map.png"), b"map").unwrap();
         crate::vfs::write(root.join(".assets/spec.pdf"), b"spec").unwrap();
@@ -2848,7 +2848,7 @@ mod tests {
 
     #[test]
     fn inline_attachments_export_links_and_copies_including_tables() {
-        let root = crate::vfs::TestDir::new("quiet-export");
+        let root = crate::vfs::TestDir::new("halo-export");
         crate::vfs::create_dir_all(root.join("assets")).unwrap();
         crate::vfs::write(root.join("assets/report (1).pdf"), b"pdf").unwrap();
         let file = FileBlock { src_kind: "path".into(), src: "assets/report (1).pdf".into(), name: "Report [1]".into(), view: FileView::Card };
@@ -2872,7 +2872,7 @@ mod tests {
     /// export to the folder uses the same picture again, and a different file of that name there stays, the copy taking ` (2)`.
     #[test]
     fn exports_put_pictures_in_assets_beside_the_file() {
-        let root = crate::vfs::TestDir::new("quiet-export-assets");
+        let root = crate::vfs::TestDir::new("halo-export-assets");
         let out = root.join("out");
         crate::vfs::create_dir_all(root.join(".assets")).unwrap();
         crate::vfs::create_dir_all(&out).unwrap();
@@ -3000,8 +3000,8 @@ mod tests {
             std::os::unix::fs::symlink(root.join("other.png"), assets.join("link.png")).unwrap();
             assert_eq!(lookup("../.assets/link.png"), None);
         }
-        vfs::create_dir_all(root.join("Nested/.quiet")).unwrap();
-        vfs::write(root.join("Nested/.quiet/format.json"), b"{}").unwrap();
+        vfs::create_dir_all(root.join("Nested/.halo")).unwrap();
+        vfs::write(root.join("Nested/.halo/format.json"), b"{}").unwrap();
         assert_eq!(lookup("../.assets/a%20b.png"), None);
     }
 
@@ -3086,7 +3086,7 @@ mod tests {
 
     #[test]
     fn clipboard_keeps_structure_equations_and_local_paths() {
-        let root = crate::vfs::temp_dir().join("quiet-clip-root");
+        let root = crate::vfs::temp_dir().join("halo-clip-root");
         let mut eq = RichText::plain("e: ");
         eq.push("\u{fffc}", Marks { inline: Some(crate::docxml::to_inline(InlineKind::Equation("X_t".into()))), ..Default::default() });
         let blocks = vec![
@@ -3797,7 +3797,7 @@ mod tests {
     fn spaces_kept_outside_markers_count_only_for_the_next_run() {
         let mut t = RichText::default();
         t.push("a\u{a0}", Marks { bold: true, ..Default::default() });
-        t.push("页", Marks { link: Some("quiet-wiki:页".into()), ..Default::default() });
+        t.push("页", Marks { link: Some("halo-wiki:页".into()), ..Default::default() });
         t.push("\u{a0}", Marks { bold: true, ..Default::default() });
         t.push("b", Marks { bold: true, ..Default::default() });
         let doc = Document { blocks: vec![Block::new(BlockKind::Text, t)], ..Default::default() };
@@ -3890,7 +3890,7 @@ mod tests {
         assert_eq!(md, "Wow\\![x](https://a.com) \\![**!**](#标题) \\\\\\![y](https://b.com)\n");
         assert_eq!(crate::docxml::serialize(&parse_file(&md, "", None)), crate::docxml::serialize(&doc));
         let mut t = RichText::plain("a!");
-        t.push("页", Marks { link: Some("quiet-wiki:页".into()), ..Default::default() });
+        t.push("页", Marks { link: Some("halo-wiki:页".into()), ..Default::default() });
         let doc = Document { blocks: vec![Block::new(BlockKind::Text, t)], ..Default::default() };
         assert_eq!(write_file(&doc, "", None), "a\\![[页]]\n");
     }
@@ -4352,11 +4352,11 @@ mod tests {
     fn wiki_embeds_reach_pictures_in_a_hidden_attachment_folder() {
         let root = crate::vfs::TestDir::new("fdl-hidden");
         let notes = root.join("notes");
-        for d in ["notes", ".obsidian", ".attachments/sub", "normal", ".cache", ".backups", ".quiet", ".git"] {
+        for d in ["notes", ".obsidian", ".attachments/sub", "normal", ".cache", ".backups", ".halo", ".git"] {
             crate::vfs::create_dir_all(root.join(d)).unwrap();
         }
         for f in [".attachments/hidden.png", ".attachments/sub/deep.png", "normal/visible.png", ".cache/visible.png",
-            ".cache/twice.png", ".backups/twice.png", ".quiet/quiet.png", ".git/ignored.png", ".obsidian/app.png"] {
+            ".cache/twice.png", ".backups/twice.png", ".halo/quiet.png", ".git/ignored.png", ".obsidian/app.png"] {
             crate::vfs::write(root.join(f), b"png").unwrap();
         }
         let src = "![[hidden.png]]\n\n![[deep.png]]\n\n![[visible.png]]\n\n![[twice.png]]\n\n![[quiet.png]]\n\n![[ignored.png]]\n\n![[app.png]]\n";
@@ -4404,7 +4404,7 @@ mod tests {
             texts.into_iter().flat_map(|t| t.spans().filter_map(|(r, m)| Some((t.text[r].to_string(), m.link.clone()?))).collect::<Vec<_>>()).collect::<Vec<_>>()
         }).collect();
         assert_eq!(links, [("Page", "Page"), ("the alias", "Other Note|the alias"), ("Deep/Path/Note#Some Heading", "Deep/Path/Note#Some Heading"), ("a#^block", "a#^block"), ("Quoted", "Quoted"), ("alias", "Page|alias"), ("Plain", "Plain")]
-            .map(|(t, l)| (t.to_string(), format!("quiet-wiki:{l}"))));
+            .map(|(t, l)| (t.to_string(), format!("halo-wiki:{l}"))));
         assert_eq!(write_file(&doc, "", None), src);
         // Re-labelled in the editor: the target stays, the new text is the alias.
         let mut doc = parse_file("[[Page]] and [[Note|old]]\n", "page", None);
@@ -4498,10 +4498,10 @@ mod tests {
         let _ = crate::vfs::remove_dir_all(&v);
     }
 
-    /// 嵌入 (#831): `![[name]]` in a Markdown page finds a Markdown page first, then a Quiet
+    /// 嵌入 (#831): `![[name]]` in a Markdown page finds a Markdown page first, then a Halo notes
     /// document or a drawing of that name; a link (`resolve_wiki`) still finds only Markdown.
     #[test]
-    fn a_wiki_embed_finds_quiet_documents_too() {
+    fn a_wiki_embed_finds_halo_documents_too() {
         let v = crate::vfs::TestDir::new("fdl-wiki-page");
         for f in ["notes/Here.md", "notes/Plain.md", "Doc.xml", "work/周报.xml", "Both.md", "Both.xml", "Board.excalidraw"] {
             let p = v.join(f);
@@ -4722,7 +4722,7 @@ mod html_blocks {
         assert_eq!(md, "[Local document](./My%20Documents/example.md)\n\n![Image](./My%20Images/example.png)\n\n![With parens](./My%20Images/a%20%281%29.png)\n\nSee ![Inline](<./My Images/a (1).png>) here.\n");
         assert_eq!(write_file(&parse_file(&md, "t", None), "", None), md);
         // With a base directory, relative `<…>` image paths resolve to disk.
-        let root = std::env::temp_dir().join(format!("quiet-md-angle-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("halo-notes-angle-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("My Images")).unwrap();
         let img = root.join("My Images/example.png");

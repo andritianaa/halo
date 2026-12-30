@@ -12,7 +12,7 @@ document.addEventListener('click', event => {
 
 // Parts of the page rise a little the first time they are seen.
 if (!still && 'IntersectionObserver' in window) {
-  const parts = document.querySelectorAll('.home main > section:not(.hero) :is(h2, .card, .rows > p, dl > div, .index li, .note-app li, .group, .field > img, details, .actions)');
+  const parts = document.querySelectorAll(':is(.home, .notes) main > section:not(.hero, .sheet) :is(h2, .card, .choose, .shown, .compare, .hands li, .rows > p, dl > div, .index li, .note-app li, .group, .field > img, details, .actions)');
   const seen = new IntersectionObserver(entries => {
     let delay = 0;
     for (const entry of entries) if (entry.isIntersecting) {

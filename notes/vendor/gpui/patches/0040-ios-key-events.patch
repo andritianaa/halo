@@ -21,7 +21,7 @@ index 5464d6f7c85768147c906f9cd22777a754fae1a0..cf72a35a405b48e62e5c6e222b68a492
      unsafe impl NSObjectProtocol for TextInputView {}
  
      impl TextInputView {
-+        // quiet.md: hardware keys GPUI binds (shortcuts with ⌘ or ⌃, arrows,
++        // Halo notes: hardware keys GPUI binds (shortcuts with ⌘ or ⌃, arrows,
 +        // Return, Delete, Tab, Esc) go to GPUI as key events; plain typing and
 +        // anything unhandled continue to UIKit, which calls insertText.
 +        #[unsafe(method(pressesBegan:withEvent:))]
@@ -37,7 +37,7 @@ index 5464d6f7c85768147c906f9cd22777a754fae1a0..cf72a35a405b48e62e5c6e222b68a492
          }
          #[unsafe(method(insertText:))]
          fn insert_text(&self, text: &NSString) {
-+            // quiet.md: the soft keyboard's Return is the Enter key, as on a hardware keyboard.
++            // Halo notes: the soft keyboard's Return is the Enter key, as on a hardware keyboard.
 +            if text.to_string() == "\n" && self.with_handler(|handler| handler.marked_text_range().is_none()).unwrap_or(true) && self.key("enter", gpui::Modifiers::default()) { return; }
              self.edit(|handler| handler.replace_text_in_range(None, &text.to_string()));
          }
@@ -50,7 +50,7 @@ index 5464d6f7c85768147c906f9cd22777a754fae1a0..cf72a35a405b48e62e5c6e222b68a492
                  if range.is_empty() {
                      let start = handler.text_input_editable_range().map_or(0, |range| range.start);
 -                    if range.start <= start { return; }
-+                    // quiet.md: at the start of the editable text (the caret's block) Delete
++                    // Halo notes: at the start of the editable text (the caret's block) Delete
 +                    // is the Backspace key, so the editor can merge blocks.
 +                    if range.start <= start { needs_key = true; return; }
                      let Some(text) = read_text(handler, start..range.start) else { return; };
@@ -107,7 +107,7 @@ index e9e73aa6cd518f66a374f35576574033f46b8b86..0f5ede96497d91df647243a81fe3b5c9
      }
  
      /// Delivers a UIKit touch through GPUI's platform-neutral touch API.
-+    /// quiet.md: a key press as GPUI key events (hardware keyboard, and the
++    /// Halo notes: a key press as GPUI key events (hardware keyboard, and the
 +    /// soft keyboard's Return and Delete at the edge of the editable text);
 +    /// true when something handled the key down.
 +    pub(crate) fn dispatch_key(&self, keystroke: gpui::Keystroke) -> bool {

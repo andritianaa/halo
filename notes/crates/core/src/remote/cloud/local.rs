@@ -1,5 +1,5 @@
 //! What this device keeps for cloud sync, and one sync of a folder, shared by
-//! the app (`src/cloud/runtime.rs`) and the CLI (`quiet sync`), which count as
+//! the app (`src/cloud/runtime.rs`) and the CLI (`halo-note --cli sync`), which count as
 //! one device (cloud-sync.md §8): the same session, the same links, the same
 //! sync state, a lock per folder so the two never sync it at once.
 //!
@@ -7,7 +7,7 @@
 //! id, which top-level folders sync with which library), `folders/<key>/`
 //! (the engine's [`State`], the last status), `objects/<user>/` (trees and
 //! commits). The session token is in the system keychain, or in `session`
-//! there for test runs (`QUIET_MD_HOME`, `QUIET_CLOUD_HOME`), which never
+//! there for test runs (`HALO_NOTES_HOME`, `HALO_NOTES_CLOUD_HOME`), which never
 //! touch the real app data nor the keychain.
 
 use crate::object_model::FileVersion;
@@ -15,7 +15,7 @@ use super::api::{self, Libraries, Library, Log, Me, NewLibrary, SignedIn, User};
 use super::conflict;
 use crate::app_url::{Connection, host, server_base};
 use super::status::{Phase, Reason, SyncState};
-use super::{QuietCloud, Session, now};
+use super::{HaloCloud, Session, now};
 use super::super::engine::{self, Dir, First, Folder, Local, Options, Outcome, State};
 use super::super::{Entry, Error, Http, Request, Result, SyncRemote, safe_path};
 #[cfg(not(any(target_family = "wasm", target_os = "ios")))]
@@ -26,7 +26,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const DEFAULT_API: &str = "https://api.quiet.md";
+pub const DEFAULT_API: &str = "https://api.halo.invalid";
 /// A first upload commits this many files at most at a time (§6.4) …
 pub const BATCH_FILES: usize = if cfg!(test) { 50 } else { 500 };
 /// … or this many bytes.
@@ -53,30 +53,30 @@ fn write_private(p: &Path, b: &[u8]) -> Result<()> {
     { crate::disk::write_atomic(p, b).map_err(|e| local(p, e)) }
 }
 
-/// Quiet's own service: `QUIET_CLOUD_API`, else the one the build was made for (`QUIET_CLOUD_API`
+/// Halo notes's own service: `HALO_NOTES_CLOUD_API`, else the one the build was made for (`HALO_NOTES_CLOUD_API`
 /// at compile time: a phone build for staging, which an app on a phone can't be told at launch),
-/// else `https://api.quiet.md`; no trailing `/`.
+/// else `https://api.halo.invalid`; no trailing `/`.
 pub fn official_base() -> String {
     let clean = |s: &str| Some(s.trim().trim_end_matches('/').to_string()).filter(|s| !s.is_empty());
-    std::env::var("QUIET_CLOUD_API").ok().and_then(|s| clean(&s)).or_else(|| option_env!("QUIET_CLOUD_API").and_then(clean)).unwrap_or_else(|| DEFAULT_API.into())
+    std::env::var("HALO_NOTES_CLOUD_API").ok().and_then(|s| clean(&s)).or_else(|| option_env!("HALO_NOTES_CLOUD_API").and_then(clean)).unwrap_or_else(|| DEFAULT_API.into())
 }
 
 /// The service this device syncs with: a server of the person's own when one is chosen
-/// ([`select`], `<app data>/cloud/server.json`), else Quiet's ([`official_base`]).
+/// ([`select`], `<app data>/cloud/server.json`), else Halo notes's ([`official_base`]).
 pub fn api_base() -> String { selected(&data_dir().0).unwrap_or_else(official_base) }
 
 /// The app data cloud state lives under, and whether its token goes in the keychain:
-/// `QUIET_CLOUD_HOME` (each test device its own), else the app data (temporary for scripted runs).
+/// `HALO_NOTES_CLOUD_HOME` (each test device its own), else the app data (temporary for scripted runs).
 fn data_dir() -> (PathBuf, bool) {
-    match std::env::var_os("QUIET_CLOUD_HOME").filter(|v| !v.is_empty()) {
+    match std::env::var_os("HALO_NOTES_CLOUD_HOME").filter(|v| !v.is_empty()) {
         Some(d) => (PathBuf::from(d), false),
         // portable (#565): the token in a file beside the rest, so the folder carries its sign-in
-        None => (crate::app_dirs::local_data_dir(), !cfg!(test) && std::env::var_os("QUIET_MD_HOME").is_none() && crate::app_dirs::portable().is_none()),
+        None => (crate::app_dirs::local_data_dir(), !cfg!(test) && std::env::var_os("HALO_NOTES_HOME").is_none() && crate::app_dirs::portable().is_none()),
     }
 }
 
 /// `<data>/cloud/server.json`: the person's own server, when they chose one (`base`), and the last one
-/// they did (`own`, kept while they sync with Quiet's service again, to go back to).
+/// they did (`own`, kept while they sync with Halo notes's service again, to go back to).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Chosen { #[serde(default)] base: String, #[serde(default, skip_serializing_if = "Option::is_none")] own: Option<String> }
 
@@ -90,7 +90,7 @@ pub fn selected(data: &Path) -> Option<String> { Some(chosen(data).base).filter(
 /// The last server of their own the person chose on this device, chosen now or not.
 pub fn last_own(data: &Path) -> Option<String> { let c = chosen(data); Some(c.base).filter(|b| !b.is_empty()).or(c.own) }
 
-/// Syncs with `base` from now on (None: Quiet's service). Each keeps its own sign-in and folders
+/// Syncs with `base` from now on (None: Halo notes's service). Each keeps its own sign-in and folders
 /// (`<app data>/cloud/<host>/`), so switching back finds them as they were.
 pub fn select(data: &Path, base: Option<&str>) -> Result<()> {
     let p = chosen_file(data);
@@ -132,14 +132,14 @@ pub fn known_servers(data: &Path) -> Vec<String> {
     out
 }
 
-/// Whether `base` is one of Quiet's own (not a server of the person's).
-pub fn is_official(base: &str) -> bool { base == official_base() || base == DEFAULT_API || host(base).ends_with("quiet.md") }
+/// Whether `base` is one of Halo notes's own (not a server of the person's).
+pub fn is_official(base: &str) -> bool { base == official_base() || base == DEFAULT_API || host(base).ends_with("halo.invalid") }
 
 // ------------------------------------------------------------ a server of one's own
 
-/// A server's address pasted alone (`https://quiet-sync.x.workers.dev`, a domain, `…/pair` with
+/// A server's address pasted alone (`https://halo-sync.x.workers.dev`, a domain, `…/pair` with
 /// its `#…` lost), with no key: what to do next is said, not 「这不是链接」. None for anything with
-/// a key ([`Connection::parse`]), with spaces, Quiet's own service, or no dot in its name.
+/// a key ([`Connection::parse`]), with spaces, Halo notes's own service, or no dot in its name.
 pub fn address_only(s: &str) -> Option<String> {
     let s = s.trim();
     if s.is_empty() || s.contains(char::is_whitespace) || Connection::parse(s).is_some() || s.contains('#') && !s.ends_with('#') { return None }
@@ -172,7 +172,7 @@ pub fn qr_text(text: &str) -> String {
 }
 
 
-/// The website beside the service: `app.quiet.md` for `api.quiet.md`, `staging.app…` for `staging.api…`.
+/// The website beside the service: `app.halo.invalid` for `api.halo.invalid`, `staging.app…` for `staging.api…`.
 pub fn web_base(base: &str) -> String {
     if base.contains("://api.") || base.contains(".api.") { base.replacen("api.", "app.", 1) } else { base.to_string() }
 }
@@ -183,7 +183,7 @@ pub fn platform() -> &'static str {
     match std::env::consts::OS { "macos" => "macos", "windows" => "windows", "ios" => "ios", "android" => "android", _ => "linux" }
 }
 
-/// `Quiet-App`: `<version>/<platform>` (the CLI says `cli`).
+/// `Halo-App`: `<version>/<platform>` (the CLI says `cli`).
 pub fn app_header(platform: &str) -> String { format!("{}/{platform}", env!("CARGO_PKG_VERSION")) }
 
 /// HTTP for `base`, through `proxy` (`http://host:port`, the system's) when given; plain `http://` only for a local `wrangler dev`.
@@ -264,7 +264,7 @@ pub struct Device { pub id: String, pub name: String }
 /// Where this device keeps its cloud state for one service.
 #[derive(Clone, Debug)]
 pub struct Home {
-    /// The app data folder (`quiet-md/`): conflict records go in `roots/` there.
+    /// The app data folder (`halo-notes/`): conflict records go in `roots/` there.
     pub data: PathBuf,
     pub base: String,
     /// The token goes in the system keychain (the real app data), else in a file here.
@@ -306,7 +306,7 @@ pub fn set_escrow(e: Box<dyn Escrow>) { let _ = ESCROW.set(e); }
 fn escrow() -> Option<&'static dyn Escrow> {
     #[cfg(target_os = "ios")]
     { let _ = ESCROW.set(Box::new(ICloudKeychain)); }
-    if cfg!(test) || std::env::var_os("QUIET_MD_HOME").is_some() || std::env::var_os("QUIET_CLOUD_HOME").is_some() { return ESCROW.get().map(|b| &**b).filter(|_| cfg!(test)) }
+    if cfg!(test) || std::env::var_os("HALO_NOTES_HOME").is_some() || std::env::var_os("HALO_NOTES_CLOUD_HOME").is_some() { return ESCROW.get().map(|b| &**b).filter(|_| cfg!(test)) }
     ESCROW.get().map(|b| &**b).filter(|e| e.available())
 }
 
@@ -336,21 +336,21 @@ impl Escrow for ICloudKeychain {
 struct KeptKeys { device: String, trusted: Option<(u64, String)> }
 
 impl Home {
-    /// This computer's, for the service it syncs with ([`api_base`]): in `QUIET_CLOUD_HOME`
+    /// This computer's, for the service it syncs with ([`api_base`]): in `HALO_NOTES_CLOUD_HOME`
     /// when set (each test device its own), else the app data (temporary for scripted runs).
     pub fn new() -> Home { Home::for_base(&api_base()) }
 
     /// This computer's, for the service at `base`.
     pub fn for_base(base: &str) -> Home { let (data, keychain) = data_dir(); Home { data, base: base.into(), keychain, ahead: Default::default(), keys: Default::default() } }
 
-    /// A server of the person's own (not Quiet's service).
+    /// A server of the person's own (not Halo notes's service).
     pub fn self_hosted(&self) -> bool { !is_official(&self.base) }
 
     /// A home in `data` for `base`, the token kept in a file (tests).
     pub fn at(data: &Path, base: &str) -> Home { Home { data: data.into(), base: base.into(), keychain: false, ahead: Default::default(), keys: Default::default() } }
 
     pub fn dir(&self) -> PathBuf { self.data.join("cloud").join(host(&self.base)) }
-    /// Whether secrets go to the system keychain (not under `QUIET_CLOUD_HOME`, in tests or scripted runs).
+    /// Whether secrets go to the system keychain (not under `HALO_NOTES_CLOUD_HOME`, in tests or scripted runs).
     pub fn keychain(&self) -> bool { self.keychain }
     fn config_file(&self) -> PathBuf { self.dir().join("config.json") }
     /// The engine's state and the last status of folder `key`.
@@ -390,7 +390,7 @@ impl Home {
     pub fn folder_lock(&self, key: &str, wait: bool) -> Result<Option<crate::vfs::File>> { self.lock_file(&format!("folders/{key}.lock"), wait) }
 
     /// This device: its id made once (FORMAT 6's own for the app data, the real one or a scripted
-    /// run's; a home of its own, `QUIET_CLOUD_HOME`, is another device) and its name.
+    /// run's; a home of its own, `HALO_NOTES_CLOUD_HOME`, is another device) and its name.
     pub fn device(&self) -> Result<Device> {
         let d = crate::device::device();
         let own = self.keychain || (!cfg!(test) && self.data == crate::app_dirs::local_data_dir());
@@ -445,7 +445,7 @@ impl Home {
     }
 
     /// The session token, telling a keychain that couldn't be read just now (locked while the computer
-    /// logs in and Quiet starts with it, a prompt not answered) from one that has none: Err then, to try
+    /// logs in and Halo notes starts with it, a prompt not answered) from one that has none: Err then, to try
     /// again later, never taken for being signed out.
     pub fn read_token(&self) -> std::result::Result<Option<String>, String> {
         let file = || crate::vfs::read_to_string(self.token_file()).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
@@ -762,7 +762,7 @@ impl Api {
     }
 }
 
-/// The account's calls (QuietCloud does a library's).
+/// The account's calls (HaloCloud does a library's).
 pub struct Api { pub http: Arc<dyn Http + Send + Sync>, pub base: String, pub token: Option<String>, pub app: String }
 
 
@@ -933,8 +933,8 @@ pub fn connect(http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str
 /// [`connect`] in `home` (for `c.base`), without choosing it.
 pub fn connect_in(home: &Home, http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str) -> Result<User> {
     let api = Api { http: http.clone(), base: c.base.clone(), token: None, app: app_header(platform) };
-    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a Quiet sync server", c.base)) })?;
-    if !st.self_hosted() { return Err(Error::Other(format!("{} is Quiet's own service: sign in instead", c.base))) }
+    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a Halo notes sync server", c.base)) })?;
+    if !st.self_hosted() { return Err(Error::Other(format!("{} is Halo notes's own service: sign in instead", c.base))) }
     let device = home.device()?;
     // A server deployed a moment ago may still be setting up its database: a failure that isn't the key is tried again.
     let mut tries = 0;
@@ -1005,9 +1005,9 @@ pub struct Run<'a> {
 impl Run<'_> {
     /// `library` as a remote; an end-to-end encrypted one with the account's keys and the highest
     /// commit seen before (`Err` when this device can't unlock it: [`LOCKED`]).
-    pub fn remote(&self, library: &str) -> Result<QuietCloud> {
+    pub fn remote(&self, library: &str) -> Result<HaloCloud> {
         let s = Session { base: self.home.base.clone(), token: self.token.clone(), device_id: self.device.id.clone(), device_name: self.device.name.clone(), app: self.app.clone() };
-        let c = QuietCloud::new(self.http.clone(), s, library).with_cache(self.home.objects(&self.user)).with_stop(self.stop.clone());
+        let c = HaloCloud::new(self.http.clone(), s, library).with_cache(self.home.objects(&self.user)).with_stop(self.stop.clone());
         let c = if self.home.is_encrypted(library) { c.with_vault(self.home.vault(&self.api(), library)?).with_floor(self.home.floor(library)) } else { c };
         // Contents fetched ahead waiting (a browser's step): taken first, and nothing fetched ahead
         // here besides; none (a computer, a phone): the next batch is fetched while one is written.
@@ -1137,7 +1137,7 @@ pub fn encrypt_folder(run: &Run, link: &Link, name: &str, progress: &dyn Fn(u64,
     let lib = &link.library;
     if run.home.is_encrypted(lib) { return Ok(()) }
     let s = Session { base: run.home.base.clone(), token: run.token.clone(), device_id: run.device.id.clone(), device_name: run.device.name.clone(), app: run.app.clone() };
-    let plain = QuietCloud::new(run.http.clone(), s.clone(), lib).with_cache(run.home.objects(&run.user));
+    let plain = HaloCloud::new(run.http.clone(), s.clone(), lib).with_cache(run.home.objects(&run.user));
     let (vault, keys) = {
         let u = u.lock().unwrap();
         // A migration cut short left its key: the same one, so what went up already is found again.
@@ -1147,7 +1147,7 @@ pub fn encrypt_folder(run: &Run, link: &Link, name: &str, progress: &dyn Fn(u64,
         (v, keys)
     };
     let meta = u.lock().unwrap().seal_name(&vault, name);
-    let sealed = QuietCloud::new(run.http.clone(), s, lib).with_vault(vault);
+    let sealed = HaloCloud::new(run.http.clone(), s, lib).with_vault(vault);
     // Where a migration cut short got to: the copies it uploaded, in order (a restart goes on from
     // the last; the service is asked again only for what the next ones need).
     let dir = run.home.state_dir(&link.key);
@@ -1275,7 +1275,7 @@ pub fn decrypt_folder(run: &Run, link: &Link, progress: &dyn Fn(u64, u64)) -> Re
     let sealed = run.remote(lib)?;
     if !sealed.sealed() { return Err(Error::Locked(LOCKED.into())) }
     let s = Session { base: run.home.base.clone(), token: run.token.clone(), device_id: run.device.id.clone(), device_name: run.device.name.clone(), app: run.app.clone() };
-    let plain = QuietCloud::new(run.http.clone(), s, lib).with_cache(run.home.objects(&run.user));
+    let plain = HaloCloud::new(run.http.clone(), s, lib).with_cache(run.home.objects(&run.user));
     let dir = run.home.state_dir(&link.key);
     let saved = dir.join("decrypting.json");
     #[derive(serde::Serialize, serde::Deserialize)]
@@ -1300,7 +1300,7 @@ pub fn decrypt_folder(run: &Run, link: &Link, progress: &dyn Fn(u64, u64)) -> Re
         if !copied.iter().zip(&log).all(|((e, _), l)| *e == l.commit) || copied.len() > log.len() { copied.clear() }
         let expect = log.last().map(|e| e.commit.clone());
         let total = log.len() as u64;
-        let files_of = |from: &QuietCloud, c: &str| -> Result<Files> { Ok(from.files(c)?.into_iter().map(|(p, i)| (p, (i.sha, i.size.unwrap_or(0)))).collect()) };
+        let files_of = |from: &HaloCloud, c: &str| -> Result<Files> { Ok(from.files(c)?.into_iter().map(|(p, i)| (p, (i.sha, i.size.unwrap_or(0)))).collect()) };
         let mut prev_files: Files = match copied.last() { Some((_, p)) => files_of(&plain, p)?, None => Default::default() };
         progress(copied.len() as u64, total);
         const WINDOW: usize = 200;
@@ -1401,7 +1401,7 @@ fn sync_inner(run: &Run, link: &Link, folder: &dyn Folder, assume: bool, paused:
         state.save(&dir)?;
     }
     // The highest commit seen of an encrypted library outlives the sync, however it ends (§5.2).
-    struct KeepFloor<'a>(&'a Home, &'a QuietCloud);
+    struct KeepFloor<'a>(&'a Home, &'a HaloCloud);
     impl Drop for KeepFloor<'_> { fn drop(&mut self) { if let Some(f) = self.1.floor() { self.0.set_floor(self.1.library(), &f) } } }
     let _floor = KeepFloor(run.home, &remote);
     let api = run.api();
@@ -1583,7 +1583,7 @@ impl Borrowing<'_> {
 /// again only when the folder's files or the outer asset folders have changed (names, sizes, times).
 fn borrowed(root: &Path, folder: &dyn Folder) -> Result<BTreeMap<String, PathBuf>> {
     static LAST: std::sync::Mutex<Vec<(PathBuf, u64, BTreeMap<String, PathBuf>)>> = std::sync::Mutex::new(Vec::new());
-    let library = |d: &Path| d.join(".quiet").join("format.json").fs_is_file();
+    let library = |d: &Path| d.join(".halo").join("format.json").fs_is_file();
     let outer: Vec<&Path> = root.ancestors().skip(1).filter(|d| library(d)).collect();
     if outer.is_empty() { return Ok(BTreeMap::new()) }
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -1690,8 +1690,8 @@ pub fn recognize(api: &Api, path: &Path, name: &str, free: &[&Library]) -> Optio
 /// Which of `free` (cloud folders none synced with here) each of `folders` (key, where, name; folders here
 /// not syncing) is, each cloud folder to one folder at most — the same folder whether or not it syncs yet, so
 /// 设置 › 同步 shows it once, and 同步 joins it:
-/// - one of the same name, the folder having nothing of its own yet (Quiet's `.quiet/` aside);
-/// - one whose marker (`.quiet/format.json`) has the folder's id: synced with it before, on this computer or
+/// - one of the same name, the folder having nothing of its own yet (Halo notes's `.halo/` aside);
+/// - one whose marker (`.halo/format.json`) has the folder's id: synced with it before, on this computer or
 ///   another, whatever either is called now (each cloud folder's tree read once, [`LOOK_AT`] at most, the
 ///   folders' names first);
 /// - one of the same name that holds mostly the same files ([`alike`]): a copy, or the folder made again.
@@ -1701,7 +1701,7 @@ pub fn pair(api: &Api, folders: &[(String, std::path::PathBuf, String)], free: &
     let id = |b: &[u8]| serde_json::from_slice::<serde_json::Value>(b).ok().and_then(|v| v.get("id")?.as_str().map(str::to_string)).filter(|s| !s.is_empty());
     struct Here { key: String, path: std::path::PathBuf, name: String, files: Vec<engine::Local>, marker: Option<String> }
     let mut here: Vec<Here> = folders.iter().filter_map(|(key, path, name)| {
-        let files: Vec<engine::Local> = crate::remote::engine::Dir(path.clone()).list().ok()?.into_iter().filter(|f| !f.path.starts_with(".quiet/")).collect();
+        let files: Vec<engine::Local> = crate::remote::engine::Dir(path.clone()).list().ok()?.into_iter().filter(|f| !f.path.starts_with(".halo/")).collect();
         Some(Here { key: key.clone(), path: path.clone(), name: name.clone(), files, marker: crate::vfs::read(path.join(engine::FORMAT_FILE)).ok().and_then(|b| id(&b)) })
     }).collect();
     // empty folders: the cloud's of their name
@@ -1716,7 +1716,7 @@ pub fn pair(api: &Api, folders: &[(String, std::path::PathBuf, String)], free: &
     for l in order.into_iter().take(LOOK_AT) {
         if here.is_empty() { break }
         let Some(head) = &l.head else { continue };
-        let remote = QuietCloud::new(api.http.clone(), s.clone(), &l.id);
+        let remote = HaloCloud::new(api.http.clone(), s.clone(), &l.id);
         let Ok(tree) = remote.tree(head) else { continue };
         let marker = tree.iter().find(|e| e.path == engine::FORMAT_FILE).and_then(|e| remote.blob(&e.sha).ok()).and_then(|b| id(&b));
         let hit = here.iter().position(|h| h.marker.is_some() && h.marker == marker)
@@ -1730,12 +1730,12 @@ pub fn pair(api: &Api, folders: &[(String, std::path::PathBuf, String)], free: &
 const LOOK_AT: usize = 12;
 
 /// Whether a folder and a cloud folder hold mostly the same files: the same path with the same contents for at
-/// least 60% of the larger side's files (`.quiet/` aside), and at least 3 of them (or all, when there are fewer).
+/// least 60% of the larger side's files (`.halo/` aside), and at least 3 of them (or all, when there are fewer).
 /// A copy or a folder made again from one passes; two folders that share only a few files (the guides a new
 /// folder starts with, a subset) don't. Contents are compared by hash where the sizes agree; a file over
 /// 32 MB by its size.
 pub fn alike(path: &Path, own: &[&engine::Local], tree: &[Entry]) -> bool {
-    let theirs: std::collections::HashMap<&str, &Entry> = tree.iter().filter(|e| !e.path.starts_with(".quiet/")).map(|e| (e.path.as_str(), e)).collect();
+    let theirs: std::collections::HashMap<&str, &Entry> = tree.iter().filter(|e| !e.path.starts_with(".halo/")).map(|e| (e.path.as_str(), e)).collect();
     let larger = own.len().max(theirs.len());
     if larger == 0 { return false }
     let same = own.iter().filter(|f| theirs.get(f.path.as_str()).is_some_and(|e| e.size == f.size

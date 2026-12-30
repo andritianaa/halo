@@ -33,7 +33,7 @@ pub mod tree;
 pub mod local;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod client_tests;
-// The format (L2): the lens between Quiet's documents and what Feishu holds, block JSON, enum tables.
+// The format (L2): the lens between Halo notes's documents and what Feishu holds, block JSON, enum tables.
 pub mod blockjson;
 pub mod enums;
 pub mod lens;
@@ -58,7 +58,7 @@ pub mod table_sync;
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum AppSource {
-    /// Route A: Quiet's store app; tokens are exchanged and refreshed by Quiet's server.
+    /// Route A: Halo notes's store app; tokens are exchanged and refreshed by Halo notes's server.
     Store,
     /// Route B: a personal app registered for this person by scanning a code; its secret is in the keychain.
     Registered { app_id: String },
@@ -196,7 +196,7 @@ pub trait FeishuTree {
     /// Moved under `parent` ("" = the top), its children with it.
     fn move_to(&self, root: &Parent, node: &Node, parent: &str) -> Result<()>;
     /// Deleted for good (the docx; its children move up a level, §8.2 #6). Sync moves to the
-    /// 「从 Quiet 删除」 node instead unless the person chose real deletion.
+    /// 「从 Halo notes 删除」 node instead unless the person chose real deletion.
     fn delete(&self, node: &Node) -> Result<()>;
     /// A new folder under `parent`: in a drive folder a drive folder (a document there can't
     /// hold others); in a wiki a docx node, as [`create`](Self::create).

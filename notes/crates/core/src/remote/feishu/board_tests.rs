@@ -190,7 +190,7 @@ fn quiet_deletes_go_one_by_one_with_the_permission() {
 fn feishu_deletes_and_conflicts() {
     let (fb, mem) = (FakeBoard::new(), Mem::default());
     let s = round(&fb, &fixture(), &State::new("wb"), &mem, 1);
-    // Feishu deletes the sticky note and moves the rectangle; Quiet moves the rectangle too
+    // Feishu deletes the sticky note and moves the rectangle; Halo notes moves the rectangle too
     let sticky = s.state.units["sticky1"].node.clone();
     fb.nodes.lock().unwrap().retain(|n| n["id"] != json!(sticky));
     put(&fb, &s.state, "rect2", json!({ "x": 999 }));
@@ -349,7 +349,7 @@ fn random_rounds_settle() {
             let w = fb.writes();
             let again = round(&fb, &s.board, &s.state, &mem, r * 2 + 1);
             assert_eq!((again.pushed, again.changed, fb.writes()), (0, false, w), "seed {seed} round {r}");
-            // every element Quiet holds that Feishu can hold is on Feishu
+            // every element Halo notes holds that Feishu can hold is on Feishu
             let keys: Vec<&String> = s.state.units.keys().collect();
             for e in &s.board.elements {
                 if e.container_id().is_some() || e.is_image() { continue }
@@ -399,7 +399,7 @@ fn online_board() {
         let r = s2.board.elements.iter().find(|e| e.id == "rect1").ok_or("rect1")?;
         let t = s2.board.elements.iter().find(|e| e.id == "text1").ok_or("text1")?;
         if r.background_color != "#ffc9c9" || t.text().map(|d| d.original_text.as_str()) != Some("飞书改的") { return Err(format!("not lifted: {} {:?}", r.background_color, t.text())) }
-        // Quiet side: moved, and a deletion (a rebuild without the delete permission)
+        // Halo notes side: moved, and a deletion (a rebuild without the delete permission)
         let mut b = s2.board.clone();
         if let Some(e) = b.elements.iter_mut().find(|e| e.id == "rect2") { e.x += 40.; e.version += 1 }
         b.elements.retain(|e| e.id != "draw1");

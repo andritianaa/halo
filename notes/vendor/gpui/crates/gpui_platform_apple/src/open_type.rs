@@ -114,14 +114,14 @@ fn generate_fallback_array(fallbacks: &FontFallbacks, font: &mut FontKitFont) ->
         for user_fallback in fallbacks.fallback_list() {
             let name = CFString::from(user_fallback.as_str());
             let fallback_desc = if weight.abs() < 1e-3 && !italic {
-                // quiet.md: look the fallback up by name for regular upright text,
+                // Halo notes: look the fallback up by name for regular upright text,
                 // as GPUI 0.2 did. A family-name + traits descriptor resolves
                 // "PingFang SC" to the family in PingFang.ttc instead of the
                 // system's UI copy, whose outlines the app's CJK text was tuned
                 // with (see also fallback-font-identity).
                 CTFontDescriptorCreateWithNameAndSize(name.as_concrete_TypeRef(), 0.0)
             } else {
-                // quiet.md: carry weight and slant traits to fallback descriptors
+                // Halo notes: carry weight and slant traits to fallback descriptors
                 // for non-regular or italic faces, so bold Latin fonts fall back
                 // to Semibold/Bold CJK faces instead of Regular (#743).
                 let traits_keys = [kCTFontWeightTrait, kCTFontSlantTrait];

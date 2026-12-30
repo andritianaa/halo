@@ -1,7 +1,7 @@
 //! The tooltip (shadcn's, with an arrow): what a control says when hovered or reached with Tab, and
 //! its keys. GPUI Kit's `TooltipOverlay` (gpui-base, Base UI's `Tooltip`) shows it, one at a time in
 //! each window, in a layer of the window's root (`TipLayer`, a `Root` plugin), placed by its
-//! positioner (the preferred side, flipped where there is no room, kept inside the window); Quiet
+//! positioner (the preferred side, flipped where there is no room, kept inside the window); Halo notes
 //! draws the bubble, its arrow at the trigger.
 
 use crate::theme::self;

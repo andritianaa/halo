@@ -8,7 +8,7 @@ index 054c0a605c24ecc1df47169643dd053af4247966..8731bab95bdc7792a92c7751941135c8
      /// A pan of a finger on a touchscreen, recognized by GPUI, including the
      /// momentum GPUI synthesizes after the finger lifts.
      Touch,
-+    /// Quiet: a pointing device whose platform reports lines but moves in finer steps than a
++    /// Halo notes: a pointing device whose platform reports lines but moves in finer steps than a
 +    /// wheel's notch (a Windows precision touchpad or high-resolution wheel, an X11 touchpad):
 +    /// `Pointer` in all else, but its lines don't glide (`Window::glide_wheel`).
 +    FinePointer,
@@ -23,9 +23,9 @@ index b7f8c59683bed4bd4f473743d73a0ad669da46bb..cdf4e9f941705f1fa33996e852911657
      pub(crate) focus_lost_listeners: SingleSubscriberSet<AnyObserver>,
      focus_lost_path: SmallVec<[FocusId; 8]>,
      default_prevented: bool,
-+    /// Quiet: the mouse wheel's notches still gliding in (`glide_wheel`).
++    /// Halo notes: the mouse wheel's notches still gliding in (`glide_wheel`).
 +    wheel_glide: Option<WheelGlide>,
-+    /// Quiet: a glide's step is being dispatched, not a notch to glide.
++    /// Halo notes: a glide's step is being dispatched, not a notch to glide.
 +    wheel_gliding: bool,
      mouse_position: Point<Pixels>,
      mouse_hit_test: HitTest,
@@ -43,17 +43,17 @@ index b7f8c59683bed4bd4f473743d73a0ad669da46bb..cdf4e9f941705f1fa33996e852911657
      pub default_prevented: bool,
  }
  
-+/// Quiet: how long a mouse wheel's notch glides in (`Window::glide_wheel`); Safari's and Chrome's
++/// Halo notes: how long a mouse wheel's notch glides in (`Window::glide_wheel`); Safari's and Chrome's
 +/// take about as long.
 +const WHEEL_GLIDE: Duration = Duration::from_millis(140);
 +
 +static WHEEL_GLIDE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 +
-+/// Quiet: turns the mouse wheel's glide (`Window::glide_wheel`) on or off; on by default. Off, a
++/// Halo notes: turns the mouse wheel's glide (`Window::glide_wheel`) on or off; on by default. Off, a
 +/// notch scrolls its lines at once, as GPUI's did (scripts compare the two).
 +pub fn set_wheel_glide(on: bool) { WHEEL_GLIDE_ON.store(on, std::sync::atomic::Ordering::Relaxed) }
 +
-+/// Quiet: a mouse wheel's glide, in lines: from `from` at `start` to `to`, `done` dispatched so far.
++/// Halo notes: a mouse wheel's glide, in lines: from `from` at `start` to `to`, `done` dispatched so far.
 +struct WheelGlide { modifiers: Modifiers, start: Instant, from: Point<f32>, to: Point<f32>, done: Point<f32> }
 +
 +impl WheelGlide {
@@ -72,7 +72,7 @@ index b7f8c59683bed4bd4f473743d73a0ad669da46bb..cdf4e9f941705f1fa33996e852911657
              .render_to_image(&self.rendered_frame.scene)
      }
  
-+    /// quiet.md: runs pending next-frame callbacks, as the platform does before it draws a frame;
++    /// Halo notes: runs pending next-frame callbacks, as the platform does before it draws a frame;
 +    /// for scripts that draw frames themselves (the display link may be asleep).
 +    pub fn run_next_frame_callbacks(&mut self, cx: &mut App) {
 +        let callbacks = self.next_frame_callbacks.take();
@@ -81,14 +81,14 @@ index b7f8c59683bed4bd4f473743d73a0ad669da46bb..cdf4e9f941705f1fa33996e852911657
 +        }
 +    }
 +
-     /// quiet.md: runs pending next-frame callbacks, draws a frame and renders
+     /// Halo notes: runs pending next-frame callbacks, draws a frame and renders
      /// it offscreen without presenting. Works while the display link is
      /// stopped (occluded window, locked screen). For scripted captures.
 @@ -6682,9 +6719,77 @@ impl Window {
              .unwrap_or_else(|| action.name().to_string())
      }
  
-+    /// Quiet: a mouse wheel's notch (lines, from a pointer, no ⌃ ⌘ ⌥: those zoom, step by step)
++    /// Halo notes: a mouse wheel's notch (lines, from a pointer, no ⌃ ⌘ ⌥: those zoom, step by step)
 +    /// glides in over `WHEEL_GLIDE` with an ease-out, as Safari and Chrome scroll one, instead of
 +    /// jumping lines at once; notches turned while it glides add to where it is heading (turned
 +    /// the other way, it heads from where it is). Each frame dispatches the part gone since the
@@ -127,7 +127,7 @@ index b7f8c59683bed4bd4f473743d73a0ad669da46bb..cdf4e9f941705f1fa33996e852911657
 +        Some(DispatchEventResult { propagate: false, default_prevented: false })
 +    }
 +
-+    /// Quiet: one frame of the wheel's glide (`glide_wheel`).
++    /// Halo notes: one frame of the wheel's glide (`glide_wheel`).
 +    fn step_wheel_glide(&mut self, cx: &mut App) {
 +        let now = cx.background_executor().now();
 +        let Some(g) = &mut self.wheel_glide else { return };
@@ -171,7 +171,7 @@ index eed0145258ca3bee16f9d1a868cf75911db912ba..a54b9df62c50cb2149491b0ee49ceb27
          modifiers,
          touch_phase: TouchPhase::default(),
 -        source: gpui::ScrollSource::Pointer,
-+        // Quiet: whole lines are a wheel's notches; a fraction, XInput2's smooth scrolling of a
++        // Halo notes: whole lines are a wheel's notches; a fraction, XInput2's smooth scrolling of a
 +        // touchpad, which GPUI doesn't glide.
 +        source: if delta.x.fract() == 0. && delta.y.fract() == 0. { gpui::ScrollSource::Pointer } else { gpui::ScrollSource::FinePointer },
      }
@@ -185,7 +185,7 @@ index 7c03de902edfd8ada1d188d7825d5094a37b24fb..efdb90a50b2bac6771a29c935099d5a2
  
          let wheel_distance =
              (wparam.signed_hiword() as f32 / WHEEL_DELTA as f32) * wheel_scroll_amount as f32;
-+        // Quiet: a delta in whole notches is a wheel's; finer, a precision touchpad's or a
++        // Halo notes: a delta in whole notches is a wheel's; finer, a precision touchpad's or a
 +        // high-resolution wheel's, which GPUI doesn't glide (as Chrome tells them apart).
 +        let source = if wparam.signed_hiword() % WHEEL_DELTA as i16 == 0 { ScrollSource::Pointer } else { ScrollSource::FinePointer };
          let mut cursor_point = POINT {

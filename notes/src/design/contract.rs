@@ -7,7 +7,7 @@
 //! (`EntityInputHandler`, which every GPUI text input implements), point, click, rest and turn the
 //! wheel, then read back the text, the selection, the rows drawn and where, and what was clicked:
 //! no field of the implementation. Each one fails with its fix taken out. Run them headless:
-//! `cargo test --profile quick -p quiet_md contract`.
+//! `cargo test --profile quick -p halo_notes contract`.
 //!
 //! Checked elsewhere: the menus' keys (`menu::tests`), the safe triangle's geometry
 //! (`the_way_to_a_submenu_*`), the scrollbar's fade (`scroll::tests::fade_holds_at_full`), the
@@ -154,7 +154,7 @@ fn os(keys: &str) -> String {
     if cfg!(target_os = "macos") { keys.into() } else { keys.split(' ').map(crate::shortcuts::pc_key).collect::<Vec<_>>().join(" ") }
 }
 
-/// The bound keys as the app has them on this platform (`shortcuts::init`): on a PC Quiet's mapped,
+/// The bound keys as the app has them on this platform (`shortcuts::init`): on a PC Halo notes's mapped,
 /// GPUI Kit's as Kit bound them. Once a test.
 fn keys_as_the_app(cx: &mut VisualTestContext) {
     struct Mapped;
@@ -261,10 +261,10 @@ fn field_email_is_ascii<F: FieldDriver>(cx: &mut TestAppContext) {
     assert_eq!(f.text(), "ab@c.com");
     // a word back from the end of Latin then Chinese: one Chinese character, as the text field did
     let mut f = F::open(cx, "", true);
-    for c in "sida@quiet 周报".chars() { f.typed(&c.to_string()) }
-    assert_eq!(f.text(), "sida@quiet周报", "no space in an address");
+    for c in "sida@halo 周报".chars() { f.typed(&c.to_string()) }
+    assert_eq!(f.text(), "sida@halo周报", "no space in an address");
     f.keys(&os("alt-shift-left"));
-    assert_eq!(f.selection(), "sida@quiet周".len().."sida@quiet周报".len());
+    assert_eq!(f.selection(), "sida@halo周".len().."sida@halo周报".len());
 }
 
 /// #143: a single-line text longer than the field scrolls with the caret, at either end.
@@ -381,7 +381,7 @@ impl FieldDriver for OurField {
 
 field_contract!(field_ours, super::OurField);
 
-// ---- Quiet's input on GPUI Kit's (`design::Input`) ----
+// ---- Halo notes's input on GPUI Kit's (`design::Input`) ----
 
 struct KitHost(Entity<super::Input>, std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>);
 impl Render for KitHost {

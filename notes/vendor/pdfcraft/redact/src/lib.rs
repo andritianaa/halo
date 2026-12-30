@@ -823,7 +823,7 @@ fn apply_within(doc: &mut Document, pages: Option<&[usize]>, images: pdfcraft_co
     // applied the form stops being XFA: the packets, /NeedsRendering, the layout mark and the
     // rest go (pdfcraft_xfa::strip), leaving a plain already-laid-out AcroForm that neither the
     // saved file nor a relayout can restore from.
-    // quiet: the XFA crate isn't carried; the packets go with every key that leads to them.
+    // halo: the XFA crate isn't carried; the packets go with every key that leads to them.
     report.xfa_removed = xfa::strip(doc)?;
 
     // 4. The boxes.

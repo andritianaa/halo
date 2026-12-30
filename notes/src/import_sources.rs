@@ -176,7 +176,7 @@ pub(crate) fn ubiquitous(path: &Path) -> bool {
     }
 }
 
-/// A path as people know it: 文稿 › Quiet.md, iCloud 云盘 › Notes, Dropbox › …;
+/// A path as people know it: 文稿 › Halo notes, iCloud 云盘 › Notes, Dropbox › …;
 /// deep ones keep their first and last two names.
 pub(crate) fn short_path(p: &Path) -> String {
     let home = dirs::home_dir().unwrap_or_default();

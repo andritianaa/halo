@@ -10,8 +10,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         start_folder=False, opaque_window=True, seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
     for folder, title in [('使用说明', '欢迎使用'), ('工作记录', '项目进度')]:
         (src/folder).mkdir()
@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
                        env=dict(os.environ, FDL_LIB_NAME='lib'))
         for doc in src.glob('*/*.md'):
             assert doc.read_bytes() == (dest/'lib'/doc.relative_to(src)).read_bytes()
-        return json.loads((dest/'lib/.quiet/settings.json').read_text())
+        return json.loads((dest/'lib/.halo/settings.json').read_text())
     state = run(src, out, """shot initial
 row 工作记录
 wait 950

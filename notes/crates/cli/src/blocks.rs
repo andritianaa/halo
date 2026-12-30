@@ -5,7 +5,7 @@
 //! fingerprint, else the one block in the document that has it is taken
 //! (it moved), else the ref is stale. So a ref read before someone else
 //! edited the document still finds its block or fails; it never edits
-//! another one. Inside one `quiet run` a block also has an id (`b17`) that
+//! another one. Inside one `halo-note --cli run` a block also has an id (`b17`) that
 //! stays put however the document is edited. Blocks in table cells have no
 //! refs: `blocks` lists them with their table's ref and their cell.
 
@@ -45,7 +45,7 @@ pub fn wiki_links(doc: &Document) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = vec![];
     for it in items(doc) {
         for (_, m) in it.block.text.spans() {
-            if let Some(w) = m.link.as_deref().and_then(|l| l.strip_prefix("quiet-wiki:")) {
+            if let Some(w) = m.link.as_deref().and_then(|l| l.strip_prefix("halo-wiki:")) {
                 let target = w.split('|').next().unwrap_or(w).split('#').next().unwrap_or(w).trim().to_string();
                 if !out.iter().any(|(t, _)| t == &target) { out.push((target, text_of(it.block))); }
             }
@@ -103,7 +103,7 @@ pub fn resolve(doc: &Document, anchor: &str) -> R<BlockId> {
     let all = items(doc);
     if let Some(n) = a.strip_prefix('b').and_then(|n| n.parse::<u64>().ok()) {
         return all.iter().find(|it| it.block.id.0 == n).map(|it| it.block.id)
-            .ok_or_else(|| fail("stale_ref", format!("block {a} is not in this document (ids last only for one `quiet run`)")).hint("look the block up again with blocks() or outline()"));
+            .ok_or_else(|| fail("stale_ref", format!("block {a} is not in this document (ids last only for one `halo-note --cli run`)")).hint("look the block up again with blocks() or outline()"));
     }
     let bare = a.trim_start_matches('#');
     let (at, fp) = match bare.split_once('~') { Some((p, f)) => (p, Some(f)), None => (bare, None) };
@@ -115,7 +115,7 @@ pub fn resolve(doc: &Document, anchor: &str) -> R<BlockId> {
         let Some(fp) = fp else {
             let heads: Vec<&Item> = all.iter().filter(|it| heading_level(it.block).is_some()).collect();
             return here.map(|it| it.block.id)
-                .ok_or_else(|| fail("stale_ref", format!("no block at {a} ({} top-level blocks)", doc.blocks.len())).hint(format!("the document may have changed; run `quiet outline` for current refs. {}", near_headings(&heads, ""))));
+                .ok_or_else(|| fail("stale_ref", format!("no block at {a} ({} top-level blocks)", doc.blocks.len())).hint(format!("the document may have changed; run `halo-note --cli outline` for current refs. {}", near_headings(&heads, ""))));
         };
         if let Some(it) = here.filter(|it| fingerprint(it.block) == fp) { return Ok(it.block.id); }
         // It moved: the one block with that fingerprint.
@@ -126,7 +126,7 @@ pub fn resolve(doc: &Document, anchor: &str) -> R<BlockId> {
             (0, None) => format!("no block at #{at} any more, and none like the one you read"),
             (n, _) => format!("{n} blocks match {a}, none at #{at}"),
         });
-        return Err(stale.hint("the document changed since you read it: run `quiet outline` or `quiet blocks` again for current refs"));
+        return Err(stale.hint("the document changed since you read it: run `halo-note --cli outline` or `halo-note --cli blocks` again for current refs"));
     }
     // A heading by its text, `## 标题` / `#标题` as written in Markdown or as the text alone, any level.
     let bare = bare.trim();
@@ -149,11 +149,11 @@ pub fn resolve(doc: &Document, anchor: &str) -> R<BlockId> {
 
 /// The headings most like `q` with their refs, for a ref that names none.
 pub fn near_headings(heads: &[&Item], q: &str) -> String {
-    if heads.is_empty() { return "the document has no headings; use a ref like #3 or #2.1 from `quiet outline`".into(); }
+    if heads.is_empty() { return "the document has no headings; use a ref like #3 or #2.1 from `halo-note --cli outline`".into(); }
     let mut scored: Vec<(usize, usize, &Item)> = heads.iter().enumerate().map(|(n, it)| (common(&text_of(it.block), q), n, *it)).collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     let list = scored.iter().take(5).map(|(_, _, it)| format!("{} {}", pin(it), clip(&text_of(it.block), 40))).collect::<Vec<_>>().join("; ");
-    format!("closest headings: {list} (a ref like #3~k7f2 from `quiet outline`, or a heading's exact text)")
+    format!("closest headings: {list} (a ref like #3~k7f2 from `halo-note --cli outline`, or a heading's exact text)")
 }
 
 /// How alike two texts are: the length of their longest common run of characters (any case).
@@ -260,7 +260,7 @@ fn mention(id: String, title: String) -> Marks {
     Marks { inline: Some(fdl_core::api::convert::docxml::to_inline(InlineKind::DocLink(InlineDocLink { id, title }))), ..Default::default() }
 }
 
-/// `[[target]]` (which Markdown reads as a `quiet-wiki:` link) and links to
+/// `[[target]]` (which Markdown reads as a `halo-wiki:` link) and links to
 /// files in the library as mentions of those documents; `find` names the
 /// document a target is (id, title). Wiki targets it does not know are
 /// returned; other links stay links.
@@ -272,7 +272,7 @@ pub fn link_mentions(list: &mut [Block], convert: bool, find: &dyn Fn(&str) -> O
         let mut last: Option<&str> = None;
         for (r, m) in b.text.spans() {
             let seg = &b.text.text[r];
-            let target = m.link.as_deref().and_then(|l| match l.strip_prefix("quiet-wiki:") {
+            let target = m.link.as_deref().and_then(|l| match l.strip_prefix("halo-wiki:") {
                 Some(w) => Some((w.split('|').next().unwrap_or(w).trim().to_string(), true)),
                 None if !l.contains("://") && !l.starts_with(['#', '?']) && !l.starts_with("mailto:") => Some((fdl_core::api::util::paths::percent_decode(l.trim_start_matches("./")), false)),
                 None => None,

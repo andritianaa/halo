@@ -1,34 +1,34 @@
-//! 匿名使用统计 for the app: per UTC day, how often Quiet was opened (launched
+//! 匿名使用统计 for the app: per UTC day, how often Halo notes was opened (launched
 //! or brought to the front), under a random id for this computer, for the
-//! stats.quiet.md dashboard (sent to telemetry.quiet.md/v1/app). Only counts:
+//! stats.halo.invalid dashboard (sent to telemetry.halo.invalid/v1/app). Only counts:
 //! nothing about the library, its documents, file names or the user.
 //!
-//! Kept in `<data dir>/quiet-md/app-usage.json` and sent with `curl` (as the
+//! Kept in `<data dir>/halo-notes/app-usage.json` and sent with `curl` (as the
 //! update check fetches): the day so far a few seconds after its first open, then
 //! whatever grew a minute after launch and every few hours. The server keeps the
 //! larger count of a day, so a day sent again only fills in; each day remembers what
 //! was accepted (`sent`) and is forgotten once it is over and all of it went out.
 //! Sending today too is what counts an install opened once and never again
 //! (docs/design/TELEMETRY.md, 批注 4b); quitting sends what is left without waiting. Off with 设置 › 网络与隐私 › 匿名使用统计 (untouched,
-//! it follows 自动检查更新), `DO_NOT_TRACK` or `QUIET_NO_TELEMETRY`; turning it
+//! it follows 自动检查更新), `DO_NOT_TRACK` or `HALO_NOTES_NO_TELEMETRY`; turning it
 //! off forgets the id and the days, and sends one last count without the id (`switched_off`). Scripted, test and development runs never count.
-//! The `quiet` command line tool counts its own runs the same way (crates/cli/src/usage.rs).
+//! The `halo-note --cli` command line tool counts its own runs the same way (crates/cli/src/usage.rs).
 
 use gpui::App;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::time::Duration;
 
-const URL: &str = "https://telemetry.quiet.md/v1/app";
+const URL: &str = "https://telemetry.halo.invalid/v1/app";
 /// Days kept waiting to be sent (a computer offline for longer loses the oldest).
 const KEEP: usize = 31;
 
 fn file() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("QUIET_APP_TELEMETRY_FILE") { return Some(PathBuf::from(p)); }
+    if let Some(p) = std::env::var_os("HALO_NOTES_APP_TELEMETRY_FILE") { return Some(PathBuf::from(p)); }
     Some(fdl_core::app_dirs::data_local()?.join("halo-note").join("app-usage.json"))
 }
 
-fn url() -> String { std::env::var("QUIET_TELEMETRY_URL").map(|u| u.replace("/v1/cli", "/v1/app")).unwrap_or_else(|_| URL.to_string()) }
+fn url() -> String { std::env::var("HALO_NOTES_TELEMETRY_URL").map(|u| u.replace("/v1/cli", "/v1/app")).unwrap_or_else(|_| URL.to_string()) }
 
 /// Whether this run may count: the switch on, and a real copy in real use.
 pub(crate) fn on() -> bool { may() && crate::prefs::prefs().usage_stats() }
@@ -38,13 +38,13 @@ fn may() -> bool {
     // The web: no data dir, no curl and no threads (the day's first open spawned one and the page died at start).
     if cfg!(target_family = "wasm") { return false }
     let set = |k: &str| std::env::var(k).is_ok_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"));
-    if set("DO_NOT_TRACK") || set("QUIET_NO_TELEMETRY") || set("CI") { return false }
-    // halo-note is not Quiet: its use is not reported to Quiet's authors (a test names its own server).
-    if cfg!(target_os = "windows") && std::env::var_os("QUIET_TELEMETRY_URL").is_none() { return false }
+    if set("DO_NOT_TRACK") || set("HALO_NOTES_NO_TELEMETRY") || set("CI") { return false }
+    // halo-note is not Halo notes: its use is not reported to Halo notes's authors (a test names its own server).
+    if cfg!(target_os = "windows") && std::env::var_os("HALO_NOTES_TELEMETRY_URL").is_none() { return false }
     // Scripted runs and test libraries (harness, self-test, screenshots), development
-    // and preview builds; a test that names its own file (QUIET_APP_TELEMETRY_FILE) counts.
-    if std::env::var_os("QUIET_APP_TELEMETRY_FILE").is_none() {
-        if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("QUIET_MD_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
+    // and preview builds; a test that names its own file (HALO_NOTES_APP_TELEMETRY_FILE) counts.
+    if std::env::var_os("HALO_NOTES_APP_TELEMETRY_FILE").is_none() {
+        if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("HALO_NOTES_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
         if std::env::current_exe().is_ok_and(|e| e.to_string_lossy().contains("dist-preview")) { return false }
     }
     true
@@ -77,7 +77,7 @@ fn today() -> String {
 /// When an open was last counted: coming back within half an hour is the same use.
 static LAST: std::sync::Mutex<Option<web_time::Instant>> = std::sync::Mutex::new(None);
 
-/// Quiet was launched or came to the front: one more open today, unless
+/// Halo notes was launched or came to the front: one more open today, unless
 /// it was counted less than half an hour ago.
 pub fn opened() {
     if !on() { return }
@@ -129,7 +129,7 @@ fn claim(mark: &std::path::Path) -> bool {
     std::fs::OpenOptions::new().write(true).create_new(true).open(mark).is_ok()
 }
 
-/// When this computer's settings folder was made: about when Quiet was first opened here.
+/// When this computer's settings folder was made: about when Halo notes was first opened here.
 fn set_up() -> Option<std::time::SystemTime> { std::fs::metadata(fdl_core::app_settings::settings_dir()).ok()?.created().ok() }
 
 fn off_report(switch: &str, age: Option<Duration>) -> Value {
@@ -157,7 +157,7 @@ fn pending() -> Option<(Value, Vec<(String, u64)>)> {
 
 /// `curl` posting the report, started and fed; the caller waits for it or not.
 fn post(url: &str, body: &Value) -> Option<std::process::Child> {
-    let testing = std::env::var_os("QUIET_TELEMETRY_URL").is_some();
+    let testing = std::env::var_os("HALO_NOTES_TELEMETRY_URL").is_some();
     let mut c = crate::curl::curl_command(testing);
     c.args(["--max-time", "20", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", url])
         .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn switch_off_counts_once_and_without_an_id() {
-        let dir = std::env::temp_dir().join(format!("quiet-switch-off-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("halo-switch-off-{}", uuid::Uuid::new_v4()));
         let mark = dir.join("switch-off-usage");
         assert!(claim(&mark) && !claim(&mark), "a second time off sends nothing");
         std::fs::remove_dir_all(&dir).unwrap();

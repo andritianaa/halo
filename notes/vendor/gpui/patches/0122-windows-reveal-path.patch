@@ -23,7 +23,7 @@ index 3cb51f7ac497683de485d5f3d0fb445c2f9743bb..ea246c9f60d553ab89608116220a369d
 -            std::ptr::null_mut(),
 -        )?;
 -    }
-+/// quiet.md: the path the shell parses. `ParseDisplayName` takes neither forward slashes
++/// Halo notes: the path the shell parses. `ParseDisplayName` takes neither forward slashes
 +/// (E_INVALIDARG: a path joined from a relative key like `clip/a.mp4`, as 云端空间's file list
 +/// does, came to nothing) nor a verbatim `\\?\` prefix (`canonicalize`).
 +fn shell_path(target: &Path) -> PathBuf {
@@ -44,11 +44,11 @@ index 3cb51f7ac497683de485d5f3d0fb445c2f9743bb..ea246c9f60d553ab89608116220a369d
 -        )?;
 -    }
 +fn open_target_in_explorer(target: &Path) -> Result<()> {
-+    // quiet.md: a missing target opens the nearest folder that is there instead of failing.
++    // Halo notes: a missing target opens the nearest folder that is there instead of failing.
 +    let target = shell_path(target);
 +    let target = target.ancestors().find(|p| p.exists()).context("No such path")?.to_path_buf();
 +    let Some(dir) = target.parent() else { return open_target(&target) };
-+    // quiet.md: this runs on a background thread, where COM isn't initialized and
++    // Halo notes: this runs on a background thread, where COM isn't initialized and
 +    // SHOpenFolderAndSelectItems fails with CO_E_NOTINITIALIZED.
 +    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
 +    let result = select_in_explorer(dir, &target);

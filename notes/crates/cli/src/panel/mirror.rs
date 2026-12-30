@@ -116,16 +116,16 @@ fn token_now(real: &Path) -> String {
 /// Whether a file comes with its bytes (record kind 1).
 fn inline(virt: &str, size: u64) -> bool {
     let ext = virt.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
-    size <= INLINE_MAX && !REMOTE_EXT.contains(&ext.as_str()) && !virt.contains("/.quiet/history/") && !virt.contains("/.quiet/trash/")
+    size <= INLINE_MAX && !REMOTE_EXT.contains(&ext.as_str()) && !virt.contains("/.halo/history/") && !virt.contains("/.halo/trash/")
 }
 
 impl Mirror {
-    /// `tops`: (key, folder); `local`: Quiet's local data; `settings`: its 应用级设置.
+    /// `tops`: (key, folder); `local`: Halo notes's local data; `settings`: its 应用级设置.
     pub fn new(tops: &[(String, PathBuf)], local: PathBuf, settings: PathBuf) -> Mirror {
         let mount = |virt: String, real: PathBuf, rw: bool, kind: MountKind| Mount { canon: fs::canonicalize(&real).unwrap_or_else(|_| real.clone()), virt, real, rw, kind };
         let mut mounts: Vec<Mount> = tops.iter().map(|(_, p)| mount(virt_of(p), p.clone(), true, MountKind::Top)).collect();
-        mounts.push(mount("/tmp/quiet-md".into(), local, true, MountKind::Local));
-        mounts.push(mount("/quiet-settings".into(), settings, false, MountKind::Settings));
+        mounts.push(mount("/tmp/halo-notes".into(), local, true, MountKind::Local));
+        mounts.push(mount("/halo-settings".into(), settings, false, MountKind::Settings));
         let (mut keys, mut owners) = (vec![], vec![]);
         for (k, p) in tops {
             let mut mine = vec![k.clone(), fdl_core::api::util::app_dirs::library_key(p)];
@@ -451,7 +451,7 @@ impl Mirror {
             let dir = real.parent().ok_or(Fail::Forbidden)?;
             if !dir.is_dir() { return Err(Fail::NotFound); }
             // A crash midway leaves a stray temporary file, never half of this one.
-            let tmp = dir.join(format!(".{}.quiet-put-{}", real.file_name().unwrap_or_default().to_string_lossy(), uuid::Uuid::new_v4().simple()));
+            let tmp = dir.join(format!(".{}.halo-put-{}", real.file_name().unwrap_or_default().to_string_lossy(), uuid::Uuid::new_v4().simple()));
             let r = fs::File::create(&tmp).and_then(|mut f| { f.write_all(bytes)?; f.sync_all() }).and_then(|_| fs::rename(&tmp, &real));
             if r.is_err() { let _ = fs::remove_file(&tmp); }
             Ok(r?)
@@ -596,7 +596,7 @@ mod tests {
     /// with files in it, a removed one; nothing in a folder a library never goes into.
     #[test]
     fn watched_changes_reach_clients() {
-        let d = fdl_core::api::util::vfs::TestDir::new("quiet-mirror-test");
+        let d = fdl_core::api::util::vfs::TestDir::new("halo-mirror-test");
         let top = d.join("top");
         fs::create_dir_all(top.join("old")).unwrap();
         fs::write(top.join("a.md"), "a").unwrap();
@@ -629,7 +629,7 @@ mod tests {
     /// tells it (a fixed 25 ms was too short about once in a hundred on a busy Mac); the marks are never listed or left.
     #[test]
     fn a_lock_sees_what_came_before_it() {
-        let d = fdl_core::api::util::vfs::TestDir::new("quiet-mirror-lock");
+        let d = fdl_core::api::util::vfs::TestDir::new("halo-mirror-lock");
         let top = d.join("top");
         for i in 0..20 { fs::create_dir_all(top.join(format!("f{i}"))).unwrap(); }
         let m = Mirror::new(&[("k".into(), top.clone())], d.join("local"), d.join("settings"));
@@ -637,12 +637,12 @@ mod tests {
         for r in 0..200 {
             let rel = format!("f{}/n{}.md", r * 7 % 20, r % 50);
             fs::write(top.join(&rel), format!("text {r}")).unwrap();
-            let Ok(Some((b, n))) = m.lock("x", "/tmp/quiet-md/locks/other.lock", since, Duration::ZERO) else { panic!("no lock") };
+            let Ok(Some((b, n))) = m.lock("x", "/tmp/halo-notes/locks/other.lock", since, Duration::ZERO) else { panic!("no lock") };
             let got = paths(&b);
             assert!(got.contains(&(1, format!("{}/{rel}", virt_of(&top)))), "{r}: {got:?}");
             assert!(!got.iter().any(|(_, p)| p.contains(MARK)), "{got:?}");
             since = n;
-            m.unlock("x", "/tmp/quiet-md/locks/other.lock");
+            m.unlock("x", "/tmp/halo-notes/locks/other.lock");
         }
         assert!(!paths(&m.snapshot().0).iter().any(|(_, p)| p.contains(MARK)));
         assert!(fs::read_dir(d.join("local/locks")).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().contains(MARK)));
@@ -652,14 +652,14 @@ mod tests {
     /// mark can say all came (`one_queue`): Windows keeps the 25 ms and nothing more.
     #[test]
     fn a_silent_watcher_costs_a_whole_look() {
-        let d = fdl_core::api::util::vfs::TestDir::new("quiet-mirror-silent");
+        let d = fdl_core::api::util::vfs::TestDir::new("halo-mirror-silent");
         let top = d.join("top");
         fs::create_dir_all(&top).unwrap();
         let m = Mirror::new(&[("k".into(), top.clone())], d.join("local"), d.join("settings"));
         if !m.in_order { return; }
         *m.watcher.lock().unwrap() = notify::recommended_watcher(|_: notify::Result<notify::Event>| {}).ok();
         fs::write(top.join("a.md"), "a").unwrap();
-        let Ok(Some((b, _))) = m.lock("x", "/tmp/quiet-md/locks/other.lock", 0, Duration::ZERO) else { panic!("no lock") };
+        let Ok(Some((b, _))) = m.lock("x", "/tmp/halo-notes/locks/other.lock", 0, Duration::ZERO) else { panic!("no lock") };
         assert!(paths(&b).contains(&(1, format!("{}/a.md", virt_of(&top)))));
     }
 

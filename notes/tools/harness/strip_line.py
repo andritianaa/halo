@@ -8,7 +8,7 @@ lights, in the same place with the sidebar open and closed (the user, 2026-12-21
 Each case (light, dark) runs in a temporary library (Alpha, Bravo). It takes `winshot`s, the
 window as the system composes it, lights included: closed with one tab, two tabs, split right,
 then the sidebar open again; and measures each mark's vertical middle in the top-left corner.
-macOS; build with --release --features devtools. QUIET_KEEP_TEST_DIRS=1 keeps the shots;
+macOS; build with --release --features devtools. HALO_NOTES_KEEP_TEST_DIRS=1 keeps the shots;
 `PLACE="x y"` puts the window there first. `THREE=1`: in three columns (显示 › 窗口布局), where with
 the sidebar closed the column of notes takes the corner (the lights, 展开侧栏, its folder): closed and
 open only.
@@ -22,7 +22,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-strip-line-")
+work = scratch_dir("halo-strip-line-")
 PLACE = os.environ.get("PLACE", "1935 -300")
 THREE = os.environ.get("THREE") == "1"
 
@@ -85,7 +85,7 @@ def run(look):
     xs = {s: centre_x(Image.open(out / f"{s}.png").convert("RGB"), 92, 124, round(Image.open(out / f"{s}.png").size[0] / 1000)) for s in ("single", "open")}
     print(f"{look}: sidebar button's middle {xs}")
     assert abs(xs["single"] - xs["open"]) <= 0.5, f"{look}: the sidebar's button moved as the sidebar opened: {xs}"
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
 
 

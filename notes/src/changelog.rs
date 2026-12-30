@@ -66,7 +66,7 @@ fn clause(s: &'static str) -> &'static str {
 pub fn startup(existed: bool) {
     let mut p = crate::prefs::prefs();
     if p.seen_version == VERSION { return }
-    // On Windows halo-note is updated by Halo, which says so itself: no card with Quiet's version.
+    // On Windows halo-note is updated by Halo, which says so itself: no card with Halo notes's version.
     let upgraded = !cfg!(target_os = "windows") && existed && (p.seen_version.is_empty() || crate::update::newer(VERSION, &p.seen_version));
     PENDING.store(upgraded && notes().is_some(), Ordering::Relaxed);
     p.seen_version = VERSION.into();

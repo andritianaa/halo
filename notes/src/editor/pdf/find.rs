@@ -7,7 +7,7 @@ use crate::design::tooltip::TipExt;
 use crate::editor_theme::Theme;
 use crate::input::TextField;
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::TextPage;
+use halo_pdf::TextPage;
 use std::collections::{BTreeMap, HashSet};
 use std::ops::Range;
 

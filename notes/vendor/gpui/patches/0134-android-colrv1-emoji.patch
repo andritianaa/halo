@@ -8,7 +8,7 @@ index 30150fe3..5aef3084 100644
      font: FontKey,
  }
 
-+/// quiet.md: fallback rasterizer for color glyphs swash cannot draw (COLRv1 emoji on Android 15+).
++/// Halo notes: fallback rasterizer for color glyphs swash cannot draw (COLRv1 emoji on Android 15+).
 +/// Called with `(font_path, face_index, glyph_id, size_px)`; returns placement
 +/// `[left, top_above_baseline, width, height]` in device pixels and straight-alpha RGBA bytes.
 +pub type ColorGlyphFallback =
@@ -41,7 +41,7 @@ index 30150fe3..5aef3084 100644
          }))
      }
 
-+    /// quiet.md: installs a platform rasterizer for color glyphs swash cannot draw
++    /// Halo notes: installs a platform rasterizer for color glyphs swash cannot draw
 +    /// (e.g. Android 15+'s COLRv1-only `NotoColorEmoji.ttf`, drawn by `Canvas.drawGlyphs`).
 +    pub fn set_color_glyph_fallback(&self, fallback: Option<ColorGlyphFallback>) {
 +        self.0.write().color_glyph_fallback = fallback;
@@ -67,7 +67,7 @@ index 30150fe3..5aef3084 100644
 +        if rendered.as_ref().is_some_and(|im| im.placement.width > 0 && im.placement.height > 0) {
 +            return Ok(rendered);
 +        }
-+        // quiet.md: swash 0.2 renders only COLRv0 and bitmaps; hand COLRv1 emoji to the platform hook.
++        // Halo notes: swash 0.2 renders only COLRv0 and bitmaps; hand COLRv1 emoji to the platform hook.
 +        if params.is_emoji
 +            && let Some(fallback) = &self.color_glyph_fallback
 +        {

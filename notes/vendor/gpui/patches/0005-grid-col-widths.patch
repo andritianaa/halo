@@ -1,4 +1,4 @@
-quiet.md #6: grid_col_widths, explicit pixel widths for grid columns
+Halo notes #6: grid_col_widths, explicit pixel widths for grid columns
 
 `grid_col_widths(Vec<f32>)` sets `grid-template-columns: <w1>px <w2>px …` and
 overrides `grid_cols`. Tables keep the column widths the user dragged.
@@ -11,7 +11,7 @@ index 7ec12d39ac7ee628be1bdaba69e3c72885eee384..1dfe749f13157365aa9f05825414fe8f
      /// Roughly equivalent to the Tailwind `grid-cols-<number>`
      pub grid_cols: Option<GridTemplate>,
  
-+    /// quiet.md: explicit pixel widths for the grid columns (overrides `grid_cols`).
++    /// Halo notes: explicit pixel widths for the grid columns (overrides `grid_cols`).
 +    /// Equivalent to `grid-template-columns: <w1>px <w2>px …`
 +    pub grid_col_widths: Option<Vec<f32>>,
 +
@@ -34,7 +34,7 @@ index b9c7cc84a9a571208ac755d2e17823b226aaecce..5bcbb6224dcec627346d3d631491c7d0
          self
      }
  
-+    /// quiet.md: sets explicit pixel widths for the grid columns of this element.
++    /// Halo notes: sets explicit pixel widths for the grid columns of this element.
 +    fn grid_col_widths(mut self, widths: Vec<f32>) -> Self {
 +        self.style().grid_col_widths = Some(widths);
 +        self

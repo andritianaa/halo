@@ -155,7 +155,7 @@ pub fn form(pairs: &[(&str, &str)]) -> Vec<u8> { pairs.iter().map(|(k, v)| forma
 
 /// A `multipart/form-data` body: text `fields`, then `file` (its name and bytes) as `file`; (content type, body).
 pub fn multipart(fields: &[(&str, &str)], file: (&str, &[u8])) -> (String, Vec<u8>) {
-    let b = format!("quiet{}", uuid::Uuid::new_v4().simple());
+    let b = format!("halo{}", uuid::Uuid::new_v4().simple());
     let mut out = Vec::with_capacity(file.1.len() + 512);
     for (k, v) in fields { out.extend(format!("--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes()) }
     let name = file.0.replace(['"', '\r', '\n'], "_");
@@ -183,9 +183,9 @@ fn code_of(body: &[u8]) -> (i64, String) {
     (v["code"].as_i64().unwrap_or(0), v["msg"].as_str().unwrap_or_default().to_string())
 }
 
-/// `QUIET_FEISHU_TRACE` set: each request on stderr (method, path, HTTP status and Feishu's code,
+/// `HALO_NOTES_FEISHU_TRACE` set: each request on stderr (method, path, HTTP status and Feishu's code,
 /// time), no token or query; for measuring a sync against the rate limits.
-fn trace() -> bool { static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *T.get_or_init(|| std::env::var_os("QUIET_FEISHU_TRACE").is_some()) }
+fn trace() -> bool { static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *T.get_or_init(|| std::env::var_os("HALO_NOTES_FEISHU_TRACE").is_some()) }
 
 /// What went wrong with an answer, if anything: Feishu answers most errors with HTTP 200 or 400 and a `code`.
 pub fn error_of(r: &Response, unix: u64) -> Option<Error> {

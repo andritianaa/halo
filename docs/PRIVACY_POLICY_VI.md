@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư của Halo
 
-**Áp dụng cho:** Halo 1.0.0 và Halo notes, ứng dụng ghi chú được cài cùng
+**Áp dụng cho:** Halo 1.0.1 và Halo notes, ứng dụng ghi chú được cài cùng
 **Liên hệ:** [github.com/andritianaa/halo/issues](https://github.com/andritianaa/halo/issues) (công khai: đừng bao giờ đăng mật khẩu hay tệp riêng tư ở đó)
 
 [English](PRIVACY_POLICY.md)
@@ -82,9 +82,8 @@ Halo notes hoạt động không cần kết nối và không cần tài khoản
 Halo notes kết nối mạng trong các trường hợp sau:
 
 - **Ảnh từ web.** Ghi chú hiển thị ảnh của một trang sẽ tải ảnh từ trang đó. Bạn có thể tắt trong cài đặt của Halo notes, mục mạng và quyền riêng tư.
-- **Phông chữ.** Chọn một số phông, hoặc viết tiếng Trung, Nhật, Hàn trên bảng vẽ, sẽ tải phông từ `download.quiet.md`.
+- **Phông chữ.** Chọn một số phông, hoặc viết tiếng Trung, Nhật, Hàn trên bảng vẽ, sẽ tải phông từ `halo.araylab.com`.
 - **Liên kết, nội dung nhúng và nhập dữ liệu.** Mở liên kết, hiển thị trang nhúng hoặc nhập từ dịch vụ trực tuyến sẽ kết nối tới trang đó.
-- **Đồng bộ.** Ban đầu tắt. Nếu bạn bật, ghi chú sẽ đi qua một dịch vụ bên ngoài (`api.quiet.md`) hoặc máy chủ của riêng bạn. Chúng tôi không vận hành dịch vụ đó. Hãy đọc [trang của họ](https://quiet.md) trước khi dùng.
 
 Chế độ hoàn toàn ngoại tuyến áp dụng cho Halo, không áp dụng cho Halo notes.
 

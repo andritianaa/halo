@@ -68,7 +68,7 @@ def measure(path, width):
 
 
 def run(src, out, mode, gesture=''):
-    (src / '.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src / '.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         sidebar_closed=True, hide_outline=True, page_width=mode, seen_version='9.9.9',
         quick_hotkey=False, auto_update=False, remote_images=False, opaque_window=True)))
     steps = src.parent / 'steps'
@@ -93,15 +93,15 @@ wait 400
         shutil.copytree(src, out/'lib')
         with steps.open('ab') as f:
             f.write(b'quit\n')
-        env = {k: v for k, v in os.environ.items() if not k.startswith(('QUIET_', 'FDL_'))}
-        env.update(QUIET_MD_HOME=str(out/'lib'), QUIET_CLOUD_HOME=str(out/'cloud'), QUIET_NO_TELEMETRY='1',
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('HALO_NOTES_', 'FDL_'))}
+        env.update(HALO_NOTES_HOME=str(out/'lib'), HALO_NOTES_CLOUD_HOME=str(out/'cloud'), HALO_NOTES_NO_TELEMETRY='1',
             FDL_SCRIPT=str(steps), FDL_SHOTS=str(out), FDL_NOBLINK='1')
         with (out/'log').open('wb') as log:
             subprocess.run([str(Path(os.environ['FDL_BIN']).resolve())], cwd=out, env=env,
                 stdout=log, stderr=subprocess.STDOUT, check=True, timeout=45)
     else:
         env = {k: os.environ[k] for k in ('HOME', 'PATH', 'TMPDIR', 'FDL_BIN') if k in os.environ}
-        env.update(QUIET_CLOUD_HOME=str(out / "cloud"), FDL_NOBLINK="1")
+        env.update(HALO_NOTES_CLOUD_HOME=str(out / "cloud"), FDL_NOBLINK="1")
         subprocess.run([sys.executable, Path(__file__).with_name('run.py'), steps, src, out], env=env, check=True)
     assert (out / 'lib/跟进.md').read_bytes() == MD.encode(), out
     return [measure(out / (name + '.png'), w) for name, w in
@@ -110,7 +110,7 @@ wait 400
 
 def check(tmp, out):
     src = tmp / 'source'
-    (src / '.quiet').mkdir(parents=True)
+    (src / '.halo').mkdir(parents=True)
     (src / '跟进.md').write_bytes(MD.encode())
     auto = run(src, out / 'full', 'full')
     (body, grid, y), (wide, expanded, _), (_, back, _) = auto
@@ -143,7 +143,7 @@ wait 1200""")
 
 
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(prefix='quiet-1021-') as root:
+    with tempfile.TemporaryDirectory(prefix='halo-1021-') as root:
         tmp = Path(root)
         out = tmp / 'shots'
         if os.getenv('SHOTS_DIR'):

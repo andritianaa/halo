@@ -90,7 +90,7 @@ impl Workspace {
         self.restore_to(&id, &name, window, cx);
     }
 
-    /// In an agent's panel: another program (the agent, through the `quiet` CLI) changed the open
+    /// In an agent's panel: another program (the agent, through the `halo-note --cli` CLI) changed the open
     /// document and the editor took it in. 撤销 writes back what the editor held before, as
     /// 版本历史 › 恢复 would (versions are kept only every so often, so not the newest of them).
     #[cfg(target_family = "wasm")]

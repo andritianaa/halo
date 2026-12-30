@@ -369,45 +369,9 @@
   new MutationObserver(() => paint(layer)).observe(layer, { childList: true, subtree: true });
 
   /* ---------- Halo notes ---------- */
-  const docs = w.notes;
-  let doc = 0;
   function notes() {
-    const box = win('notes', 'Halo notes', [720, 520], `<aside><div data-side></div><button type="button" class="new">${icon('l-plus')}${w.newNote}</button></aside><div class="main"><header data-grip><span></span><button type="button" class="round" data-close aria-label="${w.close}">${icon('l-x')}</button></header><div class="paper" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${w.noteText}" spellcheck="false"></div><div class="slash" hidden>${[['h1', w.heading], ['h2', w.subheading], ['todo', w.todo], ['ul', w.bullets]].map(([id, label]) => `<button type="button" data-block="${id}">${label}</button>`).join('')}</div></div>`);
-    const paper = $('.paper', box), slash = $('.slash', box);
-    const list = () => { $('[data-side]', box).innerHTML = docs.map(([name], i) => `<button type="button" data-doc="${i}" ${i === doc ? 'aria-current="true"' : ''}>${icon('l-file')}${text(name)}</button>`).join(''); $('header span', box).textContent = docs[doc][0]; };
-    const show = () => { paper.innerHTML = docs[doc][1]; slash.hidden = true; list(); };
-    if (!box.dataset.ready) {
-      box.dataset.ready = 1;
-      const block = () => { let node = getSelection().anchorNode; while (node && node.parentNode !== paper && node !== paper) node = node.parentNode; return node === paper ? null : node; };
-      paper.addEventListener('input', () => {
-        docs[doc] = [($('h1, h2, p, li', paper)?.textContent || paper.textContent).trim().slice(0, 40) || w.untitled, paper.innerHTML];
-        list();
-        const line = block();
-        slash.hidden = line?.textContent.trim() !== '/';
-        if (!slash.hidden && line.getBoundingClientRect) slash.style.top = `${Math.min(line.getBoundingClientRect().bottom - slash.parentNode.getBoundingClientRect().top + 4, slash.parentNode.clientHeight - 170)}px`;
-      });
-      paper.addEventListener('paste', event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); });
-      paper.addEventListener('click', event => { const li = event.target.closest('.todo li'); if (li && event.clientX < li.getBoundingClientRect().left + 28) { li.classList.toggle('checked'); docs[doc][1] = paper.innerHTML; } });
-      slash.addEventListener('mousedown', event => event.preventDefault());
-      slash.addEventListener('click', event => {
-        const kind = event.target.dataset.block, line = block();
-        if (!kind || !line) return;
-        const inner = kind === 'todo' || kind === 'ul' ? make('ul', kind === 'todo' ? 'todo' : '', '<li><br></li>') : make(kind, '', '<br>');
-        line.replaceWith(inner);
-        const range = document.createRange();
-        range.setStart(inner.querySelector('li') || inner, 0);
-        getSelection().removeAllRanges(); getSelection().addRange(range);
-        slash.hidden = true;
-      });
-      $('aside', box).addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button) return;
-        if (button.classList.contains('new')) { docs.push([w.untitled, '<h1><br></h1><p><br></p>']); doc = docs.length - 1; } else doc = +button.dataset.doc;
-        show();
-        if (button.classList.contains('new')) paper.focus();
-      });
-      show();
-    }
+    const box = win('notes', 'Halo notes', [720, 520], haloNotes.html(w, true));
+    if (!box.dataset.ready) haloNotes.start(box, w);
   }
 
   /* ---------- Search ---------- */

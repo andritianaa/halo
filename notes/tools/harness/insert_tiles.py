@@ -20,7 +20,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-insert-tiles-")
+work = scratch_dir("halo-insert-tiles-")
 W, H = 1300, 850
 PREFS = {"english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}
 # At 1300 wide: "first line" at y 186, the empty line under it at 220, its "+" at 360,220.
@@ -30,8 +30,8 @@ PLUS = "move 650 220\nwait 300\nmove 360 220\nwait 200\nclick 360 220\nwait 500\
 
 def run(name, opener, steps, look="light", tiles=True, w=W):
     source = work / f"src-{name}"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps(dict(PREFS, appearance=look, insert_menu="tiles" if tiles else "")))
+    (source / ".halo").mkdir(parents=True)
+    (source / ".halo" / "preferences.json").write_text(json.dumps(dict(PREFS, appearance=look, insert_menu="tiles" if tiles else "")))
     (source / "Start.xml").write_text("<title>Start</title>\n<p>first line</p>\n")
     script = work / f"{name}.txt"
     script.write_text(f"resize {w} {H}\nwait 300\nmove {w - 10} {H - 10}\nwait 3000\nrow Start\nwait 800\n"
@@ -39,7 +39,7 @@ def run(name, opener, steps, look="light", tiles=True, w=W):
     out = work / name
     r = subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), str(out)], env=dict(os.environ, FDL_NOBLINK="1"), timeout=180)
     assert r.returncode == 0, f"the run failed; see {out / 'log'}"
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     return out
 

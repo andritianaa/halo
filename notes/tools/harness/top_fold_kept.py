@@ -14,13 +14,13 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-top-fold-")
+work = scratch_dir("halo-top-fold-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 
 
 def library(root):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(PREFS)
     (root / "Project").mkdir()
     (root / "Project" / "Alpha.xml").write_text("<title>Alpha</title>\n<p>alpha</p>\n")
     (root / "Loose.xml").write_text("<title>Loose</title>\n<p>loose</p>\n")
@@ -50,7 +50,7 @@ def rows_after(name, lib):
 def case(name, steps, want):
     code, log, lib = run(name, library(work / f"src-{name}"), steps)
     assert code == 0, f"{name}: the first run failed: {log[-600:]}"
-    tree = json.loads((lib / ".quiet" / "settings.json").read_text()).get("sidebar_tree")
+    tree = json.loads((lib / ".halo" / "settings.json").read_text()).get("sidebar_tree")
     rows = rows_after(f"{name}-again", lib)
     assert sorted(rows) == sorted(want), f"{name}: reopened with {rows}, wanted {want} (in any order); saved tree {tree}"
     print(f"ok   {name}")

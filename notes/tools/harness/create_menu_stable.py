@@ -20,7 +20,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-create-menu-")
+work = scratch_dir("halo-create-menu-")
 source = work / "source"
 (source / "Inbox").mkdir(parents=True)
 (source / "Inbox" / "Start.md").write_text("# Start\n\nstart\n")

@@ -45,7 +45,7 @@ impl Fail {
     pub fn at(e: anyhow::Error, at: &str) -> Fail {
         if let Some(l) = e.downcast_ref::<fdl_core::api::library::store::Locked>() {
             let what = if l.folder.is_empty() { l.title.clone() } else { l.folder.clone() };
-            return fail("locked", l.to_string()).hint(format!("`quiet unlock` the {} {what:?} first", if l.folder.is_empty() { "item" } else { "folder" }));
+            return fail("locked", l.to_string()).hint(format!("`halo-note --cli unlock` the {} {what:?} first", if l.folder.is_empty() { "item" } else { "folder" }));
         }
         fail("io", if at.is_empty() { format!("{e:#}") } else { format!("{at}: {e:#}") })
     }

@@ -85,7 +85,9 @@ fn normalize_glass_optics(g: &mut LiquidGlassConfig, changed: &mut bool) {
     clamp_f64(&mut g.opacity, (0.0, 1.0, 1.0), changed);
     clamp_f64(&mut g.saturation, (-1.0, 1.0, 0.15), changed);
     clamp_f64(&mut g.brightness, (-0.5, 0.5, -0.05), changed);
-    clamp_f64(&mut g.shadow_opacity, (0.0, 1.0, 0.85), changed);
+    clamp_f64(&mut g.veil, (0.0, 1.0, 0.2), changed);
+    clamp_f64(&mut g.dim, (0.0, 1.0, 0.55), changed);
+    clamp_f64(&mut g.shadow_opacity, (0.0, 1.0, 0.15), changed);
     clamp_i32(&mut g.shadow_spread, 0, 40, changed);
     clamp_i32(&mut g.bevel_mode, 0, 1, changed);
     clamp_i32(&mut g.target_fps, 0, 240, changed);

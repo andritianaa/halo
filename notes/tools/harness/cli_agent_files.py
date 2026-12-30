@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     lib = root/'notes'
     lib.mkdir()
-    env = dict(os.environ, QUIET_NO_TELEMETRY='1', QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=str(root/'cloud'))
+    env = dict(os.environ, HALO_NOTES_NO_TELEMETRY='1', HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=str(root/'cloud'))
     def run(*args, fail=False):
         proc = subprocess.run([app, '--cli', '--library', lib, *args], env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, timeout=30)

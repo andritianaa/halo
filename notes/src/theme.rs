@@ -500,7 +500,7 @@ impl Theme {
     /// The one under a grammar issue: green, as macOS draws it.
     pub fn grammar() -> Hsla { c(craft::old::G500) }
 
-    // ---- Quiet shell
+    // ---- Halo notes shell
     /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors quiet.
     /// The document pane paints its own opaque white surface.
     pub fn window() -> Hsla {
@@ -545,7 +545,7 @@ impl Theme {
     pub fn sidebar_chevron() -> Hsla { if dark() { fg_dark(neutral::N50) } else { Theme::text_caption() } }
     /// Section headers on the sidebar; dark: `sidebar-foreground`.
     pub fn sidebar_section() -> Hsla { if dark() { fg_dark(neutral::N50) } else { c(0x333739) } }
-    /// Normal monochrome icons: #191919 measured from the supplied Claude Code screenshot; dark:
+    /// Normal monochrome icons: #191919 measured from a supplied screenshot; dark:
     /// `foreground`, as the design system's buttons (the old 60% ink, ≈#919396, read faint).
     pub fn icon() -> Hsla { if dark() { fg_dark(neutral::N50) } else { rgb(0x191919).into() } }
     /// Secondary glyphs (disclosure chevrons, a field's type, a breadcrumb's separator): as `icon` in
@@ -718,7 +718,7 @@ pub fn callout_border_swatch(name: &str) -> Option<Hsla> {
 
 /// The sidebar is 273pt wide plus its 7pt inset; the sunken
 /// sidebar keeps that footprint.
-/// A phone-sized pane (iOS, Android, or a phone's browser at app.quiet.md): the page drops its wide
+/// A phone-sized pane (iOS, Android, or a phone's browser at app.halo.invalid): the page drops its wide
 /// margins, the sidebar is a drawer, settings go list then page. Desktop windows never count, however
 /// narrow; a browser window does, as a phone's browser is one (the web client follows the native app).
 pub fn compact(width: f32) -> bool { (cfg!(mobile) || cfg!(target_arch = "wasm32")) && width < 600. }
@@ -730,7 +730,7 @@ pub const SIDEBAR_MIN_CONTENT: f32 = 540.0;
 /// Left inset of the header controls that sit beside the macOS traffic lights.
 // On PC, 12pt padding + 4pt margin + half the 28pt button aligns with the sidebar icon at 30pt.
 // The web demo is framed as a macOS window, its traffic lights drawn by the page; the web client
-// (app.quiet.md) fills the browser tab and an agent's side panel (`window.QUIET_MD_EMBED`) frames
+// (app.halo.invalid) fills the browser tab and an agent's side panel (`window.HALO_NOTES_EMBED`) frames
 // none, so there its controls sit at the left as on Windows.
 /// Whether the window has traffic lights at its top left (macOS, and the web demo's drawn ones).
 pub fn traffic_lights() -> bool { cfg!(target_os = "macos") || (cfg!(target_family = "wasm") && !crate::platform::web_client() && !crate::platform::embedded()) }
@@ -772,7 +772,7 @@ pub fn heading_weight(level: u8) -> gpui::FontWeight {
     if level <= 2 { gpui::FontWeight::BOLD } else { gpui::FontWeight::SEMIBOLD }
 }
 
-/// Page title: Quiet uses 34 / 55.25 Bold, larger than the 21pt
+/// Page title: Halo notes uses 34 / 55.25 Bold, larger than the 21pt
 /// reference `.pageTitle`, to match preview typography; the larger title is
 /// an intentional deviation, not a measurement.
 pub const TITLE: BlockMetrics = BlockMetrics { size: 34.0, line_height: 55.25, mt: 0.0, mb: 0.0 };

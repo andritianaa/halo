@@ -40,7 +40,7 @@ Die Musik bleibt immer da. Wenn Sie acht Symbole haben, schalten Sie eines aus, 
 - **Farbe und Rahmen**: Wählen Sie ein Farbfeld oder geben Sie einen Code wie #1F9D6B ein.
 - **Größe**: Breite, Höhe, Eckenradius und Deckkraft haben jeweils einen eigenen Regler.
 - **Schwebende Insel**: Die Option „Dynamic Island Modus“ löst die Notch vom Rand.
-- **Flüssigglas**: Das Design „Liquid Glass“ lässt durchscheinen, was dahinter liegt. An den Seiten und unten schwebt es immer und bleibt quer.
+- **Flüssigglas**: Das Design „Liquid Glass“ lässt durchscheinen, was dahinter liegt. An den Seiten und unten schwebt es immer und bleibt quer. In den Einstellungen des Designs bestimmen zwei getrennte Regler die Deckkraft und die Abdunklung des Hintergrunds.
 
 ## Die Notch verschwinden lassen
 

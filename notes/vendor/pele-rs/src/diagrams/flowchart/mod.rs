@@ -38,7 +38,7 @@ impl Diagram for Flowchart {
     }
 }
 
-/// A parsed flowchart: its model, drawn on demand (Quiet: local change, a struct rather than a
+/// A parsed flowchart: its model, drawn on demand (Halo notes: local change, a struct rather than a
 /// closure so the model can be read, see README.md).
 struct Parsed(db::FlowDb);
 

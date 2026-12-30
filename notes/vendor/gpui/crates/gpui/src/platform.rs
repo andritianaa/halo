@@ -1258,7 +1258,7 @@ pub struct WindowInsets {
     /// Content inset from an edge by `d` lines up with the display by using a
     /// radius of `radius - d`. (iOS 26+: a concentric `UICornerConfiguration`.)
     pub corner_radii: Corners<Pixels>,
-    /// quiet.md: the edges the system keeps for its own gestures (Android's back swipe under
+    /// Halo notes: the edges the system keeps for its own gestures (Android's back swipe under
     /// gesture navigation: `WindowInsets.Type.systemGestures()`); a pan starting there is the
     /// system's. Zero where the platform doesn't say (iOS).
     pub gestures: Edges<Pixels>,
@@ -1316,12 +1316,12 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
         false
     }
     fn resize(&mut self, size: Size<Pixels>);
-    /// quiet.md: the window's top-left from the top-left of the display it is on, in logical pixels
+    /// Halo notes: the window's top-left from the top-left of the display it is on, in logical pixels
     /// (its frame's on macOS, its client area's elsewhere); None where the system does not tell (Wayland).
     fn position_on_display(&self) -> Option<Point<Pixels>> {
         None
     }
-    /// quiet.md: moves the window so its top-left is `origin` from the top-left of `display` (None: the
+    /// Halo notes: moves the window so its top-left is `origin` from the top-left of `display` (None: the
     /// one it is on), as `position_on_display` measures it; false where the system does not let an app
     /// place its windows (Wayland).
     fn move_to(&mut self, _origin: Point<Pixels>, _display: Option<DisplayId>) -> bool {
@@ -1340,7 +1340,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     /// element on web). Called only when the configuration changes, because
     /// reconfiguring a live input session can restart the IME connection.
     fn set_text_input_configuration(&mut self, _configuration: TextInputConfiguration) {}
-    /// quiet.md: the software keyboard the focused text region asks for ([`KeyboardKind`]). Called
+    /// Halo notes: the software keyboard the focused text region asks for ([`KeyboardKind`]). Called
     /// when it changes, then [`Self::set_text_input_configuration`] follows, so a platform that
     /// reloads its keyboard on a new configuration picks this up there.
     fn set_keyboard_kind(&mut self, _kind: KeyboardKind) {}
@@ -1362,7 +1362,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn background_appearance(&self) -> WindowBackgroundAppearance;
     fn set_title(&mut self, title: &str);
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
-    /// quiet.md: change the smallest content size the user can resize the window to.
+    /// Halo notes: change the smallest content size the user can resize the window to.
     fn set_min_size(&self, _size: Size<Pixels>) {}
     fn minimize(&self);
     fn zoom(&self);
@@ -1435,7 +1435,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn on_appearance_changed(&self, callback: Box<dyn FnMut()>);
     fn on_button_layout_changed(&self, _callback: Box<dyn FnMut()>) {}
     fn draw(&self, scene: &Scene);
-    /// quiet.md: draws `scene` and shows it in the same Core Animation
+    /// Halo notes: draws `scene` and shows it in the same Core Animation
     /// transaction as native view changes made during this frame (macOS);
     /// elsewhere `draw`.
     fn draw_in_transaction(&self, scene: &Scene) {
@@ -1523,12 +1523,12 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
 
     fn update_ime_position(&self, _bounds: Bounds<Pixels>);
 
-    /// quiet.md: let the system input method compose (`true`) or keep it out of the way (`false`),
+    /// Halo notes: let the system input method compose (`true`) or keep it out of the way (`false`),
     /// for a modal editor whose keys are commands outside its insert mode. Called every frame with
     /// the same value; implementations act only on a change. A no-op where unsupported.
     fn set_ime_active(&self, _active: bool) {}
 
-    /// quiet.md: shows the system's edit menu at `position` (window coordinates, the point it
+    /// Halo notes: shows the system's edit menu at `position` (window coordinates, the point it
     /// hangs over) with `items`, or moves the one showing there when the items are the same.
     /// `pick` gets the index of the item chosen, or `None` when the person closed the menu
     /// without choosing. An item marked `paste` is the system's own 粘贴, which reads the
@@ -1536,7 +1536,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     /// sends ⌘V instead of `pick`. `false` where there is none (the app draws its own).
     fn show_edit_menu(&self, _position: Point<Pixels>, _items: Vec<EditMenuItem>, _pick: Box<dyn Fn(Option<usize>)>) -> bool { false }
 
-    /// quiet.md: puts away the edit menu `show_edit_menu` showed (no `pick` for it).
+    /// Halo notes: puts away the edit menu `show_edit_menu` showed (no `pick` for it).
     fn hide_edit_menu(&self) {}
 
     // Mobile platform methods.
@@ -1590,7 +1590,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     /// Renders the given scene to a texture and returns the pixel data as an RGBA image.
     /// This does not present the frame to screen - useful for visual testing where we want
     /// to capture what would be rendered without displaying it or requiring the window to be visible.
-    // quiet.md: also outside tests, for scripted captures (devtools).
+    // Halo notes: also outside tests, for scripted captures (devtools).
     fn render_to_image(&self, _scene: &Scene) -> Result<RgbaImage> {
         anyhow::bail!("render_to_image not implemented for this platform")
     }
@@ -1730,7 +1730,7 @@ pub trait PlatformTextSystem: Send + Sync {
     fn glyph_for_char(&self, font_id: FontId, ch: char) -> Option<GlyphId>;
     /// Get raster bounds for a glyph.
     fn glyph_raster_bounds(&self, params: &RenderGlyphParams) -> Result<Bounds<DevicePixels>>;
-    /// quiet.md: a glyph's outline in font units, y up, for drawing text with
+    /// Halo notes: a glyph's outline in font units, y up, for drawing text with
     /// another rasterizer (the board's CPU renderer). None for bitmap glyphs
     /// and where a platform can't tell.
     fn glyph_outline(&self, _font_id: FontId, _glyph_id: GlyphId) -> Option<Vec<crate::GlyphOutlineCmd>> {
@@ -2583,7 +2583,7 @@ impl PlatformInputHandler {
         self.handler.text_input_configuration(window, cx)
     }
 
-    /// quiet.md: see [`InputHandler::keyboard_kind`].
+    /// Halo notes: see [`InputHandler::keyboard_kind`].
     pub fn keyboard_kind(&mut self, window: &mut Window, cx: &mut App) -> KeyboardKind {
         self.handler.keyboard_kind(window, cx)
     }
@@ -2811,7 +2811,7 @@ pub trait InputHandler: 'static {
         TextInputConfiguration::default()
     }
 
-    /// quiet.md: the software keyboard this handler asks for ([`KeyboardKind`]), queried with
+    /// Halo notes: the software keyboard this handler asks for ([`KeyboardKind`]), queried with
     /// [`Self::text_input_configuration`].
     fn keyboard_kind(&mut self, _window: &mut Window, _cx: &mut App) -> KeyboardKind {
         KeyboardKind::Text
@@ -2825,7 +2825,7 @@ pub trait InputHandler: 'static {
 /// input-session attributes (on web, DOM attributes of the hidden editable
 /// element such as `autocorrect` and `enterkeyhint`).
 ///
-/// quiet.md: one entry of the system edit menu (`Window::show_edit_menu`).
+/// Halo notes: one entry of the system edit menu (`Window::show_edit_menu`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditMenuItem {
     /// What it says.
@@ -2848,7 +2848,7 @@ pub struct TextInputConfiguration {
     pub input_action: TextInputAction,
 }
 
-/// quiet.md: which software keyboard the focused text region asks for. Kept out of
+/// Halo notes: which software keyboard the focused text region asks for. Kept out of
 /// [`TextInputConfiguration`] so code that builds that struct field by field (GPUI Kit's inputs)
 /// builds unchanged; [`InputHandler::keyboard_kind`] reports it and
 /// [`PlatformWindow::set_keyboard_kind`] receives it, right before the configuration.
@@ -3254,7 +3254,7 @@ pub struct PathPromptOptions {
     pub multiple: bool,
     /// The prompt to show to a user when selecting a path
     pub prompt: Option<SharedString>,
-    /// quiet.md: file extensions (without the dot) the prompt lets the user
+    /// Halo notes: file extensions (without the dot) the prompt lets the user
     /// pick; `None` allows any file. Only honoured on macOS.
     pub extensions: Option<Vec<SharedString>>,
 }
@@ -3883,7 +3883,7 @@ pub struct ClipboardString {
     pub text: String,
     /// Optional metadata associated with this clipboard string.
     pub metadata: Option<String>,
-    /// quiet.md: the HTML flavor beside the text, as the platform stores it:
+    /// Halo notes: the HTML flavor beside the text, as the platform stores it:
     /// Windows' `HTML Format` (CF_HTML, header and all) or the `text/html`
     /// target on Linux; a whole page in macOS's `public.html`. Read on
     /// Windows and Linux (the app reads macOS's), written everywhere.
@@ -3900,7 +3900,7 @@ impl ClipboardString {
         }
     }
 
-    /// quiet.md: the same string with an HTML flavor (see [`Self::html`]).
+    /// Halo notes: the same string with an HTML flavor (see [`Self::html`]).
     pub fn with_html(mut self, html: String) -> Self {
         self.html = Some(html);
         self

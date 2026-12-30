@@ -24,7 +24,7 @@ index ee139fdb1d2da94f82c0d9637af5819aa0af407e..242a43a91ce0590a63a785ae8f13da98
      /// browsers do.
      oblique: FxHashSet<FontId>,
      oblique_twins: FxHashMap<FontId, FontId>,
-+    /// quiet.md: the face CoreText fell back to for a CJK character a sized
++    /// Halo notes: the face CoreText fell back to for a CJK character a sized
 +    /// font has no glyph for, as CoreText made it (weight and all), given to
 +    /// later lines instead of letting it fall back again: every line made new
 +    /// fallback CTFonts and set up their shaping tables again, a quarter of
@@ -32,7 +32,7 @@ index ee139fdb1d2da94f82c0d9637af5819aa0af407e..242a43a91ce0590a63a785ae8f13da98
 +    cjk_fallbacks: FxHashMap<(FontId, u32, char), CTFont>,
 +}
 +
-+/// quiet.md: characters whose fallback face is kept (`cjk_fallbacks`): Han,
++/// Halo notes: characters whose fallback face is kept (`cjk_fallbacks`): Han,
 +/// kana, CJK and full-width punctuation. They stand alone (no combining
 +/// marks, variation selectors or emoji sequences, which are left to CoreText).
 +fn is_cjk_char(ch: char) -> bool {
@@ -60,7 +60,7 @@ index ee139fdb1d2da94f82c0d9637af5819aa0af407e..242a43a91ce0590a63a785ae8f13da98
      fn layout_line(&mut self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
          // UTF-16 ends of the runs that ask for italics.
          let mut italic_ranges: SmallVec<[(isize, isize); 4]> = SmallVec::new();
-+        // quiet.md: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
++        // Halo notes: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
 +        let mut sized_ranges: SmallVec<[(isize, isize, FontId, u32, CTFont); 4]> = SmallVec::new();
          // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
          let mut string = CFMutableAttributedString::new();
@@ -111,7 +111,7 @@ index ee139fdb1d2da94f82c0d9637af5819aa0af407e..242a43a91ce0590a63a785ae8f13da98
                      .unwrap()
              };
 -            let mut font_id = self.id_for_native_font(font);
-+            // quiet.md: CoreText fell back from the run's font: keep the face for its CJK characters.
++            // Halo notes: CoreText fell back from the run's font: keep the face for its CJK characters.
 +            let first16 = run.string_indices().first().copied().unwrap_or(-1);
 +            let fell_back = sized_ranges
 +                .iter()

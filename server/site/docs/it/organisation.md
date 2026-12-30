@@ -26,4 +26,4 @@ Puoi cancellare la cronologia dalla stessa pagina.
 
 ## Gli abbonamenti IA
 
-Se usi Claude o Codex, Halo può mostrare quanto ti resta del tuo abbonamento. Collega il tuo account in Organizzazione, poi «Abbonamenti IA».
+Se hai un abbonamento a un assistente IA, Halo può mostrare quanto ti resta del tuo abbonamento. Collega il tuo account in Organizzazione, poi «Abbonamenti IA».

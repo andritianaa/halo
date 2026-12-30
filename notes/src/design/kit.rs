@@ -1,22 +1,22 @@
 //! GPUI Kit's base (`gpui-base` =1.0.0, longbridge/gpui-component, Apache-2.0): Base UI's primitives
-//! for GPUI, unstyled, that Quiet's components put shadcn's styles on. The one module that names it
-//! (`tools/dsm`, `kit_outside_design`): the rest of the app sees Quiet's components (`design::*`) and
+//! for GPUI, unstyled, that Halo notes's components put shadcn's styles on. The one module that names it
+//! (`tools/dsm`, `kit_outside_design`): the rest of the app sees Halo notes's components (`design::*`) and
 //! the window's root through `open` / `content` here.
 //!
-//! Every window's root is GPUI Kit's `Root` over the view it shows; the layers Quiet's components
+//! Every window's root is GPUI Kit's `Root` over the view it shows; the layers Halo notes's components
 //! keep for the whole window (the tooltip's) are its plugins, drawn above the view. `Root` binds Tab
 //! and ⇧Tab itself; those bindings are switched off (`init`) so the keys go on to `focus::root` and
-//! the layers' `focus::trap`, which keep Quiet's order, rings and traps.
+//! the layers' `focus::trap`, which keep Halo notes's order, rings and traps.
 
 use gpui::*;
 
 pub use gpui_base::Root;
 
-/// GPUI Kit's globals, its key bindings and the plugins Quiet's windows carry: once, before any window.
+/// GPUI Kit's globals, its key bindings and the plugins Halo notes's windows carry: once, before any window.
 pub fn init(cx: &mut App) {
     let before = cx.key_bindings().borrow().bindings().count();
     gpui_base::init(cx);
-    // ⇧⌘Z's Ctrl+Shift+Z on a PC as well as Kit's Ctrl+Y: redo in Quiet's own fields there too
+    // ⇧⌘Z's Ctrl+Shift+Z on a PC as well as Kit's Ctrl+Y: redo in Halo notes's own fields there too
     #[cfg(not(target_os = "macos"))]
     cx.bind_keys([KeyBinding::new("ctrl-shift-z", gpui_base::input::Redo, Some("Input"))]);
     let own: Vec<_> = cx.key_bindings().borrow().bindings().skip(before).cloned().collect();
@@ -96,7 +96,7 @@ mod tests {
         }
     }
 
-    /// Under GPUI Kit's `Root`, Tab is Quiet's: `focus::root` walks the stops, a control that takes
+    /// Under GPUI Kit's `Root`, Tab is Halo notes's: `focus::root` walks the stops, a control that takes
     /// Tab itself gets it.
     #[gpui::test]
     fn tab_stays_ours_under_the_root(cx: &mut TestAppContext) {

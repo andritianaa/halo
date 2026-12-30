@@ -3,7 +3,7 @@ the running app: text layout, scrollbars, scrolling, image memory, custom
 shortcuts and first launch.
 
 usage: python3 tools/harness/gpui_patches.py [case ...]
-  FDL_BIN      the build under test (default target/release/quiet_md, built with --features devtools)
+  FDL_BIN      the build under test (default target/release/halo_notes, built with --features devtools)
   FDL_REF_BIN  a reference build, e.g. the one before an upstream sync: every
                case is run with both and their layouts compared
 Without FDL_REF_BIN only the checks that need no reference run. Needs Pillow.
@@ -18,9 +18,9 @@ from PIL import Image, ImageChops, ImageOps
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-BIN = os.environ.get("FDL_BIN") or str(repo / "target/release/quiet_md")
+BIN = os.environ.get("FDL_BIN") or str(repo / "target/release/halo_notes")
 REF = os.environ.get("FDL_REF_BIN")
-work = scratch_dir("quiet-gpui-patches-")
+work = scratch_dir("halo-gpui-patches-")
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 # Device pixels per pt in the captures: the screen's backing scale (2 on a Retina display, 1 on others),
 # read from the first run's 1280pt-wide `scale` shot.
@@ -175,7 +175,7 @@ TEXT = {
              'and a second formula <latex>\\sqrt{\\frac{x}{y}}</latex> near the end.</p>\n<p>Next paragraph.</p>\n'),
     # 0019: Korean wraps by word.
     "korean": ("0019", '<title>한국어</title>\n<p>한국어 문서를 편집합니다. 이 문장은 줄 바꿈이 어절 단위로 되는지 확인하기 위한 아주 긴 문장입니다. '
-               'Quiet.md를 써요. 다시 한 번 더 긴 문장을 써서 여러 줄로 나뉘는지 확인합니다.</p>\n'),
+               'Halo.md를 써요. 다시 한 번 더 긴 문장을 써서 여러 줄로 나뉘는지 확인합니다.</p>\n'),
     # 0020 (editor rows in reading order) and #31 (words stay whole).
     "rtl": ("0020 #31", '<title>RTL</title>\n<p>هذا نص عربي طويل لاختبار التفاف الأسطر في المحرر وفي واجهة البرنامج، ويجب أن تبقى الكلمات كاملة عند الالتفاف. '
             'ونضيف جملة أخرى حتى يلتف النص على أكثر من سطرين في كل عرض.</p>\n'

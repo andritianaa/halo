@@ -1,5 +1,5 @@
 """Markdown files opened from outside (the Finder's Open With, a double-click, the command line):
-with Quiet running each gets a window of its own, browser-like, not a tab of the window in front
+with Halo notes running each gets a window of its own, browser-like, not a tab of the window in front
 (the user's call, 2026-12-15, after the group report of 2026-12-10 had made them tabs).
 
 In one scratch library, played three times: with the app running, two files handed over as the
@@ -10,7 +10,7 @@ with that file again, the same. A PDF handed over is read where it is, in a wind
 copied into the library, and an underline drawn there lands in that file. An HTML page is read where it
 is and an Excalidraw board edited there, neither copied in; opening them writes nothing.
 
-Build with --features devtools (any profile). FDL_BIN selects the build; QUIET_KEEP_TEST_DIRS=1
+Build with --features devtools (any profile). FDL_BIN selects the build; HALO_NOTES_KEEP_TEST_DIRS=1
 keeps the shots.
 """
 import os
@@ -22,8 +22,8 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "quiet_md")
-work = scratch_dir("quiet-open-outside-")
+binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "halo_notes")
+work = scratch_dir("halo-open-outside-")
 lib = work / "lib"
 shutil.copytree(here / "lib_clean", lib)
 ext = work / "ext"
@@ -35,7 +35,7 @@ for name in ("alpha", "beta", "gamma"):
 def play(name, steps, *args):
     script = work / f"{name}.txt"
     script.write_text("wait 3000\n" + steps + "\nquit\n")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(script),
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(script),
            "FDL_SHOTS": str(work), "PATH": "/opt/homebrew/bin:/usr/bin:/bin"}
     log = work / f"{name}.log"
     code = subprocess.run([binary, *args], env=env, cwd=work, stdout=open(log, "w"), stderr=subprocess.STDOUT).returncode

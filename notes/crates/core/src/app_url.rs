@@ -1,4 +1,4 @@
-//! `quietmd://` links: how another program (the `quiet` CLI's `quiet open`) asks the
+//! `halonotes://` links: how another program (the `halo-note --cli` CLI's `halo-note --cli open`) asks the
 //! app to show something. They only navigate: open a document (at one block, or at
 //! an element of one of its boards: `board::element_link`) or a folder's page. Nothing in one writes, runs or reaches outside what is already
 //! open, and anything else in one (another action, an unknown or repeated
@@ -6,9 +6,9 @@
 
 use crate::block_ref;
 
-pub const SCHEME: &str = "quietmd";
+pub const SCHEME: &str = "halonotes";
 
-/// `bg=1` on a link: show it without taking the keyboard or coming in front (`quiet open` without
+/// `bg=1` on a link: show it without taking the keyboard or coming in front (`halo-note --cli open` without
 /// `--focus`, an agent showing the user a document while they type elsewhere; 2026-12-18). Not
 /// part of the target: `parse` takes it with any target and leaves it out.
 pub const BACKGROUND: &str = "bg=1";
@@ -40,8 +40,8 @@ pub enum Target {
     /// (`https://<server>/pair#<secret>`, the QR code 添加设备 shows), which the page offers and connects
     /// to only once the person says so (cloud-self-host.md §1.3).
     Sync { connect: Option<String> },
-    /// Nothing more than the app itself (`quietmd://open`): it comes forward as it is. The
-    /// website's 打开 Quiet after the desktop signs in.
+    /// Nothing more than the app itself (`halonotes://open`): it comes forward as it is. The
+    /// website's 打开 Halo notes after the desktop signs in.
     App,
 }
 
@@ -141,7 +141,7 @@ impl Target {
 
 /// How to reach a self-hosted server: its address and the key or a one-time pairing code
 /// (cloud-self-host.md §2.3). Read from the link the server and the app hand out,
-/// `https://<server>/pair#<secret>`; from `quietmd://open?view=sync&connect=<that link>` (a QR code
+/// `https://<server>/pair#<secret>`; from `halonotes://open?view=sync&connect=<that link>` (a QR code
 /// a phone scanned); or from the address and the secret pasted side by side.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Connection { pub base: String, pub secret: String }
@@ -153,7 +153,7 @@ impl std::fmt::Debug for Connection {
 impl Connection {
     pub fn parse(s: &str) -> Option<Connection> {
         let s = s.trim();
-        if let Some(rest) = s.strip_prefix("quietmd://").or_else(|| s.strip_prefix("QUIETMD://")) {
+        if let Some(rest) = s.strip_prefix("halonotes://").or_else(|| s.strip_prefix("HALONOTES://")) {
             let q = rest.split_once('?')?.1;
             let v = q.split('&').find_map(|p| p.strip_prefix("connect="))?;
             return Connection::parse(&unquery(v)?);
@@ -170,8 +170,8 @@ impl Connection {
 
     /// The link that carries it, to show or put in a QR code.
     pub fn link(&self) -> String { format!("{}/pair#{}", self.base, self.secret) }
-    /// The same as a `quietmd://` link: a phone's camera offers to open it in Quiet.
-    pub fn app_link(&self) -> String { format!("quietmd://open?view=sync&connect={}", query(&self.link()).replace('/', "%2F")) }
+    /// The same as a `halonotes://` link: a phone's camera offers to open it in Halo notes.
+    pub fn app_link(&self) -> String { format!("halonotes://open?view=sync&connect={}", query(&self.link()).replace('/', "%2F")) }
 }
 
 /// `https://host[:port]` of an address someone pasted (`/pair` or other paths dropped); `http://`
@@ -201,7 +201,7 @@ fn unquery(s: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-/// `api.quiet.md` from `https://api.quiet.md`, a name for a folder.
+/// `api.halo.invalid` from `https://api.halo.invalid`, a name for a folder.
 pub fn host(base: &str) -> String {
     let h = base.split_once("://").map_or(base, |(_, r)| r);
     h.split('/').next().unwrap_or(h).replace(':', "_")
@@ -228,14 +228,14 @@ mod tests {
             Target::Folder { top: "k".into(), folder: None },
             Target::Trash,
             Target::Sync { connect: None },
-            Target::Sync { connect: Some("https://quiet-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into()) },
+            Target::Sync { connect: Some("https://halo-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into()) },
             Target::App,
         ] {
             let url = t.to_url();
-            assert!(url.starts_with("quietmd://open?") || t == Target::App, "{url}");
+            assert!(url.starts_with("halonotes://open?") || t == Target::App, "{url}");
             assert_eq!(Target::parse(&url), Ok(t), "{url}");
         }
-        assert_eq!(Target::parse("quietmd://open/"), Ok(Target::App));
+        assert_eq!(Target::parse("halonotes://open/"), Ok(Target::App));
         // bg=1 rides on any target and is not part of it
         for t in [Target::Doc { top: Some("k".into()), doc: "d".into(), block: Some("#2~k7f2".into()), comment: None, element: None }, Target::Trash, Target::App] {
             let url = in_background(&t.to_url());
@@ -243,20 +243,20 @@ mod tests {
             assert!(!background(&t.to_url()));
             assert_eq!(Target::parse(&url), Ok(t), "{url}");
         }
-        assert!(!background("quietmd://open?doc=bg1") && !background("https://x/?bg=1") && !background("quietmd://open?doc=d#bg=1"));
-        assert_eq!(Target::parse("QuietMD://open/?doc=d&block=%232"), Ok(Target::Doc { top: None, doc: "d".into(), block: Some("#2".into()), comment: None, element: None }));
+        assert!(!background("halonotes://open?doc=bg1") && !background("https://x/?bg=1") && !background("halonotes://open?doc=d#bg=1"));
+        assert_eq!(Target::parse("HaloNotes://open/?doc=d&block=%232"), Ok(Target::Doc { top: None, doc: "d".into(), block: Some("#2".into()), comment: None, element: None }));
     }
 
     #[test]
     fn anything_but_opening_is_refused() {
         for bad in [
-            "quietmd://delete?doc=d", "quietmd://open?doc=d&run=x", "quietmd://open?doc=d&doc=e", "quietmd://open?doc=..%2F..%2Fetc", "quietmd://open?doc=a%20b",
-            "quietmd://open?doc=d&block=rm%20-rf", "quietmd://open?doc=d&block=%230", "quietmd://open?doc=d&block=%231~toolong", "quietmd://open?block=%231",
-            "quietmd://open?doc=d&folder=f", "quietmd://open?", "quietmd://open?doc=%ZZ", "quietmd://open?view=settings", "quietmd://open?view=trash&doc=d", "quietmd://open?doc=%E4",
-            "quietmd://open?view=sync&connect=nope", "quietmd://open?connect=https%3A%2F%2Fa.b%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c", "quietmd://open?view=sync&doc=d",
-            "quietmd://open?view=sync&connect=quietmd%3A%2F%2Fopen%3Fview%3Dsync", "http://open?doc=d", "file:///tmp/a.md", "quietmd:open?doc=d",
-            "quietmd://open?element=x", "quietmd://open?doc=d&element=a%20b", "quietmd://open?doc=d&element=", "quietmd://open?view=trash&element=x",
+            "halonotes://delete?doc=d", "halonotes://open?doc=d&run=x", "halonotes://open?doc=d&doc=e", "halonotes://open?doc=..%2F..%2Fetc", "halonotes://open?doc=a%20b",
+            "halonotes://open?doc=d&block=rm%20-rf", "halonotes://open?doc=d&block=%230", "halonotes://open?doc=d&block=%231~toolong", "halonotes://open?block=%231",
+            "halonotes://open?doc=d&folder=f", "halonotes://open?", "halonotes://open?doc=%ZZ", "halonotes://open?view=settings", "halonotes://open?view=trash&doc=d", "halonotes://open?doc=%E4",
+            "halonotes://open?view=sync&connect=nope", "halonotes://open?connect=https%3A%2F%2Fa.b%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c", "halonotes://open?view=sync&doc=d",
+            "halonotes://open?view=sync&connect=halonotes%3A%2F%2Fopen%3Fview%3Dsync", "http://open?doc=d", "file:///tmp/a.md", "halonotes:open?doc=d",
+            "halonotes://open?element=x", "halonotes://open?doc=d&element=a%20b", "halonotes://open?doc=d&element=", "halonotes://open?view=trash&element=x",
         ] { assert!(Target::parse(bad).is_err(), "{bad}"); }
-        assert!(Target::parse(&format!("quietmd://open?doc={}", "a".repeat(3000))).is_err());
+        assert!(Target::parse(&format!("halonotes://open?doc={}", "a".repeat(3000))).is_err());
     }
 }

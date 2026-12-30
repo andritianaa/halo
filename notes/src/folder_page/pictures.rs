@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn first_picture_list_matches_refresh_for_mixed_case_files_and_directories() {
-        let dir = fdl_core::vfs::TestDir::new("quiet-first-picture-list");
+        let dir = fdl_core::vfs::TestDir::new("halo-first-picture-list");
         std::fs::create_dir_all(dir.join("Album.PNG")).unwrap();
         for name in ["Album.PNG/inside.jpg", "Photo.PnG", ".hidden.JPG", "Read.PdF", "Notes.DocX", "Text.md"] {
             std::fs::write(dir.join(name), b"fixture").unwrap();

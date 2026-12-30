@@ -12,8 +12,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'library'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='en', english=True, appearance='light', seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='en', english=True, appearance='light', seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
     (src/'Trip').mkdir()
     (src/'Trip/Start.md').write_text('Keep this page.')
     Image.new('RGB', (320, 180), '#5599cc').save(src/'Trip/lake.png')

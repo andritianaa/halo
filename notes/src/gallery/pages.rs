@@ -161,7 +161,7 @@ pub fn fields(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
         .child(item("Label + Field", lab("文档标题", field_in(&g.inputs.rename, w, cx).into_any_element()).w(px(220.))));
     let group = FieldGroup::new().w(px(260.))
         .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("名称")).child(Field::new("fg0").child(t("周报"))))
-        .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("地址").invalid(true)).child(Field::new("fg1").invalid(true).child(t("quiet.md/"))).child(FieldError::new("地址不能以 / 结尾")));
+        .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("地址").invalid(true)).child(Field::new("fg1").invalid(true).child(t("Halo notes/"))).child(FieldError::new("地址不能以 / 结尾")));
     let still = row()
         .child(item("空", Field::new("f0").w(px(220.)).child(faint("请输入标题"))))
         .child(item("有值", Field::new("f1").w(px(220.)).child(t("Reading log"))))

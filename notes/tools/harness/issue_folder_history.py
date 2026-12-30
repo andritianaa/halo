@@ -10,14 +10,14 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 mod = 'cmd' if sys.platform == 'darwin' else 'ctrl'
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
+    (src/'.halo').mkdir(parents=True)
     (src/'旅行/关西').mkdir(parents=True)
     for note in ['首页','旅行/关西/京都','清单']:
         (src/(note+'.md')).write_text(note+'的内容\n', encoding='utf-8')
     for tabs in [False,True]:
         dest = out/('tabs' if tabs else 'here')
         dest.mkdir(parents=True, exist_ok=True)
-        (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
+        (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
             quick_hotkey=False, auto_update=False, seen_version='9.9.9', start_folder=True, new_tab=tabs, three_pane=False)))
         actions = ['resize 1200 800','wait 2000']
         for title in ['首页','旅行','关西','京都']:

@@ -23,7 +23,7 @@ static QPC_TICKS_PER_SECOND: LazyLock<u64> = LazyLock::new(|| {
     frequency as u64
 });
 
-// quiet.md: frames on demand. The vsync thread used to invalidate every window at every vsync,
+// Halo notes: frames on demand. The vsync thread used to invalidate every window at every vsync,
 // so an idle app still woke its main thread 60+ times a second. Now it sleeps until a window
 // wants a frame (GPUI's frame waker, `schedule_frame`, a deferred draw, a window shown again)
 // and invalidates only the shown windows that want one; `draw_window` clears the want.

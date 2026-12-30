@@ -125,7 +125,7 @@ impl SharedStore {
     }
     pub fn retry_folder(&self, key: &str) { self.0.borrow_mut().tops.retry(key); crate::disk_watch::look_again(); }
     /// `folders.json` as it is now against the list here: top-level folders another program
-    /// (the `quiet` CLI) added there, and the keys of those it removed (`TopFolders::changed_elsewhere`).
+    /// (the `halo-note --cli` CLI) added there, and the keys of those it removed (`TopFolders::changed_elsewhere`).
     pub fn changed_elsewhere(&self, now: &[fdl_core::top_folders::TopFolderEntry]) -> (Vec<fdl_core::top_folders::TopFolderEntry>, Vec<String>) { self.0.borrow().tops.changed_elsewhere(now) }
     /// Top-level folders another program added to the list, opened here; their keys.
     pub fn adopt_folders(&self, added: Vec<fdl_core::top_folders::TopFolderEntry>) -> Vec<String> {
@@ -145,13 +145,13 @@ impl SharedStore {
         top_hint(&tops, &key_path)
     }
     /// The newest library layout (`library_paths::FORMAT`) among the top-level folders, as their
-    /// `.quiet/format.json` say: what an older release would have to read (更新日志's 回滚).
+    /// `.halo/format.json` say: what an older release would have to read (更新日志's 回滚).
     pub fn library_format(&self) -> u32 {
         let read = |p: &Path| fdl_core::vfs::read(p.join(fdl_core::library_paths::INTERNAL).join("format.json")).ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()).and_then(|v| v.get("format")?.as_u64()).map(|f| f as u32);
         self.top_folders().iter().filter_map(|t| read(&t.2)).max().unwrap_or(fdl_core::library_paths::FORMAT)
     }
-    /// Each top-level folder against the disk: one whose folder is gone (no `.quiet/format.json`
+    /// Each top-level folder against the disk: one whose folder is gone (no `.halo/format.json`
     /// any more) closes and leaves the window; one gone before that is back opens again.
     /// The keys lost and found.
     pub fn check_presence(&self, presence: &std::collections::HashMap<PathBuf, bool>) -> (Vec<String>, Vec<String>) {
@@ -836,7 +836,7 @@ mod tests {
 
     /// Outer holding Inner, both top-level folders, each with a page of its own and one shared (`inner/<name>`).
     fn nested(name: &str, body: &str) -> (fdl_core::vfs::TestDir, SharedStore) {
-        let o = fdl_core::vfs::TestDir::new("quiet-shared").canonical();
+        let o = fdl_core::vfs::TestDir::new("halo-shared").canonical();
         fdl_core::vfs::create_dir_all(o.join("inner")).unwrap();
         fdl_core::vfs::write(o.join("inner").join(name), body).unwrap();
         let mut tops = TopFolders::transient();
@@ -887,7 +887,7 @@ mod tests {
 
     #[test]
     fn a_file_opens_on_its_own_without_any_folder() {
-        let dir = fdl_core::vfs::TestDir::new("quiet-loose");
+        let dir = fdl_core::vfs::TestDir::new("halo-loose");
         fdl_core::vfs::create_dir_all(dir.join("lib")).unwrap();
         let file = dir.join("note.md");
         fdl_core::vfs::write(&file, "# Note\n\nfirst\n").unwrap();
@@ -945,13 +945,13 @@ mod tests {
     /// reaches its own file alone, whichever library would keep the id by itself.
     #[test]
     fn an_id_two_folders_hand_out_keeps_its_rows_and_writes_apart() {
-        let dir = |n: &str| { let d = fdl_core::vfs::TestDir::new(&format!("quiet-shared-{n}")); fdl_core::vfs::create_dir_all(&d).unwrap(); d };
+        let dir = |n: &str| { let d = fdl_core::vfs::TestDir::new(&format!("halo-shared-{n}")); fdl_core::vfs::create_dir_all(&d).unwrap(); d };
         let (a, b) = (dir("same-a"), dir("same-b"));
         let mut tops = TopFolders::transient();
         let (ka, kb) = (tops.add(&a).unwrap(), tops.add(&b).unwrap());
         // The second's library sorts first: by itself it would keep the id.
         for (top, id) in [(&a, "ffffffff-sorts-last"), (&b, "00000000-sorts-first")] {
-            let f = top.join(".quiet").join("format.json");
+            let f = top.join(".halo").join("format.json");
             let mut v: serde_json::Value = serde_json::from_slice(&fdl_core::vfs::read(&f).unwrap()).unwrap();
             v["id"] = id.into();
             fdl_core::vfs::write(&f, serde_json::to_vec(&v).unwrap()).unwrap();
@@ -993,7 +993,7 @@ mod tests {
     /// has no time of its own and keeps 0.
     #[test]
     fn a_top_row_carries_the_times_of_what_is_in_it() {
-        let dir = |n: &str| { let d = fdl_core::vfs::TestDir::new(&format!("quiet-shared-{n}")); fdl_core::vfs::create_dir_all(&d).unwrap(); d };
+        let dir = |n: &str| { let d = fdl_core::vfs::TestDir::new(&format!("halo-shared-{n}")); fdl_core::vfs::create_dir_all(&d).unwrap(); d };
         let mut tops = TopFolders::transient();
         let (ka, kb, kc) = (tops.add(&dir("times-a")).unwrap(), tops.add(&dir("times-b")).unwrap(), tops.add(&dir("times-c")).unwrap());
         let s = SharedStore::with_top_folders(tops);

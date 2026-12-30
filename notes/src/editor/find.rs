@@ -27,7 +27,7 @@ pub struct Find {
     pub current: Option<usize>,
 }
 
-/// The matching and replacing itself: `fdl_core::find`, which `quiet replace-text` uses too.
+/// The matching and replacing itself: `fdl_core::find`, which `halo-note --cli replace-text` uses too.
 pub use fdl_core::editor::find::{MAX_HITS, compile, expand_all, find_in, find_re, replace_in};
 
 /// The first hit of `q` below the title, on a line the page shows: where a

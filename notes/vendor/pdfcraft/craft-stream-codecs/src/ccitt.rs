@@ -270,7 +270,7 @@ impl Rows {
 }
 
 impl hayro_ccitt::Decoder for Rows {
-    // quiet: hayro-ccitt 0.6 gives a row as where its colour changes, from white.
+    // halo: hayro-ccitt 0.6 gives a row as where its colour changes, from white.
     fn push_row(&mut self, changes: &[u32]) {
         let (mut at, mut white) = (0usize, true);
         for c in changes {

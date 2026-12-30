@@ -1,10 +1,10 @@
-//! 系统托盘 (Windows, Linux): closing the last window leaves Quiet running behind an icon there,
+//! 系统托盘 (Windows, Linux): closing the last window leaves Halo notes running behind an icon there,
 //! cloud sync, the update check and the folders' watch going on; macOS keeps running after ⌘W anyway
 //! (main.rs). A click on the icon brings the last window back (a new main window when none is
-//! open); its menu has 打开 Quiet, 新建文档, 重启以更新 once a package is ready (update.rs) and
-//! 退出 Quiet, which with Ctrl+Q is the only way out. 设置 › 通用's switch
+//! open); its menu has 打开 Halo notes, 新建文档, 重启以更新 once a package is ready (update.rs) and
+//! 退出 Halo notes, which with Ctrl+Q is the only way out. 设置 › 通用's switch
 //! (`close_to_tray`, on by default) puts the icon up or takes it down; the first time a window
-//! closes into it a notice says where Quiet went, once.
+//! closes into it a notice says where Halo notes went, once.
 //!
 //! Windows: Shell_NotifyIcon on a hidden window of its own, on the main thread (whose message loop
 //! is GPUI's); a restarted Explorer gets the icon back (`TaskbarCreated`). The installer's
@@ -30,10 +30,10 @@ static UPDATE: AtomicBool = AtomicBool::new(false);
 /// Picked on the icon (from the tray's thread on Linux), for `init`'s loop, and its waker.
 static PICKED: std::sync::Mutex<(Vec<Cmd>, Option<std::task::Waker>)> = std::sync::Mutex::new((Vec::new(), None));
 
-/// Whether this system has a tray Quiet uses.
+/// Whether this system has a tray Halo notes uses.
 pub const SUPPORTED: bool = cfg!(any(windows, target_os = "linux"));
 
-/// Closing the last window leaves Quiet running here (the icon is up and the switch on).
+/// Closing the last window leaves Halo notes running here (the icon is up and the switch on).
 pub fn keeps_running() -> bool { SHOWN.load(Ordering::Acquire) && crate::prefs::prefs().close_to_tray }
 
 fn send(cmd: Cmd) {
@@ -80,7 +80,7 @@ pub fn update_ready(ready: bool) {
     if UPDATE.swap(ready, Ordering::AcqRel) != ready && SHOWN.load(Ordering::Acquire) { imp::refresh() }
 }
 
-/// The last window closed and Quiet stays: the first time, a notice says where it went.
+/// The last window closed and Halo notes stays: the first time, a notice says where it went.
 pub fn left_running(cx: &mut App) {
     let mut p = crate::prefs::prefs();
     if p.tray_hinted { return }
@@ -94,7 +94,7 @@ pub fn left_running(cx: &mut App) {
 pub fn notify(title: &str, body: &str, cx: &mut App) {
     if SHOWN.load(Ordering::Acquire) && imp::notice(title, body) { return }
     #[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
-    cx.show_system_notification(gpui::SystemNotification { tag: "quiet-tray".into(), title: title.to_string().into(), body: body.to_string().into(), actions: vec![] });
+    cx.show_system_notification(gpui::SystemNotification { tag: "halo-tray".into(), title: title.to_string().into(), body: body.to_string().into(), actions: vec![] });
     let _ = cx;
 }
 
@@ -138,10 +138,10 @@ mod imp {
 
     pub fn add() -> bool {
         unsafe {
-            let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance(), lpszClassName: w!("QuietTray"), ..Default::default() };
+            let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance(), lpszClassName: w!("HaloNotesTray"), ..Default::default() };
             RegisterClassW(&class);
             TASKBAR_CREATED.set(RegisterWindowMessageW(w!("TaskbarCreated")));
-            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("QuietTray"), w!("Halo notes"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
+            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("HaloNotesTray"), w!("Halo notes"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
                 Ok(h) => h,
                 Err(e) => { crate::logging::write(&format!("tray: window: {e}")); return false }
             };
@@ -249,7 +249,7 @@ mod imp {
     }
 
     impl ksni::Tray for Tray {
-        fn id(&self) -> String { "quiet-md".into() }
+        fn id(&self) -> String { "halo-notes".into() }
         fn title(&self) -> String { "Halo notes".into() }
         fn icon_pixmap(&self) -> Vec<ksni::Icon> { icons() }
         fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "Halo notes".into(), ..Default::default() } }

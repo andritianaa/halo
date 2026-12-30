@@ -28,7 +28,7 @@ index 200ce9e5e9b80316b986c882ad4890b1629a337e..754a109377800e6d965a30dd7b020a43
 +        let italic = (ct.symbolic_traits() & kCTFontItalicTrait) != 0;
          let fallback_array = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
          for user_fallback in fallbacks.fallback_list() {
--            // quiet.md: look the fallback up by name, as GPUI 0.2 did. A
+-            // Halo notes: look the fallback up by name, as GPUI 0.2 did. A
 -            // family-name + traits descriptor resolves "PingFang SC" to the
 -            // family in PingFang.ttc instead of the system's UI copy, whose
 -            // outlines the app's CJK text was tuned with (see also
@@ -36,14 +36,14 @@ index 200ce9e5e9b80316b986c882ad4890b1629a337e..754a109377800e6d965a30dd7b020a43
              let name = CFString::from(user_fallback.as_str());
 -            let fallback_desc = CTFontDescriptorCreateWithNameAndSize(name.as_concrete_TypeRef(), 0.0);
 +            let fallback_desc = if weight.abs() < 1e-3 && !italic {
-+                // quiet.md: look the fallback up by name for regular upright text,
++                // Halo notes: look the fallback up by name for regular upright text,
 +                // as GPUI 0.2 did. A family-name + traits descriptor resolves
 +                // "PingFang SC" to the family in PingFang.ttc instead of the
 +                // system's UI copy, whose outlines the app's CJK text was tuned
 +                // with (see also fallback-font-identity).
 +                CTFontDescriptorCreateWithNameAndSize(name.as_concrete_TypeRef(), 0.0)
 +            } else {
-+                // quiet.md: carry weight and slant traits to fallback descriptors
++                // Halo notes: carry weight and slant traits to fallback descriptors
 +                // for non-regular or italic faces, so bold Latin fonts fall back
 +                // to Semibold/Bold CJK faces instead of Regular (#743).
 +                let traits_keys = [kCTFontWeightTrait, kCTFontSlantTrait];

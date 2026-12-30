@@ -1,4 +1,4 @@
-//! Launch marks for tools/perf (docs/performance/gate.md): with `QUIET_PERF_MARKS=<file>` every
+//! Launch marks for tools/perf (docs/performance/gate.md): with `HALO_NOTES_PERF_MARKS=<file>` every
 //! [`mark`] and [`Span`] appends a line `mark <what> epoch=<ms since 1970> thread=<name>` (a span:
 //! `span <what> epoch=<start> ms=<length> thread=<name>`) to that file, so a shipped build says
 //! where its start-up went. tools/perf/launch/run.py lines them up with qperf's frames (its log
@@ -10,7 +10,7 @@ use web_time::{Instant, SystemTime, UNIX_EPOCH};
 fn file() -> Option<&'static Mutex<std::fs::File>> {
     static FILE: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
     FILE.get_or_init(|| {
-        let path = std::env::var_os("QUIET_PERF_MARKS")?;
+        let path = std::env::var_os("HALO_NOTES_PERF_MARKS")?;
         std::fs::OpenOptions::new().create(true).append(true).open(path).ok().map(Mutex::new)
     }).as_ref()
 }

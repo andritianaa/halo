@@ -26,4 +26,4 @@ Den Verlauf können Sie auf derselben Seite löschen.
 
 ## Die KI-Abonnements
 
-Wenn Sie Claude oder Codex nutzen, kann Halo anzeigen, wie viel von Ihrem Abonnement noch übrig ist. Verbinden Sie Ihr Konto unter „Organisation“ und dann „KI-Abonnements“.
+Wenn Sie einen KI-Assistenten abonniert haben, kann Halo anzeigen, wie viel von Ihrem Abonnement noch übrig ist. Verbinden Sie Ihr Konto unter „Organisation“ und dann „KI-Abonnements“.

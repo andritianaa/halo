@@ -5,7 +5,7 @@ index f02e30e83ab906adc0c82e7755232cfb15c9f80f..ff6921413472ed0f0077de63395e360c
 --- a/crates/gpui_platform_macos/Cargo.toml
 +++ b/crates/gpui_platform_macos/Cargo.toml
 @@ -42,7 +42,7 @@ gpui_util.workspace = true
- image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # Halo notes: no dds, exr, ff, hdr, qoi or tga (0111)
  itertools.workspace = true
  log.workspace = true
 -objc2.workspace = true
@@ -21,7 +21,7 @@ index 5d06d538fdb5914778f46111ea844ffd3614ad00..925c1cad1fd68c3537bc137ebe2ab404
      }) as *mut AnyObject
  }
  
-+/// quiet.md: an AppKit callback's body, kept from unwinding into AppKit. An Objective-C exception
++/// Halo notes: an AppKit callback's body, kept from unwinding into AppKit. An Objective-C exception
 +/// (a private selector AppKit no longer answers, #688) or a Rust panic meeting the `extern "C"`
 +/// frame aborts the app; caught here, it is logged (a panic by the panic hook as well) and the
 +/// event or frame dropped.

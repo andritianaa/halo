@@ -23,7 +23,7 @@ pub const MAX_JBIG2_PIXELS: u64 = 1 << 28;
 /// [`MAX_JBIG2_PIXELS`] ([`CodecError::Unsupported`], or `Corrupt` from the decoder, which has the
 /// same cap and can refuse the page first).
 ///
-/// quiet: on the released hayro-jbig2 0.5, which counts memory, not steps: `work` pays for the bytes
+/// halo: on the released hayro-jbig2 0.5, which counts memory, not steps: `work` pays for the bytes
 /// read and the page's pixels, a byte of pixels a step, and the decoder may hold at most 256 MB.
 pub fn decode_jbig2_within(data: &[u8], globals: Option<&[u8]>, columns: u32, rows: u32, max: usize, work: &mut u64) -> Result<Vec<u8>, CodecError> {
     if rows == 0 {

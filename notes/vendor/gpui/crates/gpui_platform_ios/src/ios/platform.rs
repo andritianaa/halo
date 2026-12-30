@@ -340,14 +340,14 @@ impl Platform for IosPlatform {
         false
     }
 
-    // quiet.md: the Files app is iOS's file manager. It opens at a folder
+    // Halo notes: the Files app is iOS's file manager. It opens at a folder
     // through `shareddocuments:`, the scheme Files registers for it.
     fn reveal_path(&self, path: &Path) {
         let folder = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
         super::system::open_in_files(folder);
     }
 
-    // quiet.md: a folder opens in Files; a file goes to the share sheet
+    // Halo notes: a folder opens in Files; a file goes to the share sheet
     // (`UIActivityViewController`), from which it is opened in or sent to
     // another app.
     fn open_with_system(&self, path: &Path) {
@@ -442,7 +442,7 @@ impl Platform for IosPlatform {
 
     fn read_from_clipboard(&self) -> Option<ClipboardItem> {
         let pasteboard = UIPasteboard::generalPasteboard();
-        // quiet.md: what the system's 粘贴 just read (`allow_paste`), while the pasteboard is
+        // Halo notes: what the system's 粘贴 just read (`allow_paste`), while the pasteboard is
         // unchanged: reading it again here would ask "允许粘贴". changeCount doesn't read.
         let count = unsafe { pasteboard.changeCount() };
         if let Some(text) = ALLOWED_PASTE.with(|p| p.borrow().as_ref().filter(|(c, _)| *c == count).map(|(_, t)| t.clone())) {
@@ -536,11 +536,11 @@ impl SFSafariViewController {
 }
 
 thread_local! {
-    // quiet.md: the pasteboard's text as the system's 粘贴 read it, with its changeCount.
+    // Halo notes: the pasteboard's text as the system's 粘贴 read it, with its changeCount.
     static ALLOWED_PASTE: std::cell::RefCell<Option<(isize, String)>> = const { std::cell::RefCell::new(None) };
 }
 
-/// quiet.md: keeps what `paste:` read (a read the system allows without asking) for
+/// Halo notes: keeps what `paste:` read (a read the system allows without asking) for
 /// `read_from_clipboard`, as long as the pasteboard's changeCount stays `count`.
 pub(super) fn allow_paste(count: isize, text: String) {
     ALLOWED_PASTE.with(|p| *p.borrow_mut() = Some((count, text)));

@@ -1,12 +1,12 @@
-quiet.md #23: wrap Korean by word
+Halo notes #23: wrap Korean by word
 
 Upstream finds line breaks with UAX #14 (icu_segmenter), which already keeps
 Chinese closing punctuation off the start of a line and opening punctuation
 off the end (what patch #4 did) and keeps Hebrew/Arabic words whole (#31).
 It allows a break between any two Hangul syllables, though; Korean puts
 spaces between words, so drop the break opportunities inside a run of Hangul
-and letters ("Quiet.md를"). A word longer than the line still breaks between
-characters. test_break_indices_quiet_md covers the rules.
+and letters ("Halo.md를"). A word longer than the line still breaks between
+characters. test_break_indices_halo_notes covers the rules.
 
 diff --git a/crates/gpui/src/text_system/line_wrapper.rs b/crates/gpui/src/text_system/line_wrapper.rs
 index d66919a669d3176745e4d2aaf84ef67533442f74..6b25b3a21069284ab2f60baacf8b673da700c6b0 100644
@@ -19,8 +19,8 @@ index d66919a669d3176745e4d2aaf84ef67533442f74..6b25b3a21069284ab2f60baacf8b673d
 +            .filter(move |&ix| !Self::inside_hangul_word(text, ix))
 +    }
 +
-+    /// quiet.md: Korean puts spaces between words, so it wraps by word (어절)
-+    /// like Latin: no break inside a run of Hangul and letters ("Quiet.md를").
++    /// Halo notes: Korean puts spaces between words, so it wraps by word (어절)
++    /// like Latin: no break inside a run of Hangul and letters ("Halo.md를").
 +    /// UAX #14 allows one between any two Hangul syllables. A word longer than
 +    /// the line still breaks between characters.
 +    fn inside_hangul_word(text: &str, ix: usize) -> bool {
@@ -42,15 +42,15 @@ index d66919a669d3176745e4d2aaf84ef67533442f74..6b25b3a21069284ab2f60baacf8b673d
          );
      }
  
-+    // quiet.md: Korean wraps by word; Chinese by character, keeping closing
++    // Halo notes: Korean wraps by word; Chinese by character, keeping closing
 +    // punctuation with what precedes it; right-to-left words stay whole.
 +    #[test]
-+    fn test_break_indices_quiet_md() {
++    fn test_break_indices_halo_notes() {
 +        let breaks = |text: &str| -> Vec<usize> {
 +            LineWrapper::break_indices(text).filter(|&ix| ix > 0 && ix < text.len()).collect()
 +        };
 +        assert_eq!(breaks("한국어 문서를 편집합니다"), ["한국어 ".len(), "한국어 문서를 ".len()]);
-+        assert_eq!(breaks("Quiet.md를 써요"), ["Quiet.md를 ".len()]);
++        assert_eq!(breaks("Halo.md를 써요"), ["Halo.md를 ".len()]);
 +        assert_eq!(breaks("ㅋㅋㅋ 좋아요"), ["ㅋㅋㅋ ".len()]);
 +        assert_eq!(breaks("你好世界"), [3, 6, 9]);
 +        assert_eq!(breaks("中文。한국어"), [3, "中文。".len()]);

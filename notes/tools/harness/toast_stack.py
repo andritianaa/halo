@@ -1,7 +1,7 @@
 """Toasts as a component (design::toast), in the 组件库's 提示 page, light and dark.
 
 Build with --release --features devtools, then run this file. FDL_BIN selects another build. The
-panel opens alone (QUIET_MD_COMPONENTS); every screenshot stays in a temporary directory, printed
+panel opens alone (HALO_NOTES_COMPONENTS); every screenshot stays in a temporary directory, printed
 at the end. Requires Pillow.
 
 Checks, in each look: three toasts at once stack (the two behind peek out under the front one),
@@ -23,7 +23,7 @@ from PIL import Image, ImageChops
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-toast-stack-")
+work = scratch_dir("halo-toast-stack-")
 W, H = 1400, 900
 PAGE = "click 31 318\nwait 500\n"          # 提示 in the panel's list
 LOOK = {"light": "click 1237 26\nwait 300\n", "dark": "click 1283 26\nwait 300\n"}
@@ -40,7 +40,7 @@ def run(name, steps, lib=None):
     if lib is None:
         lib = work / "lib"
         lib.mkdir(exist_ok=True)
-        env["QUIET_MD_COMPONENTS"] = "1"
+        env["HALO_NOTES_COMPONENTS"] = "1"
     subprocess.run([sys.executable, str(here / "run.py"), str(work / (name + ".txt")), str(lib), str(out)], env=env, check=True, timeout=180)
     return out
 
@@ -89,8 +89,8 @@ def case(look):
 
 def case_reading():
     lib = work / "reading-src"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (lib / "Page.xml").write_text("<title>Page</title>\n<p>one</p>\n<p>two</p>\n")
     # 阅读模式 from the "…" menu; four keys typed; the front toast's 开始编辑 (its right end)
     steps = PARK + "row Page\nwait 800\nshot base\n" + f"click {W - 25} 24\nwait 400\nrow 阅读模式\nwait 400\nkey escape\nwait 300\n"

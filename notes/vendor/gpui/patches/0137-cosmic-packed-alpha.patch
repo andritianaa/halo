@@ -8,7 +8,7 @@ index 5aef30847204444e04c94fda5de15137e1c3de1e..fc76d5a517f9f99e5cb2df5a95244a13
      }
  }
  
-+// quiet.md: swash 0.2.10 decodes packed alpha rows with chunks(0) on zero-width
++// Halo notes: swash 0.2.10 decodes packed alpha rows with chunks(0) on zero-width
 +// glyphs (e.g. a space in SimSun). Keep exact strikes for byte-aligned glyphs.
 +fn safe_alpha_depth(depth: u8) -> bool {
 +    depth >= 8

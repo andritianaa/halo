@@ -8,7 +8,7 @@ index 9a69de73ffafae4f71b9b6ba887cfbae018727fb..701d9361a2a34f953ce6bb926bc260e5
                      .take_while(|(old_unit, new_unit)| old_unit == new_unit)
                      .count()
              });
-+            // quiet.md: Shared text inside the pre-edit selection is still
++            // Halo notes: Shared text inside the pre-edit selection is still
 +            // part of a replacement. Only trim an unchanged prefix before it.
 +            let (element_selection_start, element_selection_end) =
 +                this.ime_mirror.stored_selection();

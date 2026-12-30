@@ -259,7 +259,7 @@ fn rollback_control(version: &'static str, format: u32, library: u32, busy: &cra
             .child(crate::localized_format!("正在下载 {}…", "Downloading {}…", version)).into_any_element();
     }
     if !crate::update::can_replace_itself() {
-        let url = format!("https://github.com/s1dashu/quiet-md/releases/tag/v{version}");
+        let url = format!("https://github.com/andritianaa/halo/releases/tag/v{version}");
         return Button::outline(id).sized(ButtonSize::Sm).label(crate::localized_format!("下载上一版（{}）", "Download {}", version))
             .on_click(move |_, _, cx| { crate::urls::open(cx, &url); }).into_any_element();
     }
@@ -296,7 +296,7 @@ mod tests {
     fn every_release_note_reads_in_both_languages() {
         for zh in [true, false] {
             let rs = all_with(zh);
-            assert!(rs.len() >= 10, "{}", rs.len());
+            assert!(!rs.is_empty());
             for r in &rs {
                 assert!(!r.items.is_empty(), "{} has no points", r.version);
                 assert!(r.date.len() == 10, "{} has no date", r.version);

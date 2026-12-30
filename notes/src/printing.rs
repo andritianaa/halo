@@ -272,7 +272,7 @@ pub(crate) mod native {
         let print = matches!(job, Job::Print);
         let fail = || crate::l10n::text(if print { "打印失败，请重试" } else { "导出失败，请重试" }).to_string();
         let id = uuid::Uuid::new_v4();
-        let temp = |s: &str| fdl_core::vfs::temp_dir().join(format!("quiet-md-print-{id}-{s}.pdf"));
+        let temp = |s: &str| fdl_core::vfs::temp_dir().join(format!("halo-notes-print-{id}-{s}.pdf"));
         let (bare, numbered) = (temp("bare"), temp("numbered"));
         let to = match &job { Job::Pdf(path) => path.clone(), Job::Print => numbered.clone() };
         let res = match lay_out(html, title.clone(), Job::Pdf(bare.clone()), ns_view, cx).await {
@@ -433,7 +433,7 @@ pub(crate) mod native {
 
         #[test]
         fn every_page_gets_its_number_and_keeps_its_size_and_links() {
-            let dir = std::env::temp_dir().join(format!("quiet-number-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("halo-number-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let (bare, numbered) = (dir.join("页 a.pdf"), dir.join("页 b.pdf"));
             let sheet = rect(0., 0., PAPER.0, PAPER.1);
@@ -474,7 +474,7 @@ pub(crate) mod native {
         /// Sheets of different sizes each keep theirs, the number in the middle of its own; a file that is there is written over.
         #[test]
         fn sheets_of_any_size_are_numbered() {
-            let dir = std::env::temp_dir().join(format!("quiet-number-sizes-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("halo-number-sizes-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let (bare, numbered) = (dir.join("a.pdf"), dir.join("b.pdf"));
             let sheets = [(PAPER.1, PAPER.0), (612., 792.), (300., 400.)];
@@ -659,7 +659,7 @@ pub(crate) mod webview2 {
             },
             Job::Pdf(_) => None,
         };
-        let page = fdl_core::vfs::temp_dir().join(format!("quiet-md-print-{}.html", uuid::Uuid::new_v4()));
+        let page = fdl_core::vfs::temp_dir().join(format!("halo-notes-print-{}.html", uuid::Uuid::new_v4()));
         let path = page.clone();
         cx.background_executor().spawn(async move {
             let file = std::fs::File::create_new(&path)?;

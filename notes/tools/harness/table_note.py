@@ -22,7 +22,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-table-note-")
+work = scratch_dir("halo-table-note-")
 source = work / "source"
 (source / "docs").mkdir(parents=True)
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
@@ -36,7 +36,7 @@ db.executescript("""CREATE TABLE "书单" ("书名" TEXT, "作者" TEXT); INSERT
 db.executescript("""CREATE TABLE _tables (id INTEGER PRIMARY KEY, name TEXT, position INTEGER, next_auto INTEGER);
 CREATE TABLE _fields (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, options TEXT, description TEXT);
 CREATE TABLE _views (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, config TEXT);
-CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO _meta VALUES ('format', '2'), ('app', 'Quiet.md');""")
+CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO _meta VALUES ('format', '2'), ('app', 'Halo.md');""")
 db.commit()
 db.close()
 
@@ -90,19 +90,19 @@ def cells(lib):
 
 def notes(lib):
     """The documents of the library, by their paths from its top."""
-    return sorted(str(p.relative_to(lib)) for p in lib.rglob("*.xml") if ".quiet" not in p.parts)
+    return sorted(str(p.relative_to(lib)) for p in lib.rglob("*.xml") if ".halo" not in p.parts)
 
 
 def trashed(lib):
     """The titles of the documents in the 回收站 (kept there under their ids)."""
-    return sorted(p.read_text().split("</title>")[0].removeprefix("<title>") for p in (lib / ".quiet" / "trash").rglob("*.xml"))
+    return sorted(p.read_text().split("</title>")[0].removeprefix("<title>") for p in (lib / ".halo" / "trash").rglob("*.xml"))
 
 
-# the 笔记 column, added with the CLI (`quiet table field add`) in the library as the app first
+# the 笔记 column, added with the CLI (`halo-note --cli table field add`) in the library as the app first
 # writes it (the field settings' type list doesn't scroll to 笔记 under a scripted wheel)
 source = run("column", OPEN, source)
-cli = Path(os.environ.get("FDL_BIN") or here.parent.parent / "target" / "release" / "quiet_md").with_name("quiet")
-subprocess.run([str(cli), "table", "field", "add", "书单", "读书笔记", "--type", "note", "--after", "作者"], env=dict(os.environ, QUIET_MD_HOME=str(source)), check=True, capture_output=True)
+cli = Path(os.environ.get("FDL_BIN") or here.parent.parent / "target" / "release" / "halo_notes").with_name("halo-note-cli")
+subprocess.run([str(cli), "table", "field", "add", "书单", "读书笔记", "--type", "note", "--after", "作者"], env=dict(os.environ, HALO_NOTES_HOME=str(source)), check=True, capture_output=True)
 
 # 0. an empty cell opened: the picker, and nothing made by Esc or a click away; F2 then Enter makes one
 stray = run("stray", OPEN + f"""dclick {NOTE_1}

@@ -90,7 +90,7 @@ mod tests {
         assert_eq!(read("םלוע םולש"), "שלום עולם");
         // a number and a Latin word inside keep their own order
         assert_eq!(read("12.5% הנחה".chars().rev().collect::<String>().replace("%5.21", "12.5%").as_str()), "12.5% הנחה");
-        assert_eq!(read("ףוס Quiet הלחתה"), "התחלה Quiet סוף");
+        assert_eq!(read("ףוס Halo notes הלחתה"), "התחלה Halo notes סוף");
         // a Hebrew word in an English line
         assert_eq!(read("the word םולש means"), "the word שלום means");
     }

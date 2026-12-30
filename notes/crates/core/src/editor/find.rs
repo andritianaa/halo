@@ -1,6 +1,6 @@
 //! 查找和替换's matching: hits of a query (plain, case-insensitive; or a regular
 //! expression) in a line's text, and what replaces them. The app's find box and
-//! `quiet replace-text` both go through here.
+//! `halo-note --cli replace-text` both go through here.
 
 use crate::editor::core::{Core, EditKind, TITLE};
 use crate::model::*;

@@ -2,7 +2,7 @@
 """The performance gate (docs/performance/gate.md): launch, idle, memory and frame time of shipped
 builds, measured the same way for every version, and compared with a baseline.
 
-    python3 tools/perf/suite.py run --fixtures <dir> --out <dir> --app main=<Quiet.app> [--app 0.2.13=<app>] [--set full|nightly]
+    python3 tools/perf/suite.py run --fixtures <dir> --out <dir> --app main=<Halo notes.app> [--app 0.2.13=<app>] [--set full|nightly]
     python3 tools/perf/suite.py summary <out>                  # <out>/summary.json and a table: medians per build
     python3 tools/perf/suite.py gate <out> --build main [--baseline tools/perf/baseline.json] [--update]
 

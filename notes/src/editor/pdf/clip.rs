@@ -1,4 +1,4 @@
-//! What is picked on a page, copied, cut, put down again and made twice (`quiet_pdf::clip` does it to
+//! What is picked on a page, copied, cut, put down again and made twice (`halo_pdf::clip` does it to
 //! the file); a picture or words from another app put on a page; and the menu a right click on any of it
 //! opens. Several can be picked, all on one page, with ⇧ or ⌘, by a box drawn around them, or with ⌘A.
 
@@ -11,9 +11,9 @@ use crate::design::tooltip::{TipExt, TipSide};
 use crate::design::{Button, MenuItem, MenuSeparator, Popover, Toolbar};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::Rect;
-use quiet_pdf::clip::Thing;
-use quiet_pdf::edit::{Alter, Edit, Image, Look, Paragraph, Pt, Shape, Type};
+use halo_pdf::Rect;
+use halo_pdf::clip::Thing;
+use halo_pdf::edit::{Alter, Edit, Image, Look, Paragraph, Pt, Shape, Type};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;

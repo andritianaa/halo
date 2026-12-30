@@ -2802,7 +2802,7 @@ mod tests {
                     if reply.is_empty() { held.push(c) }
                 }
             });
-            let dir = fdl_core::vfs::TestDir::new("quiet-fetch");
+            let dir = fdl_core::vfs::TestDir::new("halo-fetch");
             let cache = dir.join("cache");
             let start = std::time::Instant::now();
             assert!(!super::fetch(&url, &cache.join("a.png"), &[Some("http://a.b/".into()), None], std::time::Duration::from_secs(2)));
@@ -2819,7 +2819,7 @@ mod tests {
         assert!(super::downloaded_picture(&png));
         assert!(super::downloaded_picture(b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>"));
         assert!(!super::downloaded_picture(b"<html><body>404 Not Found</body></html>"));
-        let dir = fdl_core::vfs::TestDir::new("quiet-fetch-ip");
+        let dir = fdl_core::vfs::TestDir::new("halo-fetch-ip");
         assert!(!super::download_in_process("http://127.0.0.1:9/a.png", &dir.join("c/a"), None));
     }
 
@@ -2852,7 +2852,7 @@ mod tests {
 
     #[test]
     fn remote_gif_keeps_frames_without_an_extension() {
-        let dir = fdl_core::vfs::TestDir::new("quiet-gif");
+        let dir = fdl_core::vfs::TestDir::new("halo-gif");
         let file = dir.join(super::remote_name("https://example.org/pic?id=1"));
         let mut bytes = vec![];
         {
@@ -2882,7 +2882,7 @@ mod tests {
         // The still files' own image chunk (after RIFF, size, WEBP), framed.
         let frame = |f: &[u8], ms: u32| chunk(b"ANMF", &[u24(0), u24(0), u24(39), u24(19), u24(ms), vec![0], f[12..].to_vec()].concat());
         let body = [b"WEBP".to_vec(), chunk(b"VP8X", &[vec![0x12, 0, 0, 0], u24(39), u24(19)].concat()), chunk(b"ANIM", &[0; 6]), frame(&red, 80), frame(&blue, 200)].concat();
-        let dir = fdl_core::vfs::TestDir::new("quiet-webp");
+        let dir = fdl_core::vfs::TestDir::new("halo-webp");
         let (moving, one) = (dir.join("a.webp"), dir.join("b.webp"));
         std::fs::write(&moving, chunk(b"RIFF", &body)).unwrap();
         std::fs::write(&one, &red).unwrap();
@@ -2902,7 +2902,7 @@ mod tests {
     fn svg_pictures_come_in_as_sharp_pngs() {
         use base64::Engine;
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60"><rect width="120" height="60" fill="#3b82f6"/><circle cx="30" cy="30" r="20" fill="#fff"/></svg>"##;
-        let dir = fdl_core::vfs::TestDir::new("quiet-svg");
+        let dir = fdl_core::vfs::TestDir::new("halo-svg");
         let assets = dir.join(".assets");
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("logo.svg");
@@ -3151,7 +3151,7 @@ mod tests {
         #[cfg(unix)]
         assert_eq!(local_file("file:///tmp/a%20b.png"), Some(std::path::PathBuf::from("/tmp/a b.png")));
         // Obsidian's `?lastModify=…`: off when only the name without it is a file.
-        let dir = fdl_core::vfs::TestDir::new("quiet-query");
+        let dir = fdl_core::vfs::TestDir::new("halo-query");
         std::fs::create_dir_all(&dir).unwrap();
         let pic = dir.join("fig 1.png");
         std::fs::write(&pic, b"png").unwrap();

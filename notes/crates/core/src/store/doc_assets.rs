@@ -114,7 +114,7 @@ impl Store {
         Ok(())
     }
 
-    /// The trashed page `id`'s own folder in the 回收站 (`.quiet/trash/<id>.assets`).
+    /// The trashed page `id`'s own folder in the 回收站 (`.halo/trash/<id>.assets`).
     pub(super) fn trashed_own_dir(&self, id: &str) -> PathBuf { self.internal().join("trash").join(format!("{id}.assets")) }
 
     /// Page `id`, gone to the 回收站, takes its own folder `own` (`own_dir_of` before it went) along:
@@ -305,7 +305,7 @@ mod tests {
     fn shown(s: &Store, id: &str) -> Vec<PathBuf> { s.load(id).unwrap().asset_sources().iter().map(PathBuf::from).collect() }
     fn text(s: &Store, id: &str) -> String { crate::vfs::read_to_string(s.path(id)).unwrap() }
     /// Whether page `id`'s file names picture `src` (absolute) where it is, as its format writes a
-    /// path (a Quiet document from the library, Markdown from itself): not found only by looking
+    /// path (a Halo notes document from the library, Markdown from itself): not found only by looking
     /// in its own folder instead (`own_file_instead`).
     fn names_it(s: &Store, id: &str, src: &Path) -> bool {
         let Ok(rel) = src.strip_prefix(&s.top_dir) else { return false };
@@ -335,7 +335,7 @@ mod tests {
     }
 
     /// The window's way, as found on 0.2.14's release run: a page's picture saved after a listing
-    /// was cached, Quiet opened again (that cache read back), listed on a writer and taken over
+    /// was cached, Halo notes opened again (that cache read back), listed on a writer and taken over
     /// (`adopt`), and each sidebar change made by a writer of its own and taken over too. The
     /// own folder goes along each time: renamed, moved into a folder, into another top-level
     /// folder, to the 回收站 and back, and gone when the 回收站 is emptied.

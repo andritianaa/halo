@@ -22,7 +22,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-typewriter-")
+work = scratch_dir("halo-typewriter-")
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 W, H = 1200, 850
 LINE = 30  # a body line is about 26px; the middle may be off by up to half of one

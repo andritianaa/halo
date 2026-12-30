@@ -9,7 +9,7 @@ index 31b9c708e7f62c4280576b4839bf630678092519..84887d55d96248cba96ce92a5cca6179
                      }
  
 -                    default_fallback_selection(ch, fonts, db)
-+                    // quiet.md: never macOS's LastResort, which has a box for every
++                    // Halo notes: never macOS's LastResort, which has a box for every
 +                    // code point. By face order it came before Apple Color Emoji for
 +                    // pictographs such as 🖥, and once in the text's font list it
 +                    // drew every later character (CJK included) as a box too. With

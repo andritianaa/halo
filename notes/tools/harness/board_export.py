@@ -30,7 +30,7 @@ import zlib
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-work = Path(os.environ.get("BOARD_EXPORT_OUT") or tempfile.mkdtemp(prefix="quiet-board-export-"))
+work = Path(os.environ.get("BOARD_EXPORT_OUT") or tempfile.mkdtemp(prefix="halo-board-export-"))
 work.mkdir(parents=True, exist_ok=True)
 fixture = repo / "crates/core/tests/fixtures/board/excalidraw-com.excalidraw"
 png, svg, embedded, scene, clip = (work / n for n in ("out.png", "out.svg", "embedded.svg", "scene.excalidraw", "clip.json"))

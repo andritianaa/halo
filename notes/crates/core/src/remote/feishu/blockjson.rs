@@ -10,7 +10,7 @@
 //! and folding, a numbered heading, a column's width past whole percent,
 //! `language` for some languages (`enums::LANGUAGES`, †), and what `docs_ai` reads as more than
 //! `undefined` (a bookmark). Boards, sheets, bitables and blocks it has no number for are read as
-//! raw blocks Quiet keeps as they are (`<whiteboard token>`, `<sheet token>`, `<bitable token>`,
+//! raw blocks Halo notes keeps as they are (`<whiteboard token>`, `<sheet token>`, `<bitable token>`,
 //! `<undefined block-type>`); a file as `<file token name>`, which L3 turns into an attachment.
 
 use super::enums::{self, Palette};
@@ -59,7 +59,7 @@ fn field(t: u64) -> &'static str {
 // ------------------------------------------------------------------ reading
 
 /// A document's blocks as `GET /docx/v1/documents/:id/blocks` lists them (every page followed;
-/// the page block among them) read as Quiet's, with Feishu's block ids by path.
+/// the page block among them) read as Halo notes's, with Feishu's block ids by path.
 pub fn from_blocks(items: &[Value]) -> anyhow::Result<(Document, BlockIds)> { super::lens::from_feishu(&to_xml(items)?) }
 
 /// The same blocks as Feishu XML with ids, as `docs_ai` would give them.

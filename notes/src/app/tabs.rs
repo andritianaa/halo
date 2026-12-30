@@ -418,7 +418,7 @@ impl Workspace {
     }
 
     /// Each frame: another page in the same tab is written down too (#692) — only the tabs' own changes were,
-    /// so a Quiet ended without 退出 came back on the page the tab had first shown.
+    /// so a Halo notes ended without 退出 came back on the page the tab had first shown.
     pub(crate) fn note_shown(&mut self, cx: &mut Context<Self>) {
         if self.tabs.window_closed || self.starting() { return }
         let now = self.saved_target_now();

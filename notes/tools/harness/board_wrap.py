@@ -26,7 +26,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_WRAP_OUT") or tempfile.mkdtemp(prefix="quiet-board-wrap-"))
+work = Path(os.environ.get("BOARD_WRAP_OUT") or tempfile.mkdtemp(prefix="halo-board-wrap-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`), the sidebar closed first. The ellipse's

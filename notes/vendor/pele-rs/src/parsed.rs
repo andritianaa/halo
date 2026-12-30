@@ -136,7 +136,7 @@ impl ParsedDiagram {
     pub fn source(&self) -> &str {
         &self.source
     }
-    /// A flowchart's nodes, edges and subgraphs as parsed (Quiet: local change, see README.md).
+    /// A flowchart's nodes, edges and subgraphs as parsed (Halo notes: local change, see README.md).
     pub fn flowchart(&self) -> Option<crate::FlowchartModel> {
         self.model.flowchart()
     }

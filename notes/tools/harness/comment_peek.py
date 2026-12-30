@@ -16,7 +16,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-comment-peek-")
+work = scratch_dir("halo-comment-peek-")
 DOC = """<title>计划</title>
 <p>进度落后两周，需要<span comment-ids="cpeek0000001">协调法务</span>尽快回复，否则十二月的发布要推迟。</p>
 <p>第二段没有评论。</p>
@@ -30,8 +30,8 @@ DOC = """<title>计划</title>
 
 def run(name, pane, steps):
     source = work / f"{name}-source"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps({"language": "zh", "comment_pane": pane, "appearance": os.environ.get("APPEARANCE", "")}))
+    (source / ".halo").mkdir(parents=True)
+    (source / ".halo" / "preferences.json").write_text(json.dumps({"language": "zh", "comment_pane": pane, "appearance": os.environ.get("APPEARANCE", "")}))
     (source / "计划.xml").write_text(DOC)
     script = work / f"{name}.txt"
     script.write_text("\n".join(["resize 1440 900", "wait 1500", "row 计划", "wait 900", "move 700 860", "wait 400", *steps, "quit", ""]))

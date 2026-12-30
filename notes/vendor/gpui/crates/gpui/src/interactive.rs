@@ -538,7 +538,7 @@ pub struct ScrollEvent {
 }
 
 impl ScrollEvent {
-    /// quiet.md: the delta as scrolling containers take it. A mouse wheel
+    /// Halo notes: the delta as scrolling containers take it. A mouse wheel
     /// turned with shift held scrolls sideways, as in browsers and Finder:
     /// the platform reports its lines as vertical, so a wide table never
     /// moved and the page scrolled instead (user report, 2026-12-20). A
@@ -566,7 +566,7 @@ pub enum ScrollSource {
     /// A pan of a finger on a touchscreen, recognized by GPUI, including the
     /// momentum GPUI synthesizes after the finger lifts.
     Touch,
-    /// Quiet: a pointing device whose platform reports lines but moves in finer steps than a
+    /// Halo notes: a pointing device whose platform reports lines but moves in finer steps than a
     /// wheel's notch (a Windows precision touchpad or high-resolution wheel, an X11 touchpad):
     /// `Pointer` in all else, but its lines don't glide (`Window::glide_wheel`).
     FinePointer,

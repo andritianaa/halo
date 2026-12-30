@@ -234,7 +234,7 @@ pub(crate) fn components(doc: &Document, s: &Stream) -> Option<usize> {
     })
 }
 
-/// quiet: draws an image's colours as the host's reader does, `w` × `h` pixels of RGB. PdfCraft
+/// halo: draws an image's colours as the host's reader does, `w` × `h` pixels of RGB. PdfCraft
 /// removes an image it can't decode whole, a scanned page for one word on it; these it asks for.
 pub type Draw = fn(&Document, &Stream, usize, usize) -> Option<Vec<u8>>;
 static DRAW: std::sync::OnceLock<Draw> = std::sync::OnceLock::new();
@@ -304,7 +304,7 @@ fn names_lossy(s: &Stream) -> bool {
     last.is_some_and(|n| matches!(n, b"DCTDecode" | b"DCT" | b"JPXDecode"))
 }
 
-/// quiet: cleared samples of what was a photograph, as one again where that is smaller: stored
+/// halo: cleared samples of what was a photograph, as one again where that is smaller: stored
 /// plain, one word gone would make a scanned page ten times as large. Black before it is coded, so
 /// nothing of what was there is in the code.
 fn photo(plain: Stream, data: &[u8], w: usize, h: usize, ncomp: usize) -> Stream {

@@ -64,7 +64,7 @@ pub mod view;
 /// What an editor asks of the window it is in, which it doesn't hold (`app::editor_host`, given
 /// at the start): a board's link out followed there, and the document the window shows.
 pub struct Host {
-    /// `quietmd://`, or relative to the window's document.
+    /// `halonotes://`, or relative to the window's document.
     pub open_link: fn(gpui::AnyWindowHandle, String, &mut gpui::App),
     pub current: fn(gpui::AnyWindowHandle, &gpui::App) -> Option<String>,
 }

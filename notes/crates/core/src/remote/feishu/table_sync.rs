@@ -5,18 +5,18 @@
 //! 1. tables matched through the links in [`BaseState`] (new ones made on the other side, a
 //!    table deleted on one side and untouched on the other deleted there too, edited: kept);
 //! 2. fields of each table three-way: names, type and settings (the side that changed wins; both:
-//!    Quiet's), new ones across, deletions as for tables; select options keep their ids through
+//!    Halo notes's), new ones across, deletions as for tables; select options keep their ids through
 //!    renames (`FieldLink::options`);
 //! 3. records paired by id (new on either side made on the other first, so links can name them),
 //!    then each cell three-way against the base in a form both sides read alike
 //!    ([`bitable::Canon`]): one side changed, it wins; both changed alike, nothing to do; both
-//!    differently, the cell is a [`CellConflict`]: Quiet keeps its own, Feishu keeps its own, the
+//!    differently, the cell is a [`CellConflict`]: Halo notes keeps its own, Feishu keeps its own, the
 //!    base stays, so it comes back each round until [`resolve`]d or edited alike. A record deleted
 //!    on one side and edited on the other comes back; deleted and untouched, it goes;
 //! 4. views best effort: name, kind, hidden fields and 筛选 (Feishu's API has no sort, group or
-//!    colour rules: those stay Quiet's and are listed as lost).
+//!    colour rules: those stay Halo notes's and are listed as lost).
 //!
-//! What Feishu computes (公式, 查找引用, 创建人…) comes down only; what Quiet computes from the
+//! What Feishu computes (公式, 查找引用, 创建人…) comes down only; what Halo notes computes from the
 //! cells (a formula it could read, created/modified time, 自动编号) doesn't cross at all. A table
 //! whose revision on Feishu and content here are both as the last round left them is skipped
 //! without reading its records.
@@ -142,7 +142,7 @@ pub fn save_state(dir: &Path, st: &BaseState) -> Result<()> {
 pub struct Options {
     /// Wall-clock milliseconds now.
     pub now: i64,
-    /// Milliseconds east of UTC Feishu's times are shown in: Quiet's dates are wall-clock.
+    /// Milliseconds east of UTC Feishu's times are shown in: Halo notes's dates are wall-clock.
     pub offset_ms: i64,
     /// Only take Feishu's changes (a table the person may only read).
     pub pull_only: bool,
@@ -277,7 +277,7 @@ impl Cells for CellCx<'_> {
 struct There { table: BTable, fields: Vec<BField>, records: Vec<BRecord>, views: Vec<BView> }
 
 /// One table's round, between the phases. A field whose type changed takes the cells of the side
-/// that changed it (`here_wins`: Quiet's, `there_wins`: Feishu's conversion).
+/// that changed it (`here_wins`: Halo notes's, `there_wins`: Feishu's conversion).
 struct Work { link: usize, there: There, skip: bool, here_wins: HashSet<FieldId>, there_wins: HashSet<FieldId> }
 
 fn apply(base: &mut Base, out: &mut Outcome, op: BaseOp) -> bool { !base.apply(op, &mut out.dirty).is_empty() }
@@ -652,7 +652,7 @@ fn theirs_of(rec: &BRecord, l: &TableLink, there: &[BField], local: &Table, cx: 
         if f.ty == FieldType::Attachment && !assets { continue }
         let pull_only = matches!(b.ty, bitable::ty::FORMULA | bitable::ty::LOOKUP | bitable::ty::LOCATION | bitable::ty::GROUP | bitable::ty::CREATED_USER | bitable::ty::MODIFIED_USER)
             || (b.ty == bitable::ty::LINK || b.ty == bitable::ty::DUPLEX) && f.ty != FieldType::Link;
-        // what Quiet computes itself doesn't cross
+        // what Halo notes computes itself doesn't cross
         if f.ty.computed() { continue }
         let v = rec.fields.get(&b.field_name).cloned().unwrap_or(Json::Null);
         out.insert(f.id, (cell_in(b, f.ty, &v, cx), pull_only));
@@ -675,7 +675,7 @@ fn pair_round(fb: &dyn FeishuBase, app: &str, base: &mut Base, st: &mut BaseStat
     let mut drop_there = vec![];
     let mut drop_here = vec![];
     // a stand-in for cells while pairing: changed-ness only, no files fetched
-    let mut quiet = Quiet { offset: o.offset_ms };
+    let mut quiet = Halo { offset: o.offset_ms };
     recs.retain(|rid, rl| {
         match (here.contains(&rl.local), there.get(rid.as_str())) {
             (true, Some(_)) => true,
@@ -733,8 +733,8 @@ fn pair_round(fb: &dyn FeishuBase, app: &str, base: &mut Base, st: &mut BaseStat
 }
 
 /// [`Cells`] that fetches nothing: for telling whether a record changed while pairing.
-struct Quiet { offset: i64 }
-impl Cells for Quiet {
+struct Halo { offset: i64 }
+impl Cells for Halo {
     fn record_in(&self, _: &str, _: &str) -> Option<u64> { None }
     fn record_out(&self, _: u64, _: u64) -> Option<String> { None }
     fn person_id(&self, _: &str) -> Option<String> { None }

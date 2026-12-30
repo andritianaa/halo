@@ -547,7 +547,7 @@ mod native {
     impl ShareFile {
         pub(super) fn write(a: &HtmlBlock) -> std::io::Result<Self> {
             use std::os::unix::fs::DirBuilderExt;
-            let dir = std::env::temp_dir().join(format!("quiet-html-{}", uuid::Uuid::new_v4()));
+            let dir = std::env::temp_dir().join(format!("halo-html-{}", uuid::Uuid::new_v4()));
             std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
             let file = Self(dir.join(a.filename()));
             std::fs::write(&file.0, a.source.as_bytes())?;
@@ -592,7 +592,7 @@ mod native {
         }
     }
 
-    // Only Quiet's isolated WebKit world can reach this handler. The widget cannot invoke it from its own world.
+    // Only Halo notes's isolated WebKit world can reach this handler. The widget cannot invoke it from its own world.
     use futures::{StreamExt, channel::mpsc::{UnboundedSender, unbounded}};
     enum Event { Height(u32), Wheel(f32), Hover(bool), Click { control: bool } }
     thread_local! {
@@ -680,7 +680,7 @@ mod native {
 
     // A click returning to a note should also operate the control under the pointer.
     fn widget_class() -> &'static Class {
-        if let Some(c) = Class::get("QuietHTMLWidgetView") { return c }
+        if let Some(c) = Class::get("HaloHTMLWidgetView") { return c }
         extern "C" fn accepts(_: &Object, _: Sel, _: *mut Object) -> objc::runtime::BOOL { objc::runtime::YES }
         // WebKit may consume movement without sending a DOM pointerenter, especially
         // when reattaching a live page after fullscreen. Keep normal WebKit dispatch.
@@ -691,7 +691,7 @@ mod native {
                 let _: () = msg_send![super(this, class!(WKWebView)), mouseMoved: event];
             }
         }
-        let mut c = ClassDecl::new("QuietHTMLWidgetView", class!(WKWebView)).expect("HTML widget");
+        let mut c = ClassDecl::new("HaloHTMLWidgetView", class!(WKWebView)).expect("HTML widget");
         unsafe {
             c.add_method(sel!(mouseMoved:), moved as extern "C" fn(&Object, Sel, *mut Object));
             c.add_method(sel!(acceptsFirstMouse:), accepts as extern "C" fn(&Object, Sel, *mut Object) -> objc::runtime::BOOL);
@@ -708,8 +708,8 @@ mod native {
     }
 
     fn delegate() -> &'static Class {
-        if let Some(c) = Class::get("QuietHTMLPreviewDelegate") { return c }
-        let mut c = ClassDecl::new("QuietHTMLPreviewDelegate", class!(NSObject)).expect("HTML delegate");
+        if let Some(c) = Class::get("HaloHTMLPreviewDelegate") { return c }
+        let mut c = ClassDecl::new("HaloHTMLPreviewDelegate", class!(NSObject)).expect("HTML delegate");
         unsafe {
             for selector in [sel!(mouseEntered:), sel!(mouseExited:)] {
                 c.add_method(selector, track as extern "C" fn(&Object, Sel, *mut Object));

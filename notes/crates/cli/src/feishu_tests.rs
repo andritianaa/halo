@@ -1,4 +1,4 @@
-//! `quiet feishu …` against an in-memory Feishu (`FakeFeishu`) and libraries in temporary folders.
+//! `halo-note --cli feishu …` against an in-memory Feishu (`FakeFeishu`) and libraries in temporary folders.
 
 use super::*;
 use fdl_core::api::doc::model::{Document, RichText};
@@ -29,13 +29,13 @@ impl T {
     fn new() -> T {
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
         static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let dir = std::env::temp_dir().join(format!("quiet-feishu-cli-{}-{}-{t}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("halo-feishu-cli-{}-{}-{t}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         let lib = dir.join("lib");
         Store::open_at(lib.clone()).unwrap();
         TOPS.with(|t| *t.borrow_mut() = None);
         T { lib, home: Home::at(&dir.join("feishu")), f: FakeFeishu::new(), dir }
     }
-    /// Another top-level folder: from now on the commands see these alone, as Quiet's folders.
+    /// Another top-level folder: from now on the commands see these alone, as Halo notes's folders.
     fn top(&self, name: &str) -> PathBuf {
         let p = self.dir.join(name);
         Store::open_at(p.clone()).unwrap();

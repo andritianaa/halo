@@ -9,7 +9,7 @@ use std::time::Duration;
 struct Dir(PathBuf);
 impl Dir {
     fn with(name: &str, data: &[u8]) -> (Dir, PathBuf) {
-        let d = std::env::temp_dir().join(format!("quiet-code-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("halo-code-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();
         let p = d.join(name);
         std::fs::write(&p, data).unwrap();

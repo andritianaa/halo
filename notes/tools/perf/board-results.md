@@ -39,11 +39,11 @@ Zoom key handling (step only, excluding draw) previously scaled linearly: ~11.7 
 
 ## Comparison with upstream Excalidraw (2026-11-15)
 
-Upstream ran the production npm build of `@excalidraw/excalidraw` 0.18.0 with React 19 in embedded Chromium, using `board_upstream.html` at 1280×800 and 2×. Quiet.md used the experiment branch with rough.js rendering, bundled fonts and automatic backend selection. Both ran the same `board_gen.py perf` scenes with roughness set to 1 (the default sketch style). Zoom and steps matched `board_bench.txt`. Overview zoom was 12% at n=1000 and 10% otherwise.
+Upstream ran the production npm build of `@excalidraw/excalidraw` 0.18.0 with React 19 in embedded Chromium, using `board_upstream.html` at 1280×800 and 2×. Halo notes used the experiment branch with rough.js rendering, bundled fonts and automatic backend selection. Both ran the same `board_gen.py perf` scenes with roughness set to 1 (the default sketch style). Zoom and steps matched `board_bench.txt`. Overview zoom was 12% at n=1000 and 10% otherwise.
 
-The measurements have different boundaries. Quiet.md timed CPU event processing plus synchronous draw (step + frame). Upstream measured main-thread busy time within 150 ms after dispatch, including React, canvas drawing and GC. Both exclude GPU rasterization. Values are group averages of P50 times in ms.
+The measurements have different boundaries. Halo notes timed CPU event processing plus synchronous draw (step + frame). Upstream measured main-thread busy time within 150 ms after dispatch, including React, canvas drawing and GC. Both exclude GPU rasterization. Values are group averages of P50 times in ms.
 
-| n (elements) | Scenario | Upstream | Quiet.md | Ratio |
+| n (elements) | Scenario | Upstream | Halo notes | Ratio |
 |---|---|---|---|---|
 | 1000 (3225) | Overview pan | 12.7 | 4.6 | 2.8× |
 | | Hover | 4.2 | 1.0 | 4× |
@@ -58,7 +58,7 @@ The measurements have different boundaries. Quiet.md timed CPU event processing 
 | | 100% pan | 20.4 | 1.6 | 13× |
 | | Zoom | 50.9 | 3.4 | 15× |
 
-Upstream scanned all elements every frame for visibility and React rendering. Even 100% panning with only dozens visible slowed with scene size. Quiet.md reused paint order and culled by bounds, keeping those frames nearly independent of element count. Upstream P95 often reached 50–130 ms during GC and element canvas cache rebuilds. Quiet.md P95 stayed within 20 ms. Roughness 0 and 1 performed similarly because rough paths are cached per element.
+Upstream scanned all elements every frame for visibility and React rendering. Even 100% panning with only dozens visible slowed with scene size. Halo notes reused paint order and culled by bounds, keeping those frames nearly independent of element count. Upstream P95 often reached 50–130 ms during GC and element canvas cache rebuilds. Halo notes P95 stayed within 20 ms. Roughness 0 and 1 performed similarly because rough paths are cached per element.
 
 The comparison uses corrected hover measurements from November 15. Previously `bench move` dispatched system mouse events while the window was borrowed by the synchronous update. Dropped events timed an empty draw. The **hover column in the opening table is unreliable** for the same reason. Benchmark pointer moves now call `Window::dispatch_event` directly in `src/devtools.rs`.
 
@@ -76,7 +76,7 @@ On November 17 we found that the old pointer-down position landed between rectan
 
 Correction: the Before optimization and After columns above measure frame time only. Step took ~0.08 ms for a single-element drag. Round two below uses step + frame.
 
-Dragging all elements upstream took 65 ms, 395 ms and a freeze of several seconds at 32,420 elements. After round one Quiet.md took 23 / 64 / 243 ms (step + frame).
+Dragging all elements upstream took 65 ms, 395 ms and a freeze of several seconds at 32,420 elements. After round one Halo notes took 23 / 64 / 243 ms (step + frame).
 
 Three costs previously scaled with the total element count on every drag step:
 

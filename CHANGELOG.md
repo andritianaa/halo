@@ -1,5 +1,19 @@
 ﻿# Changelog
 
+## [1.0.1] - 2026-12-30
+
+### The transparent notch
+
+- Added two sliders, at the top of the Liquid Glass settings: opacity, and darkening of the background. They stay as you set them whatever the glass preset.
+- The shadow around the notch is now very light, and the icons, the text and the cover no longer cast one.
+
+### Halo notes
+
+- Removed online sync for now. Your notes stay in files on your PC, as before.
+- The hidden folder that keeps the order, the trash and the old versions of your notes is now called `.halo`. Notes made with 1.0.0 are moved to it by themselves.
+- The extra fonts now download from halo.araylab.com.
+- The program, its guides and its texts use the name Halo notes everywhere.
+
 ## [1.0.0] - 2026-12-30
 
 First version of the new Halo.

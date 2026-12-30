@@ -22,7 +22,7 @@ const KEPT: usize = 256;
 
 /// `runs`: each run's length in `text` and its class. `text` empty: nothing to show.
 #[derive(Default, Debug)]
-pub(crate) struct Cover { text: String, runs: Vec<(usize, Option<quiet_highlight::Class>)>, prose: bool, label: String }
+pub(crate) struct Cover { text: String, runs: Vec<(usize, Option<halo_highlight::Class>)>, prose: bool, label: String }
 
 type Kept = HashMap<PathBuf, (Option<SystemTime>, Rc<Cover>)>;
 thread_local! { static COVERS: RefCell<Kept> = Default::default(); }
@@ -37,8 +37,8 @@ pub(crate) fn read(path: &Path) -> Cover {
     let Ok(head) = fdl_core::text_file::head(path, HEAD) else { return c };
     let lines: Vec<&str> = head.lines().skip_while(|l| l.trim().is_empty()).take(LINES).collect();
     if lines.is_empty() || !c.prose && lines.len() < 3 && lines.iter().any(|l| l.len() > ENDLESS) { return c }
-    let grammar = if c.prose { None } else { quiet_highlight::language(&name, head.lines().next().unwrap_or("")).and_then(quiet_highlight::Grammar::load) };
-    let mut colours = grammar.map(|g| quiet_highlight::Lines::new(g, lines.len()));
+    let grammar = if c.prose { None } else { halo_highlight::language(&name, head.lines().next().unwrap_or("")).and_then(halo_highlight::Grammar::load) };
+    let mut colours = grammar.map(|g| halo_highlight::Lines::new(g, lines.len()));
     if let Some(l) = &mut colours { l.run(|i| lines[i].to_string(), COLOURING); }
     for (i, line) in lines.iter().enumerate() {
         let most = if c.prose { usize::MAX } else { WIDE };
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn a_files_first_lines() {
-        let d = std::env::temp_dir().join(format!("quiet-cover-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("halo-cover-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();
         let of = |name: &str, b: &[u8]| { let p = d.join(name); std::fs::write(&p, b).unwrap(); let c = read(&p); assert_eq!(c.runs.iter().map(|r| r.0).sum::<usize>(), c.text.len(), "{name}"); c };
         let c = of("a.rs", b"\n\nfn main() {\r\n\tlet a = \"x\";\r\n}\r\n");

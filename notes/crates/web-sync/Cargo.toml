@@ -2,7 +2,7 @@
 # cloud sync, run in a Web Worker beside the editor (web/sync-worker.js).
 # Built for wasm32 by web/build-cloud.sh; its logic is tested natively.
 [package]
-name = "quiet_web_sync"
+name = "halo_web_sync"
 version = "0.2.4"
 edition = "2024"
 license = "MIT"

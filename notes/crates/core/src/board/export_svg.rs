@@ -52,7 +52,7 @@ pub struct SvgExportOpts<'a> {
     /// `viewBox` stays the scene's), as `configExportDimension`.
     pub scale: f64,
     /// The scene's rectangle to draw, `[x1, y1, x2, y2]`, in place of the elements' bounds and
-    /// padding (`quiet render --region`): what lies outside is cut off.
+    /// padding (`halo-note --cli render --region`): what lies outside is cut off.
     pub area: Option<[f64; 4]>,
 }
 

@@ -15,8 +15,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='en', english=True, appearance='light', seen_version='9.9.9',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='en', english=True, appearance='light', seen_version='9.9.9',
         quick_hotkey=False, auto_update=False)))
     for title in ('Alpha','Bravo','Charlie'):
         (src/(title+'.md')).write_text('Notes for '+title+'\n')

@@ -14,8 +14,8 @@ start_dark = os.getenv('START_DARK') == '1'
 appearance = '' if native else ('dark' if start_dark else 'light')
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance=appearance,
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance=appearance,
         seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
     doc = '临时数据\n'
     (src/'搜索测试.md').write_text(doc)
@@ -78,7 +78,7 @@ wait 450
                    env=dict(os.environ, FDL_LIB_NAME='lib'), check=True)
     assert (out/'lib/搜索测试.md').read_text() == doc
     if native:
-        assert not json.loads((out/'lib/.quiet/preferences.json').read_text()).get('appearance')
+        assert not json.loads((out/'lib/.halo/preferences.json').read_text()).get('appearance')
 
 def ink(name):
     # Default 540-point search panel centered at x=570. Skip icon, caret and results.

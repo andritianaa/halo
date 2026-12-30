@@ -28,7 +28,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import android.view.inputmethod.*
-// quiet.md: insets, the keyboard and the bars through androidx.core, which Android 10 (minSdk 29) has; the
+// Halo notes: insets, the keyboard and the bars through androidx.core, which Android 10 (minSdk 29) has; the
 // platform's WindowInsets.Type, setDecorFitsSystemWindows, insetsController and WindowInsetsAnimation are 11+
 // (a Huawei P40 on Android 10 closed at launch, #663).
 import androidx.core.view.ViewCompat
@@ -60,11 +60,11 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
     private var configDirty = false
     private var lastSnapshot = ""
     private var backCallback: OnBackInvokedCallback? = null
-    // quiet.md: the window isn't drawn (the system splash stays) until GPUI's first frame, at most 2 s.
+    // Halo notes: the window isn't drawn (the system splash stays) until GPUI's first frame, at most 2 s.
     private var firstFrame = false
     private val shownAt = android.os.SystemClock.uptimeMillis()
     private val ime get() = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-    // quiet.md: links from ACTION_VIEW intents (the launch's, then onNewIntent's), kept until GPUI has started.
+    // Halo notes: links from ACTION_VIEW intents (the launch's, then onNewIntent's), kept until GPUI has started.
     private val pendingUrls = mutableListOf<String>()
     private fun takeUrl(i: Intent?) { if (i?.action == Intent.ACTION_VIEW) i.dataString?.let { pendingUrls += it } }
     private fun deliverUrls() { if (!started) return; val urls = pendingUrls.toList(); pendingUrls.clear(); urls.forEach { GpuiNative.openUrl(it) }; if (urls.isNotEmpty()) wake() }
@@ -102,7 +102,7 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
         val scale = resources.displayMetrics.density
         if (!started) {
             started = GpuiNative.start(this,surface,w,h,scale)
-            // quiet.md: no GPU it can draw with — say so instead of a white screen (and of the
+            // Halo notes: no GPU it can draw with — say so instead of a white screen (and of the
             // exception the surface callback swallowed).
             if (!started) { android.util.Log.e("GPUI","GPUI startup failed; see the lines above"); unsupported(); return }
         } else GpuiNative.surface(surface,w,h,scale)
@@ -119,8 +119,8 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
         gaveUp = true
         firstFrame = true
         val zh = resources.configuration.locales[0].language == "zh"
-        val text = if (zh) "此设备不支持\n\nQuiet 需要 Vulkan 或 OpenGL ES 3.0 以上的图形支持，这台设备的图形驱动不满足要求。"
-            else "This device isn't supported\n\nQuiet needs Vulkan or OpenGL ES 3.0 or later, and this device's graphics driver doesn't provide it."
+        val text = if (zh) "此设备不支持\n\nHalo notes 需要 Vulkan 或 OpenGL ES 3.0 以上的图形支持，这台设备的图形驱动不满足要求。"
+            else "This device isn't supported\n\nHalo notes needs Vulkan or OpenGL ES 3.0 or later, and this device's graphics driver doesn't provide it."
         val dark = isNight()
         val msg = android.widget.TextView(this).apply {
             this.text = text; textSize = 16f; gravity = Gravity.CENTER
@@ -141,12 +141,12 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
     /** Thread-safe wakeup; schedules one vsync rather than polling when idle. */
     fun wake(){if(Looper.myLooper()!=Looper.getMainLooper()){ui.post{wake()};return};if(!scheduled&&started&&surfaceLive&&resumed){scheduled=true;Choreographer.getInstance().postFrameCallback(this)}}
     override fun doFrame(frameTimeNanos:Long){scheduled=false;if(!started||!surfaceLive||!resumed)return;GpuiNative.frame();firstFrame=true;refreshInput()}
-    // quiet.md: the system's light/dark, the status and navigation bars' icons, haptics, the language, font scale.
+    // Halo notes: the system's light/dark, the status and navigation bars' icons, haptics, the language, font scale.
     private fun isNight()=(resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES
     override fun onConfigurationChanged(config:Configuration){super.onConfigurationChanged(config);if(started){GpuiNative.appearance(isNight());GpuiNative.resize(view.width.coerceAtLeast(1),view.height.coerceAtLeast(1),resources.displayMetrics.density)};wake()}
     open fun languageTag():String=resources.configuration.locales[0].toLanguageTag()
     fun fontScale():Float=resources.configuration.fontScale
-    // quiet.md: COLRv1 emoji rasterizer for glyphs swash cannot draw (Android 15+ removed NotoColorEmojiLegacy.ttf, #702).
+    // Halo notes: COLRv1 emoji rasterizer for glyphs swash cannot draw (Android 15+ removed NotoColorEmojiLegacy.ttf, #702).
     // Returns [left, top_above_baseline, width, height, ...unpremultiplied ARGB pixels].
     private val emojiFonts = HashMap<String, Font?>()
     @Synchronized fun rasterizeColorGlyph(path: String, faceIndex: Int, glyphId: Int, sizePx: Float): IntArray? {
@@ -209,17 +209,17 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
         if(configDirty){configDirty=false;ime.restartInput(view)}
     }
     fun inputConfigurationChanged(){configDirty=true;wake()}
-    // quiet.md: asked before the input method has bound to the view (the app just brought forward by a Home Screen
+    // Halo notes: asked before the input method has bound to the view (the app just brought forward by a Home Screen
     // shortcut), showSoftInput is ignored ("not served"): the insets controller (Android 11+) holds the request until it has.
     fun showKeyboard(){ui.post{view.requestFocus();if(!ime.showSoftInput(view,InputMethodManager.SHOW_IMPLICIT)&&Build.VERSION.SDK_INT>=30)WindowInsetsControllerCompat(window,view).show(WindowInsetsCompat.Type.ime())}}
     fun hideKeyboard(){ui.post{ime.hideSoftInputFromWindow(view.windowToken,0)}}
     fun backEnabled(value:Boolean){appHandlesBack=value}
     @Deprecated("Uses GPUI back routing and the system keyboard dismissal")
     override fun onBackPressed(){routeBack()}
-    // quiet.md: Back at the top goes to the background (Android 12+'s way for a launcher's activity), the app kept.
+    // Halo notes: Back at the top goes to the background (Android 12+'s way for a launcher's activity), the app kept.
     private fun routeBack(){if(ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime())==true){hideKeyboard()}else if(started&&appHandlesBack){GpuiNative.back()}else toBackground()}
     fun toBackground(){runOnUiThread{moveTaskToBack(true)}}
-    // quiet.md: GPUI's prompt_for_paths / prompt_for_new_path through the system's document picker (Storage Access
+    // Halo notes: GPUI's prompt_for_paths / prompt_for_new_path through the system's document picker (Storage Access
     // Framework). The app reads and writes paths: a picked document is copied into the cache, a folder (recursively) into
     // the app's files; a save target is a file in the cache whose every finished write is copied to the chosen document.
     private var saveName="Untitled"
@@ -251,7 +251,7 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
         }
         val uris=data.clipData?.let{c->(0 until c.itemCount).map{c.getItemAt(it).uri}}?:listOf(data.data!!)
         Thread{
-            // quiet.md: a picked folder is copied where the system doesn't clear (#740: added to the sidebar from the
+            // Halo notes: a picked folder is copied where the system doesn't clear (#740: added to the sidebar from the
             // cache, it went with the edits made in it); picked files stay in the cache, read once and imported.
             val dir=File(if(request==PICK_TREE)filesDir else cacheDir,"picked/"+System.nanoTime()).apply{mkdirs()}
             val paths=uris.mapNotNull{u->runCatching{if(request==PICK_TREE)copyTree(u,dir) else copyDocument(u,dir)}.onFailure{android.util.Log.w("GPUI","picker copy: $it")}.getOrNull()}
@@ -292,7 +292,7 @@ open class GpuiActivity : Activity(), Choreographer.FrameCallback {
         observer.startWatching();watching.add(observer)
         ui.postDelayed({observer.stopWatching();watching.remove(observer)},600_000)
     }
-    /** quiet.md: a file the app hands to the system (`open_with_system`); an app shares it with a FileProvider (QuietActivity). */
+    /** Halo notes: a file the app hands to the system (`open_with_system`); an app shares it with a FileProvider (HaloActivity). */
     open fun openWithSystem(path:String){}
     fun setWindowTitle(title:String){setTitle(title)}
     fun openUrl(url:String){ui.post{runCatching{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}}}
@@ -316,12 +316,12 @@ internal class GpuiView(private val host:GpuiActivity):SurfaceView(host),Surface
         out.inputType=InputType.TYPE_CLASS_TEXT
         if(config.optString("action") in listOf("Enter","Unspecified",""))out.inputType=out.inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         if(config.optBoolean("autocorrect"))out.inputType=out.inputType or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
-        // quiet.md: never TYPE_TEXT_FLAG_NO_SUGGESTIONS: several Chinese, Japanese and Korean input methods take it as a
+        // Halo notes: never TYPE_TEXT_FLAG_NO_SUGGESTIONS: several Chinese, Japanese and Korean input methods take it as a
         // field without composition and type raw letters. Suggestions off asks for nothing.
         out.inputType=out.inputType or when(config.optString("capitalize")){"Words"->InputType.TYPE_TEXT_FLAG_CAP_WORDS;"Sentences"->InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;"Characters"->InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;else->0}
-        // quiet.md: a digits-only field (a sign-in code) gets the number keyboard
+        // Halo notes: a digits-only field (a sign-in code) gets the number keyboard
         if(config.optBoolean("numeric"))out.inputType=InputType.TYPE_CLASS_NUMBER
-        // quiet.md: an email field gets the email keyboard (a Chinese input method types `.`, not `。`)
+        // Halo notes: an email field gets the email keyboard (a Chinese input method types `.`, not `。`)
         if(config.optBoolean("email"))out.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         out.imeOptions=EditorInfo.IME_FLAG_NO_FULLSCREEN or when(config.optString("action")){"Done"->EditorInfo.IME_ACTION_DONE;"Go"->EditorInfo.IME_ACTION_GO;"Next"->EditorInfo.IME_ACTION_NEXT;"Previous"->EditorInfo.IME_ACTION_PREVIOUS;"Search"->EditorInfo.IME_ACTION_SEARCH;"Send"->EditorInfo.IME_ACTION_SEND;"Enter"->EditorInfo.IME_ACTION_NONE;else->EditorInfo.IME_ACTION_UNSPECIFIED}
         val selection=snapshot.optJSONObject("selection")

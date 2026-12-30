@@ -25,17 +25,17 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-table-undo-")
+work = scratch_dir("halo-table-undo-")
 source = work / "source"
 source.mkdir(parents=True)
-(source / ".quiet").mkdir()
-(source / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "language": "zh-CN", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+(source / ".halo").mkdir()
+(source / ".halo" / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "language": "zh-CN", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
 db = sqlite3.connect(source / "Sources.sqlite")
 db.executescript("""CREATE TABLE "Sources" ("名称" TEXT, "作者" TEXT); INSERT INTO "Sources" VALUES ('三体','刘慈欣'),('球状闪电','刘慈欣'),('雪崩','斯蒂芬森');""")
 db.executescript("""CREATE TABLE _tables (id INTEGER PRIMARY KEY, name TEXT, position INTEGER, next_auto INTEGER);
 CREATE TABLE _fields (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, options TEXT, description TEXT);
 CREATE TABLE _views (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, config TEXT);
-CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO _meta VALUES ('format', '2'), ('app', 'Quiet.md');""")
+CREATE TABLE _meta (key TEXT PRIMARY KEY, value TEXT); INSERT INTO _meta VALUES ('format', '2'), ('app', 'Halo.md');""")
 db.commit()
 db.close()
 (source / "阅读清单.md").write_text("三体\n")

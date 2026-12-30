@@ -1,11 +1,11 @@
 // The floor for launch-* (docs/performance/launch-floor.md): the least a Mac app can do between exec and a
-// window on screen, timed by run.py exactly as Quiet is (qperf.dylib injected, winguard).
-//   metal   an NSWindow of Quiet's size whose view is a CAMetalLayer, one white frame handed to the GPU
+// window on screen, timed by run.py exactly as Halo notes is (qperf.dylib injected, winguard).
+//   metal   an NSWindow of Halo notes's size whose view is a CAMetalLayer, one white frame handed to the GPU
 //           (presentDrawable:, as GPUI does) as soon as the app has launched: a GPU-drawn app's first frame
 //   appkit  the same window with an AppKit label in it, drawn by the system (winguard's `window` only)
 //   early   metal's window and frame, made in main before the app runs (before finishLaunching): how early
 //           AppKit lets a window show at all
-// mkcontrol.sh builds them into bundles run.py takes (the binary is called quiet_md, as it expects).
+// mkcontrol.sh builds them into bundles run.py takes (the binary is called halo_notes, as it expects).
 #import <Cocoa/Cocoa.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>

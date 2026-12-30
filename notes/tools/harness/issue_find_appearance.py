@@ -12,8 +12,8 @@ out.mkdir(exist_ok=True, parents=True)
 appearance = ""
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance=appearance,
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance=appearance,
         seen_version='9.9.9', quick_hotkey=False, auto_update=False)))
     doc = '临时数据\n'
     (src/'搜索测试.md').write_text(doc)

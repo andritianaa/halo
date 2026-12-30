@@ -96,6 +96,10 @@ pub struct LiquidGlassConfig {
     pub saturation: f64,
     /// Color brightness offset `[-0.5, 0.5]`.
     pub brightness: f64,
+    /// How much of what is behind the notch its own dark surface hides `[0.0, 1.0]`.
+    pub veil: f64,
+    /// Black laid over the background of the notch `[0.0, 1.0]`.
+    pub dim: f64,
     /// Drop shadow opacity `[0.0, 1.0]`.
     pub shadow_opacity: f64,
     /// Drop shadow spread `[0, 40]`.
@@ -143,7 +147,7 @@ pub struct LiquidGlassConfig {
 impl Default for LiquidGlassConfig {
     #[allow(
         clippy::too_many_lines,
-        reason = "Flat 34-field LiquidGlassConfig::default() struct literal matching C# model"
+        reason = "Flat 36-field LiquidGlassConfig::default() struct literal matching C# model"
     )]
     fn default() -> Self {
         Self {
@@ -161,7 +165,9 @@ impl Default for LiquidGlassConfig {
             opacity: 1.0,
             saturation: 0.15,
             brightness: -0.05,
-            shadow_opacity: 0.85,
+            veil: 0.2,
+            dim: 0.55,
+            shadow_opacity: 0.15,
             shadow_spread: 24,
             bevel_mode: 0,
             target_fps: 0,
@@ -210,6 +216,8 @@ impl LiquidGlassConfig {
             && approx_eq_f64(self.opacity, other.opacity, true)
             && approx_eq_f64(self.saturation, other.saturation, true)
             && approx_eq_f64(self.brightness, other.brightness, true)
+            && approx_eq_f64(self.veil, other.veil, true)
+            && approx_eq_f64(self.dim, other.dim, true)
             && approx_eq_f64(self.shadow_opacity, other.shadow_opacity, true)
     }
 

@@ -1,7 +1,7 @@
 """An Obsidian `.base` opened beside its folder's own table (#498), in a scratch vault.
 
 Books holds three pages; 在读.base picks Books, keeps the ones being read, sorted by rating, and has a
-formula Quiet can't show. The script opens Books as a folder table (all three rows), then the base
+formula Halo notes can't show. The script opens Books as a folder table (all three rows), then the base
 (two rows, and a toast that its formula isn't used), edits a rating in the base, and goes back to
 Books: the page's file has the new rating, the base's file is byte for byte what it was, the folder
 table still shows all three rows (the base's filter didn't land on it) and the new rating, and the
@@ -18,7 +18,7 @@ import tempfile
 from PIL import Image
 
 here = Path(__file__).resolve().parent
-work = Path(tempfile.mkdtemp(prefix="quiet-obsidian-base-"))
+work = Path(tempfile.mkdtemp(prefix="halo-obsidian-base-"))
 src = work / "source"
 (src / ".obsidian").mkdir(parents=True)
 (src / "Books").mkdir()

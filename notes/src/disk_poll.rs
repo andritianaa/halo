@@ -3,7 +3,7 @@
 //! one watch over what all the windows show (`disk_watch`), each top-level folder's shape compared
 //! once, and those that changed listed again once, off the main thread (`Workspace::relist`), for
 //! every window to take. Each window's open document or 画板 is looked at for that window: a
-//! clean editor takes in what another program (the `quiet` CLI, an agent drawing) wrote to it; a
+//! clean editor takes in what another program (the `halo-note --cli` CLI, an agent drawing) wrote to it; a
 //! file caught half written is read again next time. What changed goes to `on_external_change`.
 use gpui::App;
 use std::{cell::Cell, path::PathBuf};

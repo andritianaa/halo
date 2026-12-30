@@ -1,5 +1,5 @@
 //! 导出为压缩包 (a folder's "…" menu): the folder as one `.zip` that opens anywhere with its
-//! pictures. Everything the folder holds on disk goes in as it is (not `.quiet/`, an asset
+//! pictures. Everything the folder holds on disk goes in as it is (not `.halo/`, an asset
 //! folder kept hidden, the system's litter or a 数据表's journal), under a folder of its name;
 //! so do the pictures and attachments its documents use from outside it (the top-level
 //! folder's hidden `.assets/`, a folder above's `assets/`, a file elsewhere on the computer),
@@ -50,10 +50,10 @@ fn litter(name: &str) -> bool {
         || [".sqlite-journal", ".sqlite-wal", ".sqlite-shm"].iter().any(|s| name.ends_with(s))
 }
 
-/// Folders a zip never takes: ours (`.quiet/`), the hidden asset folder (what of it is used goes to `assets/`),
+/// Folders a zip never takes: ours (`.halo/`), the hidden asset folder (what of it is used goes to `assets/`),
 /// version control's and the system's.
 fn skipped_dir(name: &str) -> bool {
-    matches!(name, ".quiet" | ".assets" | ".git" | ".hg" | ".svn" | ".Trash" | ".Trashes" | ".fseventsd" | ".Spotlight-V100" | ".TemporaryItems")
+    matches!(name, ".halo" | ".assets" | ".git" | ".hg" | ".svn" | ".Trash" | ".Trashes" | ".fseventsd" | ".Spotlight-V100" | ".TemporaryItems")
 }
 
 /// The files under `dir`, relative to `root`, sorted; links are not followed.
@@ -74,7 +74,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
 }
 
 /// The libraries a document in `dir` reads its relative sources from, innermost first: each folder
-/// from `dir` up to `top` that is one (`.quiet/format.json`), and `top` (as `Store::library_tops`).
+/// from `dir` up to `top` that is one (`.halo/format.json`), and `top` (as `Store::library_tops`).
 fn tops(top: &Path, dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = dir.ancestors().take_while(|d| d.starts_with(top) && *d != top)
         .filter(|d| d.join(crate::library_paths::INTERNAL).join("format.json").fs_is_file()).map(Path::to_path_buf).collect();
@@ -319,7 +319,7 @@ fn table(p: &mut Planner, abs: &Path, rel: &str) -> Option<Data> {
         if let Some(new) = p.library_src(&src, rel) && !swaps.iter().any(|(o, _)| *o == src) { swaps.push((src, new)) }
     }
     if swaps.is_empty() { return None }
-    let tmp = crate::vfs::temp_dir().join(format!("quiet-zip-{}-{}.sqlite", crate::vfs::process_id(), uuid::Uuid::new_v4()));
+    let tmp = crate::vfs::temp_dir().join(format!("halo-zip-{}-{}.sqlite", crate::vfs::process_id(), uuid::Uuid::new_v4()));
     let snap = (|| -> Result<Vec<u8>> {
         let conn = rusqlite::Connection::open_with_flags(abs, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         conn.execute("VACUUM INTO ?1", [tmp.to_string_lossy().as_ref()])?;

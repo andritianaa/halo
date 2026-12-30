@@ -1,5 +1,5 @@
 """Mermaid diagrams in the app: one of each of the 13 types, light and dark, plus
-a syntax error, a type Quiet does not draw, the code shown under a diagram
+a syntax error, a type Halo notes does not draw, the code shown under a diagram
 while the caret is in it, and a wide flowchart in a narrow window.
 
 Build with --release --features devtools, then run this file. FDL_BIN selects
@@ -16,27 +16,27 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-mermaid-")
+work = scratch_dir("halo-mermaid-")
 doc_id = "aaaaaaaa-0000-0000-0000-00000000aaaa"
 
 DIAGRAMS = [
     ("Flowchart", "flowchart LR\n  A[Write] --> B{Ready?}\n  B -- Yes --> C[Publish]\n  B -- No --> D[Revise] --> B"),
-    ("Sequence", "sequenceDiagram\n  participant U as You\n  U->>Quiet: Open a note\n  alt Cached\n    Quiet-->>U: Show it\n  else\n    Quiet-->>U: Read the file\n  end\n  Note over U,Quiet: Saved as you type"),
+    ("Sequence", "sequenceDiagram\n  participant U as You\n  U->>Halo notes: Open a note\n  alt Cached\n    Halo notes-->>U: Show it\n  else\n    Halo notes-->>U: Read the file\n  end\n  Note over U,Halo notes: Saved as you type"),
     ("Class", "classDiagram\n  class Note {\n    +String title\n    +save() void\n  }\n  Note <|-- Page\n  Note <|-- Board"),
     ("State", "stateDiagram-v2\n  [*] --> Draft\n  Draft --> Review : share\n  Review --> Draft : edit\n  Review --> [*] : publish"),
     ("Entity relationship", "erDiagram\n  FOLDER ||--o{ PAGE : contains\n  PAGE {\n    string title\n    date modified\n  }"),
     ("Gantt", "gantt\n  title Release plan\n  dateFormat YYYY-MM-DD\n  section Build\n  Renderer :a1, 2026-12-01, 5d\n  Guides   :after a1, 3d\n  section Ship\n  Release  :2026-12-10, 2d"),
     ("Pie", "pie title Time this week\n  \"Writing\" : 45\n  \"Reading\" : 30\n  \"Tidying\" : 25"),
-    ("Mindmap", "mindmap\n  root((Quiet))\n    Write\n      Blocks\n      Tables\n    Draw\n      Boards\n      Diagrams"),
+    ("Mindmap", "mindmap\n  root((Halo notes))\n    Write\n      Blocks\n      Tables\n    Draw\n      Boards\n      Diagrams"),
     ("Journey", "journey\n  title Writing a note\n  section Start\n    Open the app: 5: Me\n    Find the folder: 3: Me\n  section Write\n    Type: 5: Me"),
-    ("Timeline", "timeline\n  title Quiet\n  2025 : First notes\n  2026 : Boards : Databases"),
+    ("Timeline", "timeline\n  title Halo notes\n  2025 : First notes\n  2026 : Boards : Databases"),
     ("Git graph", "gitGraph\n  commit\n  branch draft\n  commit\n  commit\n  checkout main\n  merge draft\n  commit"),
     ("Quadrant chart", "quadrantChart\n  title Ideas\n  x-axis Low effort --> High effort\n  y-axis Low value --> High value\n  Outline: [0.3, 0.8]\n  Rewrite: [0.8, 0.7]\n  Typos: [0.2, 0.3]"),
     ("XY chart", "xychart-beta\n  title \"Words per day\"\n  x-axis [Mon, Tue, Wed, Thu, Fri]\n  y-axis \"Words\" 0 --> 2000\n  bar [800, 1200, 600, 1500, 1800]\n  line [700, 1000, 900, 1300, 1600]"),
 ]
 EXTRA = [
     ("A syntax error", "flowchart TD\n  A --> B[[[ oops"),
-    ("A type Quiet does not draw", "sankey-beta\n  A,B,10"),
+    ("A type Halo notes does not draw", "sankey-beta\n  A,B,10"),
     ("Only the header", "flowchart TD"),
     ("Emoji in labels", "flowchart LR\n  A[🖥️ 服务器] --> B[👩‍💻 开发者] --> C[🇨🇳 #️⃣ 完成 ✅]"),
     ("A long flowchart", "flowchart LR\n  " + " --> ".join(f"S{i}[Step number {i}]" for i in range(12))),

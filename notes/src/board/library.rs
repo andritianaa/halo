@@ -7,7 +7,7 @@
 //!
 //! - Where it lives: one library for the app (upstream keeps one per
 //!   browser), `board-library.excalidrawlib` (v2) in the app's settings
-//!   folder (`Store::settings_dir`, which a scripted run's `QUIET_MD_HOME`
+//!   folder (`Store::settings_dir`, which a scripted run's `HALO_NOTES_HOME`
 //!   moves into its own library), shared by every board and window, not in
 //!   any library's folder (board-parity.md §六 4).
 //! - The panel: upstream's default sidebar on its library tab; ours the

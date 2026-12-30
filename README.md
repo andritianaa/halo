@@ -30,7 +30,7 @@ There is no account, no advertising and no telemetry.
 
 **Network and PC.** Data used by each app, saved Wi-Fi passwords, processor, memory, battery and Bluetooth devices. Limiting the speed of an app needs administrator rights and [WinDivert](https://github.com/basil00/WinDivert), which Halo does not include.
 
-**Notes.** Halo notes is installed with Halo and opens in its own window. Your notes are files in a folder on your PC.
+**Notes.** Halo notes is installed with Halo and opens in its own window. Your notes are files in a folder on your PC. See [its page](https://halo.araylab.com/en/halo-notes).
 
 ![The Halo tab of the notch, with today's tasks and the state of the PC](server/site/static/img/en/notch-halo.webp)
 
@@ -56,7 +56,7 @@ Download `Halo-Setup.exe` from [halo.araylab.com](https://halo.araylab.com). Hal
 
 - Notch: weather, calendar, camera view, quick settings for Wi-Fi, Bluetooth, brightness and night light, gestures, liquid glass and floating island.
 - Sound: the output device, a volume slider for each app, ambient sounds with the timer.
-- PC: performance profiles, Claude and Codex limits, a dot when the microphone or the camera is in use.
+- PC: performance profiles, limits of your AI subscriptions, a dot when the microphone or the camera is in use.
 - 17 languages.
 
 ## Privacy

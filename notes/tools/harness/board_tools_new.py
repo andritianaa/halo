@@ -26,7 +26,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_TOOLS_NEW_OUT") or tempfile.mkdtemp(prefix="quiet-board-tools-new-"))
+work = Path(os.environ.get("BOARD_TOOLS_NEW_OUT") or tempfile.mkdtemp(prefix="halo-board-tools-new-"))
 work.mkdir(parents=True, exist_ok=True)
 
 # Board coordinates (`origin board`): rectangle A at 300,300–500,450 (no background), B at

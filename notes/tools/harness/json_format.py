@@ -1,4 +1,4 @@
-"""Drive the JSON shortcuts in Quiet and keep the selections, saves and screenshots.
+"""Drive the JSON shortcuts in Halo notes and keep the selections, saves and screenshots.
 
 Run after `cargo build --release --features devtools`. FDL_BIN selects the build.
 All documents and clipboard data belong to a temporary library.
@@ -61,7 +61,7 @@ def selection(path):
 
 
 def launch(work, name, source, commands):
-    """Start Quiet against a disposable copy, leaving its script and log beside the results."""
+    """Start Halo notes against a disposable copy, leaving its script and log beside the results."""
     folder = work / name
     script = work / f"{name}.txt"
     script.write_text(f"resize 1200 850\nwait 900\nmove 1100 700\n{commands}\n", encoding="utf-8")
@@ -81,12 +81,12 @@ def xml(lib, title):
 
 
 def main():
-    work = scratch_dir("quiet-json-format-")
+    work = scratch_dir("halo-json-format-")
     print(f"Artifacts: {work}", flush=True)
     source = work / "source"
     source.mkdir()
-    (source / ".quiet").mkdir()
-    (source / ".quiet" / "preferences.json").write_text(json.dumps({
+    (source / ".halo").mkdir()
+    (source / ".halo" / "preferences.json").write_text(json.dumps({
         "appearance": "light", "language": "zh", "seen_version": "9.9.9", "auto_update": False, "usage_stats": False,
     }), encoding="utf-8")
     (source / "JSON code.xml").write_text(

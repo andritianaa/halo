@@ -1,14 +1,14 @@
-//! `quiet.exe`: starts `quiet_md.exe --cli` beside it, which inherits this
+//! `halo-note-cli.exe`: starts `halo_notes.exe --cli` beside it, which inherits this
 //! console's input and output, and passes its exit code on. packaging copies
-//! this as quiet.exe (scripts/package-windows.ps1).
+//! this as halo-note-cli.exe (scripts/package-windows.ps1).
 
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
-    let Some(app) = std::env::current_exe().ok().and_then(|me| Some(me.parent()?.join(if cfg!(windows) { "halo-note.exe" } else { "quiet_md" }))) else { return ExitCode::from(1) };
+    let Some(app) = std::env::current_exe().ok().and_then(|me| Some(me.parent()?.join(if cfg!(windows) { "halo-note.exe" } else { "halo_notes" }))) else { return ExitCode::from(1) };
     let mut child = match Command::new(&app).arg("--cli").args(std::env::args_os().skip(1)).spawn() {
         Ok(c) => c,
-        Err(e) => { eprintln!("quiet: can't start {}: {e}", app.display()); return ExitCode::from(1) }
+        Err(e) => { eprintln!("halo-note: can't start {}: {e}", app.display()); return ExitCode::from(1) }
     };
     #[cfg(windows)]
     tie(&child);

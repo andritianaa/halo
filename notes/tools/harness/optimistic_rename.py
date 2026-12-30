@@ -34,15 +34,15 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-optimistic-rename-")
+work = scratch_dir("halo-optimistic-rename-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 DELAY = "1500"
 
 
 def library(root):
     """A folder of pages that link to each other and to a picture, a page outside linking in, and a folder that cannot be renamed."""
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(PREFS)
     (root / "Project" / "img").mkdir(parents=True)
     (root / "Project" / "img" / "p.png").write_bytes(bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415408d763f8cfc000000301010018dd8db00000000049454e44ae426082"))
     (root / "Project" / "Alpha.xml").write_text('<title>Alpha</title>\n<p>first</p>\n<p>See <cite type="doc" href="Beta.xml" file-type="docx">Beta</cite></p>\n')
@@ -133,8 +133,8 @@ def run_locked(name, script, src, locked):
     shutil.rmtree(lib, ignore_errors=True)
     shutil.copytree(src, lib)
     (out / "s.txt").write_text("resize 1300 850\nwait 300\nmove 700 500\nwait 1200\n" + script + "\nquit\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out), "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", "FDL_TREE_WRITE_DELAY": DELAY}
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out), "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", "FDL_TREE_WRITE_DELAY": DELAY}
     os.chmod(lib / locked, 0o555)
     try:
         code = subprocess.run(binary, env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=180).returncode
@@ -152,8 +152,8 @@ def fails():
 
 def moving(root):
     """A folder to move, one to move it into, and a page outside mentioning a page of the first."""
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(PREFS)
     for d in ("Project", "Target"): (root / d).mkdir()
     (root / "Project" / "Alpha.xml").write_text('<title>Alpha</title>\n<p>a</p>\n<p>See <cite type="doc" href="../Outside.xml" file-type="docx">Outside</cite></p>\n')
     (root / "Target" / "Keep.xml").write_text("<title>Keep</title>\n<p>k</p>\n")
@@ -194,14 +194,14 @@ def move_fails():
 def top_taken():
     src = work / "src-top"
     for name in ("One", "Two"):
-        (src / name / ".quiet").mkdir(parents=True)
-        (src / name / ".quiet" / "preferences.json").write_text(PREFS)
+        (src / name / ".halo").mkdir(parents=True)
+        (src / name / ".halo" / "preferences.json").write_text(PREFS)
         (src / name / f"In {name}.xml").write_text(f"<title>In {name}</title>\n<p>x</p>\n")
     lib = work / "top_taken" / "lib"
     folders = work / "folders.json"
     folders.write_text(json.dumps({"v": 1, "folders": [{"key": "k-one", "path": str(lib / "One"), "added": 1}, {"key": "k-two", "path": str(lib / "Two"), "added": 2}]}))
     script = RENAME.format("One", "Two") + "wait 600\nshot back\nkey right\ntype 2\nkey enter\nwait 1500\nrow Two2\nshot renamed\n"
-    code, lib, log = run("top_taken", script, src, {"QUIET_MD_FOLDERS": str(folders)})
+    code, lib, log = run("top_taken", script, src, {"HALO_NOTES_FOLDERS": str(folders)})
     assert code == 0, log[-600:]
     assert (lib / "Two2" / "In One.xml").is_file() and (lib / "Two" / "In Two.xml").is_file() and not (lib / "One").exists(), sorted(p.name for p in lib.iterdir())
 
@@ -209,14 +209,14 @@ def top_taken():
 def top_open():
     src = work / "src-top-open"
     for name in ("One", "Two"):
-        (src / name / ".quiet").mkdir(parents=True)
-        (src / name / ".quiet" / "preferences.json").write_text(PREFS)
+        (src / name / ".halo").mkdir(parents=True)
+        (src / name / ".halo" / "preferences.json").write_text(PREFS)
         (src / name / f"In {name}.xml").write_text(f"<title>In {name}</title>\n<p>x</p>\n")
     lib = work / "top_open" / "lib"
     folders = work / "folders-open.json"
     folders.write_text(json.dumps({"v": 1, "folders": [{"key": "k-one", "path": str(lib / "One"), "added": 1}, {"key": "k-two", "path": str(lib / "Two"), "added": 2}]}))
     script = "row In One\nwait 800\n" + RENAME.format("One", "Uno") + "wait 1500\nshowing In One\nclick 900 400\nkey cmd-down\ntype  typed\nwait 2500\nshot renamed\n"
-    code, lib, log = run("top_open", script, src, {"QUIET_MD_FOLDERS": str(folders)})
+    code, lib, log = run("top_open", script, src, {"HALO_NOTES_FOLDERS": str(folders)})
     assert code == 0, log[-600:]
     assert not (lib / "One").exists() and "typed" in (lib / "Uno" / "In One.xml").read_text(), sorted(p.name for p in lib.iterdir())
     assert str(lib / "Uno") in folders.read_text(), folders.read_text()

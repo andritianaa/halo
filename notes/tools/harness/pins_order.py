@@ -1,7 +1,7 @@
 """置顶's own order and the top-level folders' order, dragged by hand (crates/core/src/pins.rs, src/pin_drag.rs).
 
 Build with --release --features devtools, then run this file. Two top-level folders, One
-(Alpha, Beta) and Two (Gamma, Delta), listed in their own folders.json (`QUIET_MD_FOLDERS`):
+(Alpha, Beta) and Two (Gamma, Delta), listed in their own folders.json (`HALO_NOTES_FOLDERS`):
 
   pin_new     Alpha, Gamma, Beta pinned in turn: each new pin on top (Beta, Gamma, Alpha), across both
   pin_drag    then Alpha dragged above Beta: Alpha, Beta, Gamma, on screen and in the libraries' files
@@ -24,14 +24,14 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-pins-order-")
+work = scratch_dir("halo-pins-order-")
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 
 
 def two_folders(src):
     for name, pages in (("One", ["Alpha", "Beta"]), ("Two", ["Gamma", "Delta"])):
-        (src / name / ".quiet").mkdir(parents=True)
-        (src / name / ".quiet" / "preferences.json").write_text(PREFS)
+        (src / name / ".halo").mkdir(parents=True)
+        (src / name / ".halo" / "preferences.json").write_text(PREFS)
         for t in pages: (src / name / f"{t}.xml").write_text(f"<title>{t}</title>\n<p>{t} text</p>\n")
     return src
 
@@ -44,10 +44,10 @@ def run(name, script, src, tops=True):
     folders = out / "folders.json"
     if tops: folders.write_text(json.dumps({"v": 1, "folders": [{"key": "k-one", "path": str(lib / "One"), "added": 1}, {"key": "k-two", "path": str(lib / "Two"), "added": 2}]}))
     (out / "s.txt").write_text("resize 1300 850\nwait 300\nmove 700 500\nwait 1200\n" + script + "\nquit\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib / "One" if tops else lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+    env = {"HOME": os.path.expanduser("~"), "HALO_NOTES_HOME": str(lib / "One" if tops else lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", "FDL_ANIMATE": "1"}
-    if tops: env["QUIET_MD_FOLDERS"] = str(folders)
+    if tops: env["HALO_NOTES_FOLDERS"] = str(folders)
     if "TMPDIR" in os.environ: env["TMPDIR"] = os.environ["TMPDIR"]
     code = subprocess.run(binary, env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=180).returncode
     log = (out / "log").read_text(errors="replace")
@@ -60,7 +60,7 @@ def pins_on_disk(*tops):
     out = []
     for top in tops:
         fields = {}
-        for f in (top / ".quiet" / "meta").rglob("*.json"):
+        for f in (top / ".halo" / "meta").rglob("*.json"):
             if f.name == "device.json": continue
             for id, item in json.loads(f.read_text()).get("items", {}).items():
                 have = fields.setdefault(id, {})
@@ -133,11 +133,11 @@ def top_undo():
 
 
 def legacy():
-    """0.1.14's `.quiet/index.json` (FORMAT 4): pinned P1 (changed earlier) and P2, 收藏 S1 and S2 (starred later)."""
+    """0.1.14's `.halo/index.json` (FORMAT 4): pinned P1 (changed earlier) and P2, 收藏 S1 and S2 (starred later)."""
     src = work / "src-legacy"
-    (src / ".quiet").mkdir(parents=True)
-    (src / ".quiet" / "preferences.json").write_text(PREFS)
-    (src / ".quiet" / "format.json").write_text(json.dumps({"format": 4}))
+    (src / ".halo").mkdir(parents=True)
+    (src / ".halo" / "preferences.json").write_text(PREFS)
+    (src / ".halo" / "format.json").write_text(json.dumps({"format": 4}))
     index = {}
     for i, (t, pinned, starred, modified) in enumerate([("P1", True, 0, 1_700_000_100), ("P2", True, 0, 1_700_000_200), ("S1", False, 1_690_000_000_000, 1_700_000_300), ("S2", False, 1_695_000_000_000, 1_700_000_050), ("Plain", False, 0, 1_700_000_400)]):
         (src / f"{t}.xml").write_text(f"<title>{t}</title>\n<p>{t}</p>\n")
@@ -145,11 +145,11 @@ def legacy():
         if pinned: e["pinned"] = True
         if starred: e["starred"] = starred
         index[f"{t}.xml"] = e
-    (src / ".quiet" / "index.json").write_text(json.dumps(index))
+    (src / ".halo" / "index.json").write_text(json.dumps(index))
     names = ["P1", "P2", "S1", "S2"]
     lib, _, log = run("legacy", "shot legacy\n" + look(names), src, tops=False)
     assert on_screen(log, names) == ["P2", "P1", "S2", "S1"], on_screen(log, names)
-    assert (lib / ".quiet" / "index.json.v4").is_file()
+    assert (lib / ".halo" / "index.json.v4").is_file()
 
 
 CASES = {"pin_new": pin_new, "pin_drag": pin_drag, "pin_undo": pin_undo, "top_drag": top_drag, "top_undo": top_undo, "legacy": legacy}

@@ -26,7 +26,7 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_EMBED_OUT") or tempfile.mkdtemp(prefix="quiet-board-embed-"))
+work = Path(os.environ.get("BOARD_EMBED_OUT") or tempfile.mkdtemp(prefix="halo-board-embed-"))
 work.mkdir(parents=True, exist_ok=True)
 YT = work / "youtube.txt"
 PAGE = work / "page.txt"

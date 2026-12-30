@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The main thread's start-up, from qperf's sampler (run.py --profile MS): where each phase went.
 
-    python3 tools/perf/launch/profile.py <run dir> <quiet_md.dSYM> [--top 25] [--from MS --to MS] [--tree MIN]
+    python3 tools/perf/launch/profile.py <run dir> <halo_notes.dSYM> [--top 25] [--from MS --to MS] [--tree MIN]
 
 <run dir> is one run's folder (profile.txt, marks.log, qperf.log). Without --from/--to the samples
 are split at the launch marks (exec→main, main→launch, launch→started, started→render.first,
@@ -32,7 +32,7 @@ def load(run, thread='main'):
 
 
 def symbolize(dsym, load_addr, addrs, names):
-    dwarf = dsym if not dsym.endswith('.dSYM') else f'{dsym}/Contents/Resources/DWARF/quiet_md'
+    dwarf = dsym if not dsym.endswith('.dSYM') else f'{dsym}/Contents/Resources/DWARF/halo_notes'
     todo = sorted(a for a in addrs if names.get(a) is None)
     for i in range(0, len(todo), 3000):
         chunk = todo[i:i + 3000]
@@ -40,7 +40,7 @@ def symbolize(dsym, load_addr, addrs, names):
         p = subprocess.run(['atos', '-o', dwarf, '-l', hex(load_addr), *[hex(a - 1) for a in chunk]], capture_output=True, text=True)
         if p.returncode: sys.exit(f'atos failed: {p.stderr.strip()[:300]}')
         for a, n in zip(chunk, p.stdout.splitlines()):
-            n = re.sub(r'::h[0-9a-f]{16}', '', re.sub(r' \(in quiet_md\)', '', n))
+            n = re.sub(r'::h[0-9a-f]{16}', '', re.sub(r' \(in halo_notes\)', '', n))
             names[a] = demangle(n)
     return names
 

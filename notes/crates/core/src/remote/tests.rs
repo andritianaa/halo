@@ -240,7 +240,7 @@ fn a_snapshot_is_the_tarball_unpacked() {
 
 #[test]
 fn unsafe_paths_are_not_written() {
-    for p in ["a.xml", "方案/方案.xml", ".assets/x.png", ".quiet/meta/d.json"] { assert!(safe_path(p), "{p}") }
+    for p in ["a.xml", "方案/方案.xml", ".assets/x.png", ".halo/meta/d.json"] { assert!(safe_path(p), "{p}") }
     for p in ["", "/etc/passwd", "../x.xml", "a/../../x", "a//b", "./a", "a\\b.xml", "c:x.xml", "a?.md", "trail. /x.md", "x.md."] { assert!(!safe_path(p), "{p}") }
 }
 
@@ -309,7 +309,7 @@ mod with_curl {
             got
         });
         // Its own temporary folder: other test processes use the system's at the same time.
-        let temp = crate::vfs::TestDir::new("quiet-curl-test");
+        let temp = crate::vfs::TestDir::new("halo-curl-test");
         let http = CurlHttp::plain_in(&temp);
         let r = http.send(Request {
             method: "PATCH".into(),
@@ -337,12 +337,12 @@ mod with_curl {
         assert!(matches!(r, Err(Error::Local(_))), "{r:?}");
     }
 
-    /// Against a real repository (set QUIET_MD_GITHUB_TOKEN and
-    /// QUIET_MD_GITHUB_REPO=owner/name, a repository made for this: it gets commits).
+    /// Against a real repository (set HALO_NOTES_GITHUB_TOKEN and
+    /// HALO_NOTES_GITHUB_REPO=owner/name, a repository made for this: it gets commits).
     #[test]
     #[ignore]
     fn real_github() {
-        let (Ok(token), Ok(repo)) = (std::env::var("QUIET_MD_GITHUB_TOKEN"), std::env::var("QUIET_MD_GITHUB_REPO")) else { return };
+        let (Ok(token), Ok(repo)) = (std::env::var("HALO_NOTES_GITHUB_TOKEN"), std::env::var("HALO_NOTES_GITHUB_REPO")) else { return };
         let gh = GitHub::github_com(CurlHttp::default(), &repo, &token);
         let head = gh.head("main").unwrap();
         let name = format!("sync-test/{}.md", uuid::Uuid::new_v4());

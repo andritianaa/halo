@@ -1,4 +1,4 @@
-"""Quiet opened again is where it was left (原位恢复, src/restore.rs), after 退出 and after it was
+"""Halo notes opened again is where it was left (原位恢复, src/restore.rs), after 退出 and after it was
 killed (`die`: no quit hooks run, as a crash or a force quit).
 
 Run 1: a page scrolled down with the caret put in it and two folders opened in the sidebar, then
@@ -18,13 +18,13 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-restore-place-")
+work = scratch_dir("halo-restore-place-")
 PLACE = os.environ.get("PLACE", "1935 -300")
 PREFS = json.dumps({"english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 
 src = work / "source"
-(src / ".quiet").mkdir(parents=True)
-(src / ".quiet" / "preferences.json").write_text(PREFS)
+(src / ".halo").mkdir(parents=True)
+(src / ".halo" / "preferences.json").write_text(PREFS)
 (src / "Work" / "Sub").mkdir(parents=True)
 (src / "Work" / "Plan.md").write_text("# Plan\n")
 (src / "Work" / "Sub" / "Deep.md").write_text("# Deep\n")

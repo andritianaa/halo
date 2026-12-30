@@ -1,4 +1,4 @@
-quiet.md #28: Window::present_next_frame_in_transaction
+Halo notes #28: Window::present_next_frame_in_transaction
 
 Draw the next frame through PlatformWindow::draw_in_transaction: on macOS the
 layer presents that frame with the Core Animation transaction (upstream's
@@ -15,7 +15,7 @@ index 03efe48ce5e54cb79ee968b3b4f153768e5aba2e..ba371fd0ad2fcd10128e4f97e158aab9
      fn on_appearance_changed(&self, callback: Box<dyn FnMut()>);
      fn on_button_layout_changed(&self, _callback: Box<dyn FnMut()>) {}
      fn draw(&self, scene: &Scene);
-+    /// quiet.md: draws `scene` and shows it in the same Core Animation
++    /// Halo notes: draws `scene` and shows it in the same Core Animation
 +    /// transaction as native view changes made during this frame (macOS);
 +    /// elsewhere `draw`.
 +    fn draw_in_transaction(&self, scene: &Scene) {
@@ -32,7 +32,7 @@ index eaa03d422d4fca0ae88d70671bd1a4948ea918ed..5c49e8a12102ee69bd844fc4260b4879
          SingleSubscriberSet<Box<dyn FnMut(WindowVisibility, &mut Window, &mut App) -> bool>>,
      hovered: Rc<Cell<bool>>,
      pub(crate) needs_present: Rc<Cell<bool>>,
-+    /// quiet.md: see [`Window::present_next_frame_in_transaction`].
++    /// Halo notes: see [`Window::present_next_frame_in_transaction`].
 +    present_in_transaction: Cell<bool>,
      /// The rendered scene's [`Scene::animation_frame_interval`]. While it is
      /// `Some`, the scene must keep being presented even when nothing is redrawn.
@@ -49,14 +49,14 @@ index eaa03d422d4fca0ae88d70671bd1a4948ea918ed..5c49e8a12102ee69bd844fc4260b4879
          self.platform_window.window_controls()
      }
  
-+    /// quiet.md: show the next frame in the same Core Animation transaction
++    /// Halo notes: show the next frame in the same Core Animation transaction
 +    /// as native views changed while rendering it (macOS), so they appear
 +    /// together instead of the native change landing a refresh ahead.
 +    pub fn present_next_frame_in_transaction(&self) {
 +        self.present_in_transaction.set(true);
 +    }
 +
-     /// quiet.md: change the smallest content size the user can resize the
+     /// Halo notes: change the smallest content size the user can resize the
      /// window to (macOS and Windows; elsewhere the size given at creation stays).
      pub fn set_window_min_size(&self, size: Size<Pixels>) {
 @@ -4419,7 +4429,11 @@ impl Window {

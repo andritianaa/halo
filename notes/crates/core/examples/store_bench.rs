@@ -1,18 +1,18 @@
 //! `Store::open_top_folder`, `Store::list` and `Store::save_editor` timed on a library, for
 //! docs/PERFORMANCE.md ("Large libraries"), and the bytes of device
-//! metadata (`.quiet/meta/`) each save writes. Give it a copy: it writes there.
+//! metadata (`.halo/meta/`) each save writes. Give it a copy: it writes there.
 //!
-//!     QUIET_MD_HOME=<lib> cargo run --release -p fdl_core --example store_bench <lib> [n]
+//!     HALO_NOTES_HOME=<lib> cargo run --release -p fdl_core --example store_bench <lib> [n]
 use fdl_core::store::Store;
 use std::time::Instant;
 
 fn ms(t: Instant) -> f64 { t.elapsed().as_secs_f64() * 1000. }
 fn med(mut v: Vec<f64>) -> f64 { v.sort_by(f64::total_cmp); v[v.len() / 2] }
 
-/// Every file under `.quiet/meta/` with its size and what a write changes.
+/// Every file under `.halo/meta/` with its size and what a write changes.
 fn meta_files(root: &std::path::Path) -> std::collections::BTreeMap<std::path::PathBuf, (u64, std::time::SystemTime)> {
     let mut out = std::collections::BTreeMap::new();
-    let mut dirs = vec![root.join(".quiet/meta")];
+    let mut dirs = vec![root.join(".halo/meta")];
     while let Some(d) = dirs.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let Ok(m) = e.metadata() else { continue };

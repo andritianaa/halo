@@ -1,8 +1,8 @@
-//! 崩溃报告: when Quiet crashes, a small record of where (docs/design/TELEMETRY.md, 第 10 节).
+//! 崩溃报告: when Halo notes crashes, a small record of where (docs/design/TELEMETRY.md, 第 10 节).
 //! Written always, into `<log dir>/crashes/` (logging::dir), so a user can attach it to an issue;
-//! sent on the next launch, in the background, to telemetry.quiet.md/v1/crash unless
-//! 设置 › 网络与隐私 › 发送崩溃报告 is off (or `DO_NOT_TRACK`, `QUIET_NO_TELEMETRY`,
-//! `QUIET_NO_CRASH_REPORTS`). A record holds the version, the system and architecture, the thread,
+//! sent on the next launch, in the background, to telemetry.halo.invalid/v1/crash unless
+//! 设置 › 网络与隐私 › 发送崩溃报告 is off (or `DO_NOT_TRACK`, `HALO_NOTES_NO_TELEMETRY`,
+//! `HALO_NOTES_NO_CRASH_REPORTS`). A record holds the version, the system and architecture, the thread,
 //! the panic's message with anything that could be the user's taken out, the stack as
 //! "module + offset" (the shipped build has no symbols: services/stats/symbolicate.mjs resolves
 //! them with the release's debug files), and the last few things done (`crumb`: fixed names such
@@ -20,22 +20,22 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
 
-const URL: &str = "https://telemetry.quiet.md/v1/crash";
+const URL: &str = "https://telemetry.halo.invalid/v1/crash";
 /// Records kept on disk, sent or not; the oldest go.
 const KEEP: usize = 30;
 
 pub fn dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("QUIET_CRASH_DIR") { return PathBuf::from(d) }
+    if let Some(d) = std::env::var_os("HALO_NOTES_CRASH_DIR") { return PathBuf::from(d) }
     crate::logging::dir().join("crashes")
 }
 
-/// A run sending to a test server (`QUIET_CRASH_URL`) counts even when scripted or a dev build.
-fn testing() -> bool { std::env::var_os("QUIET_CRASH_URL").is_some() }
+/// A run sending to a test server (`HALO_NOTES_CRASH_URL`) counts even when scripted or a dev build.
+fn testing() -> bool { std::env::var_os("HALO_NOTES_CRASH_URL").is_some() }
 
-fn url() -> String { std::env::var("QUIET_CRASH_URL").unwrap_or_else(|_| URL.to_string()) }
+fn url() -> String { std::env::var("HALO_NOTES_CRASH_URL").unwrap_or_else(|_| URL.to_string()) }
 
 fn version() -> String {
-    if testing() && let Ok(v) = std::env::var("QUIET_CRASH_VERSION") { return v }
+    if testing() && let Ok(v) = std::env::var("HALO_NOTES_CRASH_VERSION") { return v }
     env!("CARGO_PKG_VERSION").to_string()
 }
 
@@ -43,11 +43,11 @@ fn version() -> String {
 pub(crate) fn on() -> bool {
     if cfg!(any(target_family = "wasm", target_os = "ios")) { return false }
     let set = |k: &str| std::env::var(k).is_ok_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"));
-    if set("DO_NOT_TRACK") || set("QUIET_NO_TELEMETRY") || set("QUIET_NO_CRASH_REPORTS") || set("CI") { return false }
+    if set("DO_NOT_TRACK") || set("HALO_NOTES_NO_TELEMETRY") || set("HALO_NOTES_NO_CRASH_REPORTS") || set("CI") { return false }
     if !testing() {
-        // halo-note is not Quiet: its crashes are not reported to Quiet's authors.
+        // halo-note is not Halo notes: its crashes are not reported to Halo notes's authors.
         if cfg!(target_os = "windows") { return false }
-        if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("QUIET_MD_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
+        if std::env::var_os("FDL_SCRIPT").is_some() || std::env::var_os("HALO_NOTES_HOME").is_some() || cfg!(debug_assertions) || cfg!(feature = "devtools") { return false }
         if std::env::current_exe().is_ok_and(|e| e.to_string_lossy().contains("dist-preview")) { return false }
     }
     crate::prefs::prefs().crash_reports
@@ -193,7 +193,7 @@ unsafe fn module_of(ip: *mut std::ffi::c_void) -> Option<(String, usize)> {
 /// A module's name as sent: letters, digits and `._+-` only.
 fn clean_module(name: &str) -> String { name.chars().filter(|c| c.is_ascii_alphanumeric() || "._+-".contains(*c)).take(64).collect() }
 
-/// The thread's name when it is one of ours or GPUI's (`main`, `quiet-…`), else `other`.
+/// The thread's name when it is one of ours or GPUI's (`main`, `halo-…`), else `other`.
 fn thread_name() -> String {
     let t = std::thread::current();
     match t.name() { Some(n) if n.len() <= 40 && n.chars().all(|c| c.is_ascii_alphanumeric() || " _.:-".contains(c)) => n.to_string(), _ => "other".into() }
@@ -212,7 +212,7 @@ fn new_path(kind: &str) -> PathBuf {
 
 fn base(kind: &str) -> serde_json::Map<String, Value> {
     let v = json!({
-        "v": 1, "rid": uuid::Uuid::new_v4().to_string(), "kind": kind, "version": version(), "commit": option_env!("QUIET_COMMIT").unwrap_or(""),
+        "v": 1, "rid": uuid::Uuid::new_v4().to_string(), "kind": kind, "version": version(), "commit": option_env!("HALO_NOTES_COMMIT").unwrap_or(""),
         "os": std::env::consts::OS, "os_major": os_major(), "arch": std::env::consts::ARCH, "day": day(fdl_core::time::now()), "pid": pid(),
     });
     v.as_object().cloned().unwrap_or_default()
@@ -412,10 +412,10 @@ mod win {
 // ---- macOS: the system's crash reports ----
 
 /// The system's reports of this app's crashes not read yet, as records (none for a pid a panic
-/// record already covers). Only Quiet's own bundle, on macOS (not the iOS simulator's).
+/// record already covers). Only Halo notes's own bundle, on macOS (not the iOS simulator's).
 #[cfg(target_os = "macos")]
 fn import_ips() {
-    let from = std::env::var_os("QUIET_CRASH_IPS_DIR").map(PathBuf::from).or_else(|| dirs::home_dir().map(|h| h.join("Library/Logs/DiagnosticReports")));
+    let from = std::env::var_os("HALO_NOTES_CRASH_IPS_DIR").map(PathBuf::from).or_else(|| dirs::home_dir().map(|h| h.join("Library/Logs/DiagnosticReports")));
     let Some(from) = from else { return };
     let Ok(list) = std::fs::read_dir(&from) else { return };
     let mine = dir();
@@ -424,7 +424,7 @@ fn import_ips() {
     let month = fdl_core::time::now().saturating_sub(30 * 86400);
     for e in list.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        if !name.starts_with("quiet_md") || !name.ends_with(".ips") { continue }
+        if !name.starts_with("halo_notes") || !name.ends_with(".ips") { continue }
         if e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).is_some_and(|d| d.as_secs() < month) { continue }
         let Ok(text) = std::fs::read_to_string(e.path()) else { continue };
         let Some(r) = from_ips(&text) else { continue };
@@ -436,13 +436,13 @@ fn import_ips() {
 }
 
 #[cfg(target_os = "macos")]
-/// One `.ips` (a JSON header line, then the report) as a record; None when it is not Quiet's.
+/// One `.ips` (a JSON header line, then the report) as a record; None when it is not Halo notes's.
 pub(crate) fn from_ips(text: &str) -> Option<serde_json::Map<String, Value>> {
     let (h, body) = text.split_once('\n')?;
     let h: Value = serde_json::from_str(h).ok()?;
     let d: Value = serde_json::from_str(body).ok()?;
     let bundle = h["bundleID"].as_str().unwrap_or("");
-    if !(bundle == "com.s1dashu.quietmd" && h["platform"].as_u64() == Some(1)) && !(testing() && d["procName"].as_str() == Some("quiet_md")) { return None }
+    if !(bundle == "com.araylab.halonotes" && h["platform"].as_u64() == Some(1)) && !(testing() && d["procName"].as_str() == Some("halo_notes")) { return None }
     let images = d["usedImages"].as_array()?;
     let t = d["threads"].get(d["faultingThread"].as_u64()? as usize)?;
     let frames: Vec<Value> = t["frames"].as_array()?.iter().take(64).map(|f| {
@@ -531,11 +531,11 @@ pub fn init(cx: &mut gpui::App) {
     let _ = cx;
 }
 
-/// `QUIET_CRASH_TEST=panic|thread|abort|segv` (devtools builds): crashes on purpose a few
+/// `HALO_NOTES_CRASH_TEST=panic|thread|abort|segv` (devtools builds): crashes on purpose a few
 /// seconds after launch, for the crash report's tests.
 #[cfg(feature = "devtools")]
 fn test_crash(cx: &mut gpui::App) {
-    let Ok(what) = std::env::var("QUIET_CRASH_TEST") else { return };
+    let Ok(what) = std::env::var("HALO_NOTES_CRASH_TEST") else { return };
     cx.spawn(async move |cx| {
         cx.background_executor().timer(std::time::Duration::from_secs(5)).await;
         cx.update(|_| {
@@ -560,8 +560,8 @@ mod tests {
         assert!(!s.contains("Users") && !s.contains("日记") && !s.contains("No such") && !s.contains("123456"), "{s}");
         assert!(s.contains("called") && s.contains("code: 2"), "{s}");
         assert_eq!(scrub("index out of bounds: the len is 3 but the index is 7"), "index out of bounds: the len is 3 but the index is 7");
-        assert_eq!(location("/Users/me/quiet-md/src/board/mod.rs", 12, 5), "src/board/mod.rs:12:5");
-        assert_eq!(location("C:\\b\\quiet\\src\\app.rs", 1, 2), "src/app.rs:1:2");
+        assert_eq!(location("/Users/me/halo-notes/src/board/mod.rs", 12, 5), "src/board/mod.rs:12:5");
+        assert_eq!(location("C:\\b\\halo\\src\\app.rs", 1, 2), "src/app.rs:1:2");
     }
 
     #[test]
@@ -577,13 +577,13 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn a_system_report_becomes_a_record_without_paths() {
-        let ips = r#"{"app_name":"quiet_md","app_version":"0.2.9","bundleID":"com.s1dashu.quietmd","platform":1,"incident_id":"ABCD-1"}
-{"procName":"quiet_md","pid":42,"cpuType":"ARM-64","captureTime":"2026-12-12 10:00:00.0000 +0800","osVersion":{"train":"macOS 26.1"},"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV"},"termination":{"indicator":"Segmentation fault: 11"},"faultingThread":0,
+        let ips = r#"{"app_name":"halo_notes","app_version":"0.2.9","bundleID":"com.araylab.halonotes","platform":1,"incident_id":"ABCD-1"}
+{"procName":"halo_notes","pid":42,"cpuType":"ARM-64","captureTime":"2026-12-12 10:00:00.0000 +0800","osVersion":{"train":"macOS 26.1"},"exception":{"type":"EXC_BAD_ACCESS","signal":"SIGSEGV"},"termination":{"indicator":"Segmentation fault: 11"},"faultingThread":0,
  "threads":[{"name":"main","frames":[{"imageOffset":100,"imageIndex":0},{"imageOffset":200,"imageIndex":1}]}],
- "usedImages":[{"name":"quiet_md","path":"/Users/me/Applications/Quiet.app/Contents/MacOS/quiet_md"},{"name":"AppKit"}]}"#;
+ "usedImages":[{"name":"halo_notes","path":"/Users/me/Applications/Halo notes.app/Contents/MacOS/halo_notes"},{"name":"AppKit"}]}"#;
         let r = Value::Object(from_ips(ips).unwrap());
         assert_eq!(r["code"], "EXC_BAD_ACCESS/SIGSEGV");
-        assert_eq!(r["frames"], json!([["quiet_md", 100], ["AppKit", 200]]));
+        assert_eq!(r["frames"], json!([["halo_notes", 100], ["AppKit", 200]]));
         assert_eq!(r["os_major"], "26");
         assert_eq!(r["day"], "2026-12-12");
         assert!(!r.to_string().contains("/Users"));

@@ -21,7 +21,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = Path(os.environ.get("BOARD_CURSORS_OUT") or scratch_dir("quiet-board-cursors-"))
+work = Path(os.environ.get("BOARD_CURSORS_OUT") or scratch_dir("halo-board-cursors-"))
 work.mkdir(parents=True, exist_ok=True)
 CANVAS, TOOLBAR = (520, 420), (520, 30)
 # (step, what the window must ask for there)

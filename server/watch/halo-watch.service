@@ -1,13 +1,12 @@
 [Unit]
-Description=Halo: email when V-Notch or quiet-md publishes a release
+Description=Halo: email when a watched project publishes a release
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=oneshot
-# Who is written to stays on the server, out of the public repository.
+# The projects to watch and who is written to stay on the server, out of the public repository.
 EnvironmentFile=/etc/halo/watch.env
-Environment="HALO_WATCH_REPOS=w0otdev/V-Notch s1dashu/quiet-md"
 ExecStart=/usr/bin/python3 -I /srv/halo/watch/watch_releases.py
 DynamicUser=yes
 StateDirectory=halo-watch

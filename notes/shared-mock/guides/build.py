@@ -25,7 +25,7 @@ must be ones the English guides bring along too.
 The output is a library in the current format (store::FORMAT, read from
 crates/core/src/library_paths.rs; FORMAT 6, docs/FORMAT.md): folders on disk, each
 document a file named after its title (store::file_name_for), links as paths
-relative to the file, and what the files cannot say in .quiet/meta/, as one
+relative to the file, and what the files cannot say in .halo/meta/, as one
 device's shards. That device is DEVICE: the app seeds the library as this
 computer's (`guides.rs`), so a new library opens with nothing to upgrade.
 """
@@ -42,7 +42,7 @@ NS = uuid.UUID("6f7c1e9a-9d0b-4a51-8c7e-2a1d3b4c5e6f")
 # The format the app writes; a new one needs its layout here first.
 FORMAT = int(re.search(r"^pub const FORMAT: u32 = (\d+);", (here.parents[1] / "crates/core/src/library_paths.rs").read_text(), re.M).group(1))
 assert FORMAT == 6, f"store::FORMAT is {FORMAT}: teach build.py that layout (docs/FORMAT.md)"
-# The device folder in .quiet/meta/ the app renames to this computer's id (guides.rs).
+# The device folder in .halo/meta/ the app renames to this computer's id (guides.rs).
 DEVICE = "guides"
 # Folders in the guide library: key -> title, a folder on disk. The guides
 # name a folder with {{folder:key}}, so renaming one is done here.
@@ -175,7 +175,7 @@ def fill_notes(path):
 if out.exists() and any(out.iterdir()):
     sys.exit(f"{out} is not empty")
 out.mkdir(parents=True, exist_ok=True)
-(out / ".quiet").mkdir()
+(out / ".halo").mkdir()
 # id -> fields, as store's meta.rs writes them: `path` (a folder's ends in
 # `/`), `created` / `modified` in seconds, the place among siblings as a
 # fractional index in `order` (in a folder) or `root_order` (at the top).
@@ -217,7 +217,7 @@ shards = {}
 for id, f in items.items():
     # meta::shard_of: the low six bits of the SHA-1 of the id.
     shards.setdefault(hashlib.sha1(id.encode()).digest()[0] & 63, {})[id] = {k: [v, stamp] for k, v in f.items()}
-dev = out / ".quiet" / "meta" / DEVICE
+dev = out / ".halo" / "meta" / DEVICE
 dev.mkdir(parents=True)
 # As serde_json's to_vec_pretty writes them (struct fields in order, maps
 # sorted), so the app's first clean-up finds nothing to write again.
@@ -226,7 +226,7 @@ pretty = lambda v: json.dumps(v, ensure_ascii=False, indent=2)
 for n, its in sorted(shards.items()):
     (dev / f"{n:02x}.json").write_text(pretty({"v": 1, "items": {id: dict(sorted(f.items())) for id, f in sorted(its.items())}}))
 # No id: the app gives each library its own when it seeds it.
-(out / ".quiet" / "format.json").write_text(pretty({"format": FORMAT}))
+(out / ".halo" / "format.json").write_text(pretty({"format": FORMAT}))
 if zh:
     # Images and covers come from the English library (see above).
     used = {m for x in srcs.values() if isinstance(x, str) for m in re.findall(r'(?:src|path)="assets/guides/([^"]+)"', x)}

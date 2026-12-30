@@ -1,7 +1,7 @@
 //! A PDF opened from a folder (`Editor::pdf_file`), read in place: its pages one under another over
 //! the whole pane, text to select and copy, 查找, the outline, links, a password asked for when it
 //! has one; annotated and changed (`edit`), and saved as it is. A `PdfView` is the editor's, takes its focus and its keys;
-//! the file itself is read in a process of its own (`quiet_pdf::worker`; the app's binary is it,
+//! the file itself is read in a process of its own (`halo_pdf::worker`; the app's binary is it,
 //! main.rs), so whatever is in it can't take the app down, and nothing here waits for it.
 //!
 //! `layout` is where the pages lie, `pages` what is drawn and when, `select` the text under the
@@ -40,8 +40,8 @@ use gpui::{prelude::FluentBuilder, *};
 use layout::{Sheets, Zoom};
 use outline::Shows;
 use pages::{Cache, pixels};
-use quiet_pdf::worker::{Client, WorkerLimits};
-use quiet_pdf::{Error, Limits, Options, Reader, Target};
+use halo_pdf::worker::{Client, WorkerLimits};
+use halo_pdf::{Error, Limits, Options, Reader, Target};
 use select::{By, Pos, Sel};
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -175,7 +175,7 @@ fn read(path: &Path, password: Option<&str>) -> Opened {
     let was = stamp(path);
     match was { None => return Err(Err(Failure::Gone)), Some((n, _)) if n > MOST_BYTES => return Err(Err(Failure::TooBig)), _ => {} }
     let data = std::fs::read(path).map_err(|_| Err(Failure::Other))?;
-    let here = |data: Vec<u8>| quiet_pdf::worker::Local::open(data, password, Options::default()).map(|d| (Arc::new(d) as Arc<dyn Reader>, was)).map_err(Ok);
+    let here = |data: Vec<u8>| halo_pdf::worker::Local::open(data, password, Options::default()).map(|d| (Arc::new(d) as Arc<dyn Reader>, was)).map_err(Ok);
     // the test binary is not a worker
     if cfg!(test) { return here(data) }
     let Ok(exe) = std::env::current_exe().and_then(|e| e.canonicalize()) else { return here(data) };
@@ -187,13 +187,13 @@ fn read(path: &Path, password: Option<&str>) -> Opened {
 }
 
 /// The first page of the file at `path`, `size.0` pixels across and cut at `size.1` down; `Err(true)`: it asks for a password, `Err(false)`: it can't be read.
-pub(crate) fn first_page(path: &Path, size: (f32, f32)) -> Result<quiet_pdf::Bitmap, bool> {
+pub(crate) fn first_page(path: &Path, size: (f32, f32)) -> Result<halo_pdf::Bitmap, bool> {
     let (doc, _) = read(path, None).map_err(|e| matches!(e, Ok(Error::Password)))?;
     let p = *doc.pages().first().filter(|p| p.width > 0. && p.height > 0.).ok_or(false)?;
     let scale = size.0 / p.width;
     let h = (p.height * scale).round().max(1.);
-    let mut req = quiet_pdf::RenderRequest::page(0, scale);
-    if h > size.1 { req = req.region(quiet_pdf::Region { x: 0, y: 0, width: size.0 as u32, height: size.1 as u32 }) }
+    let mut req = halo_pdf::RenderRequest::page(0, scale);
+    if h > size.1 { req = req.region(halo_pdf::Region { x: 0, y: 0, width: size.0 as u32, height: size.1 as u32 }) }
     doc.render(&req, None).map_err(|_| false)
 }
 
@@ -385,7 +385,7 @@ impl PdfView {
     }
 
     /// `b` of page `n` into view, in the middle if it wasn't.
-    fn bring(&mut self, n: usize, b: quiet_pdf::Rect, cx: &mut Context<Self>) {
+    fn bring(&mut self, n: usize, b: halo_pdf::Rect, cx: &mut Context<Self>) {
         let Some(s) = self.sheets.all.get(n).copied() else { return };
         let (x, y, w, h) = self.window_on();
         let (l, r, t, m) = (s.x + b.x0 * s.k, s.x + b.x1 * s.k, s.y + b.y0 * s.k, s.y + b.y1 * s.k);
@@ -787,7 +787,7 @@ impl PdfView {
 }
 
 type Box4 = (f32, f32, f32, f32);
-struct Painted { sheet: Box4, k: f32, pictures: Vec<(Box4, Arc<RenderImage>)>, marks: Vec<(Box4, Hsla)>, over: Vec<edit::Seen>, frame: Option<tools::Frame>, fields: Vec<(quiet_pdf::Rect, Option<Hsla>, Option<Hsla>)> }
+struct Painted { sheet: Box4, k: f32, pictures: Vec<(Box4, Arc<RenderImage>)>, marks: Vec<(Box4, Hsla)>, over: Vec<edit::Seen>, frame: Option<tools::Frame>, fields: Vec<(halo_pdf::Rect, Option<Hsla>, Option<Hsla>)> }
 
 fn paint(list: Vec<Painted>, area: Bounds<Pixels>, scroll: Point<Pixels>, window: &mut Window, cx: &mut App) {
     let sf = window.scale_factor();
@@ -915,10 +915,10 @@ impl Render for PdfView {
                 let m = ev.keystroke.modifiers;
                 if m.secondary(cx) && !m.shift && !m.alt && v.focus.is_focused(window) && match ev.keystroke.key.as_str() { "x" => v.copy_picked(clip::To::Cut, window, cx), "d" => v.copy_picked(clip::To::Twice, window, cx), "v" => v.paste(None, window, cx), _ => false } { return cx.stop_propagation() }
                 // a document's own keys for its lines
-                let line = match (ev.keystroke.key.as_str(), m.shift) { ("u", false) => Some(quiet_pdf::edit::Markup::Underline), ("x", true) => Some(quiet_pdf::edit::Markup::StrikeOut), _ => None };
+                let line = match (ev.keystroke.key.as_str(), m.shift) { ("u", false) => Some(halo_pdf::edit::Markup::Underline), ("x", true) => Some(halo_pdf::edit::Markup::StrikeOut), _ => None };
                 if let Some(k) = line && m.secondary(cx) && !m.alt && v.can_edit() && v.focus.is_focused(window) && v.sel.is_some() { v.mark_selection(k, None, cx); return cx.stop_propagation() }
                 if matches!(ev.keystroke.key.as_str(), "backspace" | "delete") && v.focus.is_focused(window) && (v.side_key(&ev.keystroke.key, cx) || v.remove_content(cx) || v.remove_field(cx) || v.remove_picked(cx)) { return cx.stop_propagation() }
-                if ev.keystroke.key == "enter" && v.content.on && v.focus.is_focused(window) { if let Some(c) = v.content.crop { v.alter(quiet_pdf::edit::Alter::Crop(c), vec![], cx) } else { v.type_content(None, window, cx) } return cx.stop_propagation() }
+                if ev.keystroke.key == "enter" && v.content.on && v.focus.is_focused(window) { if let Some(c) = v.content.crop { v.alter(halo_pdf::edit::Alter::Crop(c), vec![], cx) } else { v.type_content(None, window, cx) } return cx.stop_propagation() }
                 if !m.platform && !m.control && !m.alt && v.focus.is_focused(window) && v.field_key(&ev.keystroke.key, m.shift, window, cx) { return cx.stop_propagation() }
                 if ev.keystroke.key != "space" || m.platform || m.control || m.alt || !v.focus.is_focused(window) { return }
                 let h = page(v);

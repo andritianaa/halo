@@ -9,7 +9,7 @@ use fdl_core::api::sync::remote::{Request, Response};
 const BASE: &str = "https://app.fake.test";
 
 /// Removed when it drops: bind it (`&temp(..)` in a call would go at the end of that statement).
-fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("quiet-web-sync-{what}")) }
+fn temp(what: &str) -> vfs::TestDir { vfs::TestDir::new(&format!("halo-web-sync-{what}")) }
 
 /// The browser: the session cookie goes with every request (as a token, to the fake).
 struct Cookie { cloud: Arc<FakeCloud>, token: String }
@@ -197,8 +197,8 @@ fn what_would_be_lost_is_known_offline_and_zipped() {
     Dir(local.join("Drafts")).write("a.md", b"draft").unwrap();
     Dir(local.join(fdl_core::api::library::guides::folder_name(false))).write("Welcome.xml", b"guide").unwrap();
     // A library's own records aren't the person's files: neither listed nor zipped.
-    Dir(local.join("Drafts")).write(".quiet/meta/abc/device.json", b"{}").unwrap();
-    s.web.apply(vec![Edit { path: s.web.opened[0].path.join(".quiet/meta/abc/device.json"), ver: 0, bytes: Some(b"{}".to_vec()), dir: false }]).unwrap();
+    Dir(local.join("Drafts")).write(".halo/meta/abc/device.json", b"{}").unwrap();
+    s.web.apply(vec![Edit { path: s.web.opened[0].path.join(".halo/meta/abc/device.json"), ver: 0, bytes: Some(b"{}".to_vec()), dir: false }]).unwrap();
     // Signed out elsewhere: the service says no, the list is the same.
     s.web.http = Arc::new(Cookie { cloud: s.cloud.clone(), token: "qs_revoked".into() });
     assert!(s.web.sync(&s.lib.id, true, None, &|_| {}).signed_out);
@@ -235,7 +235,7 @@ fn a_stored_zip_has_the_names_and_checksums() {
     let (time, date) = (u16::from_le_bytes([z[10], z[11]]), u16::from_le_bytes([z[12], z[13]]));
     assert_eq!((time >> 11, (time >> 5) & 63, (time & 31) * 2), (7, 46, 30));
     assert_eq!(((date >> 9) + 1980, (date >> 5) & 15, date & 31), (2026, 12, 5));
-    if let Ok(dir) = std::env::var("QUIET_ZIP_OUT") { std::fs::write(format!("{dir}/t.zip"), &z).unwrap() }
+    if let Ok(dir) = std::env::var("HALO_NOTES_ZIP_OUT") { std::fs::write(format!("{dir}/t.zip"), &z).unwrap() }
 }
 
 #[test]
@@ -299,7 +299,7 @@ fn a_library_is_listed_once_its_marker_is_here() {
     let desk = Home::at(&desk_home, BASE);
     sign_in(&desk, cloud.clone(), "fake:m@example.com", "macos").unwrap();
     let desk_root = temp("desk");
-    Dir(desk_root.to_path_buf()).write(".quiet/format.json", b"{\"format\":6,\"id\":\"the-library\"}").unwrap();
+    Dir(desk_root.to_path_buf()).write(".halo/format.json", b"{\"format\":6,\"id\":\"the-library\"}").unwrap();
     Dir(desk_root.to_path_buf()).write("note.xml", doc(&["one"]).as_bytes()).unwrap();
     let link = turn_on(&desk, &desk.api(cloud.clone(), "macos"), "k", &desk_root, "Notes", None).unwrap();
     desk_sync(&cloud, &desk, &link);
@@ -312,14 +312,14 @@ fn a_library_is_listed_once_its_marker_is_here() {
     let o = web.open(&lib).unwrap();
     assert!(web.listed().is_empty(), "not before the marker");
     // An older page opened it anyway and wrote a marker of its own.
-    web.apply(vec![Edit { path: o.path.join(".quiet/format.json"), ver: 0, bytes: Some(b"{\"format\":6,\"id\":\"made-here\"}".to_vec()), dir: false }]).unwrap();
+    web.apply(vec![Edit { path: o.path.join(".halo/format.json"), ver: 0, bytes: Some(b"{\"format\":6,\"id\":\"made-here\"}".to_vec()), dir: false }]).unwrap();
     let s = web.sync(&lib.id, false, None, &|_| {});
     assert!(matches!(s.state, SyncState::Synced { .. }), "{s:?}");
     assert_eq!(web.listed(), std::slice::from_ref(&lib.id));
-    assert_eq!(vfs::read_to_string(o.path.join(".quiet/format.json")).unwrap(), "{\"format\":6,\"id\":\"the-library\"}");
+    assert_eq!(vfs::read_to_string(o.path.join(".halo/format.json")).unwrap(), "{\"format\":6,\"id\":\"the-library\"}");
     assert_eq!(conflict::count(&web.home.data, &lib.id), 0);
     desk_sync(&cloud, &desk, &link);
-    assert_eq!(vfs::read_to_string(desk_root.join(".quiet/format.json")).unwrap(), "{\"format\":6,\"id\":\"the-library\"}");
+    assert_eq!(vfs::read_to_string(desk_root.join(".halo/format.json")).unwrap(), "{\"format\":6,\"id\":\"the-library\"}");
 }
 
 /// Removed from the cloud on the web (F7): what the page still writes into the folder before it
@@ -330,7 +330,7 @@ fn a_library_removed_from_the_cloud_leaves_nothing_here() {
     let path = s.web.opened[0].path.clone();
     s.web.remove(&s.lib.id).unwrap();
     assert!(!path.fs_exists());
-    s.web.apply(vec![Edit { path: path.clone(), ver: 0, bytes: Some(vec![]), dir: true }, Edit { path: path.join(".quiet/format.json"), ver: 0, bytes: Some(b"{}".to_vec()), dir: false }]).unwrap();
+    s.web.apply(vec![Edit { path: path.clone(), ver: 0, bytes: Some(vec![]), dir: true }, Edit { path: path.join(".halo/format.json"), ver: 0, bytes: Some(b"{}".to_vec()), dir: false }]).unwrap();
     assert!(!path.fs_exists(), "the page's late writes aren't kept");
     // One left by an older build goes at start.
     vfs::create_dir_all(&path).unwrap(); vfs::write(path.join("note.xml"), b"left").unwrap();
@@ -364,7 +364,7 @@ fn an_emptied_folder_is_still_there_after_a_reload() {
 #[test]
 fn a_server_of_ones_own_pairs_and_syncs_with_a_token() {
     const KEY: &str = "qk_test_key_for_the_web_client_0000";
-    const OWN: &str = "https://quiet-sync.alice.workers.dev";
+    const OWN: &str = "https://halo-sync.alice.workers.dev";
     /// Across origins: no cookie, the token in `Authorization` (pairing aside).
     struct Bearer(Arc<FakeCloud>);
     impl Http for Bearer {
@@ -378,7 +378,7 @@ fn a_server_of_ones_own_pairs_and_syncs_with_a_token() {
     let cloud = Arc::new(FakeCloud::self_hosted(KEY));
     let http: Arc<dyn Http + Send + Sync> = Arc::new(Bearer(cloud.clone()));
     let data = temp("own-data");
-    assert_eq!(server_base(&data, BASE), BASE, "Quiet's service through the page's origin until one is connected");
+    assert_eq!(server_base(&data, BASE), BASE, "Halo notes's service through the page's origin until one is connected");
     assert!(connect(&data, http.clone(), &format!("{OWN}/pair#not-the-key-0000000000")).is_err());
     assert_eq!(connect(&data, http.clone(), &format!("{OWN}/pair#{KEY}")).unwrap(), OWN);
     assert_eq!(server_base(&data, BASE), OWN);

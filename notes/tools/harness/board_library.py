@@ -1,6 +1,6 @@
 """The board's local library, board-parity block P10b (docs/design/board-parity.md), in a
 disposable library (its file, `board-library.excalidrawlib`, lands in the run's own settings
-folder: `QUIET_MD_HOME`), read back from `board-state` log lines, the files and screenshots:
+folder: `HALO_NOTES_HOME`), read back from `board-state` log lines, the files and screenshots:
 
 - A rectangle drawn (selected). The top-right trigger opens the library tab: empty, the selection
   shown first with its +. Right-click › Add to library: one item, the file written (v2).
@@ -28,7 +28,7 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-work = Path(os.environ.get("BOARD_LIBRARY_OUT") or tempfile.mkdtemp(prefix="quiet-board-library-"))
+work = Path(os.environ.get("BOARD_LIBRARY_OUT") or tempfile.mkdtemp(prefix="halo-board-library-"))
 work.mkdir(parents=True, exist_ok=True)
 exported = work / "exported.excalidrawlib"
 fixture = repo / "crates/core/tests/fixtures/fixture_library.excalidrawlib"

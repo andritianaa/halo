@@ -33,7 +33,7 @@ impl Default for ExportedAppState {
 /// A new block's height in the page, px.
 pub const DEFAULT_HEIGHT: f32 = 360.;
 /// What `.excalidraw` files we write say made them (`source`).
-pub const FILE_SOURCE: &str = "https://quiet.md";
+pub const FILE_SOURCE: &str = "https://halo.araylab.com";
 
 /// One scene: `elements`, `files` and `app` (canvas color, grid, locked
 /// groups), in a document or a `.excalidraw` file. `height` is the block's

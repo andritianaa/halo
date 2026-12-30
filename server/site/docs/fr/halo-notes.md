@@ -50,7 +50,7 @@ Ce sont des fichiers, dans un dossier de votre PC. Copiez ce dossier pour en fai
 
 ## Garder ses notes sur plusieurs appareils
 
-La synchronisation est éteinte au départ et n’est pas gérée par Halo. Elle passe par un service extérieur ou par votre propre serveur : voir la [politique de confidentialité](/docs/confidentialite). Sans elle, rien ne quitte votre PC.
+Halo notes n’a pas de synchronisation pour le moment : vos notes sont des fichiers dans un dossier de votre PC.
 
 Le plus simple reste de mettre votre dossier de notes dans OneDrive ou un service du même genre.
 

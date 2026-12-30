@@ -1,4 +1,4 @@
-quiet.md: look fallback fonts up by name, as GPUI 0.2 did
+Halo notes: look fallback fonts up by name, as GPUI 0.2 did
 
 Upstream builds each FontFallbacks entry as a family-name + weight/slant
 descriptor. For "PingFang SC" that resolves to the family in PingFang.ttc
@@ -39,7 +39,7 @@ index d23a09b5a39cf9741f3f5ea2309b41223cc069a1..200ce9e5e9b80316b986c882ad4890b1
 -
          let fallback_array = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
          for user_fallback in fallbacks.fallback_list() {
-+            // quiet.md: look the fallback up by name, as GPUI 0.2 did. A
++            // Halo notes: look the fallback up by name, as GPUI 0.2 did. A
 +            // family-name + traits descriptor resolves "PingFang SC" to the
 +            // family in PingFang.ttc instead of the system's UI copy, whose
 +            // outlines the app's CJK text was tuned with (see also

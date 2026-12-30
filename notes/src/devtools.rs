@@ -27,7 +27,7 @@
 //!   selection <file> (write the editor's selected text to a file) |
 //!   showing <title> (the document or folder page in front has that title; else the run ends with exit code 3) |
 //!   frame (logs `frame <w> <h> sidebar <open> <width>`: the window's size and its sidebar) |
-//!   url <quietmd://…> | url @<file> (a link handed over as `quiet open` hands one, or the one in that file; logs the block selected after it) |
+//!   url <halonotes://…> | url @<file> (a link handed over as `halo-note --cli open` hands one, or the one in that file; logs the block selected after it) |
 //!   origin board | origin window (the points of the mouse and file steps after it count from the open
 //!   画板's top-left corner, or again from the window's; no board open ends the run with exit code 3)
 //!   board-state <label> (logs the open 画板's tool, viewport, selection, line editor and menu, and its canvas aids) |
@@ -62,7 +62,7 @@ pub(crate) fn fps() -> f64 {
 pub fn scripted() -> bool { std::env::var_os("FDL_SCRIPT").is_some() || selftest_phase().is_some() }
 
 /// The self-test's launches (`selftest`): which one this is (1 or 2), when it is one.
-pub const SELFTEST_PHASE_ENV: &str = "QUIET_MD_SELF_TEST";
+pub const SELFTEST_PHASE_ENV: &str = "HALO_NOTES_SELF_TEST";
 pub fn selftest_phase() -> Option<u8> {
     static PHASE: std::sync::OnceLock<Option<u8>> = std::sync::OnceLock::new();
     *PHASE.get_or_init(|| std::env::var(SELFTEST_PHASE_ENV).ok().and_then(|p| p.parse().ok()).filter(|p| (1..=2).contains(p)))

@@ -8,7 +8,7 @@ index efdb90a50b2bac6771a29c935099d5a2209106d4..45f5fea41126c58b18d466b079392505
          wparam: WPARAM,
          lparam: LPARAM,
      ) -> Option<isize> {
-+        // quiet.md: an edge that resizes the window is the window's, whatever the page has under
++        // Halo notes: an edge that resizes the window is the window's, whatever the page has under
 +        // it. A frameless window's edges lie over the page (Windows 10): a scrollbar at the right
 +        // one took the press, and the window could not be resized there.
 +        if (HTLEFT..=HTBOTTOMRIGHT).contains(&(wparam.0 as u32)) {

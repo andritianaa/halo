@@ -9,8 +9,8 @@ use crate::design::{Button, ButtonGroupSeparator, ButtonSize, Dialog, DialogFocu
 use crate::input::{TextField, TextFieldEvent};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::Rect;
-use quiet_pdf::edit::{Calc, Edit, Field, FieldKind, Format, Kind, Op, Props, Pt, Value};
+use halo_pdf::Rect;
+use halo_pdf::edit::{Calc, Edit, Field, FieldKind, Format, Kind, Op, Props, Pt, Value};
 use std::sync::Arc;
 
 /// A field's box: the field's name, and which of its boxes (a radio button's choices have one each).

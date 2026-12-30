@@ -1,14 +1,14 @@
 #!/bin/sh
 # An evaluation library at $1 (a folder that does not exist yet): the
 # guides library plus meeting notes, a plan, a proposal, a weekly report and
-# a 数据库, made with `quiet` itself (QUIET_BIN, default target/release/quiet).
+# a 数据库, made with `halo-note --cli` itself (HALO_NOTES_BIN, default target/release/halo-note-cli).
 set -e
 cd "$(dirname "$0")/../.."
-Q=${QUIET_BIN:-$PWD/target/release/quiet}
+Q=${HALO_NOTES_BIN:-$PWD/target/release/halo-note-cli}
 out=$1
 [ -n "$out" ] && [ ! -e "$out" ] || { echo "usage: $0 <new folder>" >&2; exit 2; }
 cp -R shared-mock/library "$out"
-export QUIET_MD_HOME="$out"
+export HALO_NOTES_HOME="$out"
 $Q mkdir 会议 >/dev/null
 $Q mkdir 项目 >/dev/null
 $Q new '2026-11-03 周会' --in 会议 --markdown --md '# 议题

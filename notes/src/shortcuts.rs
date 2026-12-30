@@ -12,7 +12,7 @@ pub fn global_key() -> String { saved("global").unwrap_or_else(|| GLOBAL_DEFAULT
 pub const LAST_ID: &str = "global-last";
 pub const LAST_DEFAULT: &str = "cmd-alt-space";
 pub fn last_key() -> String { saved(LAST_ID).unwrap_or_else(|| LAST_DEFAULT.into()) }
-/// 显示 / 隐藏 Quiet from anywhere (#408): its id in the shortcuts file; no key until one is set.
+/// 显示 / 隐藏 Halo notes from anywhere (#408): its id in the shortcuts file; no key until one is set.
 pub const TOGGLE_ID: &str = "global-toggle";
 pub const TOGGLE_DEFAULT: &str = "";
 pub fn toggle_key() -> String { saved(TOGGLE_ID).unwrap_or_else(|| TOGGLE_DEFAULT.into()) }
@@ -73,7 +73,7 @@ fn yield_to_custom(base: &[KeyBinding], mut custom: BTreeMap<String, String>) ->
 }
 
 /// Keys bound for the platform already, not written for the Mac (GPUI Kit's, `design::kit::init`:
-/// Ctrl on a PC by its `cfg`s): a PC keeps them as they are, where mapping them as Quiet's would
+/// Ctrl on a PC by its `cfg`s): a PC keeps them as they are, where mapping them as Halo notes's would
 /// drop Ctrl+A and Ctrl+⌫ as Cocoa's line keys.
 pub fn bound_for_the_platform(bindings: &[KeyBinding]) { NATIVE.with(|n| n.borrow_mut().extend(bindings.iter().map(ident))) }
 
@@ -86,7 +86,7 @@ thread_local! {
     static NATIVE: std::cell::RefCell<std::collections::HashSet<(String, String, String)>> = Default::default();
 }
 
-/// The bound keys as a PC has them: Quiet's, written for the Mac, mapped (`pc_binding`); those bound
+/// The bound keys as a PC has them: Halo notes's, written for the Mac, mapped (`pc_binding`); those bound
 /// for the platform already as they are (`bound_for_the_platform`).
 #[cfg(any(test, not(target_os = "macos")))]
 pub(crate) fn for_pc(base: Vec<KeyBinding>) -> Vec<KeyBinding> {
@@ -144,9 +144,9 @@ fn load(keys: &str, like: &KeyBinding) -> Option<KeyBinding> {
 mod tests {
     use super::{migrate_quick_switch, pc_binding, store, stored, unparse};
     use std::collections::BTreeMap;
-    /// #408: 显示 / 隐藏 Quiet is a global key of one stroke with none by default; a key set is kept.
+    /// #408: 显示 / 隐藏 Halo notes is a global key of one stroke with none by default; a key set is kept.
     #[test]
-    fn show_hide_quiet_has_no_key_until_set() {
+    fn show_hide_halo_has_no_key_until_set() {
         use super::{is_global, TOGGLE_DEFAULT, TOGGLE_ID};
         assert!(is_global(TOGGLE_ID) && TOGGLE_DEFAULT.is_empty());
         let mut custom = BTreeMap::new();

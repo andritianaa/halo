@@ -1,4 +1,4 @@
-PlatformWindow::set_ime_active / Window::set_ime_active: a modal editor (Quiet's Vim mode, from #286) turns the system input method off outside Insert, where its letters are commands, and on again. macOS switches to the current ASCII-capable input source (when an IME input mode such as Pinyin is active) and back, after discarding marked text; the source is global, so one window at a time holds it and another window's true leaves it alone. Windows takes the window's input context away (ImmAssociateContextEx with a null context, after cancelling the composition) so keys arrive as WM_KEYDOWN rather than VK_PROCESSKEY, and gives the default one back. Linux and the rest keep the default no-op. Called every frame with the same value; implementations act only on a change.
+PlatformWindow::set_ime_active / Window::set_ime_active: a modal editor (Halo notes's Vim mode, from #286) turns the system input method off outside Insert, where its letters are commands, and on again. macOS switches to the current ASCII-capable input source (when an IME input mode such as Pinyin is active) and back, after discarding marked text; the source is global, so one window at a time holds it and another window's true leaves it alone. Windows takes the window's input context away (ImmAssociateContextEx with a null context, after cancelling the composition) so keys arrive as WM_KEYDOWN rather than VK_PROCESSKEY, and gives the default one back. Linux and the rest keep the default no-op. Called every frame with the same value; implementations act only on a change.
 
 diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
 index f9bcc912c87675d3145f35771b99d29273bd3169..febadd190c7eb061b60f3b3e5579955630af9106 100644
@@ -8,7 +8,7 @@ index f9bcc912c87675d3145f35771b99d29273bd3169..febadd190c7eb061b60f3b3e55799556
  
      fn update_ime_position(&self, _bounds: Bounds<Pixels>);
  
-+    /// quiet.md: let the system input method compose (`true`) or keep it out of the way (`false`),
++    /// Halo notes: let the system input method compose (`true`) or keep it out of the way (`false`),
 +    /// for a modal editor whose keys are commands outside its insert mode. Called every frame with
 +    /// the same value; implementations act only on a change. A no-op where unsupported.
 +    fn set_ime_active(&self, _active: bool) {}
@@ -24,7 +24,7 @@ index 95efbd191c3c15207b374e3c62c1c328658d0a14..39b497438fc75928892208408a9d8cb5
          self.platform_window.toggle_simple_fullscreen();
      }
  
-+    /// quiet.md: whether the system input method may compose in this window (`PlatformWindow::set_ime_active`).
++    /// Halo notes: whether the system input method may compose in this window (`PlatformWindow::set_ime_active`).
 +    pub fn set_ime_active(&self, active: bool) {
 +        self.platform_window.set_ime_active(active);
 +    }
@@ -40,7 +40,7 @@ index d1dbd82876f6986d34bcb9d838971dbcd495c81b..d303590e2f71d972b329eb512857ff44
  unsafe extern "C" {
      pub(super) fn TISCopyCurrentKeyboardLayoutInputSource() -> *mut AnyObject;
      pub(super) fn TISCopyCurrentKeyboardInputSource() -> *mut AnyObject;
-+    // quiet.md: switch to an ASCII source outside a modal editor's insert mode, and back (set_ime_active).
++    // Halo notes: switch to an ASCII source outside a modal editor's insert mode, and back (set_ime_active).
 +    pub(super) fn TISCopyCurrentASCIICapableKeyboardInputSource() -> *mut AnyObject;
 +    pub(super) fn TISSelectInputSource(inputSource: *mut AnyObject) -> i32;
      pub(super) fn TISGetInputSourceProperty(
@@ -64,7 +64,7 @@ index f164cb8a3e65c24b9f6d1ff63b88daac2f4c2f0b..81c94334d593b59e702cd23586b48325
      }
  
 +    fn set_ime_active(&self, active: bool) {
-+        // quiet.md: the input source is the whole system's, so one window at a time holds it: the one
++        // Halo notes: the input source is the whole system's, so one window at a time holds it: the one
 +        // that turned the input method off, with the source to give back (null when it was already
 +        // an ASCII one). Another window's `true` (each window calls every frame) leaves it alone.
 +        static HELD: Mutex<Option<(usize, usize)>> = Mutex::new(None);
@@ -118,7 +118,7 @@ index d422de7432dd15117107649cbe5609f905153ab0..d38fe50bfcf8426c129797163b7632e5
  
 +    fn set_ime_active(&self, active: bool) {
 +        use windows::Win32::UI::Input::Ime::{CPS_CANCEL, HIMC, IACE_CHILDREN, IACE_DEFAULT, ImmAssociateContextEx, ImmGetContext, ImmNotifyIME, ImmReleaseContext, NI_COMPOSITIONSTR};
-+        // quiet.md: windows whose input method is off. Off, the window has no input context, so keys
++        // Halo notes: windows whose input method is off. Off, the window has no input context, so keys
 +        // reach it as WM_KEYDOWN instead of VK_PROCESSKEY; on again, it gets the default one back.
 +        thread_local! { static OFF: std::cell::RefCell<std::collections::HashSet<isize>> = Default::default(); }
 +        let hwnd = self.inner.hwnd;

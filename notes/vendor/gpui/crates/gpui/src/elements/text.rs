@@ -862,7 +862,7 @@ impl TextLayout {
             .with_context(|| format!("measurement has not been performed on {text}"))
             .unwrap();
         element_state.bounds = Some(bounds);
-        // quiet.md: the glyphs the paint will draw, for the window to rasterize together first
+        // Halo notes: the glyphs the paint will draw, for the window to rasterize together first
         let line_height = element_state.line_height;
         let align = window.text_style().text_align;
         let mut line_origin = bounds.origin;

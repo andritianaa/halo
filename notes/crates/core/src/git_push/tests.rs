@@ -53,7 +53,7 @@ fn commit(repo: &gix::Repository, files: &[(&str, &str)], parent: Option<ObjectI
 
 #[test]
 fn pushes_new_then_more_then_refuses_a_diverged_branch() {
-    let base = crate::vfs::TestDir::new("quiet-push");
+    let base = crate::vfs::TestDir::new("halo-push");
     let Some(http) = Backend::new(&base) else { eprintln!("no git: skipped"); return };
     std::fs::create_dir_all(&base).unwrap();
     git(&base, &["init", "-q", "--bare", "r.git"]);

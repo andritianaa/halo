@@ -8,7 +8,7 @@ usage:
                                                         flipped, cropped, rounded), a rotated frame clipping its
                                                         children, arrow labels, dashes, fills, rotated text
 
-Writes `<lib_dir>/bench-<n>.excalidraw` (or `showcase.excalidraw`) plus `.quiet/format.json`, so `lib_dir`
+Writes `<lib_dir>/bench-<n>.excalidraw` (or `showcase.excalidraw`) plus `.halo/format.json`, so `lib_dir`
 is a FORMAT 4 library for tools/harness/run.py. bench_board.py runs the pan / zoom benchmark over these.
 """
 import base64, json, math, os, random, struct, sys, zlib
@@ -32,8 +32,8 @@ def arrow(id, x, y, pts, start=None, end=None, **kw):
                 startArrowhead=None, endArrowhead="arrow", elbowed=False, roundness={"type": 2}, **kw)
 
 def write(lib, name, elements, files=None, bg="#ffffff"):
-    os.makedirs(os.path.join(lib, ".quiet"), exist_ok=True)
-    open(os.path.join(lib, ".quiet", "format.json"), "w").write('{"format": 4}')
+    os.makedirs(os.path.join(lib, ".halo"), exist_ok=True)
+    open(os.path.join(lib, ".halo", "format.json"), "w").write('{"format": 4}')
     for i, e in enumerate(elements): e["index"] = f"a{i:06d}"
     doc = {"type": "excalidraw", "version": 2, "source": "board_gen.py", "elements": elements, "appState": {"viewBackgroundColor": bg, "gridSize": 20}, "files": files or {}}
     open(os.path.join(lib, name), "w").write(json.dumps(doc))

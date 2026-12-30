@@ -46,7 +46,7 @@ fn pages(n: usize) -> Vec<Vec<String>> { (1..=n).map(|i| vec![format!("Page {i} 
 struct Dir(PathBuf);
 impl Dir {
     fn with(data: &[u8]) -> (Dir, PathBuf) {
-        let d = std::env::temp_dir().join(format!("quiet-pdf-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("halo-pdf-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();
         let p = d.join("a.pdf");
         std::fs::write(&p, data).unwrap();
@@ -212,7 +212,7 @@ fn a_password_is_asked_for(cx: &mut TestAppContext) {
     v.update(&mut cx, |v, cx| { v.password.update(cx, |f, cx| f.set_text("nope", cx)); v.try_password(cx) });
     draw(&mut cx);
     assert!(cx.update(|_, cx| matches!(v.read(cx).state, State::Locked { wrong: true, busy: false })));
-    v.update(&mut cx, |v, cx| { v.password.update(cx, |f, cx| f.set_text("quiet", cx)); v.try_password(cx) });
+    v.update(&mut cx, |v, cx| { v.password.update(cx, |f, cx| f.set_text("halo", cx)); v.try_password(cx) });
     draw(&mut cx);
     assert!(cx.update(|_, cx| matches!(v.read(cx).state, State::Open) && v.read(cx).password.read(cx).text.is_empty()));
 }
@@ -242,7 +242,7 @@ fn broken_changed_and_gone(cx: &mut TestAppContext) {
 // ---- changing one
 
 use super::edit::{At, Tool};
-use quiet_pdf::edit::{Mark, Markup, Outline};
+use halo_pdf::edit::{Mark, Markup, Outline};
 
 fn drag(cx: &mut VisualTestContext, pts: &[Point<Pixels>]) {
     cx.simulate_mouse_move(pts[0], None, Modifiers::default());
@@ -253,8 +253,8 @@ fn drag(cx: &mut VisualTestContext, pts: &[Point<Pixels>]) {
 fn take(v: &Entity<PdfView>, cx: &mut VisualTestContext, t: Tool) { v.update(cx, |v, cx| v.take_tool(Some(t), cx)); draw(cx) }
 /// The annotations the file on the disk has, but for the book's own link.
 fn on_disk(p: &Path) -> Vec<Mark> {
-    use quiet_pdf::Reader as _;
-    quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().marks().unwrap().into_iter().filter(|m| m.kind != "Link" && m.kind != "Popup").collect()
+    use halo_pdf::Reader as _;
+    halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().marks().unwrap().into_iter().filter(|m| m.kind != "Link" && m.kind != "Popup").collect()
 }
 fn picked(v: &Entity<PdfView>, cx: &mut VisualTestContext) -> Option<At> { cx.update(|_, cx| v.read(cx).edit.picked) }
 
@@ -559,7 +559,7 @@ fn a_form_is_made_and_filled(cx: &mut TestAppContext) {
     use super::forms::New;
     let (_d, p) = Dir::with(&book(&pages(3)));
     let (_, v, mut cx) = open(cx, &p, 1200.);
-    let fields = |p: &Path| { use quiet_pdf::Reader as _; quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().fields().unwrap() };
+    let fields = |p: &Path| { use halo_pdf::Reader as _; halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().fields().unwrap() };
     v.update(&mut cx, |v, cx| v.make_form(true, cx));
     for (i, (name, k)) in [("Price", New::Text), ("Count", New::Text), ("Total", New::Text), ("Agree", New::Check)].into_iter().enumerate() {
         v.update(&mut cx, |v, cx| { v.forms.tool = Some(k); cx.notify() });
@@ -607,12 +607,12 @@ fn a_form_is_made_and_filled(cx: &mut TestAppContext) {
 fn the_page_s_own_words_and_pictures_are_changed(cx: &mut TestAppContext) {
     let (_d, p) = Dir::with(&book(&pages(3)));
     let (_, v, mut cx) = open(cx, &p, 1200.);
-    let held = |p: &Path| { use quiet_pdf::Reader as _; quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().contents(0).unwrap() };
+    let held = |p: &Path| { use halo_pdf::Reader as _; halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().contents(0).unwrap() };
     let texts = |p: &Path| held(p).words.into_iter().map(|w| w.text).collect::<Vec<_>>();
     v.update(&mut cx, |v, cx| v.edit_content(true, cx));
     draw(&mut cx);
     let r = held(&p).words[0].rect;
-    let at = |r: quiet_pdf::Rect| ((r.x0 + r.x1) / 2., (r.y0 + r.y1) / 2.);
+    let at = |r: halo_pdf::Rect| ((r.x0 + r.x1) / 2., (r.y0 + r.y1) / 2.);
     let press = |cx: &mut VisualTestContext, q: (f32, f32), n: usize| { let q = spot(&v, cx, 0, q.0, q.1); cx.simulate_event(MouseDownEvent { position: q, button: MouseButton::Left, modifiers: Modifiers::default(), click_count: n, first_mouse: false }); cx.simulate_event(MouseUpEvent { position: q, button: MouseButton::Left, modifiers: Modifiers::default(), click_count: n }); draw(cx) };
     // a click types in it
     press(&mut cx, at(r), 1);
@@ -625,7 +625,7 @@ fn the_page_s_own_words_and_pictures_are_changed(cx: &mut TestAppContext) {
     assert!(texts(&p).iter().any(|t| t.starts_with("Quite other words")), "{:?}", texts(&p));
     // still picked: larger, then moved by the keys, then by the pointer
     cx.update(|_, cx| { let v = v.read(cx); assert!(v.edit.ghosts.is_empty() && v.paragraph().is_some_and(|p| p.2.text.starts_with("Quite")), "{:?}", v.content.picked) });
-    v.update(&mut cx, |v, cx| v.dress(quiet_pdf::edit::Type { size: Some(30.), ..Default::default() }, cx));
+    v.update(&mut cx, |v, cx| v.dress(halo_pdf::edit::Type { size: Some(30.), ..Default::default() }, cx));
     draw(&mut cx);
     let find = |p: &Path| held(p).words.into_iter().find(|w| w.text.starts_with("Quite")).unwrap();
     assert!((find(&p).size - 30.).abs() < 0.5);
@@ -658,10 +658,10 @@ fn the_page_s_own_words_and_pictures_are_changed(cx: &mut TestAppContext) {
     draw(&mut cx);
     let j = held(&p).images[0].rect;
     assert!((j.width() - i.width() - 40.).abs() < 3. && (j.width() / j.height() - 2.).abs() < 0.05, "{i:?} {j:?}");
-    v.update(&mut cx, |v, cx| v.alter(quiet_pdf::edit::Alter::Turn(1), vec![], cx));
+    v.update(&mut cx, |v, cx| v.alter(halo_pdf::edit::Alter::Turn(1), vec![], cx));
     draw(&mut cx);
     assert!((held(&p).images[0].rect.height() - j.width()).abs() < 1.);
-    v.update(&mut cx, |v, cx| { let r = v.picture().unwrap().1.rect; v.content.crop = Some(quiet_pdf::Rect { y1: (r.y0 + r.y1) / 2., ..r }); cx.notify() });
+    v.update(&mut cx, |v, cx| { let r = v.picture().unwrap().1.rect; v.content.crop = Some(halo_pdf::Rect { y1: (r.y0 + r.y1) / 2., ..r }); cx.notify() });
     cx.simulate_keystrokes("enter");
     draw(&mut cx);
     assert!(held(&p).images[0].cropped && (held(&p).images[0].rect.height() - j.width() / 2.).abs() < 1.);
@@ -681,7 +681,7 @@ fn the_page_s_own_words_and_pictures_are_changed(cx: &mut TestAppContext) {
 fn what_is_moved_needn_t_wait_for_the_file(cx: &mut TestAppContext) {
     let (_d, p) = Dir::with(&book(&pages(1)));
     let (_, v, mut cx) = open(cx, &p, 1200.);
-    let held = |p: &Path| { use quiet_pdf::Reader as _; quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().contents(0).unwrap() };
+    let held = |p: &Path| { use halo_pdf::Reader as _; halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().contents(0).unwrap() };
     v.update(&mut cx, |v, cx| v.edit_content(true, cx));
     draw(&mut cx);
     let mut png = std::io::Cursor::new(vec![]);
@@ -727,8 +727,8 @@ fn what_is_moved_needn_t_wait_for_the_file(cx: &mut TestAppContext) {
 fn words_are_blacked_out_for_good(cx: &mut TestAppContext) {
     let (_d, p) = Dir::with(&book(&pages(3)));
     let (_, v, mut cx) = open(cx, &p, 1200.);
-    use quiet_pdf::Reader as _;
-    let held = |p: &Path, n: usize| quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().text(n).unwrap().text;
+    use halo_pdf::Reader as _;
+    let held = |p: &Path, n: usize| halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().text(n).unwrap().text;
     let was = held(&p, 0);
     let word = was.split_whitespace().next().unwrap().to_string();
     v.update(&mut cx, |v, cx| v.black_out(true, cx));
@@ -787,7 +787,7 @@ fn check_selection_keys(cx: &mut TestAppContext) {
     let was = book(&pages(3));
     let (_d, p) = Dir::with(&was);
     let (_e, v, mut cx) = open(cx, &p, 1200.);
-    let held = |p: &Path| { use quiet_pdf::Reader as _; quiet_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, quiet_pdf::Options::default()).unwrap().contents(0).unwrap() };
+    let held = |p: &Path| { use halo_pdf::Reader as _; halo_pdf::worker::Local::open(std::fs::read(p).unwrap(), None, halo_pdf::Options::default()).unwrap().contents(0).unwrap() };
     let click = |cx: &mut VisualTestContext, x: f32, y: f32, m: Modifiers| { let q = spot(&v, cx, 0, x, y); cx.simulate_click(q, m); draw(cx) };
     // ---- annotations: two boxes
     for x in [300., 420.] {

@@ -10,8 +10,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', seen_version='9.9.9',
         quick_hotkey=False, auto_update=False, opaque_window=True)))
     original = '---\ntags: [draft]\n---\n\n出行清单  \n相机与电池\n\n\n行程安排\n周六出发\n\n```txt\n原样保留  \n```\n'
     samples = [('日程甲','lf',original), ('日程乙','crlf',original.replace('\n','\r\n')),

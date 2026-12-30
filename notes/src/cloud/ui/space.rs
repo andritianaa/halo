@@ -203,7 +203,7 @@ thread_local! {
 /// What 云空间 is, for anyone who takes it for Google's (Drive) or Apple's: one line each.
 fn help_lines(quota: u64) -> Vec<String> {
     vec![
-        tr("云空间在 api.quiet.md 自己的服务器上，和 Google 云端硬盘、iCloud 的空间无关。", "Cloud storage is on api.quiet.md’s own servers, apart from Google Drive or iCloud.").to_string(),
+        tr("云空间在 api.halo.invalid 自己的服务器上，和 Google 云端硬盘、iCloud 的空间无关。", "Cloud storage is on api.halo.invalid’s own servers, apart from Google Drive or iCloud.").to_string(),
         tr("Google、Apple 账号只用来登录。", "Your Google or Apple account is only for signing in.").to_string(),
         tr("用量算的是当前文件（含图片、附件和回收站）和历史版本，同样的内容只算一次。", "It counts your current files, images, attachments and the Trash included, and their version history; the same content counts once.").to_string(),
         crate::localized_format!("免费提供 {}。", "{} comes free.", size(quota)),

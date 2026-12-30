@@ -1,16 +1,16 @@
 #!/bin/bash
-# Run tests that open a visible Quiet window on the UI machine (sida-m1-pro), never here:
+# Run tests that open a visible Halo notes window on the UI machine (sida-m1-pro), never here:
 #   scripts/remote-ui.sh run <script.txt> [lib_dir]                       tools/harness/run.py there
 #   scripts/remote-ui.sh compare <script.txt> <bin_a> <bin_b> [lib_dir]    tools/harness/compare.py there
 #   scripts/remote-ui.sh exec [--put <path>]... -- <command...>           any command, in a copy of what it needs
-# Built here, run there: the binaries (FDL_BIN, default target/release/quiet_md, built with
+# Built here, run there: the binaries (FDL_BIN, default target/release/halo_notes, built with
 # --features devtools), tools/harness, the script, the library and every --put path go to a fresh
 # ~/qbuild/ui/<id>/ on the UI machine (laid out as in the repo; bin/a and bin/b are the binaries), the
 # command runs there with REPO and BIN pointing into it, and what it leaves in out/ comes back to
 # REMOTE_UI_OUT (default target/remote-ui/<id>). One UI run at a time: the lock is ~/qbuild/ui.lock
 # there (mkdir takes it, rmdir gives it back, its `owner` says who holds it). An unreachable machine is
 # an error: nothing falls back to opening a window here.
-# FDL_*, QUIET_MD_* (but QUIET_MD_HOME) and QUIET_CLOUD_* go along. REMOTE_UI_HOST (sida-m1-pro),
+# FDL_*, HALO_NOTES_* (but HALO_NOTES_HOME) and HALO_NOTES_CLOUD_* go along. REMOTE_UI_HOST (sida-m1-pro),
 # REMOTE_UI_WAIT (seconds to queue for the lock, 1800), REMOTE_UI_LIMIT (seconds a run may take, 900),
 # REMOTE_UI_KEEP=1 (leave the remote copy). Exit status is the command's; 75 when the lock never came.
 # See local-docs/remote-ui.md.
@@ -29,7 +29,7 @@ bins=(); puts=(); cmd=(); lib=""; script=""
 case "$mode" in
   run)
     [ $# -ge 1 ] || die "run <script.txt> [lib_dir]"
-    script="$(abspath "$1")"; lib="${2:-}"; bins=("${FDL_BIN:-$repo/target/release/quiet_md}")
+    script="$(abspath "$1")"; lib="${2:-}"; bins=("${FDL_BIN:-$repo/target/release/halo_notes}")
     rl=tools/harness/lib_clean; [ -z "$lib" ] || rl=in/lib
     cmd=(python3 tools/harness/run.py in/script.txt "$rl" out) ;;
   compare)
@@ -41,7 +41,7 @@ case "$mode" in
       case "$1" in --put) [ $# -ge 2 ] || die "--put needs a path"; puts+=("$2"); shift 2 ;; *) die "exec: unknown option $1" ;; esac
     done
     [ "${1:-}" = "--" ] && shift; [ $# -ge 1 ] || die "exec [--put <path>]... -- <command...>"
-    bins=("${FDL_BIN:-$repo/target/release/quiet_md}"); cmd=("$@") ;;
+    bins=("${FDL_BIN:-$repo/target/release/halo_notes}"); cmd=("$@") ;;
   *) die "unknown mode $mode (run, compare, exec)" ;;
 esac
 for b in "${bins[@]}"; do [ -x "$b" ] || die "no binary at $b"; [ "$mode" = exec ] || devtools "$b"; done
@@ -83,7 +83,7 @@ for p in ${puts[@]+"${puts[@]}"}; do
 done
 env=(REPO="$rdir" BIN="$rdir/bin/a" FDL_BIN="$rdir/bin/a" PATH="/opt/homebrew/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 while IFS='=' read -r k v; do
-  case "$k" in QUIET_MD_HOME|FDL_BIN) ;; FDL_*|QUIET_MD_*|QUIET_CLOUD_*) env+=("$k=$v") ;; esac
+  case "$k" in HALO_NOTES_HOME|FDL_BIN) ;; FDL_*|HALO_NOTES_*|HALO_NOTES_CLOUD_*) env+=("$k=$v") ;; esac
 done < <(env)
 say "$mode on $host in $rdir"
 # perl's alarm bounds the run; cleanup kills whatever it left behind

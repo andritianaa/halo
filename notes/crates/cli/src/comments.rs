@@ -13,10 +13,10 @@ use crate::blocks;
 use crate::fail::{R, fail};
 use crate::session::{Session, arg, flag, need};
 
-/// Who writes: `author`, else `QUIET_AUTHOR`, else the account's name.
+/// Who writes: `author`, else `HALO_NOTES_AUTHOR`, else the account's name.
 pub(crate) fn author(a: &Value) -> String {
     arg(a, "author").map(str::to_string).filter(|s| !s.trim().is_empty())
-        .or_else(|| std::env::var("QUIET_AUTHOR").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| std::env::var("HALO_NOTES_AUTHOR").ok().filter(|s| !s.trim().is_empty()))
         .unwrap_or_else(comments::system_author)
 }
 
@@ -85,7 +85,7 @@ impl Session {
         let who = author(a);
         let page = flag(a, "page");
         let at = match arg(a, "at") { Some(r) => Some(blocks::resolve(&self.docs[i].doc, r)?), None => None };
-        if !page && at.is_none() { return Err(fail("usage", "a comment needs a block (DOC#REF) or --page").hint("refs come from `quiet outline DOC` or `quiet blocks DOC`")); }
+        if !page && at.is_none() { return Err(fail("usage", "a comment needs a block (DOC#REF) or --page").hint("refs come from `halo-note --cli outline DOC` or `halo-note --cli blocks DOC`")); }
         let quote = arg(a, "quote").map(str::to_string);
         let id = self.edit(i, |core| {
             if page { return Ok(core.add_page_comment(&who, text)) }
@@ -123,7 +123,7 @@ impl Session {
         let i = self.doc_arg(a)?;
         let id = need(a, "id")?.to_string();
         if !self.docs[i].doc.comments.iter().any(|t| t.id == id) {
-            return Err(fail("not_found", format!("no comment {id} in {}", self.docs[i].path)).hint("`quiet comments DOC --status all` lists them"));
+            return Err(fail("not_found", format!("no comment {id} in {}", self.docs[i].path)).hint("`halo-note --cli comments DOC --status all` lists them"));
         }
         let who = author(a);
         let reply = arg(a, "reply").map(str::to_string);

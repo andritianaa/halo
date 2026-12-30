@@ -1,4 +1,4 @@
-Linux: .SystemUIFont is fontconfig's sans-serif match (in the locale's language) instead of Zed's bundled IBM Plex Sans, which Quiet.md does not ship; Noto Sans when fontconfig matches nothing. Exposed as gpui_linux::system_ui_font_family. Issue #452.
+Linux: .SystemUIFont is fontconfig's sans-serif match (in the locale's language) instead of Zed's bundled IBM Plex Sans, which Halo notes does not ship; Noto Sans when fontconfig matches nothing. Exposed as gpui_linux::system_ui_font_family. Issue #452.
 
 diff --git a/crates/gpui_platform_linux/Cargo.toml b/crates/gpui_platform_linux/Cargo.toml
 index d6735c2a322ddd1f32fec2daaafce5e0e86e3c73..fdc8afe88a6927cf03d0c9d39587bf3026b58a1f 100644
@@ -24,7 +24,7 @@ index d6735c2a322ddd1f32fec2daaafce5e0e86e3c73..fdc8afe88a6927cf03d0c9d39587bf30
  
  # Used in both windowing options
  ashpd = { workspace = true, optional = true }
-+# quiet.md: the system's sans for `.SystemUIFont` (text_system.rs). Already
++# Halo notes: the system's sans for `.SystemUIFont` (text_system.rs). Already
 +# linked through font-kit's fontconfig source.
 +yeslogic-fontconfig-sys = { version = "6.0", optional = true }
  open = { version = "5.2.0", optional = true }
@@ -62,7 +62,7 @@ index f5d8bcccb0aec7895d5322220b81195c3c71081e..d6850accfb4afe4de3418143f97b2594
  
          #[cfg(any(feature = "wayland", feature = "x11"))]
 -        let text_system = Arc::new(crate::linux::CosmicTextSystem::new("IBM Plex Sans"));
-+        // quiet.md: `.SystemUIFont` is the system's sans, not Zed's bundled IBM Plex Sans.
++        // Halo notes: `.SystemUIFont` is the system's sans, not Zed's bundled IBM Plex Sans.
 +        let text_system = Arc::new(crate::linux::CosmicTextSystem::new(&crate::linux::system_ui_font_family()));
          #[cfg(not(any(feature = "wayland", feature = "x11")))]
          let text_system = Arc::new(gpui::NoopTextSystem::new());
@@ -74,7 +74,7 @@ index de3163dab720d1de5387228ffa751358834c844b..ccf2aefb78e495c181c17e3160f31b7d
 @@ -1 +1,41 @@
  pub(crate) use gpui_renderer_wgpu::CosmicTextSystem;
 +
-+/// quiet.md: the family `.SystemUIFont` stands for, read when the platform
++/// Halo notes: the family `.SystemUIFont` stands for, read when the platform
 +/// starts: fontconfig's match for sans-serif in the locale's language (what
 +/// `fc-match sans-serif` prints), so it follows the user's and the
 +/// distribution's settings and covers CJK under a CJK locale. Noto Sans, the

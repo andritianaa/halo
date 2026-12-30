@@ -662,7 +662,7 @@ impl TaffyLayoutEngine {
             .insert(id, absolute_outer_origin);
 
         let absolute_far = absolute_outer_origin + Point::from(Size::from(layout_size));
-        // quiet.md: a box with some size keeps at least one device pixel on each side (#500)
+        // Halo notes: a box with some size keeps at least one device pixel on each side (#500)
         let (left, right) = snap_device_span(absolute_outer_origin.x, absolute_far.x);
         let (top, bottom) = snap_device_span(absolute_outer_origin.y, absolute_far.y);
         let snapped_bounds = Bounds::from_corners(point(left, top), point(right, bottom));
@@ -877,7 +877,7 @@ impl LayoutStyle {
             scrollbar_width: self.scrollbar_width.to_taffy(rem_size, scale_factor),
             position: self.position.into(),
             inset: self.inset.to_taffy(rem_size, scale_factor),
-            // quiet.md: a positive width or height stays at least one device pixel (#500)
+            // Halo notes: a positive width or height stays at least one device pixel (#500)
             size: extent_to_taffy(&self.size, rem_size, scale_factor),
             min_size: extent_to_taffy(&self.min_size, rem_size, scale_factor),
             max_size: extent_to_taffy(&self.max_size, rem_size, scale_factor),
@@ -918,7 +918,7 @@ impl LayoutStyle {
     }
 }
 
-/// quiet.md: a box's width and height, rounded like other lengths but never from a positive
+/// Halo notes: a box's width and height, rounded like other lengths but never from a positive
 /// length to nothing: `h(px(0.5))` at 1x is one device pixel, not zero (#500).
 fn extent_to_taffy<U>(size: &Size<Length>, rem_size: Pixels, scale_factor: f32) -> TaffySize<U>
 where

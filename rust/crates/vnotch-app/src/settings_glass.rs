@@ -17,6 +17,8 @@ pub const PRESETS: [&str; 9] = [
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GlassField {
+    Veil,
+    Dim,
     Blur,
     Refraction,
     EdgeBend,
@@ -37,7 +39,12 @@ pub enum GlassField {
     TargetFps,
 }
 
-pub const FIELDS: [GlassField; 18] = [
+/// How many of `FIELDS` come first, before the fine controls.
+pub const LOOK: usize = 2;
+
+pub const FIELDS: [GlassField; 20] = [
+    GlassField::Veil,
+    GlassField::Dim,
     GlassField::Blur,
     GlassField::Refraction,
     GlassField::EdgeBend,
@@ -61,6 +68,8 @@ pub const FIELDS: [GlassField; 18] = [
 impl GlassField {
     pub fn key(self) -> &'static str {
         match self {
+            Self::Veil => "settings.glass.veil",
+            Self::Dim => "settings.glass.dim",
             Self::Blur => "settings.glass.blur",
             Self::Refraction => "settings.glass.refraction",
             Self::EdgeBend => "settings.glass.edgeBend",
@@ -84,7 +93,9 @@ impl GlassField {
 
     pub fn range(self) -> (i32, i32, i32) {
         match self {
-            Self::Blur | Self::Opacity | Self::ShadowOpacity => (0, 100, 5),
+            Self::Veil | Self::Dim | Self::Blur | Self::Opacity | Self::ShadowOpacity => {
+                (0, 100, 5)
+            }
             Self::Chrom
             | Self::EdgeHighlight
             | Self::Specular
@@ -121,6 +132,8 @@ impl GlassField {
 
     pub fn read(self, config: &LiquidGlassConfig) -> i32 {
         match self {
+            Self::Veil => round_to_i32_ties_even(config.veil * 100.0),
+            Self::Dim => round_to_i32_ties_even(config.dim * 100.0),
             Self::Blur => round_to_i32_ties_even(config.blur_amount * 100.0),
             Self::Refraction => round_to_i32_ties_even(config.refraction * 100.0),
             Self::EdgeBend => round_to_i32_ties_even(config.edge_bend * 100.0),
@@ -145,6 +158,8 @@ impl GlassField {
     fn write(self, config: &mut LiquidGlassConfig, value: i32) {
         let ratio = f64::from(value) / 100.0;
         match self {
+            Self::Veil => config.veil = ratio,
+            Self::Dim => config.dim = ratio,
             Self::Blur => config.blur_amount = ratio,
             Self::Refraction => config.refraction = ratio,
             Self::EdgeBend => config.edge_bend = ratio,
@@ -171,6 +186,13 @@ impl GlassField {
             return;
         }
         self.write(&mut data.liquid_glass, value);
+        if matches!(self, Self::Veil | Self::Dim) {
+            // These two hold for every preset.
+            if let Some(custom) = &mut data.liquid_glass_custom {
+                self.write(custom, value);
+            }
+            return;
+        }
         "custom".clone_into(&mut data.liquid_glass_preset);
         data.liquid_glass_custom = Some(data.liquid_glass.clone());
     }
@@ -227,6 +249,8 @@ pub fn select_preset(data: &mut NotchSettings, index: usize) {
         "clear" => clear(),
         _ => custom.clone(),
     };
+    next.veil = current.veil;
+    next.dim = current.dim;
     next.target_fps = current.target_fps;
     next.use_gpu_refraction = current.use_gpu_refraction;
     next.use_ultimate_gpu = current.use_ultimate_gpu;
@@ -257,7 +281,7 @@ fn frosted() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: -0.10,
         brightness: 0.06,
-        shadow_opacity: 0.52,
+        shadow_opacity: 0.10,
         shadow_spread: 18,
         bevel_mode: 0,
         variant: 0,
@@ -291,7 +315,7 @@ fn dark() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: -0.28,
         brightness: -0.22,
-        shadow_opacity: 0.85,
+        shadow_opacity: 0.15,
         shadow_spread: 30,
         bevel_mode: 1,
         variant: 0,
@@ -326,7 +350,7 @@ fn ultrathin() -> LiquidGlassConfig {
         opacity: 0.96,
         saturation: 0.04,
         brightness: 0.02,
-        shadow_opacity: 0.30,
+        shadow_opacity: 0.05,
         shadow_spread: 10,
         bevel_mode: 0,
         variant: 0,
@@ -356,7 +380,7 @@ fn thin() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: -0.02,
         brightness: 0.0,
-        shadow_opacity: 0.50,
+        shadow_opacity: 0.10,
         shadow_spread: 15,
         bevel_mode: 0,
         variant: 0,
@@ -385,7 +409,7 @@ fn regular() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: 0.08,
         brightness: -0.02,
-        shadow_opacity: 0.65,
+        shadow_opacity: 0.15,
         shadow_spread: 20,
         bevel_mode: 0,
         variant: 0,
@@ -420,7 +444,7 @@ fn thick() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: -0.14,
         brightness: -0.10,
-        shadow_opacity: 0.78,
+        shadow_opacity: 0.15,
         shadow_spread: 26,
         bevel_mode: 1,
         variant: 0,
@@ -450,7 +474,7 @@ fn ultrathick() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: -0.22,
         brightness: -0.16,
-        shadow_opacity: 0.90,
+        shadow_opacity: 0.20,
         shadow_spread: 34,
         bevel_mode: 1,
         variant: 0,
@@ -480,7 +504,7 @@ fn clear() -> LiquidGlassConfig {
         opacity: 1.0,
         saturation: 0.16,
         brightness: 0.05,
-        shadow_opacity: 0.22,
+        shadow_opacity: 0.05,
         shadow_spread: 10,
         bevel_mode: 0,
         variant: 1,
@@ -563,7 +587,7 @@ mod tests {
         editor.edit(Action::Select(Choice::GlassPreset, 1), 0.0);
         let frosted = &editor.data.liquid_glass;
         assert_eq!(GlassField::EdgeBend.read(frosted), 120);
-        assert_eq!(GlassField::ShadowOpacity.read(frosted), 50);
+        assert_eq!(GlassField::ShadowOpacity.read(frosted), 10);
         assert_eq!(GlassField::Brightness.read(frosted), 5);
         editor.edit(Action::Select(Choice::GlassPreset, 8), 0.0);
         let mut expected = editor.data.liquid_glass.clone();
@@ -573,6 +597,21 @@ mod tests {
         assert_eq!(editor.data.liquid_glass, expected);
         assert_eq!(editor.data.liquid_glass_custom, Some(expected));
         assert_eq!(editor.data.liquid_glass.variant, 1);
+    }
+
+    #[test]
+    fn opacity_and_darkening_hold_for_every_preset() {
+        let mut editor = Editor::new(&NotchSettings::default(), Section::Skins);
+        editor.edit(Action::Select(Choice::Skin, 1), 0.0);
+        editor.edit(Action::Select(Choice::GlassPreset, 2), 0.0);
+        editor.edit(Action::Slider(Slider::Glass(GlassField::Veil)), 0.8);
+        editor.edit(Action::Slider(Slider::Glass(GlassField::Dim)), 0.1);
+        assert_eq!(editor.data.liquid_glass_preset, "dark");
+        for index in (0..PRESETS.len()).rev() {
+            editor.edit(Action::Select(Choice::GlassPreset, index), 0.0);
+            assert_eq!(GlassField::Veil.read(&editor.data.liquid_glass), 80);
+            assert_eq!(GlassField::Dim.read(&editor.data.liquid_glass), 10);
+        }
     }
 
     #[test]
@@ -586,7 +625,11 @@ mod tests {
             for (fraction, value) in [(1.1, max), (-0.1, min)] {
                 editor.edit(Action::Slider(slider), fraction);
                 assert_eq!(slider.read(&editor.data), value, "{field:?}");
-                assert_eq!(editor.data.liquid_glass_preset, "custom");
+                let look = matches!(field, GlassField::Veil | GlassField::Dim);
+                assert_eq!(
+                    editor.data.liquid_glass_preset == "custom",
+                    !look || initial.liquid_glass_preset == "custom"
+                );
             }
             assert!(initial.value_equals(&editor.cancel()));
         }

@@ -9,9 +9,9 @@
 //!   [`FakeRemote`] an in-memory one for tests and UI work.
 //! - [`engine`]: one [`sync`](engine::sync) of a folder against a remote.
 //! - [`Gh`]: a mirror's GitHub repository and credential through an installed
-//!   GitHub CLI, for `quiet sync mirror`; no process is started per commit.
-//! - [`cloud`]: Quiet's own hosted sync (docs/design/cloud-sync.md): the
-//!   object format, the API's types, [`cloud::QuietCloud`] and an in-memory
+//!   GitHub CLI, for `halo-note --cli sync mirror`; no process is started per commit.
+//! - [`cloud`]: Halo notes's own hosted sync (docs/design/cloud-sync.md): the
+//!   object format, the API's types, [`cloud::HaloCloud`] and an in-memory
 //!   server, [`cloud::FakeCloud`].
 
 pub mod cloud;
@@ -58,7 +58,7 @@ pub enum Error {
     /// The account's space or a size limit is used up (cloud sync): the
     /// message says which, for the interface to put in plain words.
     Quota(String),
-    /// The service no longer speaks this app's protocol: update Quiet.
+    /// The service no longer speaks this app's protocol: update Halo notes.
     Upgrade,
     /// The folder on this device could not be read or written.
     Local(String),

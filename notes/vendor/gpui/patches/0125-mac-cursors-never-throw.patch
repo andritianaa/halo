@@ -18,7 +18,7 @@ index 0000000000000000000000000000000000000000..63ed610d7283b77597d43492701a2271
 --- /dev/null
 +++ b/crates/gpui_platform_macos/src/cursors/move.svg
 @@ -0,0 +1,5 @@
-+<!-- Project artwork (Quiet): the four-way move pointer (CSS `move`) for macOS, whose only one is private and throws on recent systems (#688). Black under a white edge, as the system pointers; 32 units, hotspot 16,16. -->
++<!-- Project artwork (Halo notes): the four-way move pointer (CSS `move`) for macOS, whose only one is private and throws on recent systems (#688). Black under a white edge, as the system pointers; 32 units, hotspot 16,16. -->
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
 +  <path id="m" d="M16 3 L20.5 8 H17.2 V14.8 H24 V11.5 L29 16 L24 20.5 V17.2 H17.2 V24 H20.5 L16 29 L11.5 24 H14.8 V17.2 H8 V20.5 L3 16 L8 11.5 V14.8 H14.8 V8 H11.5 Z" fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
 +  <path d="M16 3 L20.5 8 H17.2 V14.8 H24 V11.5 L29 16 L24 20.5 V17.2 H17.2 V24 H20.5 L16 29 L11.5 24 H14.8 V17.2 H8 V20.5 L3 16 L8 11.5 V14.8 H14.8 V8 H11.5 Z" fill="#000"/>
@@ -33,7 +33,7 @@ index 088162802794492cf489848ebd4a38148026c175..5d06d538fdb5914778f46111ea844ffd
  pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
 -    // SAFETY: Each selector is an `NSCursor` class method returning a cursor.
 -    unsafe {
-+    // quiet.md: never nil and no private cursor that may throw. AppKit calls this from
++    // Halo notes: never nil and no private cursor that may throw. AppKit calls this from
 +    // `resetCursorRects` in its display cycle, where an Objective-C exception can't pass the Rust
 +    // frames and aborts the app: #688, from 0.2.8 a board opened under the pointer showed
 +    // `+[NSCursor _moveCursor]` over a shape, which answers `respondsToSelector:` and then throws
@@ -54,7 +54,7 @@ index 088162802794492cf489848ebd4a38148026c175..5d06d538fdb5914778f46111ea844ffd
 -            CursorStyle::ResizeUpRightDownLeft => {
 -                msg_send![class!(NSCursor), _windowResizeNorthEastSouthWestCursor]
 -            }
-+            // quiet.md: the public frame-resize cursors (macOS 15) first, top-left 3 and
++            // Halo notes: the public frame-resize cursors (macOS 15) first, top-left 3 and
 +            // top-right 9 both ways; the private ones only where those aren't
 +            CursorStyle::ResizeUpLeftDownRight => frame_resize_cursor(3)
 +                .unwrap_or_else(|| private_cursor(sel!(_windowResizeNorthWestSouthEastCursor))),
@@ -69,7 +69,7 @@ index 088162802794492cf489848ebd4a38148026c175..5d06d538fdb5914778f46111ea844ffd
              CursorStyle::None => blank_cursor(),
 -            // Undocumented, as the resize ones above (WebKit's CSS `move`)
 -            CursorStyle::Move => msg_send![class!(NSCursor), _moveCursor],
-+            // quiet.md: our own, for WebKit's private `_moveCursor` throws (above)
++            // Halo notes: our own, for WebKit's private `_moveCursor` throws (above)
 +            CursorStyle::Move => move_cursor(),
          }
 +    };
@@ -153,7 +153,7 @@ index 088162802794492cf489848ebd4a38148026c175..5d06d538fdb5914778f46111ea844ffd
 -/// with `+[NSCursor hide]` would be the whole app's and counted, and outlast the window.
 +/// A cursor with nothing to show (`CursorStyle::None`): a 1×1 image of one clear pixel, made
 +/// once. Hiding with `+[NSCursor hide]` would be the whole app's and counted, and outlast the
-+/// window. quiet.md: the image has a real bitmap (an image with no representation is no cursor
++/// window. Halo notes: the image has a real bitmap (an image with no representation is no cursor
 +/// to every macOS); nil when one can't be made, and `native_cursor` shows the arrow.
  ///
  /// # Safety

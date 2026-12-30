@@ -10,8 +10,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light',
         new_tab=True, start_folder=False, opaque_window=True, seen_version='9.9.9', auto_update=False, quick_hotkey=False)))
     for title in ['本周计划', '会议笔记', '旅行清单']:
         (src/f'{title}.md').write_text(title+'的内容\n')
@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, Path(__file__).with_name('run.py'), steps, source, dest], check=True)
         for doc in src.glob('*.md'):
             assert doc.read_bytes() == (dest/'lib'/doc.name).read_bytes()
-        return json.loads((dest/'lib/.quiet/settings.json').read_text())
+        return json.loads((dest/'lib/.halo/settings.json').read_text())
     state = run(src, out, """row 本周计划
 wait 950
 row 会议笔记
@@ -37,7 +37,7 @@ shot before
     other = next(t for t in pane['tabs'] if t != active)
     pane['tabs'] = [dict(target='missing'),active,other,active]
     pane['active'] = 3
-    (out/'lib/.quiet/settings.json').write_text(json.dumps(state))
+    (out/'lib/.halo/settings.json').write_text(json.dumps(state))
     restarted = run(out/'lib', out/'restart', """showing 旅行清单
 shot restored
 key cmd-w
@@ -51,7 +51,7 @@ shot next
     # without selecting it instead of the remaining readable document.
     pane['tabs'] = [{}, dict(target='offline'), active]
     pane['active'] = 1
-    (out/'lib/.quiet/settings.json').write_text(json.dumps(state))
+    (out/'lib/.halo/settings.json').write_text(json.dumps(state))
     fallback = run(out/'lib', out/'offline', """showing 旅行清单
 shot fallback
 wait 900
@@ -63,7 +63,7 @@ wait 900
     guide = dict(other, pinned=True)
     pane['tabs'] = [guide, dict(target='gone'), active]
     pane['active'] = 1
-    (out/'lib/.quiet/settings.json').write_text(json.dumps(state))
+    (out/'lib/.halo/settings.json').write_text(json.dumps(state))
     nearby = run(out/'lib', out/'neighbour', """showing 旅行清单
 shot neighbour
 wait 900

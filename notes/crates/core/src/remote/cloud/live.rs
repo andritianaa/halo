@@ -21,7 +21,7 @@ pub const TICK: Duration = Duration::from_secs(5);
 
 fn offline(e: impl std::fmt::Display) -> Error { Error::Offline(e.to_string()) }
 
-/// Connects to the feed of `library`; `app` is the `Quiet-App` header.
+/// Connects to the feed of `library`; `app` is the `Halo-App` header.
 pub fn connect(base: &str, token: &str, app: &str, library: &str) -> Result<Feed> {
     let (scheme, rest) = base.split_once("://").ok_or_else(|| Error::Other(format!("bad service address {base}")))?;
     let tls = scheme == "https";
@@ -230,8 +230,8 @@ mod tests {
             s.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).unwrap();
             format!("{}:{} {}:{}", String::from_utf8_lossy(&u), String::from_utf8_lossy(&p), String::from_utf8_lossy(&name), u16::from_be_bytes([port[0], port[1]]))
         });
-        assert_eq!(hello(tunnel(&format!("socks5h://me:pw@127.0.0.1:{port}"), "api.quiet.md:443").unwrap()), "hello");
-        assert_eq!(asked.join().unwrap(), "me:pw api.quiet.md:443");
+        assert_eq!(hello(tunnel(&format!("socks5h://me:pw@127.0.0.1:{port}"), "api.halo.invalid:443").unwrap()), "hello");
+        assert_eq!(asked.join().unwrap(), "me:pw api.halo.invalid:443");
         // SOCKS4a: 0.0.0.1, then the name after the (empty) user id.
         let (port, asked) = proxy_once(|s| {
             let h = take(s, 8);
@@ -241,8 +241,8 @@ mod tests {
             s.write_all(&[0, 0x5a, 0, 0, 0, 0, 0, 0]).unwrap();
             String::from_utf8_lossy(&rest[1..rest.len() - 1]).into()
         });
-        assert_eq!(hello(tunnel(&format!("socks4a://127.0.0.1:{port}"), "api.quiet.md:443").unwrap()), "hello");
-        assert_eq!(asked.join().unwrap(), "api.quiet.md");
+        assert_eq!(hello(tunnel(&format!("socks4a://127.0.0.1:{port}"), "api.halo.invalid:443").unwrap()), "hello");
+        assert_eq!(asked.join().unwrap(), "api.halo.invalid");
         // HTTP CONNECT; a refusal is an error.
         let (port, asked) = proxy_once(|s| {
             let mut head = vec![];
@@ -250,10 +250,10 @@ mod tests {
             s.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").unwrap();
             String::from_utf8_lossy(&head).lines().next().unwrap().to_string()
         });
-        assert_eq!(hello(tunnel(&format!("http://127.0.0.1:{port}"), "api.quiet.md:443").unwrap()), "hello");
-        assert_eq!(asked.join().unwrap(), "CONNECT api.quiet.md:443 HTTP/1.1");
+        assert_eq!(hello(tunnel(&format!("http://127.0.0.1:{port}"), "api.halo.invalid:443").unwrap()), "hello");
+        assert_eq!(asked.join().unwrap(), "CONNECT api.halo.invalid:443 HTTP/1.1");
         let (port, _) = proxy_once(|s| { s.write_all(&[5, 0xff]).unwrap(); String::new() });
-        assert!(matches!(tunnel(&format!("socks5h://127.0.0.1:{port}"), "api.quiet.md:443"), Err(Error::Offline(_))));
-        assert!(tunnel("https://127.0.0.1:1", "api.quiet.md:443").is_err());
+        assert!(matches!(tunnel(&format!("socks5h://127.0.0.1:{port}"), "api.halo.invalid:443"), Err(Error::Offline(_))));
+        assert!(tunnel("https://127.0.0.1:1", "api.halo.invalid:443").is_err());
     }
 }

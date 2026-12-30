@@ -21,7 +21,7 @@ Se você publicar uma versão alterada, avise que ela foi alterada e não a apre
 
 ## Os serviços de outros
 
-A previsão do tempo, as letras, as capas, os vídeos, as taxas de câmbio, as respostas de IA e a sincronização do Halo notes vêm de serviços que não administramos. Eles têm seus próprios termos e podem mudar ou acabar.
+A previsão do tempo, as letras, as capas, os vídeos, as taxas de câmbio e as respostas de IA vêm de serviços que não administramos. Eles têm seus próprios termos e podem mudar ou acabar.
 
 - As letras, as capas e os vídeos pertencem aos seus autores. O Halo os mostra a você, mas não dá o direito de copiá-los.
 - Os vídeos de fundo do Spotify e as legendas do YouTube são obtidos por meios que esses serviços não aprovaram. Você pode desativá-los em Segurança, depois Privacidade.

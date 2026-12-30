@@ -16,9 +16,9 @@ pub(crate) fn color(t: Tok) -> Hsla {
 }
 
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-/// A word's colour by what `quiet_highlight` takes it for: the code editor's, and a code file's card's.
-pub(crate) fn class_color(c: quiet_highlight::Class) -> Hsla {
-    use quiet_highlight::Class;
+/// A word's colour by what `halo_highlight` takes it for: the code editor's, and a code file's card's.
+pub(crate) fn class_color(c: halo_highlight::Class) -> Hsla {
+    use halo_highlight::Class;
     color(match c {
         Class::Comment => Tok::Comment, Class::Keyword => Tok::Keyword, Class::Literal => Tok::Literal, Class::String => Tok::String, Class::Number => Tok::Number,
         Class::BuiltIn => Tok::BuiltIn, Class::Type => Tok::Type, Class::Title => Tok::Title, Class::Tag => Tok::Tag, Class::Attr => Tok::Attr,

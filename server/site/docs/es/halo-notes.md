@@ -50,7 +50,7 @@ Son archivos, en una carpeta de tu PC. Copia esa carpeta para tener una copia de
 
 ## Tener las notas en varios dispositivos
 
-La sincronización está desactivada al principio y no la gestiona Halo. Pasa por un servicio externo o por tu propio servidor: consulta la [política de privacidad](/docs/confidentialite). Sin ella, nada sale de tu PC.
+Halo notes no tiene sincronización por ahora: tus notas son archivos en una carpeta de tu PC.
 
 Lo más sencillo sigue siendo poner tu carpeta de notas en OneDrive o en un servicio parecido.
 

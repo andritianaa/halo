@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """What an agent left in evaluation libraries after tasks.md:
-python3 tools/cli-eval/check.py <library>…  (QUIET_BIN: the quiet to read them with)"""
+python3 tools/cli-eval/check.py <library>…  (HALO_NOTES_BIN: the halo-note-cli to read them with)"""
 import json, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-Q = os.environ.get("QUIET_BIN", os.path.join(ROOT, "target", "release", "quiet"))
+Q = os.environ.get("HALO_NOTES_BIN", os.path.join(ROOT, "target", "release", "halo-note-cli"))
 
 def q(lib, *args):
-    r = subprocess.run([Q, "--json", *args], capture_output=True, text=True, env={**os.environ, "QUIET_MD_HOME": lib})
+    r = subprocess.run([Q, "--json", *args], capture_output=True, text=True, env={**os.environ, "HALO_NOTES_HOME": lib})
     return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
 
 def check(lib):

@@ -21,7 +21,7 @@ If you publish a changed version, say that it is changed and do not present it a
 
 ## Other people’s services
 
-Weather, lyrics, covers, videos, exchange rates, AI answers and Halo notes’s sync come from services we do not run. They have their own terms and can change or stop.
+Weather, lyrics, covers, videos, exchange rates and AI answers come from services we do not run. They have their own terms and can change or stop.
 
 - Lyrics, covers and videos belong to their authors. Halo shows them to you, but gives you no right to copy them.
 - Spotify’s background videos and YouTube’s subtitles are reached by means these services have not approved. You can turn them off in Security, then Privacy.

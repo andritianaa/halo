@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::base64::{is_encrypted, protect_string};
-use super::model::{CURRENT_SETTINGS_VERSION, NotchSettings, SECRET_FIELD_KEYS};
+use super::model::{CURRENT_SETTINGS_VERSION, LiquidGlassConfig, NotchSettings, SECRET_FIELD_KEYS};
 use super::normalize::{
     MAX_ANIMATION_FPS, MIN_ANIMATION_FPS, compute_dynamic_island_width_v3,
     has_accepted_spotify_canvas_consent, is_unicode_whitespace, trim_unicode_whitespace,
@@ -165,6 +165,7 @@ pub fn migrate_json_str(
     let is_forward_version = start_version > CURRENT_SETTINGS_VERSION;
     let mut migrated = run_schema_steps(&mut root, start_version, is_forward_version);
     migrated |= root.remove("SpotifySpDc").is_some();
+    migrated |= !is_forward_version && lighten_glass(&mut root);
     if !is_forward_version {
         root.insert(
             "SettingsVersion".to_owned(),
@@ -340,6 +341,29 @@ fn migrate_v13(root: &mut Map<String, Value>) {
     ensure_prop(root, "SpotifyCanvasConsentVersion", json!(1));
 }
 
+/// Glass saved before its darkness became a setting of its own leaned on a strong shadow instead.
+fn lighten_glass(root: &mut Map<String, Value>) -> bool {
+    let mut changed = false;
+    for key in ["LiquidGlass", "LiquidGlassCustom"] {
+        let Some(Value::Object(glass)) = root.get_mut(key) else {
+            continue;
+        };
+        if glass.contains_key("Dim") {
+            continue;
+        }
+        let new = LiquidGlassConfig::default();
+        glass.insert("Dim".to_owned(), json!(new.dim));
+        ensure_prop(glass, "Veil", json!(new.veil));
+        if let Some(shadow) = glass.get("ShadowOpacity").and_then(Value::as_f64) {
+            // To the nearest stop of the slider.
+            let light = (shadow * 0.2 * 20.0).round() / 20.0;
+            glass.insert("ShadowOpacity".to_owned(), json!(light));
+        }
+        changed = true;
+    }
+    changed
+}
+
 fn append_nav_tab(root: &mut Map<String, Value>, tab: &str) {
     for key in ["NavTabOrder", "VisibleNavTabs"] {
         if let Some(Value::String(csv)) = root.get(key) {
@@ -388,6 +412,28 @@ mod tests {
     use super::*;
 
     struct XorProtector;
+
+    #[test]
+    fn older_glass_gets_a_light_shadow_once() {
+        let raw = r#"{"SettingsVersion":16,"LiquidGlass":{"Refraction":0.5,"ShadowOpacity":0.85},
+            "LiquidGlassCustom":{"ShadowOpacity":0.25}}"#;
+        let out = migrate_json_str(raw, &XorProtector).unwrap();
+        let glass = &out.settings.liquid_glass;
+        assert!(out.migrated && glass.dim > 0.0);
+        assert!((glass.refraction - 0.5).abs() < f64::EPSILON);
+        assert!((glass.shadow_opacity - 0.15).abs() < 1e-9);
+        let custom = out.settings.liquid_glass_custom.as_ref().unwrap();
+        assert!((custom.shadow_opacity - 0.05).abs() < 1e-9);
+        // Whatever is chosen afterwards stays.
+        let mut chosen = out.settings;
+        chosen.liquid_glass.shadow_opacity = 0.9;
+        chosen.liquid_glass.dim = 0.0;
+        let saved = serde_json::to_string(&chosen).unwrap();
+        let again = migrate_json_str(&saved, &XorProtector).unwrap();
+        assert!(!again.migrated);
+        assert!((again.settings.liquid_glass.shadow_opacity - 0.9).abs() < 1e-9);
+        assert!(again.settings.liquid_glass.dim.abs() < 1e-9);
+    }
 
     #[test]
     fn schema_upgrades_preserve_accepted_canvas_preferences() {

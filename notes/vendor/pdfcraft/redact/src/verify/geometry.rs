@@ -224,7 +224,7 @@ impl Geo<'_> {
         if o != b"n"
             && let Some(b) = bbox
         {
-            // quiet: by the path itself, not the box around it: what is cut out of a page's ground
+            // halo: by the path itself, not the box around it: what is cut out of a page's ground
             // leaves the ground's box where it was.
             let fills = matches!(o, b"f" | b"F" | b"f*" | b"B" | b"B*" | b"b" | b"b*");
             let mut subs = sub.to_vec();
@@ -553,7 +553,7 @@ pub(super) fn image_cleared(doc: &Document, ctx: &Ctx, s: &Stream, ctm: &Matrix,
     Ok(true)
 }
 
-/// quiet: `image_cleared` for a photograph coded again after it was cleared (`image::photo`): as
+/// halo: `image_cleared` for a photograph coded again after it was cleared (`image::photo`): as
 /// black as that leaves it, beside what stays.
 fn photo_cleared(s: &Stream, ctm: &Matrix, region: [f64; 4]) -> Result<bool, ()> {
     let mut reader = ::image::ImageReader::with_format(std::io::Cursor::new(&s.raw[..]), ::image::ImageFormat::Jpeg);

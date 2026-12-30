@@ -2,9 +2,9 @@
 (src/font_downloads.rs, src/board/font_hint.rs, docs/FONTS.md).
 
 Build with --release --features devtools, then run this file. FDL_BIN selects
-another build. A local HTTP server stands in for download.quiet.md
-(QUIET_MD_FONT_URL, which also makes the build ignore its compiled-in copy);
-the font cache is a temporary folder (QUIET_MD_FONT_DIR). Screenshots land in
+another build. A local HTTP server stands in for halo.araylab.com
+(HALO_NOTES_FONT_URL, which also makes the build ignore its compiled-in copy);
+the font cache is a temporary folder (HALO_NOTES_FONT_DIR). Screenshots land in
 the work folder printed at the end (or BOARD_FONT_OUT).
 
 1. Online: a Chinese text on a new board first draws with the system font,
@@ -37,7 +37,7 @@ here = Path(__file__).resolve().parent
 repo = here.parent.parent
 font = repo / "assets/fonts/excalidraw/Xiaolai-Regular.ttf.zlib"
 name = next(e for e in json.loads((repo / "packaging/fonts.json").read_text())["fonts"] if e["id"] == "xiaolai")["files"][0]["name"]
-work = Path(os.environ.get("BOARD_FONT_OUT") or scratch_dir("quiet-board-font-"))
+work = Path(os.environ.get("BOARD_FONT_OUT") or scratch_dir("halo-board-font-"))
 work.mkdir(parents=True, exist_ok=True)
 serve = work / "serve"
 serve.mkdir(exist_ok=True)
@@ -117,7 +117,7 @@ def run(tag, url, cache, extra="", lib=here / "lib_clean"):
     out.mkdir(exist_ok=True)
     s = out / "script.txt"
     s.write_text(script(tag) + extra)
-    env = {**os.environ, "QUIET_MD_FONT_URL": url, "QUIET_MD_FONT_DIR": str(cache)}
+    env = {**os.environ, "HALO_NOTES_FONT_URL": url, "HALO_NOTES_FONT_DIR": str(cache)}
     subprocess.run([sys.executable, str(here / "run.py"), str(s), str(lib), str(out)], env=env, check=True)
     return out
 
@@ -151,7 +151,7 @@ def main():
     out = work / "prefetch"
     out.mkdir(exist_ok=True)
     (out / "script.txt").write_text("move 700 700\nwait 1500\nrow lib\nwait 800\nanchor create-folder\nwait 300\nrow 画板\nwait 2500\nshot prefetch-0-board\nwait 7000\n")
-    subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(zh), str(out)], env={**os.environ, "QUIET_MD_FONT_URL": url, "QUIET_MD_FONT_DIR": str(cache)}, check=True)
+    subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(zh), str(out)], env={**os.environ, "HALO_NOTES_FONT_URL": url, "HALO_NOTES_FONT_DIR": str(cache)}, check=True)
     assert hits == [f"/{name}"], f"a Chinese interface's board fetches Xiaolai unasked: {hits}"
     assert (cache / name).is_file(), "and caches it"
     server.shutdown()

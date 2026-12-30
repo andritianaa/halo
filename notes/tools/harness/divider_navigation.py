@@ -9,7 +9,7 @@ from PIL import Image, ImageChops
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-divider-")
+work = scratch_dir("halo-divider-")
 steps = work / "steps"
 steps.write_text("""resize 1200 850
 wait 1400
@@ -35,8 +35,8 @@ sel after
 
 for typewriter in (False, True):
     source = work / f"source-{typewriter}"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet/preferences.json").write_text(json.dumps({
+    (source / ".halo").mkdir(parents=True)
+    (source / ".halo/preferences.json").write_text(json.dumps({
         "language": "en", "appearance": "light", "seen_version": "9.9.9",
         "auto_update": False, "usage_stats": False, "quick_hotkey": False,
         "typewriter": typewriter,

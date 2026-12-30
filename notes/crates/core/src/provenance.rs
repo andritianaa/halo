@@ -1,4 +1,4 @@
-//! Who is writing: the app, the `quiet` CLI on its own or inside an agent
+//! Who is writing: the app, the `halo-note --cli` CLI on its own or inside an agent
 //! (Claude Code, Codex …), an MCP client, a script, a sync, or a program we
 //! cannot name. Each process says once who it is (`set_actor`). Nothing here is
 //! threaded through `Store`'s methods: the library asks `actor()` when it
@@ -10,14 +10,14 @@ use std::sync::Mutex;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActorKind {
-    /// Quiet itself, a person typing.
+    /// Halo notes itself, a person typing.
     #[default]
     App,
-    /// The `quiet` command line tool (possibly inside an agent: see `Actor::name`).
+    /// The `halo-note --cli` command line tool (possibly inside an agent: see `Actor::name`).
     Cli,
-    /// An MCP client through `quiet mcp`.
+    /// An MCP client through `halo-note --cli mcp`.
     Mcp,
-    /// A `quiet run` script.
+    /// A `halo-note --cli run` script.
     Script,
     /// Cloud or GitHub sync bringing another device's change.
     Sync,
@@ -26,7 +26,7 @@ pub enum ActorKind {
 }
 
 impl ActorKind {
-    /// Not a person in Quiet.
+    /// Not a person in Halo notes.
     pub fn is_agent(self) -> bool { matches!(self, ActorKind::Cli | ActorKind::Mcp | ActorKind::Script | ActorKind::External) }
 }
 
@@ -46,12 +46,12 @@ impl Actor {
     pub fn new(kind: ActorKind, name: impl Into<String>) -> Actor { Actor { kind, name: name.into(), detail: None } }
     pub fn external() -> Actor { Actor::new(ActorKind::External, "") }
 
-    /// The `quiet` CLI, named after the agent it runs in (`QUIET_ACTOR` first: an
+    /// The `halo-note --cli` CLI, named after the agent it runs in (`HALO_NOTES_ACTOR` first: an
     /// agent or script that names itself; then the nearest agent among the processes
     /// above this one; then the environment, for a process the agent let go of).
     pub fn cli(kind: ActorKind) -> Actor {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
-        let name = env("QUIET_ACTOR").or_else(|| agent_of(&ancestors(), &|k| env(k)).map(str::to_string)).unwrap_or_default();
+        let name = env("HALO_NOTES_ACTOR").or_else(|| agent_of(&ancestors(), &|k| env(k)).map(str::to_string)).unwrap_or_default();
         Actor::new(kind, name)
     }
 

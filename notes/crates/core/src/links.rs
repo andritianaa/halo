@@ -1,12 +1,12 @@
 //! 文件的软链接 as documents: a symbolic link the user put in the library, to a
 //! file of a kind the library lists (`DocKind::of_name`), is a document like that
-//! file — gathering notes kept elsewhere (each project's CLAUDE.md, say) in one
+//! file — gathering notes kept elsewhere (each project's README.md, say) in one
 //! folder. Its contents are read and written in the file it points to, wherever
 //! that is; a save replaces that file in its own folder and leaves the link a
 //! link. Deleting it, the 回收站, renaming and moving take the link alone and
 //! never touch the file. A link to a folder is not followed (a link to a parent
 //! would never end, one to a code checkout would bring in all of it), and a
-//! link in `.quiet`, `.assets` or the 回收站 that the library did not put there
+//! link in `.halo`, `.assets` or the 回收站 that the library did not put there
 //! is refused as before. A link whose file is gone is still listed, and opening
 //! it says so (`GONE`).
 
@@ -78,7 +78,7 @@ mod tests {
 
     /// A fresh folder, gone when dropped.
     struct Tmp(PathBuf);
-    impl Tmp { fn new() -> Tmp { let p = std::env::temp_dir().join(format!("quiet-links-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(&p).unwrap(); Tmp(p.canonicalize().unwrap()) } }
+    impl Tmp { fn new() -> Tmp { let p = std::env::temp_dir().join(format!("halo-links-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(&p).unwrap(); Tmp(p.canonicalize().unwrap()) } }
     impl Drop for Tmp { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
 
     #[test]

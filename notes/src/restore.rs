@@ -1,8 +1,8 @@
-//! 原位恢复: Quiet opened again, after 退出 or after it was ended any other way, looks as it was
+//! 原位恢复: Halo notes opened again, after 退出 or after it was ended any other way, looks as it was
 //! left. The tabs and panes are tabs.rs's (`save_tabs` / `restore_tabs`); this keeps the rest:
 //! the sidebar's folders as they were left open or folded (`Settings::sidebar_tree`), the caret
 //! in each page (`Settings::carets`), and the 阅读位置 written as the page scrolls rather than only
-//! as it is left (a Quiet that was killed came back at the place it had been opened at).
+//! as it is left (a Halo notes that was killed came back at the place it had been opened at).
 //!
 //! Each frame `note_place` takes a cheap fingerprint of all that; a change is written once it has
 //! stood still for `DELAY` (one write after a scroll or a burst of typing, never one a frame), and

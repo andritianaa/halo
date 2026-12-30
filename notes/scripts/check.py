@@ -22,9 +22,9 @@ import time
 
 os.chdir(Path(__file__).resolve().parent.parent)
 # No test reaches the system keychain or this computer's cloud sign-in (each would ask for the password,
-# the test binaries being signed anew each build): the cloud state of every test, and of the `quiet` they
+# the test binaries being signed anew each build): the cloud state of every test, and of the `halo-note --cli` they
 # run, goes here. A test that wants a home of its own still sets one.
-os.environ.setdefault("QUIET_CLOUD_HOME", str(Path("target/test-cloud-home").resolve()))
+os.environ.setdefault("HALO_NOTES_CLOUD_HOME", str(Path("target/test-cloud-home").resolve()))
 ap = argparse.ArgumentParser()
 ap.add_argument("--full", action="store_true")
 ap.add_argument("--dev", nargs="?", const="", metavar="FILTER")
@@ -75,13 +75,13 @@ def windows():
     # The Windows cfg (CI's quick job lints it too, minutes later): code under #[cfg(windows)] or left unused there
     # only shows here. Needs the target and MinGW (macOS: brew install mingw-w64) for the C in some dependencies.
     if installed("x86_64-pc-windows-gnu") and shutil.which("x86_64-w64-mingw32-gcc"):
-        cargo("clippy", "--locked", "--workspace", "--all-targets", "--target", "x86_64-pc-windows-gnu", "--features", "quiet_md/devtools", "--", "-D", "warnings")
+        cargo("clippy", "--locked", "--workspace", "--all-targets", "--target", "x86_64-pc-windows-gnu", "--features", "halo_notes/devtools", "--", "-D", "warnings")
     else: print("Skipping the Windows cfg check: rustup target add x86_64-pc-windows-gnu, and MinGW", file=sys.stderr)
 
 def ios():
     # The iOS app's code for the simulator (packaging/ios), on a Mac with the target: lint only, no app.
     if sys.platform == "darwin" and installed("aarch64-apple-ios-sim"):
-        cargo("clippy", "--locked", "--target", "aarch64-apple-ios-sim", "-p", "quiet_md", "-p", "fdl_core", "--", "-D", "warnings",
+        cargo("clippy", "--locked", "--target", "aarch64-apple-ios-sim", "-p", "halo_notes", "-p", "fdl_core", "--", "-D", "warnings",
               env={**os.environ, "IPHONEOS_DEPLOYMENT_TARGET": "17.0"})
 
 def report():
@@ -105,8 +105,8 @@ if args.full:
     # The website's demo builds the app for wasm32 (web/README.md); clippy.toml's panicking std calls are
     # denied there in source, and what only the desktop uses is cfg'd out of it.
     if wasm_installed():
-        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "quiet_md", "--", "-D", "warnings")
-        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "quiet_web_sync", "--", "-D", "warnings")
+        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "halo_notes", "--", "-D", "warnings")
+        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "halo_web_sync", "--", "-D", "warnings")
     else: print("Skipping the web (wasm32) check: rustup target add wasm32-unknown-unknown", file=sys.stderr)
     ios()
     windows()
@@ -123,19 +123,19 @@ if not base: sys.exit("check.py: no base to compare with (pass --base REV, or --
 changed = set(git("diff", "--name-only", base).splitlines()) | set(git("ls-files", "--others", "--exclude-standard").splitlines())
 changed.discard("")
 
-ALL = ["fdl_core", "quiet_md", "quiet_cli", "quiet_web_sync"]
+ALL = ["fdl_core", "halo_notes", "halo_cli", "halo_web_sync"]
 crates, guides, wasm, web, cloud, vendor_sync, layering = set(), False, False, False, False, False, False
 for f in changed:
     top = f.split("/")[0]
-    if top == "shared-mock": crates |= {"quiet_md", "fdl_core"}; guides = True  # build.rs embeds the guides
+    if top == "shared-mock": crates |= {"halo_notes", "fdl_core"}; guides = True  # build.rs embeds the guides
     elif f.endswith(".md") or top in ("docs", "site", "services", ".github", "marketing"): pass
     elif top == "cloud": cloud = True
     elif f.startswith("crates/core/"): crates |= set(ALL); guides = wasm = True
-    elif f.startswith("crates/cli/"): crates.add("quiet_cli")
-    elif f.startswith("crates/pdf/"): crates.add("quiet_pdf")  # depends on nothing else in the workspace
-    elif f.startswith("crates/highlight/"): crates.add("quiet_highlight")  # nor does this
-    elif f.startswith("crates/web-sync/"): crates.add("quiet_web_sync"); wasm = True
-    elif top in ("src", "tests", "assets") or f == "build.rs": crates.add("quiet_md"); wasm = True
+    elif f.startswith("crates/cli/"): crates.add("halo_cli")
+    elif f.startswith("crates/pdf/"): crates.add("halo_pdf")  # depends on nothing else in the workspace
+    elif f.startswith("crates/highlight/"): crates.add("halo_highlight")  # nor does this
+    elif f.startswith("crates/web-sync/"): crates.add("halo_web_sync"); wasm = True
+    elif top in ("src", "tests", "assets") or f == "build.rs": crates.add("halo_notes"); wasm = True
     elif f.startswith("tools/vendor-sync/"): vendor_sync = True
     elif f.startswith("tools/dsm/"): layering = True
     elif f.startswith("web/") and not f.startswith("web/fonts/"): web = True
@@ -143,7 +143,7 @@ for f in changed:
     # The toolchain, the lockfile, the vendored crates, this script: everything.
     elif top in ("vendor", "Cargo.toml", "Cargo.lock", "clippy.toml", "rust-toolchain.toml", ".cargo", "scripts"):
         crates |= set(ALL); guides = wasm = web = True
-    else: crates |= {"quiet_md", "fdl_core", "quiet_cli"}  # anything else may be compiled in (packaging/, skills/, web/fonts/…)
+    else: crates |= {"halo_notes", "fdl_core", "halo_cli"}  # anything else may be compiled in (packaging/, skills/, web/fonts/…)
 print(f"check: {len(changed)} files changed since {base[:8]} → {', '.join(sorted(crates)) or 'no Rust'}"
       + (", guides" if guides else "") + (", web" if web else "") + (", cloud" if cloud else ""), file=sys.stderr)
 
@@ -154,7 +154,7 @@ profile = ["--profile", "quick"]
 # (a minute each time); the tests themselves take under a minute.
 pkgs = ["--workspace"]
 # One feature set: devtools is a superset (two cfg(not(devtools)) lines; the full tier lints both).
-features = ["--features", "quiet_md/devtools"]
+features = ["--features", "halo_notes/devtools"]
 if crates or layering: dsm()
 if crates:
     cargo("clippy", *profile, "--locked", *pkgs, "--all-targets", *features, "--", "-D", "warnings")
@@ -168,9 +168,9 @@ if args.tests:
 guide_assets()
 # The web build's clippy (see --full); a push to main lints it on CI too, a few minutes later.
 if wasm and wasm_installed():
-    if "quiet_md" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "quiet_md", "--", "-D", "warnings")
-    if "quiet_web_sync" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "quiet_web_sync", "--", "-D", "warnings")
-if wasm and "quiet_md" in crates: ios()
+    if "halo_notes" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "halo_notes", "--", "-D", "warnings")
+    if "halo_web_sync" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "halo_web_sync", "--", "-D", "warnings")
+if wasm and "halo_notes" in crates: ios()
 if crates: windows()
 if web: web_scripts()
 if vendor_sync:

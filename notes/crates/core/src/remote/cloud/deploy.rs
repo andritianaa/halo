@@ -1,5 +1,5 @@
 //! Putting the sync server on the person's own Cloudflare account from the app
-//! or `quiet sync deploy` (cloud-self-host.md §3.1): with an API token they
+//! or `halo-note --cli sync deploy` (cloud-self-host.md §3.1): with an API token they
 //! made on Cloudflare's page (the permissions filled in by [`token_page`]), this
 //! talks to Cloudflare's API directly, no Node, no wrangler, no GitHub. It makes
 //! (or finds, when run again) the D1 database and the R2 bucket, uploads the
@@ -66,7 +66,7 @@ pub struct Options {
 }
 
 impl Options {
-    pub fn new(version: &str) -> Options { Options { name: "quiet-sync".into(), account: None, storage: Storage::Auto, region: None, domain: None, quota: None, version: version.into() } }
+    pub fn new(version: &str) -> Options { Options { name: "halo-sync".into(), account: None, storage: Storage::Auto, region: None, domain: None, quota: None, version: version.into() } }
 }
 
 /// The steps, for a progress list.
@@ -137,12 +137,12 @@ impl<'a> Cloudflare<'a> {
         Ok(list)
     }
 
-    /// The account's workers.dev subdomain, made (`quiet-<random>`) when it has none yet.
+    /// The account's workers.dev subdomain, made (`halo-<random>`) when it has none yet.
     fn subdomain(&self, acc: &str) -> Result<String> {
         match self.raw("GET", &format!("/accounts/{acc}/workers/subdomain"), None)? {
             Ok(v) if v["subdomain"].as_str().is_some_and(|s| !s.is_empty()) => Ok(v["subdomain"].as_str().unwrap().into()),
             Ok(_) | Err(Failed { status: 404, .. }) | Err(Failed { code: 10007, .. }) => {
-                let name = format!("quiet-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+                let name = format!("halo-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
                 let v = self.call("PUT", &format!("/accounts/{acc}/workers/subdomain"), Some(json!({ "subdomain": name })))?;
                 Ok(v["subdomain"].as_str().unwrap_or(&name).into())
             }
@@ -208,7 +208,7 @@ impl<'a> Cloudflare<'a> {
             if let Some(t) = tag { m["old_tag"] = json!(t) }
             meta["migrations"] = m;
         }
-        let boundary = format!("quiet{}", uuid::Uuid::new_v4().simple());
+        let boundary = format!("halo{}", uuid::Uuid::new_v4().simple());
         let mut body = Vec::new();
         let mut part = |name: &str, file: Option<&str>, ty: &str, bytes: &[u8]| {
             body.extend(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"{}\r\nContent-Type: {ty}\r\n\r\n", file.map_or(String::new(), |f| format!("; filename=\"{f}\""))).as_bytes());
@@ -321,7 +321,7 @@ pub fn deploy(http: &dyn Http, token: &str, o: &Options, step: &dyn Fn(Step)) ->
     bindings.extend(DO_BINDINGS.iter().map(|(n, c)| json!({ "type": "durable_object_namespace", "name": n, "class_name": c })));
     if r2 { bindings.push(json!({ "type": "r2_bucket", "name": "OBJECTS", "bucket_name": bucket })) }
     bindings.extend([plain("MODE", "selfhost"), plain("SERVER_VERSION", &o.version), plain("LOCATION_HINT", &region), plain("QUOTA_BYTES", &o.quota.unwrap_or_else(|| default_quota(storage)).to_string())]);
-    bindings.push(json!({ "type": "secret_text", "name": "QUIET_KEY", "text": key }));
+    bindings.push(json!({ "type": "secret_text", "name": "HALO_NOTES_KEY", "text": key }));
     cf.upload(&acc, &name, bindings, tag.flatten().as_deref())?;
 
     step(Step::Address);
@@ -401,7 +401,7 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     }
     let Some((acc, name)) = found else { return Err(Error::NotFound(format!("no Worker serving {host} in the Cloudflare account this token reaches: make the token while signed in to the account you deployed with"))) };
     let bindings = cf.bindings(&acc, &name)?;
-    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Quiet sync server"))) }
+    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Halo notes sync server"))) }
     let db = bindings.iter().find(|b| b["type"] == "d1" && b["name"] == "DB").and_then(|b| b["id"].as_str().or(b["database_id"].as_str())).map(String::from)
         .ok_or_else(|| Error::Other(format!("{name} has no database (DB)")))?;
     let key = new_key();
@@ -453,7 +453,7 @@ mod tests {
                 ("GET", "/accounts?per_page=50") => ok(json!([{ "id": "acc1", "name": "Han's Account" }])),
                 ("GET", "/accounts/acc1/workers/subdomain") => if *self.sub.lock().unwrap() { ok(json!({ "subdomain": "han" })) } else { fail(404, 10007) },
                 ("PUT", "/accounts/acc1/workers/subdomain") => { *self.sub.lock().unwrap() = true; ok(json!({ "subdomain": "han" })) }
-                ("GET", "/accounts/acc1/workers/domains") => ok(json!([{ "hostname": "sync.example.com", "service": "quiet-sync", "zone_name": "example.com" }])),
+                ("GET", "/accounts/acc1/workers/domains") => ok(json!([{ "hostname": "sync.example.com", "service": "halo-sync", "zone_name": "example.com" }])),
                 ("GET", p) if p.starts_with("/accounts/acc1/d1/database?name=") => ok(json!(self.dbs.lock().unwrap().iter().map(|n| json!({ "name": n, "uuid": format!("db-{n}") })).collect::<Vec<_>>())),
                 ("POST", "/accounts/acc1/d1/database") => {
                     let b: Value = serde_json::from_slice(req.body.as_deref().unwrap()).unwrap();
@@ -473,7 +473,7 @@ mod tests {
                     let ty = req.headers.iter().find(|(k, _)| k == "Content-Type").unwrap().1.clone();
                     let boundary = ty.split("boundary=").nth(1).unwrap().to_string();
                     let body = String::from_utf8(req.body.unwrap()).unwrap();
-                    assert!(body.contains("Quiet's self-hosted sync server"), "the worker goes up");
+                    assert!(body.contains("Halo notes's self-hosted sync server"), "the worker goes up");
                     let meta: Value = serde_json::from_str(body.split(&format!("--{boundary}")).nth(1).unwrap().split("\r\n\r\n").nth(1).unwrap().trim_end()).unwrap();
                     let tag = meta["migrations"]["new_tag"].as_str().map(String::from).or_else(|| self.scripts.lock().unwrap().iter().find(|s| s.0 == name).and_then(|s| s.1.clone()));
                     let mut s = self.scripts.lock().unwrap();
@@ -493,7 +493,7 @@ mod tests {
         let steps = Mutex::new(vec![]);
         let d = deploy(&cf, "tok", &Options::new("0.2.4"), &|s| steps.lock().unwrap().push(s)).unwrap();
         assert_eq!(*steps.lock().unwrap(), Step::ALL.to_vec());
-        assert_eq!(d.connection.base, "https://quiet-sync.han.workers.dev");
+        assert_eq!(d.connection.base, "https://halo-sync.han.workers.dev");
         assert!(d.connection.secret.starts_with("qk_") && d.connection.secret.len() == 55);
         assert_eq!((d.storage.as_str(), d.region.as_str()), ("do", "apac"));
         let scripts = cf.scripts.lock().unwrap();
@@ -502,10 +502,10 @@ mod tests {
         assert!(meta["migrations"].get("old_tag").is_none());
         let b = meta["bindings"].as_array().unwrap();
         let by = |n: &str| b.iter().find(|x| x["name"] == n).unwrap().clone();
-        assert_eq!(by("DB")["id"], "db-quiet-sync");
+        assert_eq!(by("DB")["id"], "db-halo-sync");
         assert_eq!(by("MODE")["text"], "selfhost");
         assert_eq!(by("QUOTA_BYTES")["text"], (4u64 << 30).to_string());
-        assert_eq!(by("QUIET_KEY")["text"], d.connection.secret);
+        assert_eq!(by("HALO_NOTES_KEY")["text"], d.connection.secret);
         assert_eq!(by("BLOBS")["class_name"], "Blobs");
         assert!(!b.iter().any(|x| x["name"] == "OBJECTS"));
         assert_eq!(meta["placement"]["mode"], "smart");
@@ -525,11 +525,11 @@ mod tests {
         // One database, made once; the second upload has no migration (the tag is there).
         assert_eq!(cf.dbs.lock().unwrap().len(), 1);
         assert!(cf.scripts.lock().unwrap()[0].2.get("migrations").is_none());
-        upgrade(&cf, "tok", None, "quiet-sync", "0.3.0").unwrap();
+        upgrade(&cf, "tok", None, "halo-sync", "0.3.0").unwrap();
         let s = cf.scripts.lock().unwrap();
         let b = s[0].2["bindings"].as_array().unwrap();
         assert!(b.iter().any(|x| x["name"] == "SERVER_VERSION" && x["text"] == "0.3.0"));
-        assert!(b.iter().any(|x| x["name"] == "OBJECTS" && x["bucket_name"] == "quiet-sync-objects"));
+        assert!(b.iter().any(|x| x["name"] == "OBJECTS" && x["bucket_name"] == "halo-sync-objects"));
         // The key stays as it was: not sent, kept.
         assert!(!b.iter().any(|x| x["type"] == "secret_text"));
         assert_eq!(s[0].2["keep_bindings"], json!(["secret_text"]));
@@ -541,7 +541,7 @@ mod tests {
         let mut o = Options::new("1");
         o.name = "Bad name!".into();
         assert!(deploy(&cf, "tok", &o, &|_| {}).is_err());
-        o.name = "quiet-sync".into();
+        o.name = "halo-sync".into();
         o.region = Some("mars".into());
         assert!(deploy(&cf, "tok", &o, &|_| {}).is_err());
         assert_eq!(region_of("CN"), "apac");
@@ -554,7 +554,7 @@ mod tests {
         o.region = Some("afr".into());
         deploy(&cf, "tok", &o, &|_| {}).unwrap();
         assert!(older("0.2.3", "0.2.4") && !older("0.2.4", "0.2.4") && !older("0.3.0", "0.2.4") && older("button", "0.2.4"));
-        assert_eq!(worker_name("https://quiet-sync.han.workers.dev").as_deref(), Some("quiet-sync"));
+        assert_eq!(worker_name("https://halo-sync.han.workers.dev").as_deref(), Some("halo-sync"));
         assert_eq!(worker_name("https://sync.example.com"), None);
         assert!(token_page().starts_with("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys="));
         // What the app picks up off the clipboard while Cloudflare's token page is open.
@@ -568,10 +568,10 @@ mod tests {
     fn recovers_a_key_with_the_account_token() {
         let cf = FakeCf::default();
         // nothing deployed: no Worker to find
-        assert!(matches!(recover(&cf, "tok", "https://quiet-sync.han.workers.dev"), Err(Error::NotFound(_))));
+        assert!(matches!(recover(&cf, "tok", "https://halo-sync.han.workers.dev"), Err(Error::NotFound(_))));
         let d = deploy(&cf, "tok", &Options::new("0.2.8"), &|_| {}).unwrap();
         cf.sql.lock().unwrap().clear();
-        for base in ["https://quiet-sync.han.workers.dev/", "https://SYNC.example.com"] {
+        for base in ["https://halo-sync.han.workers.dev/", "https://SYNC.example.com"] {
             let c = recover(&cf, "tok", base).unwrap();
             assert_eq!(c.base, base.trim_end_matches('/'));
             assert!(c.secret.starts_with("qk_") && c.secret != d.connection.secret);
@@ -580,6 +580,6 @@ mod tests {
             assert!(sql.iter().any(|q| q.contains(&format!("('key_hash', '{hash}')")) && !q.contains(&c.secret)), "only the key's hash goes to the database");
         }
         // another account's workers.dev address isn't this one's
-        assert!(recover(&cf, "tok", "https://quiet-sync.someone.workers.dev").is_err());
+        assert!(recover(&cf, "tok", "https://halo-sync.someone.workers.dev").is_err());
     }
 }

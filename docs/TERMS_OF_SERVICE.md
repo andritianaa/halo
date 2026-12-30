@@ -1,6 +1,6 @@
 # Halo - Terms of use
 
-**Applies to:** Halo 1.0.0 and Halo notes, the notes app installed with it
+**Applies to:** Halo 1.0.1 and Halo notes, the notes app installed with it
 **Project:** https://github.com/andritianaa/halo
 
 > **In short:** Halo is free and open source. It comes without a warranty. What you do with it, and with the services it can reach, is up to you.

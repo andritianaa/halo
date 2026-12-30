@@ -8,14 +8,14 @@ import subprocess
 from hlib import scratch_dir
 
 root = Path(__file__).resolve().parents[2]
-exe = os.environ.get("FDL_BIN") or root / "target/release/quiet_md"
-work = scratch_dir("quiet-create-folded-")
+exe = os.environ.get("FDL_BIN") or root / "target/release/halo_notes"
+work = scratch_dir("halo-create-folded-")
 for expand in (False, True):
     out = work / str(expand)
     lib = out / "lib"
-    (lib / ".quiet").mkdir(parents=True)
+    (lib / ".halo").mkdir(parents=True)
     (out / "home").mkdir()
-    (lib / ".quiet/preferences.json").write_text(json.dumps({
+    (lib / ".halo/preferences.json").write_text(json.dumps({
         "folder_name_unfolds": expand, "language": "en", "seen_version": "9.9.9",
         "quick_hotkey": False, "auto_update": False, "usage_stats": False,
     }))
@@ -34,7 +34,7 @@ type Created
 wait 1500
 row __rows__
 """)
-    env = dict(os.environ, HOME=str(out / "home"), QUIET_MD_HOME=str(lib), FDL_SCRIPT=str(script),
+    env = dict(os.environ, HOME=str(out / "home"), HALO_NOTES_HOME=str(lib), FDL_SCRIPT=str(script),
                FDL_SHOTS=str(out), FDL_NOBLINK="1")
     run = subprocess.run([exe], cwd=out, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
     log = run.stdout.decode(errors="replace")

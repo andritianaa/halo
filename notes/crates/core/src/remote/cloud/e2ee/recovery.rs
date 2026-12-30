@@ -30,7 +30,7 @@ impl RecoveryKey {
     pub fn from_bytes(b: [u8; 32]) -> RecoveryKey { RecoveryKey(Zeroizing::new(b), None) }
     #[cfg(any(test, feature = "e2ee-fixtures"))]
     pub fn from_code_bytes_for_test(c: [u8; 16]) -> RecoveryKey { Self::from_code_bytes(c) }
-    fn from_code_bytes(c: [u8; 16]) -> RecoveryKey { RecoveryKey(hkdf::<32>(&c, b"", b"quiet/e2ee/1/recovery/code"), Some(Zeroizing::new(c))) }
+    fn from_code_bytes(c: [u8; 16]) -> RecoveryKey { RecoveryKey(hkdf::<32>(&c, b"", b"halo/e2ee/1/recovery/code"), Some(Zeroizing::new(c))) }
     pub fn bytes(&self) -> &[u8; 32] { &self.0 }
 
     /// The code, `XXXX-XXXX-…` (7 groups); `None` for a key that wasn't made from one (an old
@@ -101,8 +101,8 @@ impl RecoveryKey {
         fail("not a recovery code")
     }
 
-    pub fn recipient(&self) -> xwing::PrivateKey { xwing::PrivateKey::from_seed(&hkdf::<32>(&*self.0, b"", b"quiet/e2ee/1/recovery/recipient")) }
-    pub fn signer(&self) -> ed25519_dalek::SigningKey { ed25519_dalek::SigningKey::from_bytes(&hkdf::<32>(&*self.0, b"", b"quiet/e2ee/1/recovery/sign")) }
+    pub fn recipient(&self) -> xwing::PrivateKey { xwing::PrivateKey::from_seed(&hkdf::<32>(&*self.0, b"", b"halo/e2ee/1/recovery/recipient")) }
+    pub fn signer(&self) -> ed25519_dalek::SigningKey { ed25519_dalek::SigningKey::from_bytes(&hkdf::<32>(&*self.0, b"", b"halo/e2ee/1/recovery/sign")) }
 }
 
 fn split(text: &str) -> Vec<String> {

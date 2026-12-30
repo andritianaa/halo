@@ -8,7 +8,7 @@ use crate::design::{Button, Dialog, DialogFocus, Field, FieldError, Label, Point
 use crate::input::{TextField, TextFieldEvent};
 use crate::l10n::{text, tr};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_pdf::edit::{About, Crop, Edit, Header, Print, Watermark};
+use halo_pdf::edit::{About, Crop, Edit, Header, Print, Watermark};
 use std::cell::Cell;
 use std::rc::Rc;
 

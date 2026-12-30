@@ -14,7 +14,7 @@ from hlib import doc_file, docs, scratch_dir
 from PIL import Image, ImageChops
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-table-resize-")
+work = scratch_dir("halo-table-resize-")
 source = work / "source"
 (source / "docs").mkdir(parents=True)
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"

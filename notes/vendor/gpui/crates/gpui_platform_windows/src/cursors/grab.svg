@@ -1,4 +1,4 @@
-<!-- Project artwork (Quiet): the open hand pointer (CSS `grab`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
+<!-- Project artwork (Halo notes): the open hand pointer (CSS `grab`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <g fill="none" stroke="#000" stroke-width="2.6" stroke-linejoin="round">
     <rect x="9" y="13" width="14" height="13" rx="5"/>

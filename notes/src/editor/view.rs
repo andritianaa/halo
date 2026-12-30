@@ -49,7 +49,7 @@ pub enum EditorEvent {
     OpenRelative(String, crate::shell::OpenIn),
     /// A page's own link (复制链接) or a path, ⌘-clicked or from the link's menu.
     FollowLink(String, crate::shell::OpenIn),
-    /// An attachment Quiet edits itself (`local_files::opens_here`): in a window of its own.
+    /// An attachment Halo notes edits itself (`local_files::opens_here`): in a window of its own.
     OpenFile(std::path::PathBuf),
     /// A 反向引用 line: that document, scrolled to its nth block.
     OpenDocAt(String, usize, crate::shell::OpenIn),
@@ -532,7 +532,7 @@ impl Editor {
     /// way (who last changed each, say): set the whole map each time, an empty one clears them.
     /// They sit where 版本历史's 显示改动 tints do and win over them; blocks the document no longer
     /// has are ignored. Only the paint changes: no layout, no edit, no undo step.
-    // Nothing in Quiet calls these: they are for apps that build the editor in as a library.
+    // Nothing in Halo notes calls these: they are for apps that build the editor in as a library.
     #[allow(dead_code)]
     pub fn set_block_fills(&mut self, fills: std::collections::HashMap<BlockId, Hsla>, cx: &mut Context<Self>) {
         if fills == self.block_fills { return }

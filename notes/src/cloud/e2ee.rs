@@ -36,7 +36,7 @@ impl State {
         if self.recovering { return }
         self.recovering = true;
         self.recover_error = None;
-        background("quiet-cloud-recover", move || {
+        background("halo-cloud-recover", move || {
             let r = w.home.unlock_with_code(&w.api(), &code).map_err(|e| e.to_string());
             let _ = w.tx.send(Event::E2ee(News::Recovered(r)));
         });

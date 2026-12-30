@@ -7,7 +7,7 @@ index c0f7ac1904c34d51c93e8546241c70ebb689fa29..6cb11a420bcf063a010abb7a9a9b3467
 @@ -51,7 +51,7 @@ impl<T> CallbackSlot<T> {
  pub(crate) use display::*;
  pub use platform::*;
- // quiet.md: haptics, the status-bar tap, the accessibility settings (system.rs).
+ // Halo notes: haptics, the status-bar tap, the accessibility settings (system.rs).
 -pub use system::{Haptic, bold_text_enabled, haptic, on_status_bar_tap, reduce_motion_enabled, text_scale};
 +pub use system::{Haptic, bold_text_enabled, haptic, on_shake, on_status_bar_tap, reduce_motion_enabled, text_scale};
  pub use window::set_status_bar_style;
@@ -27,14 +27,14 @@ index 6302e2852b574174543b5296dec30e7dc6b8be6d..f48ab59592977faf769ef4c652dcf253
 -
 -    fn open_with_system(&self, _path: &Path) {
 -        // Would use UIDocumentInteractionController or UIActivityViewController
-+    // quiet.md: the Files app is iOS's file manager. It opens at a folder
++    // Halo notes: the Files app is iOS's file manager. It opens at a folder
 +    // through `shareddocuments:`, the scheme Files registers for it.
 +    fn reveal_path(&self, path: &Path) {
 +        let folder = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
 +        super::system::open_in_files(folder);
 +    }
 +
-+    // quiet.md: a folder opens in Files; a file goes to the share sheet
++    // Halo notes: a folder opens in Files; a file goes to the share sheet
 +    // (`UIActivityViewController`), from which it is opened in or sent to
 +    // another app.
 +    fn open_with_system(&self, path: &Path) {
@@ -145,7 +145,7 @@ index fd18f0292e0830dc5e8253e40fb1a532221544a2..0086cb9de5604f80caabc1a57ed78c52
              CAMetalLayer::class()
          }
  
-+        // quiet.md: a shake reaches the first responder and goes up from there;
++        // Halo notes: a shake reaches the first responder and goes up from there;
 +        // the text input view is this view's child (system.rs).
 +        #[unsafe(method(motionEnded:withEvent:))]
 +        fn motion_ended(&self, motion: isize, _event: Option<&UIEvent>) {

@@ -1,10 +1,10 @@
 //! A folder's history as a real Git repository (docs/design/history-and-sync.md
-//! §6.1): `quiet export --git`, and the mirror (`sync mirror`) built on it.
+//! §6.1): `halo-note --cli export --git`, and the mirror (`sync mirror`) built on it.
 //!
 //! Each commit of the source becomes one Git commit, oldest first. Blobs need
 //! no converting (cloud blobs are named by Git's blob SHA-1 already); trees are
 //! Git trees; the commit's author is who wrote it, its committer the device,
-//! its time the source's, and its message ends with `Quiet-Commit: <id>`. The
+//! its time the source's, and its message ends with `Halo-Commit: <id>`. The
 //! conversion depends on the source alone, so two devices exporting the same
 //! history make the same commits: a later export appends after the commit the
 //! target's tip names, and two devices mirroring one library push the same thing.
@@ -69,7 +69,7 @@ pub struct Outcome {
     pub kept: Vec<String>,
 }
 
-pub const TRAILER: &str = "Quiet-Commit: ";
+pub const TRAILER: &str = "Halo-Commit: ";
 
 /// The target was exported from another history (the folder now syncs with another library, say).
 #[derive(Debug)]
@@ -88,7 +88,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
     let mut repo = open_or_init(dest, o.checkout, &branch)?;
     // The reflog names a committer; without git's user.name/email (a machine that never ran git) the
     // branch couldn't move. The commits carry their own author and committer either way.
-    repo.committer_or_set_fallback("Quiet", "export@quiet.md").context("Git 仓库没有提交者")?;
+    repo.committer_or_set_fallback("Halo notes", "export@halo.araylab.com").context("Git 仓库没有提交者")?;
     let tip = repo.find_reference(branch.as_str()).ok().and_then(|r| r.into_fully_peeled_id().ok()).map(|i| i.detach());
     let commits = src.commits()?;
     // Where the earlier export stopped.
@@ -97,7 +97,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         Some(t) => {
             let c = repo.find_commit(t)?;
             let msg = c.message_raw_sloppy().to_string();
-            let Some(last) = source_of(&msg) else { bail!("{} 的 {} 分支不是 Quiet 导出的", dest.display(), o.branch) };
+            let Some(last) = source_of(&msg) else { bail!("{} 的 {} 分支不是 Halo notes 导出的", dest.display(), o.branch) };
             match commits.iter().position(|c| c.id == last) {
                 Some(i) => i + 1,
                 None => return Err(OtherHistory { last: last.to_string() }.into()),
@@ -141,11 +141,11 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         }
         let tree = write_tree(&repo, &blobs)?;
         let who = if c.author.is_empty() { c.device_name.clone() } else { c.author.clone() };
-        let device = if c.device_name.is_empty() { "Quiet".to_string() } else { c.device_name.clone() };
-        let mail = format!("{}@devices.quiet.md", if c.device.is_empty() { "unknown" } else { c.device.as_str() });
+        let device = if c.device_name.is_empty() { "Halo notes".to_string() } else { c.device_name.clone() };
+        let mail = format!("{}@devices.halo.araylab.com", if c.device.is_empty() { "unknown" } else { c.device.as_str() });
         let time = gix::date::Time { seconds: (c.time_ms / 1000) as i64, offset: 0 };
         let body = c.message.trim_end();
-        let message = format!("{}\n\n{TRAILER}{}\n", if body.is_empty() { "Quiet" } else { body }, c.id);
+        let message = format!("{}\n\n{TRAILER}{}\n", if body.is_empty() { "Halo notes" } else { body }, c.id);
         let commit = gix::objs::Commit {
             tree,
             parents: parent.into_iter().collect(),
@@ -162,7 +162,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
     }
     if let Some(p) = parent && Some(p) != tip {
         let previous = match tip { Some(t) => gix::refs::transaction::PreviousValue::MustExistAndMatch(gix::refs::Target::Object(t)), None => gix::refs::transaction::PreviousValue::MustNotExist };
-        repo.reference(branch.as_str(), p, previous, "quiet export --git")?;
+        repo.reference(branch.as_str(), p, previous, "halo-note export --git")?;
         out.head = Some(p.to_string());
         if o.checkout { out.kept = check_out(&repo, dest, &before, &last_files, p)?; }
     }

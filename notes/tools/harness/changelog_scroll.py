@@ -25,11 +25,11 @@ heads = [357 + 46 * i for i in range(1, 10)]
 clicks = "".join(f"click 480 {y}\nwait 300\n" for y in [357] + heads[::-1] + [357])
 p50 = re.compile(r'bench "wheel 800 500 (-?\d+)" x(\d+):.*?frame \[p50 ([\d.]+) p95 ([\d.]+)')
 for lang, (settings, page) in {"en": ("Settings", "Changelog"), "zh": ("设置", "更新日志")}.items():
-    work = Path(tempfile.mkdtemp(prefix=f"quiet-changelog-{lang}-"))
+    work = Path(tempfile.mkdtemp(prefix=f"halo-changelog-{lang}-"))
     source = work / "source"
-    (source / ".quiet").mkdir(parents=True)
+    (source / ".halo").mkdir(parents=True)
     prefs = {"language": lang, "english": lang == "en"}
-    (source / ".quiet" / "preferences.json").write_text(json.dumps(prefs))
+    (source / ".halo" / "preferences.json").write_text(json.dumps(prefs))
     script = work / "script.txt"
     # The page lists the newest five at first: down to 更早的版本 for five more, then back to the top.
     script.write_text(f"resize 1280 800\nwait 1500\nrow {settings}\nwait 900\nrow {page}\nwait 1200\n"

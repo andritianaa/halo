@@ -3,10 +3,10 @@ param([Parameter(Mandatory=$true)][string]$Binary, [switch]$Baseline)
 $ErrorActionPreference = 'Stop'
 $Binary = (Resolve-Path -LiteralPath $Binary).Path
 $utf8 = New-Object System.Text.UTF8Encoding($false, $true)
-$root = Join-Path ([IO.Path]::GetTempPath()) ("quiet-cli-" + [guid]::NewGuid().ToString('N'))
+$root = Join-Path ([IO.Path]::GetTempPath()) ("halo-cli-" + [guid]::NewGuid().ToString('N'))
 $lib = Join-Path $root 'notes'
 [void][IO.Directory]::CreateDirectory($lib)
-function Invoke-QuietFixture([string]$Command) {
+function Invoke-HaloFixture([string]$Command) {
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $Binary
     $info.WorkingDirectory = $root
@@ -16,9 +16,9 @@ function Invoke-QuietFixture([string]$Command) {
     $info.RedirectStandardError = $true
     $info.StandardOutputEncoding = $utf8
     $info.StandardErrorEncoding = $utf8
-    $info.EnvironmentVariables['QUIET_MD_HOME'] = $lib
-    $info.EnvironmentVariables['QUIET_CLOUD_HOME'] = Join-Path $root 'cloud'
-    $info.EnvironmentVariables['QUIET_NO_TELEMETRY'] = '1'
+    $info.EnvironmentVariables['HALO_NOTES_HOME'] = $lib
+    $info.EnvironmentVariables['HALO_NOTES_CLOUD_HOME'] = Join-Path $root 'cloud'
+    $info.EnvironmentVariables['HALO_NOTES_NO_TELEMETRY'] = '1'
     $info.EnvironmentVariables['RAYON_NUM_THREADS'] = '1'
     $info.Arguments = '--cli --library "' + $lib + '" ' + $Command
     $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -43,32 +43,32 @@ try {
         $query = if ($op -eq 'find') { 'budget' } else { '"Review 719.md"' }
         $times = @()
         foreach ($trial in 1..6) {
-            $sample = Invoke-QuietFixture "$op $query"
+            $sample = Invoke-HaloFixture "$op $query"
             $expected = if ($op -eq 'find') { '720 documents match' } else { 'Milestone 719' }
             if (!$sample.text.Contains($expected)) { throw "Missing $expected" }
             $times += $sample.ms
         }
         $stats[$op] = @{ first_ms=$times[0]; median_ms=($times[1..5] | Sort-Object)[2]; bytes=$sample.bytes }
     }
-    $section = Invoke-QuietFixture 'blocks "Review 719.md#Milestone 719" --section --grep budget --json'
+    $section = Invoke-HaloFixture 'blocks "Review 719.md#Milestone 719" --section --grep budget --json'
     $stats.section_blocks = ($section.text | ConvertFrom-Json).blocks.Count
-    $stats.skill_bytes = (Invoke-QuietFixture 'skill').bytes
+    $stats.skill_bytes = (Invoke-HaloFixture 'skill').bytes
     if (!$Baseline) {
         if (!$sample.text.Contains('6 more blocks match')) { throw 'Search summary missing' }
         if ($stats.section_blocks -ne 8) { throw 'Missing section blocks' }
-        $stats.compact_bytes = (Invoke-QuietFixture 'skill --compact').bytes
+        $stats.compact_bytes = (Invoke-HaloFixture 'skill --compact').bytes
         if ($stats.compact_bytes -ge $stats.skill_bytes / 2) { throw 'Expected compact guide' }
         $file = Join-Path $root '带 空格.md'
         $text = '中文 "引号" 和 ' + [char]96 + 'x' + [char]96 + ' 🖋️'
         [IO.File]::WriteAllText($file,([char]0xfeff).ToString() + '## 日程' + [Environment]::NewLine + [Environment]::NewLine + $text,$utf8)
-        $null = Invoke-QuietFixture 'new 计划 --kind md --md-file "带 空格.md"'
+        $null = Invoke-HaloFixture 'new 计划 --kind md --md-file "带 空格.md"'
         [IO.File]::WriteAllText($file,'第二段',$utf8)
-        $null = Invoke-QuietFixture 'insert 计划.md --end --md-file "带 空格.md"'
-        $read = (Invoke-QuietFixture 'read 计划.md').text
+        $null = Invoke-HaloFixture 'insert 计划.md --end --md-file "带 空格.md"'
+        $read = (Invoke-HaloFixture 'read 计划.md').text
         if (!$read.Contains($text) -or !$read.Contains('第二段')) { throw 'Unicode input changed' }
         [IO.File]::WriteAllText($file,'已定稿',$utf8)
-        $null = Invoke-QuietFixture 'replace 计划.md#日程 --section --md-file "带 空格.md"'
-        if ((Invoke-QuietFixture 'read 计划.md').text.Trim() -ne '已定稿') { throw 'Replacement failed' }
+        $null = Invoke-HaloFixture 'replace 计划.md#日程 --section --md-file "带 空格.md"'
+        if ((Invoke-HaloFixture 'read 计划.md').text.Trim() -ne '已定稿') { throw 'Replacement failed' }
     }
     $stats | ConvertTo-Json
 } finally { [IO.Directory]::Delete($root,$true) }

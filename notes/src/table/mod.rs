@@ -97,8 +97,8 @@ impl BaseState {
         if let Some(s) = cx.default_global::<Hub>().0.get(path).and_then(|w| w.upgrade()) { return s; }
         let path = path.to_path_buf();
         let s = cx.new(|cx| {
-            // a version kept under .quiet/history is history: look, don't touch
-            let read_only = path.components().any(|c| c.as_os_str() == ".quiet") && path.components().any(|c| c.as_os_str() == "history");
+            // a version kept under .halo/history is history: look, don't touch
+            let read_only = path.components().any(|c| c.as_os_str() == ".halo") && path.components().any(|c| c.as_os_str() == "history");
             let mut s = BaseState { doc: Doc::default(), path: path.clone(), error: None, stamp: None, save: None, read_only, folder: None };
             s.read();
             cx.on_release(|s: &mut BaseState, _| s.write()).detach();

@@ -11,7 +11,7 @@ index b626ef347199e0d7a4dd44ba886c5c04e8d62a09..e3b97339bd5955f800896afdd3300273
 +    bitmap_emoji: SharedBitmapEmoji,
 +}
 +
-+/// quiet.md: emoji drawn from pictures of the app's own (Fluent Emoji) on every platform alike.
++/// Halo notes: emoji drawn from pictures of the app's own (Fluent Emoji) on every platform alike.
 +/// Clusters `clusters` finds go to a font of `family` that only shapes them (cmap, ligatures,
 +/// advances; no outlines), and its glyphs are drawn from `image`, never by the platform.
 +#[derive(Clone)]
@@ -88,7 +88,7 @@ index b626ef347199e0d7a4dd44ba886c5c04e8d62a09..e3b97339bd5955f800896afdd3300273
          }
      }
  
-+    /// quiet.md: draws emoji from these pictures from now on ([`BitmapEmoji`]), or as the platform
++    /// Halo notes: draws emoji from these pictures from now on ([`BitmapEmoji`]), or as the platform
 +    /// does again (`None`). Laid-out lines and glyph bounds are measured anew.
 +    pub fn set_bitmap_emoji(&self, emoji: Option<BitmapEmoji>) -> Result<()> {
 +        let state = match emoji {
@@ -149,7 +149,7 @@ index f2b237639ec95e87672a9133ba72a42eff458dc1..84e692c807e6d0d44f953b1baa2a542a
          self.glyphs
      }
  
-+    /// quiet.md: marks every glyph as a colour glyph (`TextSystem::set_bitmap_emoji`).
++    /// Halo notes: marks every glyph as a colour glyph (`TextSystem::set_bitmap_emoji`).
 +    pub(crate) fn mark_emoji(&mut self) {
 +        for glyph in &mut self.glyphs {
 +            glyph.is_emoji = true;
@@ -163,7 +163,7 @@ index f2b237639ec95e87672a9133ba72a42eff458dc1..84e692c807e6d0d44f953b1baa2a542a
      font_generation: Arc<AtomicUsize>,
      /// Records the generation represented by both frame caches.
      cached_font_generation: AtomicUsize,
-+    /// quiet.md: emoji drawn from pictures (`BitmapEmoji`).
++    /// Halo notes: emoji drawn from pictures (`BitmapEmoji`).
 +    bitmap_emoji: super::SharedBitmapEmoji,
  }
  
@@ -188,7 +188,7 @@ index f2b237639ec95e87672a9133ba72a42eff458dc1..84e692c807e6d0d44f953b1baa2a542a
              layout
          } else {
              let text = SharedString::from(text);
-+            // quiet.md: covered emoji are shaped in the picture font and drawn as colour glyphs
++            // Halo notes: covered emoji are shaped in the picture font and drawn as colour glyphs
 +            let emoji = self.bitmap_emoji.read().clone();
 +            let split = emoji.as_ref().and_then(|e| super::split_bitmap_emoji(&text, runs, e));
              let mut layout = self
@@ -229,7 +229,7 @@ index 9a024b62ce0b9daa9a2138f4cea29c90a7e10999..74e5b4863c18496a1826187a48532958
  }
  
 -pub(crate) struct DirectWriteTextSystem {
-+/// quiet.md: public for the app's tests that shape with DirectWrite (src/emoji_style.rs).
++/// Halo notes: public for the app's tests that shape with DirectWrite (src/emoji_style.rs).
 +pub struct DirectWriteTextSystem {
      components: DirectWriteComponents,
      state: RwLock<DirectWriteState>,

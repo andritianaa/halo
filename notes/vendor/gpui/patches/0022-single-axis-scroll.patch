@@ -1,4 +1,4 @@
-quiet.md #17: single-axis scrollers take only gestures that lean their way
+Halo notes #17: single-axis scrollers take only gestures that lean their way
 
 In a container that scrolls on one axis only, a scroll event counts only if
 it moves more along that axis than across it. Otherwise a vertical mouse
@@ -29,7 +29,7 @@ index 7d67693d128285165dba673c886d3674cf29dcd1..44ba1d090f7e511e57b599682db80e95
                          }
                          _ => Pixels::ZERO,
                      };
-+                    // quiet.md: a container that scrolls on one axis only takes
++                    // Halo notes: a container that scrolls on one axis only takes
 +                    // gestures that lean its way. Otherwise a mouse wheel over a
 +                    // wide table turned into sideways scrolling, and a trackpad
 +                    // swipe's small sideways drift slid the table while the page
@@ -66,7 +66,7 @@ index 054c0a605c24ecc1df47169643dd053af4247966..32451a1e6ffe996f9bb334d609ec45c9
  }
  
 +impl ScrollEvent {
-+    /// quiet.md: the delta as scrolling containers take it. A mouse wheel
++    /// Halo notes: the delta as scrolling containers take it. A mouse wheel
 +    /// turned with shift held scrolls sideways, as in browsers and Finder:
 +    /// the platform reports its lines as vertical, so a wide table never
 +    /// moved and the page scrolled instead (user report, 2026-12-20). A

@@ -1,12 +1,12 @@
-//! How much `quiet` is used, for the stats.quiet.md dashboard (sent to telemetry.quiet.md): per UTC day, how many
+//! How much `halo-note --cli` is used, for the stats.halo.invalid dashboard (sent to telemetry.halo.invalid): per UTC day, how many
 //! commands ran, which ones (by name only), and how many failed, under a
 //! random id for this computer. Nothing about the library, the documents or
 //! the arguments is kept or sent.
 //!
-//! A run only counts, in `<data dir>/quiet-md/cli-usage.json`; finished days
-//! go out at most once an hour, in a background `quiet` that posts them with
+//! A run only counts, in `<data dir>/halo-notes/cli-usage.json`; finished days
+//! go out at most once an hour, in a background `halo-note --cli` that posts them with
 //! `curl` (as the app's update check fetches) and forgets them once accepted.
-//! Off with `quiet telemetry off`, `DO_NOT_TRACK` or `QUIET_NO_TELEMETRY`,
+//! Off with `halo-note --cli telemetry off`, `DO_NOT_TRACK` or `HALO_NOTES_NO_TELEMETRY`,
 //! in CI, and when 匿名使用统计 is off in the app's 设置 › 网络与隐私 (its own switch, #771;
 //! missing from an older file, 自动检查更新's value): then nothing is written either.
 //!
@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use crate::fail::{R, fail};
 
-const URL: &str = "https://telemetry.quiet.md/v1/cli";
+const URL: &str = "https://telemetry.halo.invalid/v1/cli";
 /// Days kept waiting to be sent (a computer offline for longer loses the oldest).
 const KEEP: usize = 31;
 /// The commands counted by name; anything else counts as `other`.
@@ -34,14 +34,14 @@ const NAMES: &[&str] = &["ls", "find", "outline", "read", "blocks", "links", "pa
     "info", "props", "convert", "export", "replace-text", "tidy-spacing", "table duplicate", "table move", "board set", "board duplicate", "board front", "board back",
     "board forward", "board backward", "board group", "board ungroup", "board align", "board distribute", "board flip", "board lock", "board unlock", "batch", "templates", "template save", "window", "render"];
 
-const NOTICE: &str = "quiet counts how often its commands run (which ones and how many, under a random id; never your notes or arguments) and sends those counts once a day to telemetry.quiet.md. Turn it off with `quiet telemetry off` or in Quiet's Settings › General › Anonymous usage statistics; `quiet telemetry status` shows what is sent.";
+const NOTICE: &str = "halo-note --cli counts how often its commands run (which ones and how many, under a random id; never your notes or arguments) and sends those counts once a day to telemetry.halo.invalid. Turn it off with `halo-note --cli telemetry off` or in Halo notes's Settings › General › Anonymous usage statistics; `halo-note --cli telemetry status` shows what is sent.";
 
 fn file() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("QUIET_TELEMETRY_FILE") { return Some(PathBuf::from(p)); }
+    if let Some(p) = std::env::var_os("HALO_NOTES_TELEMETRY_FILE") { return Some(PathBuf::from(p)); }
     Some(fdl_core::api::util::app_dirs::data_local()?.join("halo-note").join("cli-usage.json"))
 }
 
-fn url() -> String { std::env::var("QUIET_TELEMETRY_URL").unwrap_or_else(|_| URL.to_string()) }
+fn url() -> String { std::env::var("HALO_NOTES_TELEMETRY_URL").unwrap_or_else(|_| URL.to_string()) }
 
 fn set(v: &str) -> bool { !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false") }
 
@@ -49,18 +49,18 @@ fn set(v: &str) -> bool { !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("
 fn blocked() -> Option<&'static str> {
     let env = |k: &str| std::env::var(k).is_ok_and(|v| set(&v));
     if env("DO_NOT_TRACK") { return Some("DO_NOT_TRACK is set"); }
-    if env("QUIET_NO_TELEMETRY") { return Some("QUIET_NO_TELEMETRY is set"); }
+    if env("HALO_NOTES_NO_TELEMETRY") { return Some("HALO_NOTES_NO_TELEMETRY is set"); }
     if env("CI") { return Some("running in CI"); }
     // A test that names its own server still counts, as in the app.
-    if cfg!(windows) && std::env::var_os("QUIET_TELEMETRY_URL").is_none() { return Some("Halo notes reports nothing"); }
+    if cfg!(windows) && std::env::var_os("HALO_NOTES_TELEMETRY_URL").is_none() { return Some("Halo notes reports nothing"); }
     // The app's 设置 › 网络与隐私 › 匿名使用统计 off. Its own switch (#771); missing only from a file the
     // app has not opened since, where it is what the app will fix it to: 自动检查更新's value then.
-    // 应用级设置 since there are several top-level folders; before, the library's `.quiet/`.
-    let prefs = [fdl_core::api::library::store::Store::settings_dir(), fdl_core::api::library::store::Store::legacy_dir().join(".quiet")].map(|d| d.join("preferences.json"));
+    // 应用级设置 since there are several top-level folders; before, the library's `.halo/`.
+    let prefs = [fdl_core::api::library::store::Store::settings_dir(), fdl_core::api::library::store::Store::legacy_dir().join(".halo")].map(|d| d.join("preferences.json"));
     if let Some(p) = prefs.iter().find_map(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
         match p.get("usage_stats").and_then(Value::as_bool) {
-            Some(false) => return Some("匿名使用统计 (Anonymous usage statistics) is off in Quiet's settings"),
-            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("自动检查更新 (Check for updates automatically) is off in Quiet"),
+            Some(false) => return Some("匿名使用统计 (Anonymous usage statistics) is off in Halo notes's settings"),
+            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("自动检查更新 (Check for updates automatically) is off in Halo notes"),
             _ => {}
         }
     }
@@ -133,7 +133,7 @@ pub fn count(command: &str, ok: bool) {
     }
 }
 
-/// `quiet __send-usage` (started by `count`): post the finished days and forget the ones accepted.
+/// `halo-note --cli __send-usage` (started by `count`): post the finished days and forget the ones accepted.
 pub fn send() -> i32 {
     if blocked().is_some() { return 0; }
     let Some(path) = file() else { return 0 };
@@ -144,7 +144,7 @@ pub fn send() -> i32 {
     let done: Vec<Value> = days.iter().filter(|(k, _)| k.as_str() < today.as_str()).map(|(k, d)| json!({ "day": k, "runs": d["runs"], "errors": d["errors"], "commands": d["commands"] })).collect();
     if done.is_empty() { return 0; }
     let body = json!({ "v": 1, "id": id, "version": env!("CARGO_PKG_VERSION"), "os": std::env::consts::OS, "arch": std::env::consts::ARCH, "days": done });
-    let testing = std::env::var_os("QUIET_TELEMETRY_URL").is_some();
+    let testing = std::env::var_os("HALO_NOTES_TELEMETRY_URL").is_some();
     let proto = if testing { "=https,http" } else { "=https" };
     let mut c = Command::new("curl");
     c.args(["-fsS", "--proto", proto, "--max-time", "15", "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", &url()])
@@ -184,15 +184,15 @@ fn plausible(v: &str) -> bool { v.len() < 32 && newer(v, "0") }
 
 /// Where the app keeps the releases it has downloaded (src/update.rs `updates_dir`).
 fn updates_dir() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("QUIET_UPDATES_DIR") { return Some(PathBuf::from(p)); }
+    if let Some(p) = std::env::var_os("HALO_NOTES_UPDATES_DIR") { return Some(PathBuf::from(p)); }
     let base = fdl_core::api::util::app_dirs::cache()?;
-    Some(if cfg!(target_os = "macos") { base.join("com.s1dashu.quietmd") } else { base.join("halo-note") }.join("updates"))
+    Some(if cfg!(target_os = "macos") { base.join("com.araylab.halonotes") } else { base.join("halo-note") }.join("updates"))
 }
 
-/// The newest release later than this `quiet`: (its version, whether the app has downloaded it).
+/// The newest release later than this `halo-note --cli`: (its version, whether the app has downloaded it).
 fn newest() -> Option<(String, bool)> {
     // On Windows halo-note is updated with Halo (a test names its own folder).
-    if cfg!(windows) && std::env::var_os("QUIET_UPDATES_DIR").is_none() { return None; }
+    if cfg!(windows) && std::env::var_os("HALO_NOTES_UPDATES_DIR").is_none() { return None; }
     let me = env!("CARGO_PKG_VERSION");
     let staged = std::fs::read_dir(updates_dir()?).into_iter().flatten().flatten()
         .filter(|e| e.path().join("manifest.json").is_file())
@@ -209,19 +209,19 @@ fn newest() -> Option<(String, bool)> {
 fn says(version: &str, downloaded: bool) -> String {
     let me = env!("CARGO_PKG_VERSION");
     match (crate::library::app_language() == "zh", downloaded) {
-        (true, true) => format!("Quiet {version} 已经下载好，重启 Quiet 完成更新（quiet 命令随之更新）。"),
-        (true, false) => format!("quiet 有新版本 {version}（当前 {me}），到 https://quiet.md 下载。"),
-        (false, true) => format!("Quiet {version} is downloaded: restart Quiet to finish updating (quiet updates with it)."),
-        (false, false) => format!("quiet {version} is out (you have {me}): get it at https://quiet.md"),
+        (true, true) => format!("Halo notes {version} 已经下载好，重启 Halo notes 完成更新（halo-note-cli 命令随之更新）。"),
+        (true, false) => format!("halo-note-cli 有新版本 {version}（当前 {me}），到 https://halo.araylab.com 下载。"),
+        (false, true) => format!("Halo notes {version} is downloaded: restart Halo notes to finish updating (halo-note --cli updates with it)."),
+        (false, false) => format!("halo-note --cli {version} is out (you have {me}): get it at https://halo.araylab.com"),
     }
 }
 
 /// After a command: a line on stderr when a newer release is known, each version once a UTC day.
-/// Not in CI, with DO_NOT_TRACK, QUIET_NO_TELEMETRY or QUIET_NO_UPDATE_NOTICE, nor in `quiet mcp` (its
+/// Not in CI, with DO_NOT_TRACK, HALO_NOTES_NO_TELEMETRY or HALO_NOTES_NO_UPDATE_NOTICE, nor in `halo-note --cli mcp` (its
 /// stdio is the protocol).
 pub fn notice() {
     let env = |k: &str| std::env::var(k).is_ok_and(|v| set(&v));
-    if ["CI", "DO_NOT_TRACK", "QUIET_NO_TELEMETRY", "QUIET_NO_UPDATE_NOTICE"].into_iter().any(env) { return; }
+    if ["CI", "DO_NOT_TRACK", "HALO_NOTES_NO_TELEMETRY", "HALO_NOTES_NO_UPDATE_NOTICE"].into_iter().any(env) { return; }
     let (Some((version, downloaded)), Some(path)) = (newest(), file()) else { return };
     let mut v = read(&path);
     let seen = json!({ "version": version, "day": day(now()) });
@@ -231,10 +231,10 @@ pub fn notice() {
     eprintln!("{}", says(&version, downloaded));
 }
 
-/// `quiet version`'s line about updates, when a newer release is known.
+/// `halo-note --cli version`'s line about updates, when a newer release is known.
 pub fn version_line() -> Option<String> { newest().map(|(v, d)| says(&v, d)) }
 
-/// `quiet telemetry [on|off|status]`.
+/// `halo-note --cli telemetry [on|off|status]`.
 pub fn command(arg: Option<&str>) -> R<String> {
     let path = file().ok_or_else(|| fail("io", "no data folder to keep the counts in"))?;
     let mut v = read(&path);
@@ -253,9 +253,9 @@ pub fn command(arg: Option<&str>) -> R<String> {
         None | Some("status") => {
             let on = v.get("enabled").and_then(Value::as_bool) != Some(false);
             let mut out = match (on, blocked()) {
-                (false, _) => "usage counting: off (`quiet telemetry on` turns it on)\n".to_string(),
+                (false, _) => "usage counting: off (`halo-note --cli telemetry on` turns it on)\n".to_string(),
                 (true, Some(why)) => format!("usage counting: off while {why}\n"),
-                (true, None) => "usage counting: on (`quiet telemetry off` turns it off)\n".to_string(),
+                (true, None) => "usage counting: on (`halo-note --cli telemetry off` turns it off)\n".to_string(),
             };
             out += &format!("counts kept in {}\n", path.display());
             if let Some(id) = v.get("id").and_then(Value::as_str) { out += &format!("id {id}\n"); }

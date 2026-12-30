@@ -735,7 +735,7 @@ impl Canvas<'_> {
             2.5 * pose.reset_scale,
             [235; 3],
         );
-        self.play_button(pose);
+        self.play_button(pose, glass);
         self.display((timer, pose), flow, (now, reduced, glass))?;
         self.steps(timer.held, pose, glass);
         Ok(())
@@ -860,11 +860,12 @@ impl Canvas<'_> {
         target.clip.right = target.clip.right.min(pixel(510.0));
     }
 
-    fn play_button(&mut self, pose: &TimerPose) {
+    fn play_button(&mut self, pose: &TimerPose, glass: bool) {
         let radius = 23.0 * pose.play_scale;
         let morph = pose.play_morph.clamp(0.0, 1.0);
-        let shadow_color = blend_rgb(AMBER, [230, 82, 70], morph);
-        self.play_shadow(radius, shadow_color);
+        if !glass {
+            self.play_shadow(radius, blend_rgb(AMBER, [230, 82, 70], morph));
+        }
         let colors = (
             blend_rgb([255, 160, 51], [240, 98, 85], morph),
             blend_rgb([255, 141, 25], [227, 86, 73], morph),

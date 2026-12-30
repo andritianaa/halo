@@ -2,40 +2,40 @@
 # fresh folder (spaces and CJK in its path, as users' have), runs the app's
 # built-in checks (src/selftest.rs) on a temporary library, then uninstalls
 # and checks the program is gone. Never touches the real library. Usage:
-#   scripts/self-test-windows.ps1 -Installer <quiet-md-…-windows-x64-setup.exe> [-Output <dir>]
+#   scripts/self-test-windows.ps1 -Installer <halo-notes-…-windows-x64-setup.exe> [-Output <dir>]
 # The output dir gets report.json, logs, the install log and, for a failed
 # scenario, its screenshot. Exit code 0: every scenario passed.
 param(
     [Parameter(Mandatory)] [string]$Installer,
-    [string]$Output = (Join-Path ([IO.Path]::GetTempPath()) "quiet-md-self-test-$([guid]::NewGuid().ToString('N'))")
+    [string]$Output = (Join-Path ([IO.Path]::GetTempPath()) "halo-notes-self-test-$([guid]::NewGuid().ToString('N'))")
 )
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Output | Out-Null
 $Output = (Resolve-Path $Output).Path
 $Installer = (Resolve-Path $Installer).Path
-# "quiet-md 自检 安装" spelt in code points: Windows PowerShell reads a
+# "halo-notes 自检 安装" spelt in code points: Windows PowerShell reads a
 # script without a BOM in the ANSI code page.
 $cjk = -join ([char]0x81EA, [char]0x68C0, ' ', [char]0x5B89, [char]0x88C5)
-$place = Join-Path ([IO.Path]::GetTempPath()) "quiet-md $cjk $([guid]::NewGuid().ToString('N').Substring(0, 8))"
-$exe = Join-Path $place 'quiet_md.exe'
+$place = Join-Path ([IO.Path]::GetTempPath()) "halo-notes $cjk $([guid]::NewGuid().ToString('N').Substring(0, 8))"
+$exe = Join-Path $place 'halo_notes.exe'
 
 $install = Start-Process -FilePath $Installer -Wait -PassThru -ArgumentList @(
     '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOICONS', "/DIR=`"$place`"", "/LOG=`"$Output\install.log`"")
 if ($install.ExitCode -ne 0) { throw "installer exited with $($install.ExitCode); see $Output\install.log" }
 if (!(Test-Path -LiteralPath $exe)) { throw "the installer left no $exe" }
 Write-Output "installed into $place"
-# The quiet command line tool beside the app, its folder on the user's PATH (task addtopath, on by default).
+# The halo-note-cli command line tool beside the app, its folder on the user's PATH (task addtopath, on by default).
 $onPath = { ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $place }
 $status = 1
 try {
     foreach ($name in 'vcruntime140.dll', 'vcruntime140_1.dll') {
         if (!(Test-Path -LiteralPath (Join-Path $place $name))) { throw "Installer missing $name" }
     }
-    $quiet = Join-Path $place 'quiet.exe'
-    if (!(Test-Path -LiteralPath $quiet)) { throw "the installer left no $quiet" }
-    $env:QUIET_NO_TELEMETRY = '1'
-    $version = & $quiet version
-    if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^quiet \d') { throw "quiet.exe version printed: $version" }
+    $halo = Join-Path $place 'halo-note-cli.exe'
+    if (!(Test-Path -LiteralPath $halo)) { throw "the installer left no $halo" }
+    $env:HALO_NOTES_NO_TELEMETRY = '1'
+    $version = & $halo version
+    if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^halo-note-cli \d') { throw "halo-note-cli.exe version printed: $version" }
     if (!(& $onPath)) { throw "the installer did not add $place to the user's PATH" }
     $run = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow `
         -ArgumentList @('--self-test', "`"$Output\run`"", "`"$Output\report.json`"") `

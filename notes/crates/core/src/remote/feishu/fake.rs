@@ -262,7 +262,7 @@ impl FakeFeishu {
     }
     pub fn live(&self, doc: &str) -> Option<Live> { self.inner().docs.get(doc).map(|d| d.live.clone()) }
     pub fn tagged(&self, doc: &str) -> Option<Tagged> { self.live(doc).map(|l| l.tagged()) }
-    /// The document as Quiet reads it (no ids).
+    /// The document as Halo notes reads it (no ids).
     pub fn document(&self, doc: &str) -> Option<Document> { self.tagged(doc).map(|t| t.doc) }
     pub fn xml(&self, doc: &str) -> Option<String> { self.live(doc).map(|l| l.xml()) }
     pub fn revision_of(&self, doc: &str) -> Option<Revision> { self.inner().docs.get(doc).map(|d| d.revision) }

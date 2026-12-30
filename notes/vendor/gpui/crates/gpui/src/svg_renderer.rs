@@ -95,11 +95,11 @@ pub struct RenderSvgParams {
 pub struct SvgRenderer {
     asset_source: Arc<dyn AssetSource>,
     usvg_options: Arc<usvg::Options<'static>>,
-    /// quiet.md: the font database, once built (`add_fonts` adds to it).
+    /// Halo notes: the font database, once built (`add_fonts` adds to it).
     fontdb: Arc<OnceLock<Mutex<FontDatabase>>>,
 }
 
-/// quiet.md: fonts `add_fonts` was given, for a database built after it.
+/// Halo notes: fonts `add_fonts` was given, for a database built after it.
 static ADDED_FONTS: std::sync::Mutex<Vec<Arc<dyn AsRef<[u8]> + Send + Sync>>> = std::sync::Mutex::new(Vec::new());
 
 /// A parsed SVG document that can be rasterized at any scale.
@@ -203,7 +203,7 @@ impl SvgRenderer {
                         }
                     }
 
-                    // quiet.md: never macOS's LastResort, which has a box for every
+                    // Halo notes: never macOS's LastResort, which has a box for every
                     // code point. By face order it came before Apple Color Emoji for
                     // pictographs such as 🖥, and once in the text's font list it
                     // drew every later character (CJK included) as a box too. With
@@ -238,7 +238,7 @@ impl SvgRenderer {
         }
     }
 
-    /// quiet.md: fonts for SVG text beside the system's and the bundled ones, for every
+    /// Halo notes: fonts for SVG text beside the system's and the bundled ones, for every
     /// renderer. A browser has no system fonts to load, so without the page's own fonts
     /// SVG text (a Mermaid diagram's labels) was measured as nothing and not drawn.
     pub fn add_fonts(&self, fonts: impl IntoIterator<Item = std::borrow::Cow<'static, [u8]>>) {

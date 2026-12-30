@@ -607,7 +607,7 @@ mod tests {
         let narrow = super::draw(src, &style, Frame { width: 320., ..frame() }, &r).unwrap();
         assert!(wide.size.0 > wide.size.1, "{:?}", wide.size);
         assert!(narrow.size.1 > narrow.size.0, "{:?}", narrow.size);
-        // Quiet's usual column is over Pele's 640 pt breakpoint: a chain far
+        // Halo notes's usual column is over Pele's 640 pt breakpoint: a chain far
         // too wide for it turns too, one a little too wide only shrinks.
         let long = "flowchart LR\n  a[rect] --> b(round) --> c([stadium]) --> d[[subroutine]] --> e[(database)] --> f((circle)) --> g>asymmetric] --> h{rhombus} --> i{{hexagon}} --> j[/parallelogram/]";
         let d = super::draw(long, &style, Frame { width: 680., ..frame() }, &r).unwrap();
@@ -718,7 +718,7 @@ mod tests {
         s
     }
 
-    /// `cargo test --release --bin quiet_md mermaid::tests::timings -- --ignored --nocapture`: where a
+    /// `cargo test --release --bin halo_notes mermaid::tests::timings -- --ignored --nocapture`: where a
     /// diagram's time goes when it is first shown or redrawn after an edit, by size: Pele's layout
     /// (text measured by resvg), resvg parsing the SVG, rasterizing it at 2× (what `img()` does
     /// before the texture goes to the GPU). Median of 5, ms.
@@ -907,7 +907,7 @@ mod tests {
         ("er", "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER {\n    string name\n  }"),
         ("gantt", "gantt\n  title 计划\n  dateFormat YYYY-MM-DD\n  section 开发\n  解析 :a1, 2026-01-01, 7d\n  布局 :after a1, 10d"),
         ("pie", "pie title 时间\n  \"写作\" : 45\n  \"阅读\" : 30\n  \"整理\" : 25"),
-        ("mindmap", "mindmap\n  root((Quiet))\n    编辑\n      块\n    导出\n      PDF"),
+        ("mindmap", "mindmap\n  root((Halo notes))\n    编辑\n      块\n    导出\n      PDF"),
         ("journey", "journey\n  title 写笔记\n  section 开始\n    打开应用: 5: 我\n    输入: 3: 我"),
         ("timeline", "timeline\n  title 历史\n  2024 : 原型\n  2025 : 公测 : 插件"),
         ("gitGraph", "gitGraph\n  commit\n  branch dev\n  commit\n  checkout main\n  merge dev"),

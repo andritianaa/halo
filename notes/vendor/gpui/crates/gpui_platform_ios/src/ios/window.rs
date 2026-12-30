@@ -152,7 +152,7 @@ define_class!(
             CAMetalLayer::class()
         }
 
-        // quiet.md: a shake reaches the first responder and goes up from there;
+        // Halo notes: a shake reaches the first responder and goes up from there;
         // the text input view is this view's child (system.rs).
         #[unsafe(method(motionEnded:withEvent:))]
         fn motion_ended(&self, motion: isize, _event: Option<&UIEvent>) {
@@ -319,7 +319,7 @@ impl IosWindow {
         let window_scene = window_scene.as_deref();
         let (window, screen_bounds_cg, scale) = if let Some(scene) = window_scene {
             let screen = scene.screen();
-            // quiet.md: the scene sizes its window. iPadOS 26 runs apps in
+            // Halo notes: the scene sizes its window. iPadOS 26 runs apps in
             // resizable windows smaller than the screen; a frame set to the
             // screen's bounds drew past the window and ignored resizing.
             let window = UIWindow::initWithWindowScene(UIWindow::alloc(main_thread), scene);
@@ -426,7 +426,7 @@ impl IosWindow {
         text_input_view.setAlpha(0.01);
         text_input_view.setUserInteractionEnabled(true);
         view.addSubview(&text_input_view);
-        // quiet.md: a status-bar tap reaches the app through a scroll view (system.rs).
+        // Halo notes: a status-bar tap reaches the app through a scroll view (system.rs).
         super::system::install_scroll_to_top(&view);
 
         let state = IosWindowState {
@@ -538,7 +538,7 @@ impl IosWindowState {
     }
 
     /// Delivers a UIKit touch through GPUI's platform-neutral touch API.
-    /// quiet.md: a key press as GPUI key events (hardware keyboard, and the
+    /// Halo notes: a key press as GPUI key events (hardware keyboard, and the
     /// soft keyboard's Return and Delete at the edge of the editable text);
     /// true when something handled the key down.
     pub(crate) fn dispatch_key(&self, keystroke: gpui::Keystroke) -> bool {
@@ -929,7 +929,7 @@ impl PlatformWindow for IosWindow {
         handler
     }
 
-    // quiet.md: the keyboard a field asks for (patch 0065)
+    // Halo notes: the keyboard a field asks for (patch 0065)
     fn set_keyboard_kind(&mut self, kind: gpui::KeyboardKind) {
         self.text_input_view.set_keyboard_kind(kind);
     }
@@ -1077,7 +1077,7 @@ impl PlatformWindow for IosWindow {
         self.text_input_view.set_configuration(&configuration);
     }
 
-    // quiet.md: the system edit menu, hung on the hidden text input view so its 粘贴 reaches
+    // Halo notes: the system edit menu, hung on the hidden text input view so its 粘贴 reaches
     // the view's paste: (text_input.rs).
     fn show_edit_menu(&self, position: Point<Pixels>, items: Vec<gpui::EditMenuItem>, pick: Box<dyn Fn(Option<usize>)>) -> bool {
         self.text_input_view.show_edit_menu(CGPoint::new(f32::from(position.x) as f64, f32::from(position.y) as f64), items, pick);

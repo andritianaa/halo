@@ -826,7 +826,7 @@ impl Walk {
         }
         let b = bbox.unwrap_or_default();
         piece.changed = true;
-        // quiet: cut, not removed whole, where the shape can be followed (`cut`).
+        // halo: cut, not removed whole, where the shape can be followed (`cut`).
         let o = op.op.as_slice();
         let fills = matches!(o, b"f" | b"F" | b"f*" | b"B" | b"B*" | b"b" | b"b*");
         let cut = if scope.covered(b) { None } else {
@@ -1413,7 +1413,7 @@ fn xobject(
             match image::clear(doc, s, &gs.ctm, scope.rects, &mut *scope.images) {
                 Ok(None) => None,
                 Ok(Some((mut new, mask))) => {
-                    // quiet: its transparency, cleared too, comes with it
+                    // halo: its transparency, cleared too, comes with it
                     if let Some((key, m)) = mask {
                         let m = doc.add(Object::Stream(m));
                         new.dict.set(key.to_vec(), Object::Ref(m));

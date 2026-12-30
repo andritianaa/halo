@@ -1,11 +1,11 @@
-//! Quiet's document ⇄ what a Feishu document can hold (feishu-sync.md §5.2).
+//! Halo notes's document ⇄ what a Feishu document can hold (feishu-sync.md §5.2).
 //!
 //! - [`down`]: a document as it goes to Feishu. What Feishu can't hold is rewritten into what it
 //!   can (a table out of a callout, a footnote reference as `[^1]`, a board as its picture) or
 //!   left out (the property bar), and listed ([`Loss`]). Fixed rules, idempotent.
 //! - [`from_feishu`]: Feishu's XML read back, block ids taken off ([`BlockIds`]) and Feishu's own
 //!   spellings (`rgb(…)` colours, a caption's trailing newline, a natural image size and scale…)
-//!   put back in Quiet's.
+//!   put back in Halo notes's.
 //! - [`equivalent`] / [`block_equivalent`]: two versions on Feishu's side differ only in what
 //!   Feishu normalizes on its own. A pull compares what it fetched with `down` of the base.
 //! - [`lift`]: the rule that keeps local originals. Feishu's version, with every block Feishu
@@ -225,7 +225,7 @@ impl Cx<'_> {
                 if !enums::language_ok(&crate::lang::to_token(lang)) { *lang = crate::lang::PLAIN.into(); self.lose(Loss::CodeLanguage) }
                 if caption.as_deref() == Some("") { *caption = None }
                 // (which way a Mermaid block shows, whether line numbers do and whether it is a
-                // Markdown file's raw HTML are Quiet's to remember; Feishu has a code block only)
+                // Markdown file's raw HTML are Halo notes's to remember; Feishu has a code block only)
                 (*show_code, *lines, *raw) = (false, true, false);
                 b.align = Align::Left;
                 b.text = RichText::plain(b.text.text.clone());
@@ -401,7 +401,7 @@ impl Cx<'_> {
 // ------------------------------------------------------------------ from Feishu
 
 /// Feishu's XML (a `docs_ai` fetch with block ids) as a document and its ids. Feishu's spellings
-/// are read back as Quiet's: colours by name, a cell's default `vertical-align="top"` dropped, a
+/// are read back as Halo notes's: colours by name, a cell's default `vertical-align="top"` dropped, a
 /// list's first item numbered `seq="1"` as one that just starts at 1. Nothing moves, so the
 /// [`BlockPath`]s hold.
 pub fn from_feishu(xml: &str) -> anyhow::Result<(Document, BlockIds)> {
@@ -497,7 +497,7 @@ fn canon(bs: &mut [Block]) {
         if b.kind.nests() && !b.children.is_empty() { trim_end(&mut b.text) }
         match &mut b.kind {
             BlockKind::Ordered { seq } if !prev_ordered && *seq == Some(1) => *seq = None,
-            // (Feishu's block ids, which a block Quiet keeps as it is may carry from where it came)
+            // (Feishu's block ids, which a block Halo notes keeps as it is may carry from where it came)
             BlockKind::Raw { xml, .. } => if let Ok((d, _)) = docxml::parse_with_ids(&format!("<title></title>{xml}")) && let [Block { kind: BlockKind::Raw { xml: x, .. }, .. }] = &d.blocks[..] { *xml = x.clone() },
             BlockKind::Code { caption, show_code, lines, raw, .. } => {
                 if caption.as_deref() == Some("") { *caption = None }

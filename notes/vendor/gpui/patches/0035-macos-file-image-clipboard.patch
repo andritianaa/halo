@@ -16,7 +16,7 @@ index 95fafd41ad2568b7c277fbf265c808e29341b7ed..499f60b78716fbf61015cba43e167dae
                          entries.push(string_item);
                      }
  
-+                    // quiet.md: WeChat also supplies the bitmap when its
++                    // Halo notes: WeChat also supplies the bitmap when its
 +                    // temporary file is outside the receiving app's access.
 +                    if single_file {
 +                        self.append_image(&mut entries);

@@ -10,8 +10,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
-pub(crate) const SETTINGS: &str = "quiet.settings";
-pub(crate) const WINDOW: &str = "quiet.window";
+pub(crate) const SETTINGS: &str = "halo.settings";
+pub(crate) const WINDOW: &str = "halo.window";
 /// The settings folder's files kept (text, all of them), and its themes.
 const NAMES: [&str; 4] = ["preferences.json", "shortcuts.json", "emoji.json", "settings.json"];
 const THEMES: &str = "themes";

@@ -91,7 +91,7 @@ impl D3D11Session {
 
             // Recreating the device too soon after loss can leave windows blank.
             std::thread::sleep(Duration::from_millis(350));
-            // quiet.md: a driver restart can outlast the retries; flag the devices so the
+            // Halo notes: a driver restart can outlast the retries; flag the devices so the
             // next call tries again, where Zed panics.
             graphics.devices = try_to_recover_from_device_lost(|| {
                 DirectXDevices::new()

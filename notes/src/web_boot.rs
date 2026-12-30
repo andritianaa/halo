@@ -46,7 +46,7 @@ pub fn snap_tick(cx: &mut App) {
     let _ = js_sys::Reflect::set(&o, &"dark".into(), &theme::dark().into());
     let _ = js_sys::Reflect::set(&o, &"side_too".into(), &side_too.into());
     let _ = js_sys::Reflect::set(&o, &"full".into(), &full.into());
-    let _ = js_sys::Reflect::set(&w, &"quietSnapWanted".into(), &o);
+    let _ = js_sys::Reflect::set(&w, &"haloSnapWanted".into(), &o);
     cx.refresh_windows();
 }
 
@@ -55,9 +55,9 @@ pub fn skeleton_off() {
     let Some(w) = web_sys::window() else { return };
     if let Some(el) = w.document().and_then(|d| d.get_element_by_id("skeleton")) {
         // web/boot.js fades it out; without that, it just goes.
-        let fade = js_sys::Reflect::get(&w, &"quietDrawn".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok());
+        let fade = js_sys::Reflect::get(&w, &"haloDrawn".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok());
         match fade { Some(f) => { let _ = f.call0(&w); } None => el.remove() }
-        // When the window took over, for measuring (`performance.getEntriesByName("quiet-drawn")`).
-        if let Some(p) = w.performance() { let _ = p.mark("quiet-drawn"); }
+        // When the window took over, for measuring (`performance.getEntriesByName("halo-drawn")`).
+        if let Some(p) = w.performance() { let _ = p.mark("halo-drawn"); }
     }
 }

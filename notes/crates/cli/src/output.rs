@@ -52,7 +52,7 @@ pub fn text(op: &str, v: &Value) -> String {
                 let n = list(r, "hits").count().saturating_sub(2) + r["more_hits"].as_u64().unwrap_or(0) as usize;
                 if n > 0 {
                     let rest = if n == 1 { "block matches" } else { "blocks match" };
-                    o += &format!("  … {n} more {rest} (quiet blocks DOC --grep WORD)\n");
+                    o += &format!("  … {n} more {rest} (halo-note --cli blocks DOC --grep WORD)\n");
                 }
             }
         }
@@ -68,7 +68,7 @@ pub fn text(op: &str, v: &Value) -> String {
         "read" => {
             o += &s(v, "text");
             if !o.ends_with('\n') { o.push('\n'); }
-            if v.get("truncated").is_some() { o += "…[truncated: read a section with DOC#REF --section (refs from `quiet outline`), or pass --max-chars N (0: all)]\n"; }
+            if v.get("truncated").is_some() { o += "…[truncated: read a section with DOC#REF --section (refs from `halo-note --cli outline`), or pass --max-chars N (0: all)]\n"; }
         }
         "links" => {
             o += &format!("{}\nout:\n", s(v, "path"));

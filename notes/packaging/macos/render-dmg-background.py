@@ -16,7 +16,7 @@ def background(s):
     im=bg.crop((round(x0),round(y0),round(x0+cw),round(y0+ch))).resize((W*s,H*s),Image.NEAREST).convert('RGBA')
     d=ImageDraw.Draw(im)
     f=ImageFont.truetype('/System/Library/Fonts/SFNSRounded.ttf',26*s); f.set_variation_by_name('Heavy')
-    t='Drag Quiet into Applications'; tw=d.textlength(t,font=f)
+    t='Drag Halo notes into Applications'; tw=d.textlength(t,font=f)
     sh=Image.new('RGBA',im.size,(0,0,0,0)); ImageDraw.Draw(sh).text(((W*s-tw)/2,62*s),t,font=f,fill=(0,20,60,150)); sh=sh.filter(ImageFilter.GaussianBlur(4*s))
     im=Image.alpha_composite(im,sh); d=ImageDraw.Draw(im); d.text(((W*s-tw)/2,60*s),t,font=f,fill='white')
     # hand-drawn arc arrow: drawn 4x larger with round caps and joins, then scaled down so the edges are smooth

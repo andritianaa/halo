@@ -533,7 +533,7 @@ pub fn app_link(s: &str) -> Option<String> {
     (!rest.is_empty() && !rest.chars().any(|c| c.is_control() || c.is_whitespace())).then_some(lower)
 }
 
-/// A link out of Quiet that is not a web page and may be kept in a page: a file or folder on this
+/// A link out of Halo notes that is not a web page and may be kept in a page: a file or folder on this
 /// computer, or another app's link that isn't refused (`REFUSED_SCHEMES`).
 pub fn outside_link(s: &str) -> bool {
     path_link(s) || app_link(s).is_some_and(|scheme| !REFUSED_SCHEMES.contains(&scheme.as_str()))
@@ -2794,7 +2794,7 @@ pub fn md_inline(s: &str) -> RichText {
             let (target, label) = inside.split_once('|').unwrap_or((inside, inside));
             if !target.trim().is_empty() && !label.is_empty() {
                 flush(&mut plain, &mut out);
-                out.push(label, Marks { link: Some(format!("quiet-wiki:{inside}")), ..Default::default() });
+                out.push(label, Marks { link: Some(format!("halo-wiki:{inside}")), ..Default::default() });
                 i += inside.len() + 4;
                 continue;
             }

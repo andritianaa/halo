@@ -293,7 +293,7 @@ struct ListItemSummary {
     height: Pixels,
     has_focus_handles: bool,
     has_unknown_height: bool,
-    /// quiet.md: items with neither a measured height nor a hint (`estimated_scroll_metrics`).
+    /// Halo notes: items with neither a measured height nor a hint (`estimated_scroll_metrics`).
     unknown_heights: usize,
 }
 
@@ -793,7 +793,7 @@ impl ListState {
         self.0.borrow().last_layout_bounds.unwrap_or_default()
     }
 
-    /// quiet.md: change how much is rendered beyond the visible area (see
+    /// Halo notes: change how much is rendered beyond the visible area (see
     /// `new`). Dragging a scrollbar thumb across a long list lands somewhere
     /// new every frame, and laying out rows nobody sees there is most of the
     /// frame; with none, only the visible rows are laid out.
@@ -801,7 +801,7 @@ impl ListState {
         self.0.borrow_mut().overdraw = overdraw;
     }
 
-    /// quiet.md: (scroll offset, content height, viewport height) for a
+    /// Halo notes: (scroll offset, content height, viewport height) for a
     /// scrollbar. Only items that have been on screen are measured, so every
     /// other one without a size hint counts at the average known height.
     pub fn estimated_scroll_metrics(&self) -> (Pixels, Pixels, Pixels) {
@@ -819,7 +819,7 @@ impl ListState {
         (offset, content, bounds.size.height)
     }
 
-    /// quiet.md: scroll so the estimated `offset` (see
+    /// Halo notes: scroll so the estimated `offset` (see
     /// `estimated_scroll_metrics`) is at the top of the viewport.
     pub fn scroll_to_estimated_offset(&self, offset: Pixels) {
         let top = {

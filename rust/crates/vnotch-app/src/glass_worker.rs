@@ -38,7 +38,7 @@ impl Request {
     pub(super) fn lighting(&self) -> LiquidGlassConfig {
         let mut config = self.config.clone();
         let factor = self.expansion;
-        config.shadow_opacity += (1.0 - config.shadow_opacity) * factor * 0.35;
+        config.shadow_opacity *= 1.0 + factor * 0.35;
         config.specular += (1.0 - config.specular) * factor * 0.15;
         config.fresnel += (1.0 - config.fresnel) * factor * 0.2;
         config.edge_highlight = (config.edge_highlight * (1.0 + factor * 0.5)).clamp(0.0, 1.0);

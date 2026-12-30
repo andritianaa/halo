@@ -265,7 +265,7 @@ async fn initialize_graphics(
                     // Built without WebGL2: the page may load a build that has it.
                     let canvas: &web_sys::Element = webgpu_canvas.as_ref();
                     canvas.remove();
-                    if let Ok(f) = js_sys::Reflect::get(browser_window, &"quietWebGpuFailed".into())
+                    if let Ok(f) = js_sys::Reflect::get(browser_window, &"haloWebGpuFailed".into())
                         && let Some(f) = wasm_bindgen::JsCast::dyn_ref::<js_sys::Function>(&f)
                     {
                         let _ = f.call0(browser_window);

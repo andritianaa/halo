@@ -46,7 +46,7 @@ struct LoadedFontKey {
     font: FontKey,
 }
 
-/// quiet.md: fallback rasterizer for color glyphs swash cannot draw (COLRv1 emoji on Android 15+).
+/// Halo notes: fallback rasterizer for color glyphs swash cannot draw (COLRv1 emoji on Android 15+).
 /// Called with `(font_path, face_index, glyph_id, size_px)`; returns placement
 /// `[left, top_above_baseline, width, height]` in device pixels and straight-alpha RGBA bytes.
 pub type ColorGlyphFallback =
@@ -152,7 +152,7 @@ impl CosmicTextSystem {
         }))
     }
 
-    /// quiet.md: Android has no fontconfig, and cosmic-text keeps no fallback list for it, so
+    /// Halo notes: Android has no fontconfig, and cosmic-text keeps no fallback list for it, so
     /// CJK, emoji and symbols drew as boxes. The system's font directories are scanned
     /// (memory-mapped, read when a face is first shaped) and fallback follows Android's own
     /// fonts.xml order, with the CJK face picked by `locale` (`zh-CN`, `zh-TW`, `ja`, …).
@@ -182,7 +182,7 @@ impl CosmicTextSystem {
         }))
     }
 
-    /// quiet.md: installs a platform rasterizer for color glyphs swash cannot draw
+    /// Halo notes: installs a platform rasterizer for color glyphs swash cannot draw
     /// (e.g. Android 15+'s COLRv1-only `NotoColorEmoji.ttf`, drawn by `Canvas.drawGlyphs`).
     pub fn set_color_glyph_fallback(&self, fallback: Option<ColorGlyphFallback>) {
         self.0.write().color_glyph_fallback = fallback;
@@ -210,7 +210,7 @@ impl CosmicTextSystem {
 }
 
 impl PlatformTextSystem for CosmicTextSystem {
-    // quiet.md: swash's unscaled outline (font units, y up); like the
+    // Halo notes: swash's unscaled outline (font units, y up); like the
     // rasterizer here, no synthetic oblique or bold.
     fn glyph_outline(&self, font_id: FontId, glyph_id: GlyphId) -> Option<Vec<gpui::GlyphOutlineCmd>> {
         use gpui::GlyphOutlineCmd as C;
@@ -353,7 +353,7 @@ impl PlatformTextSystem for CosmicTextSystem {
     }
 }
 
-// quiet.md: swash 0.2.10 decodes packed alpha rows with chunks(0) on zero-width
+// Halo notes: swash 0.2.10 decodes packed alpha rows with chunks(0) on zero-width
 // glyphs (e.g. a space in SimSun). Keep exact strikes for byte-aligned glyphs.
 fn safe_alpha_depth(depth: u8) -> bool {
     depth >= 8
@@ -406,7 +406,7 @@ impl CosmicTextSystemState {
         self.font_ids_by_family_cache.clear();
         let db = self.font_system.db_mut();
         for bytes in fonts {
-            // quiet.md: a bundled face replaces the system's faces of the same
+            // Halo notes: a bundled face replaces the system's faces of the same
             // family and style (Fedora's COLRv1 Noto Color Emoji, which swash
             // draws blank, gives way to the bundled CBDT one).
             let before: std::collections::HashSet<_> = db.faces().map(|f| f.id).collect();
@@ -487,7 +487,7 @@ impl CosmicTextSystemState {
         let cosmic_features = cosmic_font_features(features)?;
 
         let mut loaded_font_ids = SmallVec::new();
-        // quiet.md: a family none of whose faces has an 'm' (KaTeX_Size1–4, AMS: big
+        // Halo notes: a family none of whose faces has an 'm' (KaTeX_Size1–4, AMS: big
         // delimiters and symbols only) is still loaded when asked for by name; it was
         // skipped, and the web (no system fonts to fall back to) panicked on a formula.
         let any_with_m = families.iter().any(|(id, _)| {
@@ -513,7 +513,7 @@ impl CosmicTextSystemState {
             let allowed_bad_font_names = [
                 "SegoeFluentIcons", // NOTE: Segoe fluent icons postscript name is inconsistent
                 "Segoe Fluent Icons",
-                "XiaolaiSC", // quiet.md: the board's CJK-only font
+                "XiaolaiSC", // Halo notes: the board's CJK-only font
             ];
 
             // This only decides whether a face can be a primary font. The
@@ -664,7 +664,7 @@ impl CosmicTextSystemState {
         if rendered.as_ref().is_some_and(|im| im.placement.width > 0 && im.placement.height > 0) {
             return Ok(rendered);
         }
-        // quiet.md: swash 0.2 renders only COLRv0 and bitmaps; hand COLRv1 emoji to the platform hook.
+        // Halo notes: swash 0.2 renders only COLRv0 and bitmaps; hand COLRv1 emoji to the platform hook.
         if params.is_emoji
             && let Some(fallback) = &self.color_glyph_fallback
         {
@@ -922,7 +922,7 @@ impl CosmicTextSystemState {
             )
         });
 
-        // quiet.md: cosmic-text lays a right-to-left paragraph out from its right end and hands
+        // Halo notes: cosmic-text lays a right-to-left paragraph out from its right end and hands
         // the glyphs over in that order. Core Text and DirectWrite give them left to right, which
         // wrapping and painting count on: a row starts where its first glyph is.
         let mut glyphs: Vec<_> = layout.glyphs.iter().collect();
@@ -2114,7 +2114,7 @@ mod tests {
     }
 }
 
-/// quiet.md: the font fallback Android itself uses (frameworks/base/data/fonts/fonts.xml).
+/// Halo notes: the font fallback Android itself uses (frameworks/base/data/fonts/fonts.xml).
 struct AndroidFallback;
 
 impl cosmic_text::Fallback for AndroidFallback {

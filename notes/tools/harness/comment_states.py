@@ -19,7 +19,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-comment-states-")
+work = scratch_dir("halo-comment-states-")
 COMMENTS = """<comments>
   <comment id="cstate000001" quote="协调法务">
     <reply id="rstate000001" author="李雷" at="2026-12-05T19:14:45.760Z">法务那边我来跟进，周四之前给答复。</reply>
@@ -36,8 +36,8 @@ BARE = "<title>计划</title>\n<p>这一页还没有评论。</p>\n"
 
 def run(name, doc, steps, pane="", lang="zh"):
     source = work / f"{name}-source"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps({"language": lang, "comment_pane": pane, "profile_name": "韩梅梅", "appearance": os.environ.get("APPEARANCE", "")}))
+    (source / ".halo").mkdir(parents=True)
+    (source / ".halo" / "preferences.json").write_text(json.dumps({"language": lang, "comment_pane": pane, "profile_name": "韩梅梅", "appearance": os.environ.get("APPEARANCE", "")}))
     (source / "计划.xml").write_text(doc)
     script = work / f"{name}.txt"
     script.write_text("\n".join(["resize 1440 900", "wait 1500", "row 计划", "wait 900", "move 700 860", "wait 400", *steps, "quit", ""]))

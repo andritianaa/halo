@@ -11,11 +11,11 @@ out = Path(os.environ.get("SHOTS_DIR", "out")).resolve()
 out.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as scratch:
     root = Path(scratch)
-    app = root / 'quiet_md'
+    app = root / 'halo_notes'
     app.symlink_to(Path(os.environ['FDL_BIN']).resolve())
     lib = root / 'library'
     lib.mkdir()
-    env = dict(os.environ, QUIET_MD_HOME=str(lib), QUIET_CLOUD_HOME=str(root/'cloud'), QUIET_NO_TELEMETRY='1',
+    env = dict(os.environ, HALO_NOTES_HOME=str(lib), HALO_NOTES_CLOUD_HOME=str(root/'cloud'), HALO_NOTES_NO_TELEMETRY='1',
                APPIMAGE=str(app))
     def cli(*args):
         return subprocess.run([app, '--cli', '--library', lib, *args], env=env, capture_output=True, text=True, timeout=90)

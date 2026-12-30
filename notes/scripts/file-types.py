@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The files each package says Quiet opens where they are (Open With), from the one list of them
+"""The files each package says Halo notes opens where they are (Open With), from the one list of them
 (`CODE_EXTS` in crates/core/src/doc_kind.rs, `MARKDOWN_EXTS` in src/local_files.rs), PDFs, HTML pages and Excalidraw boards:
 
     packaging/macos/file-types.xml     into Info.plist (scripts/release.sh, scripts/preview.sh)
-    packaging/windows/file-types.iss   into the installer's [Registry] (quiet-md.iss)
+    packaging/windows/file-types.iss   into the installer's [Registry] (halo-notes.iss)
 
 Never as the default app: an Alternate on macOS, OpenWithProgids and SupportedTypes on Windows. Linux's
 list is a line of MIME types in packaging/linux/*.desktop: text/plain covers what the system knows as text.
@@ -49,14 +49,14 @@ mac += kind("Code", "CFBundleTypeExtensions", code)
 mac += kind("Folder", "LSItemContentTypes", ["public.folder"]) + "</array>\n"
 (repo / "packaging/macos/file-types.xml").write_text(mac)
 
-app = r"Software\Classes\Applications\quiet_md.exe"
+app = r"Software\Classes\Applications\halo_notes.exe"
 q = lambda key, name="", data="", flags="": f'Root: HKA; Subkey: "{key}"; ValueType: string; ValueName: "{name}"; ValueData: "{data}"; ' + (f"Flags: {flags}; " if flags else "") + "Check: not IsStage"
-run = r'""{app}\quiet_md.exe"" ""%1""'
+run = r'""{app}\halo_notes.exe"" ""%1""'
 win = ["; Made by scripts/file-types.py; change the lists it names, not this."]
-for prog, name, exts in (("QuietMd.Markdown", "Markdown", markdown), ("QuietMd.Pdf", "PDF", ["pdf"]), ("QuietMd.Html", "HTML", html), ("QuietMd.Excalidraw", "Excalidraw", ["excalidraw"])):
+for prog, name, exts in (("HaloNotes.Markdown", "Markdown", markdown), ("HaloNotes.Pdf", "PDF", ["pdf"]), ("HaloNotes.Html", "HTML", html), ("HaloNotes.Excalidraw", "Excalidraw", ["excalidraw"])):
     base = rf"Software\Classes\{prog}"
-    win += [q(base, data=name, flags="uninsdeletekey"), q(base + r"\DefaultIcon", data=r"{app}\quiet_md.exe,0"), q(base + r"\shell\open\command", data=run)]
+    win += [q(base, data=name, flags="uninsdeletekey"), q(base + r"\DefaultIcon", data=r"{app}\halo_notes.exe,0"), q(base + r"\shell\open\command", data=run)]
     win += [q(rf"Software\Classes\.{e}\OpenWithProgids", prog, flags="uninsdeletevalue") for e in exts]
-win += ["; Code and text: listed under Open with, by the program itself.", q(app, "FriendlyAppName", "Quiet", "uninsdeletekey"), q(app + r"\shell\open\command", data=run)]
+win += ["; Code and text: listed under Open with, by the program itself.", q(app, "FriendlyAppName", "Halo notes", "uninsdeletekey"), q(app + r"\shell\open\command", data=run)]
 win += [q(app + r"\SupportedTypes", f".{e}") for e in [*markdown, "pdf", *html, "excalidraw", *code]]
 (repo / "packaging/windows/file-types.iss").write_text("\n".join(win) + "\n")

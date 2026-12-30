@@ -9,14 +9,14 @@ import tempfile
 out = Path(os.environ["SHOTS_DIR"]).resolve()
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp) / "source"
-    (src / ".quiet").mkdir(parents=True)
-    (src / ".quiet/settings.json").write_text(json.dumps(dict(home_sort="title", home_sort_dir="asc")))
+    (src / ".halo").mkdir(parents=True)
+    (src / ".halo/settings.json").write_text(json.dumps(dict(home_sort="title", home_sort_dir="asc")))
     for name in ("Alpha", "Bravo"):
         (src / f"{name}.md").write_text(f"{name} notes\n")
     for tabs in (False, True):
         dest = out / ("window" if tabs else "here")
         dest.mkdir(parents=True, exist_ok=True)
-        (src / ".quiet/preferences.json").write_text(json.dumps(dict(language="en", appearance="light",
+        (src / ".halo/preferences.json").write_text(json.dumps(dict(language="en", appearance="light",
             seen_version="9.9.9", auto_update=False, quick_hotkey=False, start_folder=False, new_tab=tabs)))
         steps = ["resize 1280 800", "wait 1800", "row Alpha", "wait 700", "showing Alpha"]
         if tabs:

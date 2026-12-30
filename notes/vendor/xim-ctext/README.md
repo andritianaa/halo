@@ -2,7 +2,7 @@
 
 [xim-ctext](https://crates.io/crates/xim-ctext) 0.3.0 from [xim-rs](https://github.com/Riey/xim-rs), MIT (see `LICENSE`). GPUI's X11 input method client (`zed-xim`) passes everything the input method sends through `compound_text_to_utf8` and unwraps the result with `.expect()`.
 
-Upstream decodes only text that is a single UTF-8 or JIS X 0208 segment. For anything else it returns an error, and that error crashes the app. IBus with Rime under a Chinese locale sends GB2312 segments (`ESC $ ) A`), which crashed Quiet.md as soon as a candidate was committed (issue #465, `zed-xim-0.4.0-zed/src/client.rs:190`).
+Upstream decodes only text that is a single UTF-8 or JIS X 0208 segment. For anything else it returns an error, and that error crashes the app. IBus with Rime under a Chinese locale sends GB2312 segments (`ESC $ ) A`), which crashed Halo notes as soon as a candidate was committed (issue #465, `zed-xim-0.4.0-zed/src/client.rs:190`).
 
 Local changes, all in `src/lib.rs`:
 

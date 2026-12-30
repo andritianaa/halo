@@ -1,4 +1,4 @@
-quiet.md #1: smooth glyphs of every colour at the darkest level
+Halo notes #1: smooth glyphs of every colour at the darkest level
 
 CoreGraphics thickens glyph stems (font smoothing) by an amount that depends
 on the text colour. Upstream replicates that through `dilation`: no smoothing
@@ -38,7 +38,7 @@ index 1405cf62a78108fb142baaeb456909ab19ced8cb..9d60e31745bb6100c1db41843fec8a00
 -        let level = ((4.0 * luminance) + 0.5).floor() as i32;
 -        level.clamp(0, 4) as u8
 +    fn glyph_dilation_for_color(&self, _color: Hsla) -> u8 {
-+        // quiet.md: one darkening level for every colour (see rasterize_glyph),
++        // Halo notes: one darkening level for every colour (see rasterize_glyph),
 +        // so glyphs of any colour share one rasterization.
 +        0
      }
@@ -50,7 +50,7 @@ index 1405cf62a78108fb142baaeb456909ab19ced8cb..9d60e31745bb6100c1db41843fec8a00
  
 -            if cfg!(target_os = "macos") && params.dilation > 0 {
 -                let luminance = params.dilation as f64 * 0.25;
-+            // quiet.md: every colour is smoothed (stem darkening) at the
++            // Halo notes: every colour is smoothed (stem darkening) at the
 +            // darkest level, as the app measured against native AppKit /
 +            // Catalyst text; only the user's AppleFontSmoothing = 0 turns it off.
 +            #[cfg(target_os = "macos")]

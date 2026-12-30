@@ -1,17 +1,17 @@
 //! This device's side of Feishu sync, shared by the app and the CLI (as [`super::super::cloud::local`]
-//! is for Quiet's cloud; docs/design/feishu-sync.md §4.2, §4.6): the signed-in account
+//! is for Halo notes's cloud; docs/design/feishu-sync.md §4.2, §4.6): the signed-in account
 //! ([`Home`]), where a pasted Feishu address points ([`Target`]), a lock per connection.
 //!
 //! What is kept where:
 //! - The account (`Link`, no secret) in `account.json` of [`Home::dir`] (field `link`; the app keeps
 //!   what its interface needs beside it, left as it is here); the app's secret and the grant in the
-//!   keychain (`halo-note.feishu`, [`auth::Keychain`]). Test runs (`QUIET_FEISHU_HOME`,
-//!   `QUIET_CLOUD_HOME`, `QUIET_MD_HOME`) keep them in `secrets.json` beside it and never touch the
-//!   keychain. `QUIET_FEISHU_TOKEN` (and `QUIET_FEISHU_BRAND=lark`) gives a user access token
+//!   keychain (`halo-note.feishu`, [`auth::Keychain`]). Test runs (`HALO_NOTES_FEISHU_HOME`,
+//!   `HALO_NOTES_CLOUD_HOME`, `HALO_NOTES_HOME`) keep them in `secrets.json` beside it and never touch the
+//!   keychain. `HALO_NOTES_FEISHU_TOKEN` (and `HALO_NOTES_FEISHU_BRAND=lark`) gives a user access token
 //!   outright, for scripted tests against a test tenant.
 //! - A top-level folder's connection in its `_root` metadata (`store::feishu_connection`), a page's
 //!   link in its `Meta::feishu`; the folder as the engine's pages: `crate::remote::feishu::pages::StorePages`.
-//! - Bases and the node map per device in `.quiet/local/<device>/feishu/<key>/` ([`state::StateDir`]).
+//! - Bases and the node map per device in `.halo/local/<device>/feishu/<key>/` ([`state::StateDir`]).
 
 use super::api::{Api, Fixed, SystemClock, Tokens};
 use super::auth::{self, Keychain, Secrets, Session};
@@ -36,14 +36,14 @@ pub struct Home { pub dir: PathBuf, keychain: bool }
 impl Default for Home { fn default() -> Self { Home::new() } }
 
 impl Home {
-    /// `QUIET_FEISHU_HOME`, else `feishu/` of cloud sync's data (`QUIET_CLOUD_HOME`, else the app
+    /// `HALO_NOTES_FEISHU_HOME`, else `feishu/` of cloud sync's data (`HALO_NOTES_CLOUD_HOME`, else the app
     /// data): the keychain unless a scripted run's.
     pub fn new() -> Home {
         let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
-        match (var("QUIET_FEISHU_HOME"), var("QUIET_CLOUD_HOME")) {
+        match (var("HALO_NOTES_FEISHU_HOME"), var("HALO_NOTES_CLOUD_HOME")) {
             (Some(d), _) => Home { dir: d.into(), keychain: false },
             (None, Some(c)) => Home { dir: PathBuf::from(c).join("feishu"), keychain: false },
-            (None, None) => Home { dir: crate::app_dirs::local_data_dir().join("feishu"), keychain: !cfg!(test) && var("QUIET_MD_HOME").is_none() },
+            (None, None) => Home { dir: crate::app_dirs::local_data_dir().join("feishu"), keychain: !cfg!(test) && var("HALO_NOTES_HOME").is_none() },
         }
     }
 
@@ -77,17 +77,17 @@ impl Home {
         crate::disk::write_atomic(&p, &serde_json::to_vec_pretty(&m).expect("encodes")).map_err(|e| local(&p, e))
     }
 
-    /// The access token a scripted run gives (`QUIET_FEISHU_TOKEN`, or what `QUIET_FEISHU_TOKEN_CMD`
+    /// The access token a scripted run gives (`HALO_NOTES_FEISHU_TOKEN`, or what `HALO_NOTES_FEISHU_TOKEN_CMD`
     /// prints) and its brand.
     pub fn given_token() -> Option<(String, Brand)> {
-        let t = std::env::var("QUIET_FEISHU_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).or_else(|| token_cmd().and_then(|c| run_token_cmd(&c).ok()))?;
-        Some((t, if std::env::var("QUIET_FEISHU_BRAND").is_ok_and(|b| b.eq_ignore_ascii_case("lark")) { Brand::Lark } else { Brand::Feishu }))
+        let t = std::env::var("HALO_NOTES_FEISHU_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).or_else(|| token_cmd().and_then(|c| run_token_cmd(&c).ok()))?;
+        Some((t, if std::env::var("HALO_NOTES_FEISHU_BRAND").is_ok_and(|b| b.eq_ignore_ascii_case("lark")) { Brand::Lark } else { Brand::Feishu }))
     }
 
     /// The signed-in account's tokens, refreshed as needed; or a given token.
     pub fn tokens(&self, http: Arc<dyn Http + Send + Sync>) -> Result<(Arc<dyn Tokens>, Brand)> {
         if let Some((t, b)) = Home::given_token() {
-            if std::env::var_os("QUIET_FEISHU_TOKEN").is_none() && let Some(cmd) = token_cmd() { return Ok((Arc::new(Commanded { cmd, token: Mutex::new(t) }), b)) }
+            if std::env::var_os("HALO_NOTES_FEISHU_TOKEN").is_none() && let Some(cmd) = token_cmd() { return Ok((Arc::new(Commanded { cmd, token: Mutex::new(t) }), b)) }
             return Ok((Arc::new(Fixed(t)), b))
         }
         let link = self.account().ok_or_else(|| Error::Auth("not connected to Feishu".into()))?;
@@ -96,7 +96,7 @@ impl Home {
         Ok((Arc::new(s), brand))
     }
 
-    /// Which of Quiet's scopes the signed-in account wasn't given (`auth::lacking`); none for a given token.
+    /// Which of Halo notes's scopes the signed-in account wasn't given (`auth::lacking`); none for a given token.
     pub fn lacking(&self, http: Arc<dyn Http + Send + Sync>) -> Vec<&'static str> {
         if Home::given_token().is_some() { return vec![] }
         let Some(link) = self.account() else { return vec![] };
@@ -127,7 +127,7 @@ impl Home {
 }
 
 fn registered_key(b: Brand) -> &'static str { if b == Brand::Lark { "registered_lark" } else { "registered" } }
-/// `account.json`'s entry naming `l`'s app when Quiet registered it (see [`Home::registered`]).
+/// `account.json`'s entry naming `l`'s app when Halo notes registered it (see [`Home::registered`]).
 pub fn registered_of(l: &Link) -> Option<(&'static str, Value)> {
     match &l.app { super::AppSource::Registered { app_id } => Some((registered_key(l.brand), Value::String(app_id.clone()))), _ => None }
 }
@@ -312,16 +312,16 @@ pub fn listen(http: Arc<dyn Http + Send + Sync>, app: auth::App, stop: Arc<std::
     });
 }
 
-fn token_cmd() -> Option<String> { std::env::var("QUIET_FEISHU_TOKEN_CMD").ok().filter(|c| !c.trim().is_empty()) }
+fn token_cmd() -> Option<String> { std::env::var("HALO_NOTES_FEISHU_TOKEN_CMD").ok().filter(|c| !c.trim().is_empty()) }
 
 fn run_token_cmd(cmd: &str) -> Result<String> {
-    let o = std::process::Command::new("/bin/sh").arg("-c").arg(cmd).stderr(std::process::Stdio::null()).output().map_err(|e| Error::Auth(format!("QUIET_FEISHU_TOKEN_CMD: {e}")))?;
+    let o = std::process::Command::new("/bin/sh").arg("-c").arg(cmd).stderr(std::process::Stdio::null()).output().map_err(|e| Error::Auth(format!("HALO_NOTES_FEISHU_TOKEN_CMD: {e}")))?;
     let t = String::from_utf8_lossy(&o.stdout).trim().to_string();
-    if !o.status.success() || t.is_empty() { return Err(Error::Auth("QUIET_FEISHU_TOKEN_CMD gave no token".into())) }
+    if !o.status.success() || t.is_empty() { return Err(Error::Auth("HALO_NOTES_FEISHU_TOKEN_CMD gave no token".into())) }
     Ok(t)
 }
 
-/// Tokens a scripted run's command hands out (`QUIET_FEISHU_TOKEN_CMD`, e.g. a helper that keeps
+/// Tokens a scripted run's command hands out (`HALO_NOTES_FEISHU_TOKEN_CMD`, e.g. a helper that keeps
 /// a test account's grant): asked again when Feishu turns the current one down, so a long run
 /// renews as a signed-in one does.
 struct Commanded { cmd: String, token: Mutex<String> }

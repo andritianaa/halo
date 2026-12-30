@@ -21,7 +21,7 @@ Wenn Sie eine geänderte Version veröffentlichen, weisen Sie darauf hin und geb
 
 ## Dienste anderer Anbieter
 
-Wetter, Liedtexte, Cover, Videos, Wechselkurse, KI-Antworten und die Synchronisierung von Halo notes kommen von Diensten, die wir nicht betreiben. Sie haben eigene Bedingungen und können sich ändern oder eingestellt werden.
+Wetter, Liedtexte, Cover, Videos, Wechselkurse und KI-Antworten kommen von Diensten, die wir nicht betreiben. Sie haben eigene Bedingungen und können sich ändern oder eingestellt werden.
 
 - Liedtexte, Cover und Videos gehören ihren Urhebern. Halo zeigt sie Ihnen, gibt Ihnen aber kein Recht, sie zu kopieren.
 - Die Hintergrundvideos von Spotify und die Untertitel von YouTube werden auf Wegen abgerufen, die diese Dienste nicht genehmigt haben. Sie können beides unter „Sicherheit“ und dann „Datenschutz“ ausschalten.

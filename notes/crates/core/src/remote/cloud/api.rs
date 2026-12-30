@@ -7,7 +7,7 @@ use super::super::{Error, Sha};
 use crate::object_model::FileVersion;
 use serde::{Deserialize, Serialize};
 
-/// `Quiet-Protocol` sent with every request.
+/// `Halo-Protocol` sent with every request.
 pub const PROTOCOL: u32 = 4;
 /// The folder format a commit may carry (`library_paths::FORMAT`).
 pub const FORMAT: u32 = 6;
@@ -34,11 +34,11 @@ pub const COMMIT_WINDOW_SECONDS: u32 = 10;
 pub const AUTH_PER_IP_PER_MINUTE: u32 = 20;
 
 /// The headers every request carries.
-pub const H_PROTOCOL: &str = "Quiet-Protocol";
+pub const H_PROTOCOL: &str = "Halo-Protocol";
 /// `<version>/<platform>`, e.g. `0.2.1/macos`.
-pub const H_APP: &str = "Quiet-App";
+pub const H_APP: &str = "Halo-App";
 /// An object's kind on `PUT /objects/:sha` and in its `GET` response.
-pub const H_OBJECT: &str = "Quiet-Object";
+pub const H_OBJECT: &str = "Halo-Object";
 
 /// Error codes in `{error: {code}}`, with the status each comes with.
 pub const ERRORS: &[(&str, u16)] = &[
@@ -84,7 +84,7 @@ impl ErrorBody {
 }
 
 /// `closed_beta`'s message: a new account whose address isn't on the beta's list. Every client shows this sentence.
-pub const CLOSED_BETA: &str = "Quiet sync is in a closed beta, and this Google account isn't on the list yet.";
+pub const CLOSED_BETA: &str = "Halo notes sync is in a closed beta, and this Google account isn't on the list yet.";
 
 /// What a failed response means for sync; `now` is Unix seconds.
 pub fn error_from(status: u16, body: &[u8], now: u64) -> Error {
@@ -202,7 +202,7 @@ pub enum LinkSignIn {
 }
 
 /// Why adding a way to sign in was refused (`forbidden`'s message; cloud/shared/api.ts).
-pub const LINK_IN_USE: &str = "it signs in to another Quiet account that has folders";
+pub const LINK_IN_USE: &str = "it signs in to another Halo notes account that has folders";
 pub const LINK_HAS_ONE: &str = "this account already signs in with another account of that kind";
 
 #[derive(Deserialize)]
@@ -366,7 +366,7 @@ pub struct OldApp {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OldApps { pub old: Vec<OldApp> }
 /// `old_apps`' message (cloud/shared/api.ts): the refusal is known by it.
-pub const OLD_APPS: &str = "an older Quiet that encrypts still syncs this account";
+pub const OLD_APPS: &str = "an older Halo notes that encrypts still syncs this account";
 
 /// `PATCH /v1/libraries/:id`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -422,7 +422,7 @@ pub struct LibrarySpace {
     /// What only the history of files no longer there holds.
     #[serde(default)]
     pub history_deleted: Amount,
-    /// What only the history of `.quiet/`'s own files holds (索引和设置).
+    /// What only the history of `.halo/`'s own files holds (索引和设置).
     #[serde(default)]
     pub history_internal: Amount,
     /// About what clearing the history older than 7, 30, 90 days frees.
@@ -433,7 +433,7 @@ pub struct LibrarySpace {
     pub duplicates: Duplicates,
 }
 
-/// Current files by type: documents (boards too), pictures, other attachments, 数据表, `.quiet/`'s own, the 回收站.
+/// Current files by type: documents (boards too), pictures, other attachments, 数据表, `.halo/`'s own, the 回收站.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Types {
     /// Whether the service sent them (2026-12-09 on): an older one leaves `types` out, and with it the lists,
@@ -492,7 +492,7 @@ pub struct SpaceFile {
 pub struct SpaceFiles { pub total: u64, pub items: Vec<SpaceFile> }
 
 /// `POST /v1/libraries/:id/history/clear`: nothing clears all of it; `before` (ms) the history older than that;
-/// `paths` those files' older versions, `deleted` every file no longer there, `internal` `.quiet/`'s own.
+/// `paths` those files' older versions, `deleted` every file no longer there, `internal` `.halo/`'s own.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClearHistory {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub before: Option<u64>,
@@ -506,7 +506,7 @@ impl ClearHistory {
     pub fn all(&self) -> bool { self.before.is_none() && self.paths.is_empty() && !self.deleted && !self.internal }
 }
 
-/// Current files by kind: documents, what asset folders hold, Quiet's 回收站 (`.quiet/trash/`), the rest of `.quiet/`.
+/// Current files by kind: documents, what asset folders hold, Halo notes's 回收站 (`.halo/trash/`), the rest of `.halo/`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kinds { pub documents: Amount, pub attachments: Amount, pub trash: Amount, pub other: Amount }
 

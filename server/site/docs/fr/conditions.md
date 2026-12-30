@@ -21,7 +21,7 @@ Si vous publiez une version changée, dites qu’elle l’est et ne la présente
 
 ## Les services des autres
 
-La météo, les paroles, les pochettes, les vidéos, les taux de change, les réponses d’IA et la synchronisation de Halo notes viennent de services que nous ne gérons pas. Ils ont leurs propres conditions et peuvent changer ou s’arrêter.
+La météo, les paroles, les pochettes, les vidéos, les taux de change et les réponses d’IA viennent de services que nous ne gérons pas. Ils ont leurs propres conditions et peuvent changer ou s’arrêter.
 
 - Les paroles, les pochettes et les vidéos appartiennent à leurs auteurs. Halo vous les montre, sans vous donner le droit de les copier.
 - Les vidéos d’ambiance de Spotify et les sous-titres de YouTube sont obtenus par des moyens que ces services n’ont pas approuvés. Vous pouvez les éteindre dans Sécurité, puis Confidentialité.

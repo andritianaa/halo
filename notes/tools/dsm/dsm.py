@@ -196,7 +196,7 @@ def measure():
     # anywhere else (a number, a variable) is counted, and held at none.
     pri = re.compile(r'\bwith_priority\(\s*(?!(?:crate::|super::)?(?:design::)?layer::)')
     raw = sum(len(pri.findall(strip(open(os.path.join(dp, f), errors='ignore').read()))) for dp, _, fs in os.walk(os.path.join(ROOT, 'src')) for f in fs if f.endswith('.rs') and os.path.join(dp, f) != os.path.join(ROOT, 'src/design/layer.rs'))
-    # GPUI Kit (gpui-component, gpui-base) is the design system's: Quiet's components are built on it
+    # GPUI Kit (gpui-component, gpui-base) is the design system's: Halo notes's components are built on it
     # and the rest of the app uses those (`design::kit`), so no module outside that layer names it.
     kit = re.compile(r'\bgpui_(?:component|base)\b')
     kit_out = sorted(m for m, paths in apps.items() if layer(m) != '桌面·设计系统' and any(kit.search(strip(open(p, errors='ignore').read())) for p in paths))

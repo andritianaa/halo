@@ -7,7 +7,7 @@ Measures shipped (release) builds of every version the same way, without devtool
 | `qperf.m` | The injected library. Logs, in ms since the process's exec (the kernel's start time): the first window ordered in, every frame handed to the GPU with the main thread's work on it (since it woke or since the frame before), when the GPU finished it, the display link's target time for it and Metal's `presentedTime` when it gives one, and every display-link callback with its length. Optionally reads each frame back (downscaled 4×) and sends scroll, key, scrollbar-drag or hover events to the window at set times. |
 | `winguard.m` | Reads the window server's own bounds for the app's windows every 2 ms. Records when the first window shows. Kills the app if any window is anywhere but against the outer edge of the leftmost or rightmost display, or parked past it with at most 40 pt showing. |
 | `thumbdiff.c` | Compares frame read-backs: the share of pixels that differ from a reference and from the previous frame. |
-| `mkbundle.sh` | Makes the test copy of a bundle: its own bundle id (`com.s1dashu.quietmd.perf-<tag>`), an ad-hoc signature without the hardened runtime (which would refuse the injected library), optionally another tag's binary in it. The code is unchanged. |
+| `mkbundle.sh` | Makes the test copy of a bundle: its own bundle id (`com.araylab.halonotes.perf-<tag>`), an ad-hoc signature without the hardened runtime (which would refuse the injected library), optionally another tag's binary in it. The code is unchanged. |
 | `fixtures.py` | Library templates: empty, 1k and 10k notes in nested folders, one folder of 10k notes, 500 ordinary Markdown notes (`md-500`: seven folders up to three deep, mostly short notes, a tenth of 10–60 KB, English and Chinese titles, 40 with one of 24 pictures), a 3,000-word note, a 100 MB Markdown file. |
 | `run.py` | Runs scenarios on one or more builds, writes `runs.jsonl`. |
 | `evict.py` | For the cold scenarios: puts the page cache under memory pressure (incompressible allocations, after a `sync`) until the named files are out of it (`mincore`), and reports what of each stayed. No `purge`, which needs root. |
@@ -20,18 +20,18 @@ Measures shipped (release) builds of every version the same way, without devtool
 ```sh
 P=/path/to/perf          # anywhere outside the repo
 python3 tools/perf/launch/fixtures.py $P/fixtures
-tools/perf/launch/mkbundle.sh <shipped quiet.md.app> $P/apps/0.2.1.app 0.2.1
-tools/perf/launch/mkbundle.sh <shipped quiet.md.app> $P/apps/0.1.14.app 0.1.14 <v0.1.14 dist binary>
+tools/perf/launch/mkbundle.sh <shipped Halo notes.app> $P/apps/0.2.1.app 0.2.1
+tools/perf/launch/mkbundle.sh <shipped Halo notes.app> $P/apps/0.1.14.app 0.1.14 <v0.1.14 dist binary>
 python3 tools/perf/launch/run.py --check --fixtures $P/fixtures --out $P/check --app 0.2.1=$P/apps/0.2.1.app
 python3 tools/perf/launch/run.py --fixtures $P/fixtures --out $P/results --app 0.2.1=$P/apps/0.2.1.app --runs 5 launch-guides launch-1k
 python3 tools/perf/launch/summarize.py $P/results/runs.jsonl
 ```
 
-A dist binary of another tag: `git archive <tag> | tar -x -C <dir>`, then in it `MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --profile dist --locked --bin quiet_md`, as `scripts/release.sh` does.
+A dist binary of another tag: `git archive <tag> | tar -x -C <dir>`, then in it `MACOSX_DEPLOYMENT_TARGET=13.0 cargo build --profile dist --locked --bin halo_notes`, as `scripts/release.sh` does.
 
 ## Rules it keeps
 
-- **The user's library and settings are never touched.** Every run uses a copy of a template under `$TMPDIR` as `QUIET_MD_HOME`, which also keeps both versions' per-computer data in `$TMPDIR/quiet-md-local`. Logs go to the run's folder (`QUIET_MD_LOG_DIR`). Preferences in the copy turn off update checks (`auto_update: false`) and telemetry (`QUIET_NO_TELEMETRY`, `DO_NOT_TRACK`).
+- **The user's library and settings are never touched.** Every run uses a copy of a template under `$TMPDIR` as `HALO_NOTES_HOME`, which also keeps both versions' per-computer data in `$TMPDIR/halo-notes-local`. Logs go to the run's folder (`HALO_NOTES_LOG_DIR`). Preferences in the copy turn off update checks (`auto_update: false`) and telemetry (`HALO_NOTES_NO_TELEMETRY`, `DO_NOT_TRACK`).
 - **Test windows never show in the middle of the user's screens, and never take focus.**
   - With `QPERF_FRONT` (always set by `run.py`), the injected library pins every titled window's frame, whatever the app asks for (placing, restoring, centring), before it first shows.
   - By default (`--park sliver`) the window sits past the leftmost display's left edge with 24 pt showing, as devtools parks scripted windows.
@@ -80,7 +80,7 @@ A dist binary of another tag: `git archive <tag> | tar -x -C <dir>`, then in it 
   - *Frames shown* are frames with a `presentedTime` in that time.
   - *Refreshes missed* add up the gaps between shown frames, counted in refreshes, minus one per gap.
   - *Rendered, never shown* are frames the app drew that never reached the display.
-- **Launch marks**: every run sets `QUIET_PERF_MARKS`; a build that has them (`fdl_core::perf`) writes where its start-up went, and the results carry them as `marks` and `spans` (ms since exec).
+- **Launch marks**: every run sets `HALO_NOTES_PERF_MARKS`; a build that has them (`fdl_core::perf`) writes where its start-up went, and the results carry them as `marks` and `spans` (ms since exec).
 - **Footprint** is the macOS physical footprint at the end of the run (`proc_pid_rusage`); **peak** is the lifetime maximum. **Idle CPU** is CPU time over the run's last 3 s, divided by wall time (100% = one core).
 - **A covered window draws nothing.** Behind a lock screen (the Mac locks itself at night), macOS counts every window as covered, and GPUI then draws no frames. Such a run still has window, CPU, memory and `meta_written` numbers, but no frame timings: run.py marks it `occluded` and warns. Frame timings need an unlocked screen.
 - `meta_written`: the time of the run's last metadata write, from the files' times. A first open ends by writing every note's shard.

@@ -373,7 +373,7 @@ impl Session {
         Ok((out, kept))
     }
 
-    pub(crate) fn meta(&mut self) -> an::Meta { self.made += 1; an::Meta { date: Some(now()), id: format!("quiet-{:x}-{}", seed(), self.made) } }
+    pub(crate) fn meta(&mut self) -> an::Meta { self.made += 1; an::Meta { date: Some(now()), id: format!("halo-{:x}-{}", seed(), self.made) } }
 
     /// Makes `edit`; `with` is the bytes that came with it (a picture, another file). A change that
     /// can't be made leaves the file as it was.
@@ -496,7 +496,7 @@ impl Session {
                     }
                     Shape::Picture(r) => {
                         let (picture, w, h) = crate::picture::embed(doc, &with)?;
-                        an::Shape::CustomStamp { rect: p.rect(r), name: "Quiet".into(), picture, image: true, size: (w as f64, h as f64), line: None }
+                        an::Shape::CustomStamp { rect: p.rect(r), name: "Halo".into(), picture, image: true, size: (w as f64, h as f64), line: None }
                     }
                 };
                 let turned = p.g.rotation;

@@ -17,12 +17,12 @@ import tempfile
 from PIL import Image, ImageDraw
 
 here = Path(__file__).resolve().parent
-work = Path(tempfile.mkdtemp(prefix="quiet-image-toolbar-"))
+work = Path(tempfile.mkdtemp(prefix="halo-image-toolbar-"))
 src = work / "source"
 (src / "assets" / "guides").mkdir(parents=True)
-(src / ".quiet").mkdir()
+(src / ".halo").mkdir()
 im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((200, 50, 400, 250), fill=(250, 200, 60)); im.save(src / "assets" / "guides" / "sample-photo.jpg")
-(src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": os.environ.get("APPEARANCE", "light"), "language": "zh", "seen_version": "9.9.9",
+(src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": os.environ.get("APPEARANCE", "light"), "language": "zh", "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False, "remote_images": False, "spell_check": False}))
 (src / "图片.xml").write_text('<title>图片</title>\n<p>上面一段文字。</p>\n<img path="assets/guides/sample-photo.jpg"/>\n<p>下面一段。</p>\n'
                             '<img src="https://example.com/photos/2026/summer-holiday/the-long-way-round-the-island/day-three/sea-at-dusk-from-the-lighthouse.jpg" width="600"/>\n<p></p>\n')

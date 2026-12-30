@@ -107,7 +107,7 @@ impl Host {
             }
         }
     }
-    /// quiet.md: `GpuiActivity.pickFiles`, `types` the extensions to offer, comma-separated (empty: any file).
+    /// Halo notes: `GpuiActivity.pickFiles`, `types` the extensions to offer, comma-separated (empty: any file).
     pub fn pick(&self, folder: bool, multiple: bool, types: &str) {
         if let Ok(mut env) = self.vm.attach_current_thread() {
             if let Ok(value) = env.new_string(types) {
@@ -134,7 +134,7 @@ impl Host {
             }
         }
     }
-    /// quiet.md: a String-returning method of the Activity with no arguments.
+    /// Halo notes: a String-returning method of the Activity with no arguments.
     pub fn string(&self, method: &str) -> Option<String> {
         let mut env = self.vm.attach_current_thread().ok()?;
         let value = env.call_method(self.activity.as_obj(), method, "()Ljava/lang/String;", &[]);
@@ -142,7 +142,7 @@ impl Host {
         if value.is_null() { return None }
         env.get_string(&jni::objects::JString::from(value)).ok().map(Into::into)
     }
-    /// quiet.md: draws a color glyph (COLRv1 emoji on Android 15+) through Android's Canvas.drawGlyphs.
+    /// Halo notes: draws a color glyph (COLRv1 emoji on Android 15+) through Android's Canvas.drawGlyphs.
     /// Returns `[left, top_above_baseline, width, height]` and straight-alpha RGBA bytes.
     pub fn rasterize_color_glyph(&self, path: &str, face_index: u32, glyph_id: u16, size_px: f32) -> Option<([i32; 4], Vec<u8>)> {
         let mut env = self.vm.attach_current_thread().ok()?;
@@ -297,9 +297,9 @@ pub struct AndroidPlatform {
     dimensions: Cell<(i32, i32, f32)>,
     window: RefCell<Option<Rc<State>>>,
     callbacks: RefCell<PlatformCallbacks>,
-    /// quiet.md: the system's dark mode, from the Activity's configuration.
+    /// Halo notes: the system's dark mode, from the Activity's configuration.
     dark: Cell<bool>,
-    /// quiet.md: an open (files or a folder) or save picker waiting for the Activity's answer (`picked`).
+    /// Halo notes: an open (files or a folder) or save picker waiting for the Activity's answer (`picked`).
     picking: RefCell<Option<oneshot::Sender<Result<Option<Vec<PathBuf>>>>>>,
     saving: RefCell<Option<oneshot::Sender<Result<Option<PathBuf>>>>>,
 }
@@ -307,9 +307,9 @@ impl AndroidPlatform {
     fn new(host: Arc<Host>, native: NativeWindow, width: i32, height: i32, scale: f32) -> Self {
         let (dispatcher, main) = Dispatcher::new(host.clone());
         let locale = || host.string("languageTag").unwrap_or_else(|| "en-US".into());
-        // quiet.md: system fonts memory-mapped, with Android's own fallback order (gpui_renderer_wgpu patch 0064).
+        // Halo notes: system fonts memory-mapped, with Android's own fallback order (gpui_renderer_wgpu patch 0064).
         let text = Arc::new(CosmicTextSystem::new_android("Roboto", &locale()));
-        // quiet.md: COLRv1 emoji on Android 15+ (where NotoColorEmojiLegacy.ttf is gone) draw via Canvas.drawGlyphs (patch 0134).
+        // Halo notes: COLRv1 emoji on Android 15+ (where NotoColorEmojiLegacy.ttf is gone) draw via Canvas.drawGlyphs (patch 0134).
         let raster_host = host.clone();
         text.set_color_glyph_fallback(Some(Arc::new(move |path, face_index, glyph_id, size_px| {
             raster_host.rasterize_color_glyph(path, face_index, glyph_id, size_px)
@@ -330,7 +330,7 @@ impl AndroidPlatform {
             saving: RefCell::new(None),
         }
     }
-    /// quiet.md: the Activity's answer to a picker (GpuiActivity.pickFiles / pickSaveTarget): the
+    /// Halo notes: the Activity's answer to a picker (GpuiActivity.pickFiles / pickSaveTarget): the
     /// chosen files as paths in the app's cache (a copy of each document or folder; a save target
     /// whose writes the Activity copies to the chosen document), none when cancelled.
     pub(crate) fn picked(&self, save: bool, paths: Option<String>) {
@@ -460,10 +460,10 @@ impl AndroidPlatform {
             self.host.wake();
         }
     }
-    // quiet.md: Back the app didn't take sends it to the background (GpuiActivity.toBackground),
+    // Halo notes: Back the app didn't take sends it to the background (GpuiActivity.toBackground),
     // as Android's own apps do since 12, instead of finishing the Activity and the app with it.
-    // quiet.md: a link the system handed the Activity (an ACTION_VIEW intent: a scanned QR code, a tapped
-    // `quietmd://` link), at launch or while running, goes to `on_open_urls` as on macOS and iOS.
+    // Halo notes: a link the system handed the Activity (an ACTION_VIEW intent: a scanned QR code, a tapped
+    // `halonotes://` link), at launch or while running, goes to `on_open_urls` as on macOS and iOS.
     pub(crate) fn open_urls(&self, urls: Vec<String>) {
         let cb = self.callbacks.borrow_mut().urls.take();
         if let Some(mut cb) = cb {
@@ -490,7 +490,7 @@ impl AndroidPlatform {
             self.host.call("toBackground", "()V", &[]);
         }
     }
-    /// quiet.md: the system switched between light and dark.
+    /// Halo notes: the system switched between light and dark.
     pub(crate) fn appearance(&self, dark: bool) {
         if self.dark.replace(dark) == dark { return }
         if let Some(s) = self.state() {
@@ -604,7 +604,7 @@ impl Platform for AndroidPlatform {
     fn register_url_scheme(&self, _: &str) -> Task<Result<()>> {
         Task::ready(Err(anyhow!("declare URL schemes in AndroidManifest.xml")))
     }
-    // quiet.md: the system's document picker (Storage Access Framework); the answer comes back through `picked`.
+    // Halo notes: the system's document picker (Storage Access Framework); the answer comes back through `picked`.
     fn prompt_for_paths(
         &self,
         options: PathPromptOptions,
@@ -612,7 +612,7 @@ impl Platform for AndroidPlatform {
         let (tx, rx) = oneshot::channel();
         if let Some(old) = self.picking.borrow_mut().replace(tx) { let _ = old.send(Ok(None)); }
         let folder = options.directories && !options.files;
-        // quiet.md: the extensions asked for (pictures for 插入图片) narrow the picker to their types
+        // Halo notes: the extensions asked for (pictures for 插入图片) narrow the picker to their types
         let types = options.extensions.map(|e| e.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap_or_default();
         self.host.pick(folder, options.multiple, &types);
         rx
@@ -631,7 +631,7 @@ impl Platform for AndroidPlatform {
         false
     }
     fn reveal_path(&self, _: &Path) {}
-    // quiet.md: a file goes to the Activity (GpuiActivity.openWithSystem: the app's share sheet), not to openUrl as a bare path.
+    // Halo notes: a file goes to the Activity (GpuiActivity.openWithSystem: the app's share sheet), not to openUrl as a bare path.
     fn open_with_system(&self, p: &Path) {
         self.host.text("openWithSystem", &p.to_string_lossy());
     }
@@ -1102,7 +1102,7 @@ impl PlatformWindow for AndroidWindow {
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler> {
         self.0.input.borrow_mut().take()
     }
-    // quiet.md: kept for `input_configuration`; the configuration that follows tells the activity
+    // Halo notes: kept for `input_configuration`; the configuration that follows tells the activity
     fn set_keyboard_kind(&mut self, kind: gpui::KeyboardKind) { self.0.keyboard.set(kind); }
     fn set_text_input_configuration(&mut self, config: TextInputConfiguration) {
         *self.0.config.borrow_mut() = config;
@@ -1286,14 +1286,14 @@ pub(crate) fn shutdown() {
     });
 }
 
-/// quiet.md: the status and navigation bars' icons, dark over a light page (`light`) or light over a dark one.
+/// Halo notes: the status and navigation bars' icons, dark over a light page (`light`) or light over a dark one.
 pub fn set_system_bars_light(light: bool) {
     if is_initialized() {
         with_platform(|p| p.host.call("systemBars", "(Z)V", &[JValue::Bool(light as u8)]));
     }
 }
 
-/// quiet.md: a haptic tick, as `View.performHapticFeedback` gives it.
+/// Halo notes: a haptic tick, as `View.performHapticFeedback` gives it.
 #[derive(Clone, Copy)]
 pub enum Haptic { Light, Medium, Selection, Warning }
 
@@ -1304,7 +1304,7 @@ pub fn haptic(kind: Haptic) {
     }
 }
 
-/// quiet.md: the system's font size setting (1.0 is the default).
+/// Halo notes: the system's font size setting (1.0 is the default).
 pub fn font_scale() -> f32 {
     if !is_initialized() { return 1. }
     with_platform(|p| {

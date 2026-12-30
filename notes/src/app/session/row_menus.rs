@@ -35,7 +35,7 @@ impl Workspace {
             sidebar_button,
             pos: m.pos, corner: m.corner, pointer: m.from.is_none(), sub: m.sub, child, pinned, in_folder, folder_pinned,
             template: crate::templates::can_save_as(&self.entries, &doc),
-            // 转换为 Markdown / 转换为 Quiet 文档: documents only, not a 画板, a 数据表, a folder's 正文, an HTML page, a PDF or code.
+            // 转换为 Markdown / 转换为 Halo notes 文档: documents only, not a 画板, a 数据表, a folder's 正文, an HTML page, a PDF or code.
             convertible: kind.is_doc() && !html && !raw && doc == m.id, markdown,
             // a PDF is one already, code is no page
             download: !raw,

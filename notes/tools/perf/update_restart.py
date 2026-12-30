@@ -6,10 +6,10 @@
 Needs a devtools build made with a throwaway update key (docs/UPDATES.md, Testing):
 
     minisign -G -W -p <dir>/test.pub -s <dir>/test.key
-    QUIET_MD_UPDATE_PUBKEY="$(tail -1 <dir>/test.pub)" cargo build --release --features devtools --bin quiet_md
+    HALO_NOTES_UPDATE_PUBKEY="$(tail -1 <dir>/test.pub)" cargo build --release --features devtools --bin halo_notes
 
-It wraps target/release/quiet_md in an ad-hoc signed Quiet.app (Info.plist and icon from a
-skeleton bundle, /Applications/Quiet.app by default, only read), zips the same app as version
+It wraps target/release/halo_notes in an ad-hoc signed Halo notes.app (Info.plist and icon from a
+skeleton bundle, /Applications/Halo notes.app by default, only read), zips the same app as version
 9.9.9, signs the zip with the test key and serves it on 127.0.0.1 as an update. Each run copies
 the app into <work>/run-N/apps, starts it with its own library, HOME, cloud home, log folder and
 update folder (nothing of the user's is read or written), and plays the devtools step `update`:
@@ -34,7 +34,7 @@ import json, os, re, shutil, socket, subprocess, sys, threading, time, http.serv
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 VERSION = '9.9.9'
-NAME = f'quiet-md-{VERSION}-macos-arm64.zip'
+NAME = f'halo-notes-{VERSION}-macos-arm64.zip'
 
 
 def now(): return time.time() * 1e3
@@ -47,21 +47,21 @@ def free_port():
 def make_app(out, binary, skeleton):
     shutil.rmtree(out, ignore_errors=True)
     subprocess.run(['ditto', skeleton, out], check=True)
-    shutil.copy(binary, os.path.join(out, 'Contents/MacOS/quiet_md'))
+    shutil.copy(binary, os.path.join(out, 'Contents/MacOS/halo_notes'))
     subprocess.run(['codesign', '--force', '--deep', '--sign', '-', out], check=True, stderr=subprocess.DEVNULL)
     subprocess.run(['xattr', '-cr', out], check=True)
 
 
 def serve(root):
     port = free_port()
-    handler = functools.partial(type('Quiet', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=root)
+    handler = functools.partial(type('Halo notes', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=root)
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f'http://127.0.0.1:{port}'
 
 
 def prepare(work, binary, skeleton, keydir):
-    app = os.path.join(work, 'Quiet.app')
+    app = os.path.join(work, 'Halo notes.app')
     make_app(app, binary, skeleton)
     srv = os.path.join(work, 'srv')
     shutil.rmtree(srv, ignore_errors=True)
@@ -78,19 +78,19 @@ def run(n, work, app, srv_root, z, base, library=None, bump=False):
     for sub in ('apps', 'home', 'cloud', 'logs'): os.makedirs(os.path.join(d, sub))
     if library: subprocess.run(['cp', '-R', library, os.path.join(d, 'lib')], check=True)
     else: os.makedirs(os.path.join(d, 'lib'))
-    os.makedirs(os.path.join(d, 'lib', '.quiet'), exist_ok=True)
-    json.dump({'language': 'en', 'english': True}, open(os.path.join(d, 'lib', '.quiet', 'preferences.json'), 'w'))
-    mine = os.path.join(d, 'apps', 'Quiet.app')
+    os.makedirs(os.path.join(d, 'lib', '.halo'), exist_ok=True)
+    json.dump({'language': 'en', 'english': True}, open(os.path.join(d, 'lib', '.halo', 'preferences.json'), 'w'))
+    mine = os.path.join(d, 'apps', 'Halo notes.app')
     subprocess.run(['ditto', app, mine], check=True)
     manifest = {'version': VERSION, 'url': f'{base}/v{VERSION}/{NAME}', 'size': os.path.getsize(z), 'signature': open(z + '.minisig').read()}
     json.dump(manifest, open(os.path.join(srv_root, 'latest', 'update-macos-arm64.json'), 'w'))
     script = os.path.join(d, 'script.txt')
     open(script, 'w').write('update\n')
     log1, log2 = os.path.join(d, 'log-old'), os.path.join(d, 'log-new')
-    env = {'HOME': os.path.join(d, 'home'), 'QUIET_MD_HOME': os.path.join(d, 'lib'), 'QUIET_CLOUD_HOME': os.path.join(d, 'cloud'),
-           'QUIET_MD_LOG_DIR': os.path.join(d, 'logs'), 'QUIET_MD_UPDATE_URL': f'{base}/latest', 'QUIET_NO_TELEMETRY': '1', 'DO_NOT_TRACK': '1',
+    env = {'HOME': os.path.join(d, 'home'), 'HALO_NOTES_HOME': os.path.join(d, 'lib'), 'HALO_NOTES_CLOUD_HOME': os.path.join(d, 'cloud'),
+           'HALO_NOTES_LOG_DIR': os.path.join(d, 'logs'), 'HALO_NOTES_UPDATE_URL': f'{base}/latest', 'HALO_NOTES_NO_TELEMETRY': '1', 'DO_NOT_TRACK': '1',
            'FDL_SCRIPT': script, 'FDL_FRAMES': '1', 'FDL_RELAUNCH_LOG': log2, 'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'TMPDIR': os.environ.get('TMPDIR', '/tmp')}
-    exe = os.path.join(mine, 'Contents/MacOS/quiet_md')
+    exe = os.path.join(mine, 'Contents/MacOS/halo_notes')
     ino = os.stat(exe).st_ino
     p = subprocess.Popen([exe], env=env, cwd=d, stdout=open(log1, 'w'), stderr=subprocess.STDOUT)
     t = {}
@@ -110,7 +110,7 @@ def run(n, work, app, srv_root, z, base, library=None, bump=False):
     while now() < end and p.poll() is None: time.sleep(0.001)
     t['exit'] = now()
     # A new version reads every document again: what it parsed last launch was another version's.
-    if bump: shutil.rmtree(os.path.join(d, 'home', 'Library', 'Caches', 'quiet-md', 'list'), ignore_errors=True)
+    if bump: shutil.rmtree(os.path.join(d, 'home', 'Library', 'Caches', 'halo-notes', 'list'), ignore_errors=True)
     while now() < end:
         try:
             if os.stat(exe).st_ino != ino: t['swap'] = now(); break
@@ -148,8 +148,8 @@ def main():
     work = os.path.abspath(args[0]); runs = int(args[1]) if len(args) > 1 else 5
     keydir = keydir or os.path.join(work, 'key')
     os.makedirs(work, exist_ok=True)
-    binary = os.environ.get('FDL_BIN') or os.path.join(REPO, 'target', 'release', 'quiet_md')
-    skeleton = os.environ.get('QUIET_SKELETON', '/Applications/Quiet.app')
+    binary = os.environ.get('FDL_BIN') or os.path.join(REPO, 'target', 'release', 'halo_notes')
+    skeleton = os.environ.get('HALO_NOTES_SKELETON', '/Applications/Halo notes.app')
     app, srv_root, z = prepare(work, binary, skeleton, keydir)
     srv, base = serve(srv_root)
     rows = []

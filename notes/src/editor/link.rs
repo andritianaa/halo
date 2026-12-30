@@ -21,7 +21,7 @@ pub enum LinkTo {
     Doc(String),
     /// A 反向引用 line: that page at its nth block.
     DocAt(String, usize),
-    /// A link in the text: relative, `[[wiki]]`, a path, a page's own `quietmd://`.
+    /// A link in the text: relative, `[[wiki]]`, a path, a page's own `halonotes://`.
     Url(String),
 }
 
@@ -29,7 +29,7 @@ impl LinkTo {
     /// A link in the text that names a page or a file here; a web page's, a heading's of this page
     /// or a path where there are no files (the web, a phone) is none.
     pub fn url(url: &str) -> Option<Self> {
-        let relative = url.starts_with("quiet-wiki:") || crate::paste::relative_link(url) && !url.starts_with("www.") && !url.starts_with('#');
+        let relative = url.starts_with("halo-wiki:") || crate::paste::relative_link(url) && !url.starts_with("www.") && !url.starts_with('#');
         let path = crate::external_link::opens_paths() && crate::external_link::local_path(url).is_some();
         (relative || path || crate::local_files::is_link(url)).then(|| LinkTo::Url(url.to_string()))
     }
@@ -39,7 +39,7 @@ impl LinkTo {
         match self {
             LinkTo::Doc(id) => E::OpenDoc(id.clone(), how),
             LinkTo::DocAt(id, n) => E::OpenDocAt(id.clone(), *n, how),
-            LinkTo::Url(u) if u.starts_with("quiet-wiki:") || crate::paste::relative_link(u) => E::OpenRelative(u.clone(), how),
+            LinkTo::Url(u) if u.starts_with("halo-wiki:") || crate::paste::relative_link(u) => E::OpenRelative(u.clone(), how),
             LinkTo::Url(u) => E::FollowLink(u.clone(), how),
         }
     }

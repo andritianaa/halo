@@ -275,7 +275,7 @@ impl Inner {
         }
         match header(req, api::H_PROTOCOL).and_then(|v| v.parse::<u32>().ok()) {
             Some(p) if p >= 1 => {}
-            _ => return Err((426, "upgrade_required", "send Quiet-Protocol".into())),
+            _ => return Err((426, "upgrade_required", "send Halo-Protocol".into())),
         }
         if own && (parts.get(2) == Some(&"google") || parts.get(2) == Some(&"apple")) { return Err((404, "not_found", "this server has no accounts".into())) }
         if own && m == "POST" && parts == ["v1", "auth", "pair"] {
@@ -437,7 +437,7 @@ impl Inner {
                 ok(&serde_json::json!({}))
             }
             ("PUT", ["v1", "objects", sha]) => {
-                let kind = header(req, api::H_OBJECT).and_then(Kind::parse).ok_or((400, "bad_request", "Quiet-Object".into()))?;
+                let kind = header(req, api::H_OBJECT).and_then(Kind::parse).ok_or((400, "bad_request", "Halo-Object".into()))?;
                 let bytes = req.body.clone().unwrap_or_default();
                 if bytes.len() as u64 > api::MAX_REQUEST_BYTES { return Err((413, "too_large", "object too large".into())) }
                 if !id_matches(sha, kind, &bytes) { return Err((400, "bad_object", "id doesn't match".into())) }

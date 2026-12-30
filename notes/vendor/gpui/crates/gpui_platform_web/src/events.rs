@@ -22,7 +22,7 @@ thread_local! {
     static PASTE_SEQ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-/// Quiet: a paste's text with its HTML flavor, if it brought either.
+/// Halo notes: a paste's text with its HTML flavor, if it brought either.
 fn pasted_string(text: Option<String>, html: Option<String>) -> Option<ClipboardString> {
     if text.is_none() && html.is_none() { return None }
     let s = ClipboardString::new(text.unwrap_or_default());
@@ -755,7 +755,7 @@ impl WebWindowInner {
                 if paths.is_empty() {
                     return;
                 }
-                // Quiet: as a desktop drag goes (entered, moved, let go), with a frame drawn in
+                // Halo notes: as a desktop drag goes (entered, moved, let go), with a frame drawn in
                 // between, so what follows the pointer (an editor's drop line, the folder under
                 // it) is where it was let go, laid out as it is now; let go at once, it landed at
                 // the caret or on the folder hovered last.
@@ -978,7 +978,7 @@ impl WebWindowInner {
                     .take_while(|(old_unit, new_unit)| old_unit == new_unit)
                     .count()
             });
-            // quiet.md: Shared text inside the pre-edit selection is still
+            // Halo notes: Shared text inside the pre-edit selection is still
             // part of a replacement. Only trim an unchanged prefix before it.
             let (element_selection_start, element_selection_end) =
                 this.ime_mirror.stored_selection();
@@ -1166,7 +1166,7 @@ impl WebWindowInner {
                 .get_data("text/plain")
                 .ok()
                 .filter(|text| !text.is_empty());
-            // Quiet: the HTML flavor rides with the text (`ClipboardString::html`), as on the
+            // Halo notes: the HTML flavor rides with the text (`ClipboardString::html`), as on the
             // desktop, so a paste from a web page, Word or Feishu keeps its formatting; HTML alone
             // comes with empty text (qhhonx, #449).
             let html = clipboard_data
@@ -1195,7 +1195,7 @@ impl WebWindowInner {
                 }
                 files.push(file);
             }
-            // Quiet: a file other than a picture (a PDF copied in the Finder) brings all of them
+            // Halo notes: a file other than a picture (a PDF copied in the Finder) brings all of them
             // as files, put where the app reads them, as a drop does (files.rs), so they go in as
             // attachments; it used to be skipped, and the paste read what an earlier one brought.
             // A picture copied as a file (in the Finder, the Explorer) has its own name, which a
@@ -1629,7 +1629,7 @@ fn predicted_pointer_position(
     ))
 }
 
-/// Quiet: resolves after a frame's time (a timer: animation frames stop in a hidden tab).
+/// Halo notes: resolves after a frame's time (a timer: animation frames stop in a hidden tab).
 async fn frame_later(window: &web_sys::Window) {
     let wait = js_sys::Promise::new(&mut |done, _| { let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&done, 34); });
     let _ = wasm_bindgen_futures::JsFuture::from(wait).await;

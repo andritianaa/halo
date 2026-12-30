@@ -41,7 +41,7 @@ impl LibraryKey {
     /// The subkeys of `key` (K_lib[e]) for `library`: salted with the library id and the epoch
     /// in the info, so two libraries or epochs never share a subkey even if a key were reused.
     pub fn derive(key: &[u8; 32], library: &str, epoch: u32) -> LibraryKey {
-        let sub = |what: &str| hkdf::<32>(key, library.as_bytes(), format!("quiet/e2ee/1/{what}/{epoch}").as_bytes());
+        let sub = |what: &str| hkdf::<32>(key, library.as_bytes(), format!("halo/e2ee/1/{what}/{epoch}").as_bytes());
         LibraryKey { library: library.into(), epoch, id: sub("id"), object: sub("object"), node: sub("node"), meta: sub("meta"), history: sub("history") }
     }
 

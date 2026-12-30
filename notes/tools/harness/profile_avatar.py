@@ -15,10 +15,10 @@ from PIL import Image, ImageDraw
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-profile-")
+work = scratch_dir("halo-profile-")
 source = work / "source"
-(source / ".quiet").mkdir(parents=True)
-(source / ".quiet" / "preferences.json").write_text(json.dumps({"comment_author": "韩梅梅", "language": "zh", "appearance": os.environ.get("APPEARANCE", "")}))
+(source / ".halo").mkdir(parents=True)
+(source / ".halo" / "preferences.json").write_text(json.dumps({"comment_author": "韩梅梅", "language": "zh", "appearance": os.environ.get("APPEARANCE", "")}))
 (source / "计划.xml").write_text("""<title>计划</title>
 <p>进度落后两周，需要<span comment-ids="cprofile0001">协调法务</span>尽快回复。</p>
 <comments>
@@ -50,7 +50,7 @@ prefs = json.loads(next(lib.rglob("preferences.json")).read_text())
 assert prefs.get("profile_name") == "韩梅梅" and "comment_author" not in prefs, f"评论署名 didn't become the name: {prefs}"
 avatars = [p for p in lib.rglob("avatar-*.png")]
 assert len(avatars) == 1 and prefs.get("profile_avatar") == avatars[0].name, f"the picture wasn't kept: {avatars} {prefs}"
-assert avatars[0].parent.name == ".quiet", f"the picture went among the pages: {avatars[0]}"
+assert avatars[0].parent.name == ".halo", f"the picture went among the pages: {avatars[0]}"
 a = Image.open(avatars[0])
 assert a.size[0] == a.size[1] >= 64, a.size
 # dragged right, the circle moved left onto the orange disc: its middle is orange

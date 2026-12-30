@@ -24,4 +24,4 @@ Se algo no projeto é seu e não deveria estar ali, [avise a gente](https://gith
 
 ## Agradecimentos
 
-O Halo contém código do [V-Notch](https://github.com/w0otdev/V-Notch) (licença Apache 2.0), e o Halo notes contém código do [Quiet](https://github.com/s1dashu/quiet-md) (licença MIT), alterados para este projeto. Obrigado aos autores, que não administram o Halo nem são responsáveis por ele.
+O Halo contém código do [V-Notch](https://github.com/w0otdev/V-Notch) (licença Apache 2.0), e o Halo notes contém código aberto com licença MIT (© 2026 s1dashu), alterados para este projeto. Obrigado aos autores, que não administram o Halo nem são responsáveis por ele.

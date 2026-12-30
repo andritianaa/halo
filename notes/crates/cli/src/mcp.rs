@@ -1,8 +1,8 @@
-//! `quiet mcp`: the CLI as an MCP server (JSON-RPC 2.0, one message per
+//! `halo-note --cli mcp`: the CLI as an MCP server (JSON-RPC 2.0, one message per
 //! line on stdin/stdout) for agents with no shell. Two tools only, so the
-//! schemas cost little context: `quiet` runs a command line, `quiet_run` a
+//! schemas cost little context: `halo-note --cli` runs a command line, `halo_notes_run` a
 //! script. Each call opens the library afresh, as a command would. With
-//! `--app`, Quiet itself in the agent's side panel too (`panel`).
+//! `--app`, Halo notes itself in the agent's side panel too (`panel`).
 
 use std::io::{BufRead, Write};
 
@@ -11,20 +11,20 @@ use serde_json::{Value, json};
 use crate::panel::Panel;
 use crate::{Input, execute};
 
-const INSTRUCTIONS: &str = "Quiet is a notes library of documents, boards and databases. Read the guide first: call `quiet` with args [\"skill\"]. Use `quiet` for one step (outline, read a section, insert…) and `quiet_run` for anything with a loop or several steps.";
+const INSTRUCTIONS: &str = "Halo notes is a notes library of documents, boards and databases. Read the guide first: call `halo-note --cli` with args [\"skill\"]. Use `halo-note --cli` for one step (outline, read a section, insert…) and `halo_notes_run` for anything with a loop or several steps.";
 
 fn tools() -> Value {
     json!([
         {
-            "name": "quiet",
-            "description": "Run one `quiet` command on the Quiet library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
+            "name": "halo_notes",
+            "description": "Run one `halo-note --cli` command on the Halo notes library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
             "inputSchema": { "type": "object", "properties": {
-                "args": { "type": "array", "items": { "type": "string" }, "description": "The command line after `quiet`, one argument per item" },
+                "args": { "type": "array", "items": { "type": "string" }, "description": "The command line after `halo-note --cli`, one argument per item" },
                 "stdin": { "type": "string", "description": "Text for an option given as -, e.g. --md -" }
             }, "required": ["args"] }
         },
         {
-            "name": "quiet_run",
+            "name": "halo_notes_run",
             "description": "Run a JavaScript script against the library's `lib` API (see the guide's Script API) as one transaction: nothing is written if it throws. Return or print a small result.",
             "inputSchema": { "type": "object", "properties": {
                 "code": { "type": "string" },
@@ -40,13 +40,13 @@ fn call(name: &str, args: &Value, library: &[String]) -> (String, bool) {
     let mut raw: Vec<String> = library.to_vec();
     let mut input = None;
     match name {
-        "quiet" => {
+        "halo_notes" => {
             let Some(list) = args.get("args").and_then(Value::as_array) else { return ("args: a list of strings".into(), true) };
             raw.extend(list.iter().map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string)));
             input = args.get("stdin").and_then(Value::as_str).map(str::to_string);
             if raw.get(library.len()).is_some_and(|c| c == "mcp") { return ("already serving".into(), true); }
         }
-        "quiet_run" => {
+        "halo_notes_run" => {
             let Some(code) = args.get("code").and_then(Value::as_str) else { return ("code: the script".into(), true) };
             raw.extend(["run".to_string(), "-e".to_string(), code.to_string()]);
             if args.get("dry_run").and_then(Value::as_bool) == Some(true) { raw.push("--dry-run".into()); }
@@ -75,7 +75,7 @@ fn handle(msg: &Value, library: &[String], panel: Option<&Panel>) -> Option<Valu
     let params = msg.get("params").cloned().unwrap_or(json!({}));
     Some(match method {
         "initialize" => {
-            // The client is who writes: a page open in Quiet whose save merges its change names it.
+            // The client is who writes: a page open in Halo notes whose save merges its change names it.
             let client = params.pointer("/clientInfo/name").and_then(Value::as_str).unwrap_or("");
             let mut actor = fdl_core::api::util::provenance::Actor::cli(fdl_core::api::util::provenance::ActorKind::Mcp);
             if actor.name.is_empty() { actor.name = pretty_client(client); }
@@ -84,7 +84,7 @@ fn handle(msg: &Value, library: &[String], panel: Option<&Panel>) -> Option<Valu
             let mut caps = json!({ "tools": {} });
             // The composer's @-mentions search the library (openai/mcp-extensions: `extensions`, older hosts `experimental`).
             if panel.is_some() { let m = json!({ "openai/mentions": { "searchTool": "search_notes" } }); caps["resources"] = json!({}); caps["extensions"] = m.clone(); caps["experimental"] = m; }
-            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "quiet", "title": "Quiet", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
+            answer(&id, json!({ "protocolVersion": version, "capabilities": caps, "serverInfo": { "name": "halo_notes", "title": "Halo notes", "version": env!("CARGO_PKG_VERSION") }, "instructions": INSTRUCTIONS }))
         }
         "ping" => answer(&id, json!({})),
         "tools/list" => { let mut t = tools(); if let (Some(p), Some(a)) = (panel, t.as_array_mut()) { a.extend(p.tools()); } answer(&id, json!({ "tools": t })) }
@@ -116,13 +116,13 @@ pub fn serve(args: Vec<String>) -> i32 {
             let (got, total) = (s["got"].as_u64().unwrap_or(0), s["total"].as_u64().unwrap_or(0));
             let line = if total > 0 { format!("{:.1} / {:.1} MB", got as f64 / 1e6, total as f64 / 1e6) } else { format!("{:.1} MB", got as f64 / 1e6) };
             let mut last = shown.lock().unwrap_or_else(|e| e.into_inner());
-            if *last != line { eprintln!("quiet: fetching the panel's web build: {line}"); *last = line; }
+            if *last != line { eprintln!("halo-note: fetching the panel's web build: {line}"); *last = line; }
         };
-        return match crate::panel::fetch_web(&tick) { Ok(d) => { println!("{}", d.display()); 0 } Err(e) => { eprintln!("quiet: the panel's web build: {e}"); 1 } };
+        return match crate::panel::fetch_web(&tick) { Ok(d) => { println!("{}", d.display()); 0 } Err(e) => { eprintln!("halo-note: the panel's web build: {e}"); 1 } };
     }
     // `--app`: the panel's HTTP server, for as long as the client keeps stdin open.
     let panel = if args.iter().any(|a| a == "--app") {
-        match crate::panel::start(&args, &library) { Ok(p) => Some(p), Err(e) => { eprintln!("quiet mcp --app: {e}"); return 1; } }
+        match crate::panel::start(&args, &library) { Ok(p) => Some(p), Err(e) => { eprintln!("halo-note --cli mcp --app: {e}"); return 1; } }
     } else { None };
     let panel = panel.as_deref();
     let stdin = std::io::stdin();

@@ -40,7 +40,7 @@ La música siempre se queda. Cuando llegues a ocho, desactiva un icono para aña
 - **Color y contorno**: elige una muestra o escribe un código como #1F9D6B.
 - **Tamaño**: el ancho, el alto, las esquinas y la opacidad tienen cada uno su control deslizante.
 - **Isla flotante**: la opción «Dynamic Island» separa el notch del borde.
-- **Cristal líquido**: el tema Liquid Glass deja ver lo que hay detrás. En los lados y abajo siempre flota, y se queda en horizontal.
+- **Cristal líquido**: el tema Liquid Glass deja ver lo que hay detrás. En los lados y abajo siempre flota, y se queda en horizontal. En los ajustes del tema, dos controles separados eligen su opacidad y el oscurecimiento del fondo.
 
 ## Dejar que desaparezca
 

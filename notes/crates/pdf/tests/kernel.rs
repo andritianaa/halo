@@ -4,8 +4,8 @@
 
 mod support;
 
-use quiet_pdf::worker::{Client, WorkerLimits};
-use quiet_pdf::*;
+use halo_pdf::worker::{Client, WorkerLimits};
+use halo_pdf::*;
 use std::time::{Duration, Instant};
 use support::*;
 
@@ -13,7 +13,7 @@ fn open(b: Vec<u8>) -> Document { Document::open(b, None, &Options::default()).e
 fn px(b: &Bitmap, x: u32, y: u32) -> [u8; 4] { let i = ((y * b.width + x) * 4) as usize; [b.rgba[i], b.rgba[i + 1], b.rgba[i + 2], b.rgba[i + 3]] }
 fn blue(p: [u8; 4]) -> bool { p[2] > 200 && p[0] < 60 && p[1] < 60 }
 fn near(a: f32, b: f32) -> bool { (a - b).abs() < 0.6 }
-fn worker() -> &'static str { env!("CARGO_BIN_EXE_quiet-pdf-worker") }
+fn worker() -> &'static str { env!("CARGO_BIN_EXE_halo-pdf-worker") }
 
 #[test]
 fn pages_rotation_and_crop() {
@@ -61,7 +61,7 @@ fn region_matches_the_whole_page() {
 fn text_positions_and_search() {
     let d = open(hello(false));
     let t = d.text(0).unwrap();
-    assert_eq!(t.text, "Hello Quiet world\nSecond line here");
+    assert_eq!(t.text, "Hello Halo notes world\nSecond line here");
     let hits = t.find("quiet");
     assert_eq!(hits, vec![6..11]);
     let r = t.rects(hits[0].clone());
@@ -123,7 +123,7 @@ fn annotated() -> Vec<u8> {
         Plain(format!("<< /Title (Loop) /Parent 4 0 R /Next 4 0 R /Dest [{p1} 0 R /FitH 500] >>")),
         Plain(HELVETICA.into()),
     ];
-    let annots = "/Annots [<< /Type /Annot /Subtype /Link /Rect [72 690 200 720] /A << /S /URI /URI (https://quiet.md) >> >> \
+    let annots = "/Annots [<< /Type /Annot /Subtype /Link /Rect [72 690 200 720] /A << /S /URI /URI (https://halo.araylab.com) >> >> \
         << /Type /Annot /Subtype /Link /Rect [72 600 200 630] /Dest (second) >> \
         << /Type /Annot /Subtype /Highlight /Rect [70 690 210 725] /QuadPoints [72 720 200 720 72 690 200 690] /C [1 1 0] /Contents <FEFF6CE891CA> /T (Han) >> \
         << /Type /Annot /Subtype /Text /Rect [300 700 320 720] /Contents (Note) >>]";
@@ -144,7 +144,7 @@ fn outline_links_annotations() {
 
     let l = d.links(0).unwrap();
     assert_eq!(l.len(), 2);
-    assert_eq!(l[0], Link { rect: Rect { x0: 72., y0: 122., x1: 200., y1: 152. }, target: Target::Uri("https://quiet.md".into()) });
+    assert_eq!(l[0], Link { rect: Rect { x0: 72., y0: 122., x1: 200., y1: 152. }, target: Target::Uri("https://halo.araylab.com".into()) });
     assert_eq!(l[1].target, dest(1, None, None).unwrap());
 
     let a = d.annotations(0).unwrap();

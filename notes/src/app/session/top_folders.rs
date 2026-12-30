@@ -32,7 +32,7 @@ impl Workspace {
         .detach();
     }
 
-    /// #660's 选择其他位置…: the library goes in the folder picked (in a `Quiet Notes` of its own there
+    /// #660's 选择其他位置…: the library goes in the folder picked (in a `Halo notes` of its own there
     /// unless that folder is empty or a library already), gets the guides and is used from now on
     /// (`remember_dir`). Refused there too, the dialog says so again.
     #[cfg(not(target_family = "wasm"))]
@@ -320,7 +320,7 @@ impl Workspace {
         let sub = crate::app::session::row_sort_sub();
         // cloud sync: on, off (the files stay), or the cloud's copy removed (asked first)
         let mut cloud = vec![];
-        if let Some(synced) = cx.try_global::<crate::cloud::Cloud>().map(|_| crate::cloud::Cloud::folder(key, cx).is_some()) {
+        if crate::cloud::offered(cx) && let Some(synced) = cx.try_global::<crate::cloud::Cloud>().map(|_| crate::cloud::Cloud::folder(key, cx).is_some()) {
             use crate::cloud::ui::Act;
             let row = |id: &'static str, glyph: &'static str, label: &'static str| crate::design::MenuItem::new(id).icon(glyph).label(label);
             let (k, n) = (key.to_string(), name.clone());
@@ -437,10 +437,10 @@ impl Workspace {
 
 }
 
-/// The sidebar follows `folders.json`: a top-level folder another program (`quiet folders
+/// The sidebar follows `folders.json`: a top-level folder another program (`halo-note --cli folders
 /// add` / `remove`) put on the list or took off it comes into every window or leaves it
 /// within a couple of seconds, as if added or removed here. The list is read off the main
-/// thread; a test run's fixed list (`QUIET_MD_HOME`) follows nothing.
+/// thread; a test run's fixed list (`HALO_NOTES_HOME`) follows nothing.
 pub(crate) fn follow_folder_list(cx: &mut App) {
     if cfg!(target_family = "wasm") && !fdl_core::top_folders::web_listed() { return }
     // #497: read when the system says its folder changed (`disk_watch`); where it can't say, every

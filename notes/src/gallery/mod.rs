@@ -4,7 +4,7 @@
 //! disabled) to compare against. The bar on top switches 浅色 / 深色; 浅深对照 lays the page out
 //! light and dark side by side.
 //!
-//! Its own launch mode, not a window of the app: `quiet_md --components` (or `QUIET_MD_COMPONENTS=1`,
+//! Its own launch mode, not a window of the app: `halo_notes --components` (or `HALO_NOTES_COMPONENTS=1`,
 //! which UI scripts use; scripts/components.sh builds and opens it) opens this window alone and
 //! never opens, reads or sets up a library.
 
@@ -20,7 +20,7 @@ use gpui::*;
 use std::collections::{HashMap, HashSet};
 
 /// Is this launch the panel's?
-pub fn wanted() -> bool { std::env::args().any(|a| a == "--components") || std::env::var_os("QUIET_MD_COMPONENTS").is_some() }
+pub fn wanted() -> bool { std::env::args().any(|a| a == "--components") || std::env::var_os("HALO_NOTES_COMPONENTS").is_some() }
 
 /// The panel's launch: field keys, Chinese labels and the bundled theme (never the library's
 /// preferences), then its window.
@@ -126,7 +126,7 @@ impl Gallery {
             pages: field("", "336", cx), links: field("搜索记录", "", cx), option: field("选项名称", "Reading", cx), rename: field("文档标题", "周报 · 第 47 周", cx),
             kit: cx.new(|cx| { let mut t = crate::design::Input::new("name@example.com", window, cx); t.size = text_sm(); t.email = true; t }),
             #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
-            code: cx.new(|cx| crate::design::code::Code::new("// 改一改\nfn main() {\n    let n = 3;\n    println!(\"{n}\");\n}\n".into(), quiet_highlight::Grammar::load("rust"), crate::editor::code_look(), window, cx)),
+            code: cx.new(|cx| crate::design::code::Code::new("// 改一改\nfn main() {\n    let n = 3;\n    println!(\"{n}\");\n}\n".into(), halo_highlight::Grammar::load("rust"), crate::editor::code_look(), window, cx)),
         };
         cx.subscribe_in(&inputs.kit, window, |g: &mut Gallery, _, ev: &TextFieldEvent, _, cx| { if let TextFieldEvent::Cancel = ev { g.open = None; g.dialog = None; } cx.notify(); }).detach();
         inputs.area.update(cx, |t, _| { t.multiline = true; t.wrap = true; });

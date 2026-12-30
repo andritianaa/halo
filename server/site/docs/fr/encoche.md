@@ -40,7 +40,7 @@ La musique reste toujours. Une fois à huit, éteignez une icône pour en ajoute
 - **Couleur et contour** : choisissez une pastille ou tapez un code comme #1F9D6B.
 - **Taille** : largeur, hauteur, arrondi et opacité ont chacun leur curseur.
 - **Îlot flottant** : l’option « Dynamic Island » détache l’encoche du bord.
-- **Verre liquide** : le thème Liquid Glass laisse voir ce qu’il y a derrière. Sur les côtés et en bas, il flotte toujours, et reste couché.
+- **Verre liquide** : le thème Liquid Glass laisse voir ce qu’il y a derrière. Sur les côtés et en bas, il flotte toujours, et reste couché. Dans les réglages du thème, deux curseurs séparés choisissent son opacité et l’assombrissement du fond.
 
 ## La laisser disparaître
 

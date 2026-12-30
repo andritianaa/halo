@@ -70,7 +70,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
             // middle, looked up in a fresh frame. Not there: stop rather than click into nothing.
             let resolved;
             let (cmd, rest) = match cmd {
-                // Override only this test process's NSAppearance. Leave Quiet set to
+                // Override only this test process's NSAppearance. Leave Halo notes set to
                 // follow the system, so only the native observer can refresh the UI.
                 #[cfg(target_os = "macos")]
                 "native-appearance" => {
@@ -206,7 +206,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     eprintln!("devtools: {cmd}: wanted {}, {} open", rest.trim(), all.len());
                     std::process::exit(3);
                 }
-                // `url <quietmd://…>`: a link handed over as the system hands one (`quiet open`);
+                // `url <halonotes://…>`: a link handed over as the system hands one (`halo-note --cli open`);
                 // logs the block selected afterwards, if any.
                 "url" => {
                     // `url @file`: the link another process wrote there meanwhile.
@@ -223,7 +223,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     eprintln!("devtools: url selected {picked:?}");
                     continue
                 }
-                // `aside <quietmd://…>`: a link shown as an agent's `quiet open` shows one (`show_aside`, even
+                // `aside <halonotes://…>`: a link shown as an agent's `halo-note --cli open` shows one (`show_aside`, even
                 // though this is a script; run with FDL_NOPARK); `probe` then reads its state.
                 "aside" => {
                     let link = rest.trim().to_string();
@@ -392,7 +392,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     continue
                 }
                 // `hostrows <title>|<row>|<row>…`: the sidebar's host section (`sidebar_tree::host_rows`), as an
-                // app embedding Quiet sets it; a click on a row logs `devtools: host open <row>`. Bare: none.
+                // app embedding Halo notes sets it; a click on a row logs `devtools: host open <row>`. Bare: none.
                 "hostrows" => {
                     use crate::sidebar_tree::host_rows::{HostRow, HostSection, set};
                     let mut parts = rest.trim().split('|').map(str::trim).filter(|p| !p.is_empty());

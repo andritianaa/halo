@@ -56,7 +56,7 @@ Téléchargez `Halo-Setup.exe` sur [halo.araylab.com](https://halo.araylab.com).
 
 - Encoche : météo, calendrier, vue de la caméra, réglages rapides du Wi-Fi, du Bluetooth, de la luminosité et de l'éclairage nocturne, gestes, verre liquide et îlot flottant.
 - Son : choix de la sortie, un curseur de volume par application, bruits de fond avec le minuteur.
-- PC : profils de performance, limites de Claude et de Codex, un point quand le micro ou la caméra sert.
+- PC : profils de performance, limites de vos abonnements IA, un point quand le micro ou la caméra sert.
 - 17 langues.
 
 ## Vie privée

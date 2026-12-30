@@ -8,7 +8,7 @@ index cfba0dd06554c457182848afbc76db72e328e9b7..d4568d52d986b002b0aa9e8a696b1ab5
  
  struct DirectWriteComponents {
      locale: HSTRING,
-+    // quiet.md: the locale text formats are made with (`cjk_text_locale`).
++    // Halo notes: the locale text formats are made with (`cjk_text_locale`).
 +    text_locale: HSTRING,
      factory: IDWriteFactory5,
      in_memory_loader: IDWriteInMemoryFontFileLoader,
@@ -20,7 +20,7 @@ index cfba0dd06554c457182848afbc76db72e328e9b7..d4568d52d986b002b0aa9e8a696b1ab5
 +        Self::with_text_locale(None)
 +    }
 +
-+    /// quiet.md: `text_locale` overrides the one `cjk_text_locale` picks (tests).
++    /// Halo notes: `text_locale` overrides the one `cjk_text_locale` picks (tests).
 +    fn with_text_locale(text_locale: Option<&str>) -> Result<Self> {
          let factory: IDWriteFactory5 = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
          // The `IDWriteInMemoryFontFileLoader` here is supported starting from
@@ -55,7 +55,7 @@ index cfba0dd06554c457182848afbc76db72e328e9b7..d4568d52d986b002b0aa9e8a696b1ab5
      out
  }
  
-+/// quiet.md: the locale DirectWrite lays text out in, which decides the face
++/// Halo notes: the locale DirectWrite lays text out in, which decides the face
 +/// its system fallback draws Han characters with (#529). The user's regional
 +/// format alone is not enough: on an English Windows it is en-US, and Han
 +/// fell to a face with Japanese or Traditional forms, so Simplified Chinese
@@ -104,7 +104,7 @@ index cfba0dd06554c457182848afbc76db72e328e9b7..d4568d52d986b002b0aa9e8a696b1ab5
          Ok(())
      }
  
-+    /// quiet.md (#529): on an English Windows Han falls back to a Simplified
++    /// Halo notes (#529): on an English Windows Han falls back to a Simplified
 +    /// Chinese face, not to one with Japanese or Traditional forms.
 +    #[test]
 +    fn han_falls_back_to_a_simplified_chinese_face() -> Result<()> {

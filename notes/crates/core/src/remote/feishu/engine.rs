@@ -16,7 +16,7 @@
 //! A tree: nodes and pages are paired by the link in the page's metadata (shared with the
 //! other devices), each side's changes found against the node map of the last sync. New,
 //! renamed, moved and removed pages go across; nothing is deleted for good on either side
-//! (removed here: into the 「从 Quiet 删除」 node; removed on Feishu: into Quiet's trash), and
+//! (removed here: into the 「从 Halo notes 删除」 node; removed on Feishu: into Halo notes's trash), and
 //! where one side removed what the other changed, the change wins. Only the device a page
 //! first appeared on makes its node (§4.6).
 //!
@@ -208,7 +208,7 @@ fn walk(xml: &str, tag: &mut dyn FnMut(&str, bool) -> (String, BlockId)) -> Resu
     Ok((out, doc_id, trees.pop().map(|t| t.0).unwrap_or_default()))
 }
 
-/// Feishu's XML with block ids read (L2's [`lens::from_feishu`]): the document as Quiet holds
+/// Feishu's XML with block ids read (L2's [`lens::from_feishu`]): the document as Halo notes holds
 /// it, its ids shaped as its block tree (table cells aren't addressed: a table is one block).
 pub fn read_tagged(xml: &str) -> Result<Tagged> {
     let (doc, ids) = lens::from_feishu(xml).map_err(bad)?;
@@ -580,7 +580,7 @@ fn list(t: &[Block], ids: &[Ids], n: &[Block], parent: &str, ops: &mut Vec<Op>) 
 
 // ------------------------------------------------------------ images and attachments (§6.4)
 
-/// The source of an `<img>` / `<source>` in pushed XML that Quiet fills after the write: the
+/// The source of an `<img>` / `<source>` in pushed XML that Halo notes fills after the write: the
 /// client makes an empty image or attachment block for it (the source dropped), and sync then
 /// uploads the file into that block ([`FeishuMedia::put_image`] / [`FeishuMedia::put_file`]).
 pub const UPLOAD: &str = "upload:";
@@ -1365,7 +1365,7 @@ pub struct Page {
     pub link: Option<PageLink>,
     /// It first appeared on this device: only this device makes its node (§4.6).
     pub mine: bool,
-    /// A read-only entry for a node Quiet doesn't sync (a sheet, a mind map …).
+    /// A read-only entry for a node Halo notes doesn't sync (a sheet, a mind map …).
     pub external: bool,
     /// A 数据表 file (this its path): a 多维表格 node on Feishu, synced through `table_sync`.
     pub table: Option<std::path::PathBuf>,
@@ -1382,7 +1382,7 @@ pub trait Pages {
     fn write(&self, id: &str, bytes: &[u8]) -> Result<()>;
     /// A new page `title` under `parent` ("" = the top) with `bytes` as its document; its id.
     fn create(&self, parent: &str, title: &str, bytes: &[u8]) -> Result<String>;
-    /// A read-only entry for a node Quiet doesn't sync, opening `url` on Feishu; its id.
+    /// A read-only entry for a node Halo notes doesn't sync, opening `url` on Feishu; its id.
     fn create_external(&self, parent: &str, title: &str, kind: &NodeKind, url: &str) -> Result<String>;
     /// A folder `title` under `parent` for a drive folder on Feishu; its id. By default a page
     /// with an empty document (its children become its sub-pages).
@@ -1392,7 +1392,7 @@ pub trait Pages {
     fn create_table(&self, _parent: &str, _title: &str, _base: &crate::table::Base) -> Result<Option<(String, std::path::PathBuf)>> { Ok(None) }
     fn rename(&self, id: &str, title: &str) -> Result<()>;
     fn move_to(&self, id: &str, parent: &str) -> Result<()>;
-    /// Into Quiet's trash, marked 已在飞书删除 (its children have gone elsewhere first).
+    /// Into Halo notes's trash, marked 已在飞书删除 (its children have gone elsewhere first).
     fn trash(&self, id: &str) -> Result<()>;
     /// The page's link in the metadata, shared with the other devices.
     fn set_link(&self, id: &str, link: Option<&PageLink>) -> Result<()>;
@@ -1431,7 +1431,7 @@ pub struct TreeOutcome {
     pub pushed: usize,
     pub renamed: usize,
     pub moved: usize,
-    /// Pages put in Quiet's trash (removed on Feishu), and nodes moved into the trash node.
+    /// Pages put in Halo notes's trash (removed on Feishu), and nodes moved into the trash node.
     pub trashed_here: usize,
     pub trashed_there: usize,
     /// Documents whose contents changed on either side.
@@ -1667,7 +1667,7 @@ fn run_tree(tree: &dyn FeishuTree, docs: &dyn FeishuDoc, pages: &dyn Pages, dir:
 
     (o.progress)(total, total);
 
-    // Removed on Feishu: into Quiet's trash, unless changed here since (then it goes back up).
+    // Removed on Feishu: into Halo notes's trash, unless changed here since (then it goes back up).
     for t in &gone_there {
         let Some(b) = st.nodes.get(t).cloned() else { continue };
         let Some(p) = linked.get(t).and_then(|id| page(&local, id)) else { continue };
@@ -1788,7 +1788,7 @@ fn relink(pages: &dyn Pages, dir: &StateDir, map: &PageMap, p: &Page, obj: &str)
     Ok(true)
 }
 
-/// A page made here for Feishu's new node `n`: a document, a table page, or (what Quiet doesn't
+/// A page made here for Feishu's new node `n`: a document, a table page, or (what Halo notes doesn't
 /// sync) a link entry; its id.
 #[allow(clippy::too_many_arguments)]
 fn make_page(docs: &dyn FeishuDoc, pages: &dyn Pages, dir: &StateDir, n: &Node, parent: &str, o: &TreeOptions, round: &Round, out: &mut TreeOutcome) -> Result<String> {

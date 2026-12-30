@@ -82,9 +82,9 @@ pub fn rotated() -> Vec<u8> {
     file(&doc(&pages, "/Font << /F1 3 0 R >>", vec![Plain(HELVETICA.into())], ""), false)
 }
 
-/// Helvetica text: "Hello Quiet world" at (72, 700) 24pt, a second line "Second line here" 30pt below.
+/// Helvetica text: "Hello Halo notes world" at (72, 700) 24pt, a second line "Second line here" 30pt below.
 pub fn hello(xref_stream: bool) -> Vec<u8> {
-    let c = b"BT /F1 24 Tf 72 700 Td (Hello Quiet world) Tj 0 -30 Td (Second line here) Tj ET";
+    let c = b"BT /F1 24 Tf 72 700 Td (Hello Halo notes world) Tj 0 -30 Td (Second line here) Tj ET";
     file(&doc(&[(c, A4), (b"BT /F1 12 Tf 72 700 Td (Page two) Tj ET", A4)], "/Font << /F1 3 0 R >>", vec![Plain(HELVETICA.into())], ""), xref_stream)
 }
 

@@ -7,8 +7,8 @@ out.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     lib=root/'notes'
-    (lib/'.quiet').mkdir(parents=True)
-    (lib/'.quiet/preferences.json').write_text(json.dumps(dict(language='en', appearance='light', auto_update=False,quick_hotkey=False,remote_images=False,seen_version='9.9.9')))
+    (lib/'.halo').mkdir(parents=True)
+    (lib/'.halo/preferences.json').write_text(json.dumps(dict(language='en', appearance='light', auto_update=False,quick_hotkey=False,remote_images=False,seen_version='9.9.9')))
     (lib/'Report.xml').write_text('<title>Report</title>\n<p>Start</p>\n')
     (lib/'Other.md').write_text('Other page\n')
     page=root/'source.html'

@@ -1504,7 +1504,7 @@ impl App {
         self.cursor_hide_mode = mode;
     }
 
-    /// quiet.md: hide the mouse cursor until the mouse next moves (what
+    /// Halo notes: hide the mouse cursor until the mouse next moves (what
     /// [`CursorHideMode`] does on typing), for apps that decide when.
     pub fn hide_cursor_until_mouse_moves(&self) {
         self.platform.hide_cursor_until_mouse_moves();

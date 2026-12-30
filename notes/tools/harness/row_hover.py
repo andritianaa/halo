@@ -7,7 +7,7 @@ Each look (light, dark) runs in a temporary library: names of several lengths ar
 word, in an open folder and at the top, a folder named the same way, and a plain Chinese name. It shoots
 the sidebar at rest and with the pointer on each row, and compares the vertical middle of the name's first
 characters and of the icon with the shot at rest. Build with --release --features devtools.
-QUIET_KEEP_TEST_DIRS=1 keeps the shots; `PLACE="x y"` puts the window there first.
+HALO_NOTES_KEEP_TEST_DIRS=1 keeps the shots; `PLACE="x y"` puts the window there first.
 """
 import json
 import os
@@ -19,7 +19,7 @@ from PIL import Image
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-row-hover-")
+work = scratch_dir("halo-row-hover-")
 PLACE = os.environ.get("PLACE", "1935 -300")
 NAMES = ["有史以来最成功的桌面软件（Mac ／ Windows）", "有史以来最成功的桌面软（Mac ／ Windows）",
          "有史以来最成功的桌面（Mac ／ Windows）", "有史以来最成功的桌（Mac ／ Windows）", "有史以来最成功的桌面软件是怎样炼成的"]
@@ -29,9 +29,9 @@ INNER = "调研"
 
 
 def library(src, look):
-    (src / ".quiet").mkdir(parents=True)
-    (src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "feishu", "feishu": True, "appearance": look, "english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False, "remote_images": False}))
-    (src / ".quiet" / "settings.json").write_text(json.dumps({"sidebar_width": 274.48438, "folders_first": True}))
+    (src / ".halo").mkdir(parents=True)
+    (src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "feishu", "feishu": True, "appearance": look, "english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False, "remote_images": False}))
+    (src / ".halo" / "settings.json").write_text(json.dumps({"sidebar_width": 274.48438, "folders_first": True}))
     (src / INNER).mkdir()
     for n in NAMES: (src / INNER / f"{n}.md").write_text(f"# {n}\n")
     (src / f"{TOP}.md").write_text(f"# {TOP}\n")
@@ -83,7 +83,7 @@ def run(look):
             print(f"{look} {n} {part}: {a:.2f} → {b:.2f}")
             if abs(a - b) > 0.05: moved.append(f"{n} {part} {a:.2f}→{b:.2f}")
     assert not moved, f"{look}: hovering moved {moved}"
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
 
 

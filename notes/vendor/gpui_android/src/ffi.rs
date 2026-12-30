@@ -152,12 +152,12 @@ pub extern "system" fn Java_org_holool_gpui_GpuiNative_insets(
         });
     }
 }
-/// quiet.md: the system's light/dark.
+/// Halo notes: the system's light/dark.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_holool_gpui_GpuiNative_appearance(_: JNIEnv, _: JClass, dark: jboolean) {
     guarded(|| with_platform(|p| p.appearance(dark != 0)));
 }
-/// quiet.md: a link the Activity was opened with (`GpuiActivity.deliverUrls`).
+/// Halo notes: a link the Activity was opened with (`GpuiActivity.deliverUrls`).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_holool_gpui_GpuiNative_openUrl(mut env: JNIEnv, _: JClass, url: JString) {
     let Ok(url) = env.get_string(&url).map(String::from) else { return };
@@ -194,7 +194,7 @@ pub extern "system" fn Java_org_holool_gpui_GpuiNative_edit(
     let Ok(edit) = serde_json::from_str::<Edit>(&command) else {
         return 0;
     };
-    // quiet.md: a soft keyboard's return comes as committed "\n" (Gboard, most IMEs): it is the
+    // Halo notes: a soft keyboard's return comes as committed "\n" (Gboard, most IMEs): it is the
     // Enter key, as on iOS (vendor patch 0040), so a paragraph splits instead of taking a newline.
     if edit.op == "commit" && edit.text == "\n" {
         guarded(|| {
@@ -363,7 +363,7 @@ pub extern "system" fn Java_org_holool_gpui_GpuiNative_accessibilityAction(
 pub extern "system" fn Java_org_holool_gpui_GpuiNative_shutdown(_: JNIEnv, _: JClass) {
     guarded(backend::shutdown);
 }
-/// quiet.md: a picker's answer (GpuiActivity.pickFiles / pickSaveTarget): paths one per line, null when cancelled.
+/// Halo notes: a picker's answer (GpuiActivity.pickFiles / pickSaveTarget): paths one per line, null when cancelled.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_holool_gpui_GpuiNative_picked(mut env: JNIEnv, _: JClass, save: jboolean, paths: JString) {
     let paths: Option<String> = if paths.is_null() { None } else { env.get_string(&paths).ok().map(Into::into) };

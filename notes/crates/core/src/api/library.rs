@@ -232,7 +232,7 @@ fn walk_pictures(dir: &Path, deep: bool, depth: usize, out: &mut Vec<(PathBuf, S
 pub struct DocInfo { pub created: u64, pub modified: u64, pub words: usize, pub chars: usize, pub size: u64, pub row: crate::store::InfoRow }
 
 /// When it was made (its front matter's date first, as the row under the title says it), last changed,
-/// its counts (`doc_stats`, as `quiet info`), its size (`Store::size_of`'s way).
+/// its counts (`doc_stats`, as `halo-note --cli info`), its size (`Store::size_of`'s way).
 pub fn doc_info(store: &mut Store, id: &str) -> anyhow::Result<DocInfo> {
     let meta = store.list().into_iter().find(|e| e.id == id).map(|e| e.meta).ok_or_else(|| anyhow::anyhow!("no page {id}"))?;
     let doc = store.load(id)?;
@@ -296,9 +296,9 @@ pub fn import_siyuan(store: &mut Store, zip: &[u8], name: &str, parent: Option<&
     // the export as a file where `crate::siyuan::open` reads it, gone again after
     // (in a browser the in-memory file system, which has no temporary folder)
     #[cfg(target_family = "wasm")]
-    let dir = PathBuf::from(format!("/tmp/quiet-siyuan-{}", uuid::Uuid::new_v4()));
+    let dir = PathBuf::from(format!("/tmp/halo-siyuan-{}", uuid::Uuid::new_v4()));
     #[cfg(not(target_family = "wasm"))]
-    let dir = std::env::temp_dir().join(format!("quiet-siyuan-{}", uuid::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("halo-siyuan-{}", uuid::Uuid::new_v4()));
     vfs::create_dir_all(&dir)?;
     let file = dir.join(if name.ends_with(".zip") { name.to_string() } else { format!("{name}.sy.zip") });
     let out = (|| {

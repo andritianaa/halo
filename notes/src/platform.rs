@@ -96,11 +96,11 @@ pub static SHAKEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 pub static TO_TOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Where a file the build puts beside the page is: the web client's are renamed by content
-/// (web/build-cloud.sh lists them in `window.QUIET_ASSETS`, from its boot script), the
+/// (web/build-cloud.sh lists them in `window.HALO_NOTES_ASSETS`, from its boot script), the
 /// demo's keep their names.
 #[cfg(target_family = "wasm")]
 pub fn asset_url(name: &str) -> String {
-    web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"QUIET_ASSETS".into()).ok()).filter(|m| m.is_object())
+    web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"HALO_NOTES_ASSETS".into()).ok()).filter(|m| m.is_object())
         .and_then(|m| js_sys::Reflect::get(&m, &name.into()).ok()).and_then(|v| v.as_string()).unwrap_or_else(|| name.to_string())
 }
 
@@ -123,20 +123,20 @@ pub fn glass() -> bool {
     false
 }
 
-/// The page is app.quiet.md's web client (web/cloud.html sets `QUIET_CLOUD`), not the site's demo;
+/// The page is app.halo.invalid's web client (web/cloud.html sets `HALO_NOTES_CLOUD`), not the site's demo;
 /// always false off the web.
 pub fn web_client() -> bool {
     #[cfg(target_family = "wasm")]
-    return web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"QUIET_CLOUD".into()).ok()).is_some_and(|v| v.is_truthy());
+    return web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"HALO_NOTES_CLOUD".into()).ok()).is_some_and(|v| v.is_truthy());
     #[cfg(not(target_family = "wasm"))]
     false
 }
 
-/// The page embeds the app without a window frame (an agent's side panel sets `window.QUIET_MD_EMBED`):
+/// The page embeds the app without a window frame (an agent's side panel sets `window.HALO_NOTES_EMBED`):
 /// no traffic lights to leave room for. Always false off the web.
 pub fn embedded() -> bool {
     #[cfg(target_family = "wasm")]
-    thread_local! { static EMBED: bool = web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"QUIET_MD_EMBED".into()).ok()).is_some_and(|v| v.is_truthy()); }
+    thread_local! { static EMBED: bool = web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"HALO_NOTES_EMBED".into()).ok()).is_some_and(|v| v.is_truthy()); }
     #[cfg(target_family = "wasm")]
     return EMBED.with(|e| *e);
     #[cfg(not(target_family = "wasm"))]

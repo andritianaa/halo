@@ -1,5 +1,5 @@
 //! An entry given a new id (`Store::rekey`, for `TopFolders::separate`): its 版本历史
-//! (`.quiet/history/<id>/`, this device's, never synced) and what the library keeps
+//! (`.halo/history/<id>/`, this device's, never synced) and what the library keeps
 //! about it in memory (the text it loaded, which is the next save's baseline; the
 //! parse cache; the file's number on disk …) follow it, so nothing reads as gone or
 //! changed on disk. The index entry itself moves in `rekey`.

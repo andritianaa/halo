@@ -869,7 +869,7 @@ impl SettingsView {
                 (!cfg!(mobile)).then(|| row(tr("总是在新标签页打开文档", "Always open documents in a new tab"), desc(tr("从侧栏、链接或搜索打开的文档开在新标签页，不替换当前标签页。", "Documents opened from the sidebar, links or search come up in a new tab instead of replacing the current one.")),
                     switch("pref-new-tab", p.new_tab).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.new_tab = !p.new_tab, cx)))).into_any_element()),
                 // macOS keeps running after the last window closes anyway
-                crate::tray::SUPPORTED.then(|| row(tr("关闭窗口后在系统托盘中继续运行", "Keep running in the system tray when windows close"), desc(tr("同步照常进行；从托盘菜单或按 Ctrl+Q 退出。", "Sync goes on; quit from the tray menu or with Ctrl+Q.")),
+                crate::tray::SUPPORTED.then(|| row(tr("关闭窗口后在系统托盘中继续运行", "Keep running in the system tray when windows close"), desc(tr("从托盘菜单或按 Ctrl+Q 退出。", "Quit from the tray menu or with Ctrl+Q.")),
                     switch("pref-tray", p.close_to_tray).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.close_to_tray = !p.close_to_tray, cx)))).into_any_element()),
                 (!cfg!(target_family = "wasm") && crate::autostart::supported()).then(|| row(tr("登录时启动 Halo notes", "Open Halo notes at login"),
                     desc(if cfg!(target_os = "macos") { tr("登录后在后台运行，不打开窗口。", "It runs in the background after you log in, with no window open.") }
@@ -906,13 +906,13 @@ impl SettingsView {
                 (!cfg!(any(target_family = "wasm", target_os = "windows"))).then(|| row(tr("自动检查更新", "Check for updates automatically"), desc(tr("只读取一份版本信息，不发送个人信息；新版本由你决定何时下载安装。关闭时会发送一次不含 ID 的计数（匿名使用统计已关闭则不发送）。", "Reads a version file and sends nothing about you; you decide when to download and install. Turning this off sends one count without an ID, unless anonymous usage statistics are off.")),
                     switch("pref-update", p.auto_update).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.auto_update = !p.auto_update, cx)))).into_any_element()),
                 // halo-note reports nothing on Windows
-                (!cfg!(target_os = "windows")).then(|| row(tr("匿名使用统计", "Anonymous usage statistics"), desc(tr("Halo notes 和命令行工具 quiet 每天发送一次匿名的使用次数，例如应用打开了几次、各命令运行了几次。只有计数，不含任何个人信息、文档内容或文件名。关闭时会发送一次不含 ID 的计数，之后不再发送使用统计。", "Halo notes and the quiet command line tool send anonymous usage counts once a day, such as how often the app was opened and each command ran. Only counts: no personal information, documents or file names. Turning this off sends one last count without an ID, then no more usage statistics.")),
+                (!cfg!(target_os = "windows")).then(|| row(tr("匿名使用统计", "Anonymous usage statistics"), desc(tr("Halo notes 和命令行工具 halo-note-cli 每天发送一次匿名的使用次数，例如应用打开了几次、各命令运行了几次。只有计数，不含任何个人信息、文档内容或文件名。关闭时会发送一次不含 ID 的计数，之后不再发送使用统计。", "Halo notes and the halo-note-cli command line tool send anonymous usage counts once a day, such as how often the app was opened and each command ran. Only counts: no personal information, documents or file names. Turning this off sends one last count without an ID, then no more usage statistics.")),
                     switch("pref-usage-stats", p.usage_stats()).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.usage_stats = Some(!p.usage_stats()), cx)))).into_any_element()),
                 // the web reports nothing (crash.rs)
                 (!cfg!(any(target_family = "wasm", target_os = "windows"))).then(|| row(tr("发送崩溃报告", "Send crash reports"), desc(tr("Halo notes 出错退出后，下次打开时发送一份报告，只包含出错位置和版本，不含文档内容。", "After Halo notes quits on an error, it sends a report the next time it opens: only where it went wrong and the version, never your documents.")),
                     switch("pref-crash-reports", p.crash_reports).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.crash_reports = !p.crash_reports, cx)))).into_any_element()),
             ].into_iter().flatten().collect()))
-            // 网络代理: every request Quiet makes on its own goes through it (moved here from 同步, 2026-12-08)
+            // 网络代理: every request Halo notes makes on its own goes through it (moved here from 同步, 2026-12-08)
             .when(!cfg!(target_family = "wasm") && !cfg!(target_os = "ios"), |d| d.child(self.proxy_group(cx)))
             .into_any_element()
     }
@@ -1344,7 +1344,7 @@ impl SettingsView {
         // a phone is no computer (on Chinese 本机 says either)
         let phone = cfg!(mobile);
         let mut rows = vec![row(if phone { tr("在这台设备上保存历史版本", "Keep versions on this device") } else { tr("保存本机历史版本", "Keep versions on this computer") },
-            desc(tr("每篇文档的旧版本存在文件夹的 .quiet 里。云同步的历史版本另外保存，不受影响。", "Each document's earlier versions are kept in its folder's .quiet. Cloud sync keeps its own history, which this doesn't change.")),
+            desc(tr("每篇文档的旧版本存在文件夹的 .halo 里。", "Each document's earlier versions are kept in its folder's .halo.")),
             switch("pref-local-history", on).on_click(cx.listener(move |_, _, _, cx| {
                 // Off asks first; on is at once.
                 cx.emit(if on { SettingsAsk::HistoryOff } else { SettingsAsk::KeepHistory })
@@ -1359,8 +1359,8 @@ impl SettingsView {
                     .child(button("history-plus", "+").on_click(cx.listener(|w, _, _, cx| w.change_history_limit(1, cx))))).into_any_element());
         }
         rows.push(row(if phone { tr("清除这台设备上的历史版本", "Clear versions on this device") } else { tr("清除本机历史版本", "Clear versions on this computer") },
-            desc(if phone { tr("删除这台设备上保存的所有版本，包括命名的版本。文档本身和云端历史不变。", "Deletes every version kept on this device, named ones too. Your documents and the cloud's history stay.") }
-                else { tr("删除已经保存的所有本机版本，包括命名的版本。文档本身和云端历史不变。", "Deletes every version kept on this computer, named ones too. Your documents and the cloud's history stay.") }),
+            desc(if phone { tr("删除这台设备上保存的所有版本，包括命名的版本。文档本身不变。", "Deletes every version kept on this device, named ones too. Your documents stay.") }
+                else { tr("删除已经保存的所有本机版本，包括命名的版本。文档本身不变。", "Deletes every version kept on this computer, named ones too. Your documents stay.") }),
             button("history-clear", tr("清除…", "Clear…")).on_click(cx.listener(|w, _, _, cx| {
                 let (n, bytes) = w.store.history_usage();
                 cx.emit(SettingsAsk::ClearHistory(n, bytes))

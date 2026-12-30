@@ -247,7 +247,7 @@ pub(crate) fn agree(fb: &FakeBase, b: &Base, st: &BaseState) {
             for fl in &l.fields {
                 let (Some(f), Some(bf)) = (t.field(fl.local), ft.fields.iter().find(|x| x.field_id == fl.remote)) else { continue };
                 if f.ty.computed() || f.ty == FieldType::Link || f.ty == FieldType::Attachment { continue }
-                let mut q = Quiet { offset: OPT.offset_ms };
+                let mut q = Halo { offset: OPT.offset_ms };
                 assert_eq!(canon(f, lr.get(f.id)), cell_in(bf, f.ty, r.fields.get(&bf.field_name).unwrap_or(&Json::Null), &mut q), "{} / {}", t.title(lr), f.name);
             }
         }
@@ -265,7 +265,7 @@ impl Names for Linked {
 }
 
 #[test]
-fn recorded_fields_map_to_quiet_types() {
+fn recorded_fields_map_to_halo_types() {
     let fields: Vec<BField> = serde_json::from_value(fixture("bitable_fields_all")["data"]["items"].clone()).unwrap();
     let by = |n: &str| field_in(fields.iter().find(|f| f.field_name == n).unwrap(), "tblw3wXwjhsgqlM0", &Linked);
     let want = [("标题", FieldType::Text), ("数", FieldType::Number), ("状态", FieldType::SingleSelect), ("标签", FieldType::MultiSelect), ("日期", FieldType::Date),
@@ -281,7 +281,7 @@ fn recorded_fields_map_to_quiet_types() {
     assert_eq!(by("状态").opts.options.iter().map(|o| o.name.as_str()).collect::<Vec<_>>(), ["进行中", "完成", "新选项"]);
     assert_eq!(by("关联").opts.link_table, Some(2));
     assert!(!by("关联").opts.single);
-    // a formula over a field that syncs reads as Quiet's; Feishu computes, nothing goes up
+    // a formula over a field that syncs reads as Halo notes's; Feishu computes, nothing goes up
     let f = by("公式");
     assert_eq!(f.opts.formula, "{数}*2");
     assert!(f.pull_only && f.computed_here);
@@ -330,7 +330,7 @@ fn recorded_cells_read_alike_from_search_and_list() {
     assert_eq!(c("标签"), json!(["甲", "乙"]));
     assert_eq!(c("人"), json!(["测试用户"]));
     assert_eq!(c("勾"), json!(true));
-    assert_eq!(c("链接"), json!("https://quiet.md"));
+    assert_eq!(c("链接"), json!("https://halo.araylab.com"));
     assert_eq!(c("码"), json!("ABC123"));
     // dates are wall-clock here: UTC + the offset
     assert_eq!(c("日期"), json!(1764979200000i64 + 8 * 3600 * 1000));
@@ -421,7 +421,7 @@ fn filters_map_both_ways() {
     let bnum = BField { field_id: "fldN".into(), field_name: "数".into(), ty: ty::NUMBER, ..Default::default() };
     let bday = BField { field_id: "fldD".into(), field_name: "日期".into(), ty: ty::DATE, ..Default::default() };
     let c = |field, op, value: &str, date| Cond { field, op, value: value.into(), date };
-    // the recorded condition reads as Quiet's
+    // the recorded condition reads as Halo notes's
     let rec = fixture("bitable_view_get")["data"]["view"]["property"]["filter_info"]["conditions"][0].clone();
     assert_eq!(cond_in(rec["operator"].as_str().unwrap(), &rec["value"], num, 0), Some((FilterOp::Gt, "1".into(), DateRef::Exact)));
     assert_eq!(cond_out(&c(num.id, FilterOp::Ge, "3", DateRef::Exact), num, &bnum, 0), Some(("isGreaterEqual".into(), "[\"3\"]".into())));
@@ -579,7 +579,7 @@ fn records_come_and_go_and_an_edit_beats_a_delete() {
     let mut st = BaseState::new("app");
     sync(&fb, &mut b, &mut st);
     let t = b.tables[0].id;
-    // added on Feishu, with an option Quiet hasn't seen
+    // added on Feishu, with an option Halo notes hasn't seen
     fb.add("任务", json!({ "标题": "丁", "状态": "搁置", "数": 4 }));
     // deleted here, untouched there: deleted there
     b.apply(BaseOp::Table(t, Op::RemoveRecords(vec![rec(&b, "丙")])), &mut Dirty::default());
@@ -740,7 +740,7 @@ fn views_cross_best_effort() {
     let v = b.tables[0].views.iter().find(|v| v.name == "全部").unwrap();
     assert!(v.opts.hidden.is_empty() && !v.opts.filter.all);
     assert_eq!((v.opts.filter.conds[0].op, v.opts.filter.conds[0].value.as_str()), (FilterOp::Lt, "5"));
-    // the sort stays Quiet's
+    // the sort stays Halo notes's
     assert_eq!(v.opts.sorts.len(), 1);
 }
 
@@ -818,7 +818,7 @@ fn random_edits_converge() {
                 let fl = st.tables[0].fields.iter().find(|f| f.local == c.field).unwrap();
                 let bf = ft.fields.iter().find(|f| f.field_id == fl.remote).unwrap();
                 let v = ft.records.iter().find(|r| r.record_id == rid).and_then(|r| r.fields.get(&bf.field_name).cloned()).unwrap_or(Json::Null);
-                (c.clone(), cell_in(bf, b.tables[0].field(c.field).unwrap().ty, &v, &mut Quiet { offset: OPT.offset_ms }))
+                (c.clone(), cell_in(bf, b.tables[0].field(c.field).unwrap().ty, &v, &mut Halo { offset: OPT.offset_ms }))
             }).collect();
             for (c, v) in theirs { resolve(&mut st, &b, &c, &v, Keep::Theirs) }
             let out = sync(&fb, &mut b, &mut st);
@@ -830,7 +830,7 @@ fn random_edits_converge() {
 
 // ------------------------------------------------------------ online
 
-/// Once round the real thing: a 「（可删）」 base in the test wiki space, a Quiet file pushed into
+/// Once round the real thing: a 「（可删）」 base in the test wiki space, a Halo notes file pushed into
 /// it, edited on both sides, pulled back; deleted after. Run with
 /// `FEISHU_TEST_TOKEN="$(~/.local/bin/feishu-test-token)" cargo test -p fdl_core --lib online_bitable -- --ignored --nocapture`.
 #[test]

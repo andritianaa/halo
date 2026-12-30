@@ -904,7 +904,7 @@ impl Plate {
         Self::from_rgba(plan, config, source, false)
     }
 
-    fn from_bgra(
+    pub(crate) fn from_bgra(
         plan: &Plan,
         config: &LiquidGlassConfig,
         mut bgra: Vec<u8>,
@@ -1378,10 +1378,38 @@ mod tests {
     }
 
     #[test]
+    fn opacity_hides_the_desktop_and_darkening_only_dims_it() -> crate::Result<()> {
+        let look = |veil, dim, behind: u32| -> crate::Result<[u8; 4]> {
+            let config = LiquidGlassConfig {
+                noise: 0.0,
+                veil,
+                dim,
+                ..Default::default()
+            };
+            let plan = plan(&config)?;
+            let source = vec![behind; plan.source_pixels()?];
+            let bgra = CpuLens::default().render(&plan, &config, &source)?;
+            let plate = Plate::from_bgra(&plan, &config, bgra, false)?;
+            Ok(plate.pixels.get_pixel(100, 14).0)
+        };
+        let (white, black) = (0xffff_ffff, 0xff00_0000);
+        // Fully opaque: the same surface whatever is behind.
+        assert_eq!(look(1.0, 0.0, white)?, look(1.0, 0.0, black)?);
+        assert_eq!(look(1.0, 0.0, white)?, [36, 36, 38, 255]);
+        assert_eq!(look(0.0, 1.0, white)?, [0, 0, 0, 255]);
+        // Halfway, a white page is still seen, at half its light.
+        let (clear, dimmed) = (look(0.0, 0.0, white)?, look(0.0, 0.5, white)?);
+        assert!((i32::from(dimmed[0]) * 2 - i32::from(clear[0])).abs() <= 3);
+        Ok(())
+    }
+
+    #[test]
     fn translucent_lens_preserves_alpha_for_the_desktop_compositor() -> crate::Result<()> {
         let mut config = LiquidGlassConfig {
             opacity: 0.0,
             noise: 0.0,
+            veil: 0.0,
+            dim: 0.0,
             ..Default::default()
         };
         let plan = plan(&config)?;
@@ -1461,6 +1489,8 @@ mod tests {
         renderer.draw(&frame, &time, &view)?;
         let original = renderer.surface.clone();
         view.settings.notch_style = "liquidglass".into();
+        view.settings.liquid_glass.veil = 0.0;
+        view.settings.liquid_glass.dim = 0.0;
         renderer.configure(&view.settings);
         let config = &view.settings.liquid_glass;
         let plan = plan(config)?;
@@ -1598,6 +1628,8 @@ mod tests {
         view.settings.notch_style = "liquidglass".into();
         view.settings.liquid_glass.edge_highlight = 0.0;
         view.settings.liquid_glass.shadow_opacity = 0.0;
+        view.settings.liquid_glass.veil = 0.0;
+        view.settings.liquid_glass.dim = 0.0;
         let mut frame = view.frame(0.0);
         (frame.width, frame.height, frame.radius) = (500.0, 170.0, 20.0);
         let placement = Placement {

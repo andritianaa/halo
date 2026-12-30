@@ -15,7 +15,7 @@ use std::time::Duration;
 #[derive(Clone)]
 pub struct UreqHttp { fixed: Option<Route>, local: bool, agents: Arc<Mutex<HashMap<Option<String>, ureq::Agent>>>, good: Arc<Mutex<Option<Option<String>>>> }
 
-/// The largest body read back: one object or batch is at most 32 MB, the panel's web build (`quiet`'s
+/// The largest body read back: one object or batch is at most 32 MB, the panel's web build (`halo-note --cli`'s
 /// panel/web.rs) about 35.
 const MAX_BODY: u64 = 64 * 1024 * 1024;
 
@@ -30,7 +30,7 @@ impl UreqHttp {
     /// Plain `http://` allowed too, no proxy: a local `wrangler dev`.
     pub fn local() -> Self { UreqHttp { fixed: Some(Route::direct()), local: true, agents: Arc::default(), good: Arc::default() } }
 
-    /// The way the last request that went through used: a proxy's URL, or None directly (`quiet sync check`).
+    /// The way the last request that went through used: a proxy's URL, or None directly (`halo-note --cli sync check`).
     pub fn way(&self) -> Option<Option<String>> { self.good.lock().unwrap_or_else(|e| e.into_inner()).clone() }
 
     fn agent(&self, way: &Option<String>) -> std::result::Result<ureq::Agent, String> {
@@ -54,7 +54,7 @@ impl UreqHttp {
                 .timeout_per_read(Some(Duration::from_secs(60)))
                 .timeout_per_write(Some(Duration::from_secs(60)))
                 .timeout_global(Some(Duration::from_secs(3 * 3600)))
-                .user_agent(concat!("Quiet/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("Halo-notes/", env!("CARGO_PKG_VERSION")))
                 .build().into()
         };
         agents.insert(way.clone(), agent.clone());
@@ -122,7 +122,7 @@ impl Http for UreqHttp {
 
 impl UreqHttp {
     /// A GET told how much of the body has come as it comes (`got`: the bytes so far), for a long
-    /// download that says how far it has got (the panel's web build, `quiet`'s panel/web.rs).
+    /// download that says how far it has got (the panel's web build, `halo-note --cli`'s panel/web.rs).
     pub fn get_counted(&self, url: &str, got: &dyn Fn(u64)) -> Result<Response> {
         self.send_maybe(Request { method: "GET".into(), url: url.into(), headers: vec![], body: None }, &|_| {}, got, None, None)
     }
@@ -141,8 +141,8 @@ impl UreqHttp {
         if self.fixed.is_none() && !stop.is_some_and(|s| s.load(Ordering::SeqCst)) && matches!(r, Err((Error::Offline(_), true))) && let (again, true) = proxy::refresh() { r = self.via(&again, &req, sent, got, stop, deadline) }
         let paused = || stop.is_some_and(|s| s.load(Ordering::SeqCst));
         let r = r.map_err(|(e, _)| match e { Error::Offline(_) if paused() => Error::Offline(PAUSED.into()), Error::Offline(m) => Error::Offline(format!("{host}: {m}")), e => e });
-        // `QUIET_CLOUD_TRACE=1`: each request and how long it took, on stderr.
-        if std::env::var_os("QUIET_CLOUD_TRACE").is_some() {
+        // `HALO_NOTES_CLOUD_TRACE=1`: each request and how long it took, on stderr.
+        if std::env::var_os("HALO_NOTES_CLOUD_TRACE").is_some() {
             let what = match &r { Ok(x) => x.status.to_string(), Err(e) => e.to_string() };
             eprintln!("[cloud] {method} {} {what} {} ms", path.split('?').next().unwrap_or(""), t.elapsed().as_millis());
         }

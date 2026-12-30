@@ -20,15 +20,15 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-sort-names-")
+work = scratch_dir("halo-sort-names-")
 PREFS = json.dumps({"appearance": "light", "english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 PLACE = os.environ.get("PLACE", "place 1935 -300")
 
 
 def library(root, direction):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
-    (root / ".quiet" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": direction, "home_folders_first": False, "home_list": True}))
+    (root / ".halo").mkdir(parents=True)
+    (root / ".halo" / "preferences.json").write_text(PREFS)
+    (root / ".halo" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": direction, "home_folders_first": False, "home_list": True}))
     for f in ["项目", "阿里巴巴", "中国", "Zeta"]:
         (root / f).mkdir()
         (root / f / "说明.md").write_text("说明\n")

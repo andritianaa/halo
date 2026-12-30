@@ -518,8 +518,8 @@ impl LineWrapper {
             .filter(move |&ix| !Self::inside_hangul_word(text, ix))
     }
 
-    /// quiet.md: Korean puts spaces between words, so it wraps by word (어절)
-    /// like Latin: no break inside a run of Hangul and letters ("Quiet.md를").
+    /// Halo notes: Korean puts spaces between words, so it wraps by word (어절)
+    /// like Latin: no break inside a run of Hangul and letters ("Halo.md를").
     /// UAX #14 allows one between any two Hangul syllables. A word longer than
     /// the line still breaks between characters.
     fn inside_hangul_word(text: &str, ix: usize) -> bool {
@@ -1057,15 +1057,15 @@ mod tests {
         );
     }
 
-    // quiet.md: Korean wraps by word; Chinese by character, keeping closing
+    // Halo notes: Korean wraps by word; Chinese by character, keeping closing
     // punctuation with what precedes it; right-to-left words stay whole.
     #[test]
-    fn test_break_indices_quiet_md() {
+    fn test_break_indices_halo_notes() {
         let breaks = |text: &str| -> Vec<usize> {
             LineWrapper::break_indices(text).filter(|&ix| ix > 0 && ix < text.len()).collect()
         };
         assert_eq!(breaks("한국어 문서를 편집합니다"), ["한국어 ".len(), "한국어 문서를 ".len()]);
-        assert_eq!(breaks("Quiet.md를 써요"), ["Quiet.md를 ".len()]);
+        assert_eq!(breaks("Halo.md를 써요"), ["Halo.md를 ".len()]);
         assert_eq!(breaks("ㅋㅋㅋ 좋아요"), ["ㅋㅋㅋ ".len()]);
         assert_eq!(breaks("你好世界"), [3, 6, 9]);
         assert_eq!(breaks("中文。한국어"), [3, "中文。".len()]);

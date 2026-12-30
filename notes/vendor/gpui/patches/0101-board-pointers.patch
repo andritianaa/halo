@@ -104,7 +104,7 @@ index 0000000000000000000000000000000000000000..03875c883a869ab83bc813bc5f3567b3
 --- /dev/null
 +++ b/crates/gpui_platform_windows/src/cursors/grab.svg
 @@ -0,0 +1,19 @@
-+<!-- Project artwork (Quiet): the open hand pointer (CSS `grab`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
++<!-- Project artwork (Halo notes): the open hand pointer (CSS `grab`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
 +  <g fill="none" stroke="#000" stroke-width="2.6" stroke-linejoin="round">
 +    <rect x="9" y="13" width="14" height="13" rx="5"/>
@@ -129,7 +129,7 @@ index 0000000000000000000000000000000000000000..f73af75f770822fbfe0a3353378a8708
 --- /dev/null
 +++ b/crates/gpui_platform_windows/src/cursors/grabbing.svg
 @@ -0,0 +1,19 @@
-+<!-- Project artwork (Quiet): the closed hand pointer (CSS `grabbing`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
++<!-- Project artwork (Halo notes): the closed hand pointer (CSS `grabbing`) for Windows, which has no system one. A black outline under white fill; 32 units, hotspot 16,16. -->
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
 +  <g fill="none" stroke="#000" stroke-width="2.6" stroke-linejoin="round">
 +    <rect x="8.5" y="11" width="15" height="14" rx="5"/>

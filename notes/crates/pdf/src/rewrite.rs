@@ -1,5 +1,5 @@
 //! Words already on a page, changed: PdfCraft finds and rewrites whole paragraphs in one style, and
-//! loses spaces and line breaks doing it, so this is Quiet's own.
+//! loses spaces and line breaks doing it, so this is Halo notes's own.
 //!
 //! The change is found (old words against new), and only the lines from there on are set again, until
 //! one starts where a line of the old paragraph did: the rest are moved, or left alone when they needn't
@@ -36,7 +36,7 @@ pub struct Paragraph { pub text: String, pub rect: Rect, pub size: f32, pub lead
     /// When it is painted, against the pictures' `z`: what is over what.
     pub z: usize }
 
-const PRE: &[u8] = b"q\n%Quiet\n";
+const PRE: &[u8] = b"q\n%Halo notes\n";
 
 pub(crate) fn page_of(doc: &Document, page: usize) -> Result<pdfcraft_model::Page, Error> { pdfcraft_model::page_at(doc, page).ok_or(Error::NoPage(page)) }
 
@@ -430,7 +430,7 @@ struct Look { k: f64, color: Option<Color>, bold: bool, italic: bool, /// `sheet
 
 fn names(doc: &Document, resources: &Dict, n: usize) -> Vec<Vec<u8>> {
     let there = doc_dict(doc, resources, b"Font").unwrap_or_default();
-    (0..).map(|i| format!("Quiet{i}").into_bytes()).filter(|n| !there.contains(n)).take(n).collect()
+    (0..).map(|i| format!("Halo notes{i}").into_bytes()).filter(|n| !there.contains(n)).take(n).collect()
 }
 
 fn up(op: &Op) -> Op { let mut o = op.clone(); o.op = o.op.to_ascii_uppercase(); o }
@@ -664,7 +664,7 @@ fn with_fonts(doc: &Document, resources: &mut Dict, fonts: &[(Vec<u8>, Object)],
     let mut all = doc_dict(doc, resources, b"Font").unwrap_or_default();
     if let Some(c) = content {
         let used: HashSet<Vec<u8>> = pdfcraft_content::parse(c).ops.iter().filter(|o| o.is("Tf")).filter_map(|o| o.name(0).map(<[u8]>::to_vec)).collect();
-        let old: Vec<Vec<u8>> = all.iter().map(|(k, _)| k.clone()).filter(|k| k.starts_with(b"Quiet") && !used.contains(k)).collect();
+        let old: Vec<Vec<u8>> = all.iter().map(|(k, _)| k.clone()).filter(|k| k.starts_with(b"Halo notes") && !used.contains(k)).collect();
         for k in old { all.remove(&k); }
     }
     for (n, o) in fonts { all.set(n.clone(), o.clone()) }
@@ -755,7 +755,7 @@ pub(crate) fn picture(doc: &mut Document, page: usize, g: &Geometry, at: Rect, i
     let p = page_of(doc, page)?;
     let mut resources = p.dict.get(b"Resources").and_then(|r| doc.dict(r)).unwrap_or_default();
     let mut all = doc_dict(doc, &resources, b"XObject").unwrap_or_default();
-    let name = (0..).map(|i| format!("QuietIm{i}").into_bytes()).find(|n| !all.contains(n)).unwrap_or_default();
+    let name = (0..).map(|i| format!("HaloIm{i}").into_bytes()).find(|n| !all.contains(n)).unwrap_or_default();
     all.set(name.clone(), Object::Ref(image));
     resources.set(b"XObject".to_vec(), Object::Dict(all));
     let (w, h) = ((at.x1 - at.x0) as f64, (at.y1 - at.y0) as f64);

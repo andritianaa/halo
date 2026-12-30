@@ -20,16 +20,16 @@ from PIL import Image, ImageDraw
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-work = scratch_dir("quiet-media-row-")
+work = scratch_dir("halo-media-row-")
 src, drop = work / "source", work / "drop"
 (src / ".assets").mkdir(parents=True)
-(src / ".quiet").mkdir()
+(src / ".halo").mkdir()
 drop.mkdir()
 im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((200, 50, 400, 250), fill=(250, 200, 60)); im.save(src / ".assets" / "a.png")
 im = Image.new("RGB", (400, 300), (200, 80, 90)); ImageDraw.Draw(im).rectangle((100, 80, 300, 220), fill=(240, 240, 240)); im.save(drop / "b.png")
 Image.new("RGB", (1600, 900), (60, 170, 110)).save(drop / "wide.png")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src / ".assets" / "clip.mp4")], check=True)
-(src / ".quiet" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".halo" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False, "image_width": "half"}))
 (src / "媒体.xml").write_text('<title>媒体</title>\n<p>上面一段文字。</p>\n<img path=".assets/a.png" align="left"/>\n<p>中间一段文字。</p>\n'
                             '<figure view-type="Preview" align="left"><source path=".assets/clip.mp4" name="record_20261209_143726_145.mp4"/></figure>\n<p>最后一段。</p>\n<p></p>\n')

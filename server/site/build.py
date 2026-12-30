@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds halo.araylab.com: build.py <output folder>.
 
-home.html is written by hand and takes its words from i18n/<language>.json; docs/<language>/*.md use
+home.html and halo-notes.html are written by hand and take their words from i18n/<language>.json; docs/<language>/*.md use
 the small Markdown below. French is the original: every link in the sources is a French address, and
 is turned into the page's own language here. Only the site's own files are replaced: the updates/
 and download/ folders of the output belong to server/release/publish.py.
@@ -41,6 +41,10 @@ def home(lang):
     return "/" if lang == "fr" else f"/{lang}/"
 
 
+def notes(lang):
+    return home(lang) + "halo-notes"
+
+
 def link(lang, name):
     if name == "index":
         return home(lang) + "docs/"
@@ -66,8 +70,10 @@ def inline(text, words):
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
     # A French colon or question mark never starts a line.
-    if words["lang"] != "fr":
-        return text
+    return glue(text) if words["lang"] == "fr" else text
+
+
+def glue(text):
     return re.sub(r" ([:;?!»])", "\u00a0\\1", text).replace("« ", "«\u00a0")
 
 
@@ -151,6 +157,7 @@ def main():
     for lang in LANGUAGES:
         source = json.loads((HERE / f"i18n/{lang}.json").read_text("utf-8"))
         words[lang] = source["site"] | {"lang": lang, "code": lang.upper(), "shots": "fr" if lang == "fr" else "en"}
+        words[lang] |= {f"h_{name}": inline(text, words[lang]) if "[[" in text else glue(text) if lang == "fr" else text for name, text in source["notes"].items()}
         desks[lang] = source["desk"]
         words[lang]["features"] = "\n".join(
             f'<div class="group"><h3><a href="/docs/{page}">{name}</a></h3><dl>'
@@ -177,6 +184,7 @@ def main():
             return f'href="{link(lang, name)}{"#" + anchor if anchor else ""}"'
 
         page = re.sub(r'href="/docs/([\w-]*)(?:#([\w-]+))?"', address, page)
+        page = page.replace('href="/halo-notes"', f'href="{notes(lang)}"')
         page = re.sub(r'href="/(#[\w-]+)?"', lambda match: f'href="{home(lang)}{match[1] or ""}"', page)
         return re.sub(r"/static/img/((?:app-|notch-|note)[\w-]*\.webp)", rf"/static/img/{words[lang]['shots']}/\1", page)
 
@@ -223,6 +231,7 @@ def main():
             shutil.rmtree(out / lang, ignore_errors=True)
         texts = words[lang]
         write(home, texts["title"], texts["description"], (HERE / "home.html").read_text("utf-8"), "home", lang)
+        write(notes, texts["h_title"], texts["h_description"], (HERE / "halo-notes.html").read_text("utf-8"), "notes", lang)
         write(home, texts["lost_title"], texts["lost_heading"], (HERE / "404.html").read_text("utf-8"), "plain", lang)
         for at, name in enumerate(ORDER):
             meta, source = pages[lang][name]
@@ -260,7 +269,7 @@ def main():
     )
     # Every address the site links to must exist.
     broken = set()
-    for page in [*out.glob("*.html"), *(page for folder in ("docs", *LANGUAGES) for page in (out / folder).rglob("*.html"))]:
+    for page in [*out.glob("*.html"), *(page for folder in ("docs", "halo-notes", *LANGUAGES) for page in (out / folder).rglob("*.html"))]:
         text = page.read_text("utf-8")
         for address in re.findall(r'(?:href|src)="(/[^"]*)"', text):
             address, _, anchor = address.partition("#")

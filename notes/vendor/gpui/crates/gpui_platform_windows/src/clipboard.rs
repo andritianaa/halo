@@ -28,7 +28,7 @@ static CLIPBOARD_HASH_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("GPUI internal text hash")));
 static CLIPBOARD_METADATA_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("GPUI internal metadata")));
-/// quiet.md: CF_HTML, what Word and browsers read and write formatted text as.
+/// Halo notes: CF_HTML, what Word and browsers read and write formatted text as.
 static CLIPBOARD_HTML_FORMAT: LazyLock<u32> =
     LazyLock::new(|| register_clipboard_format(windows::core::w!("HTML Format")));
 static CLIPBOARD_SVG_FORMAT: LazyLock<u32> =
@@ -123,7 +123,7 @@ pub(crate) fn read_from_clipboard() -> Option<ClipboardItem> {
         }
     }
 
-    quiet_md_adjust(&mut entries);
+    halo_notes_adjust(&mut entries);
     if entries.is_empty() {
         log_unsupported_clipboard_formats();
         return None;
@@ -131,12 +131,12 @@ pub(crate) fn read_from_clipboard() -> Option<ClipboardItem> {
     Some(ClipboardItem { entries })
 }
 
-/// quiet.md: what the document can paste. A bitmap tool may list CF_DIB
+/// Halo notes: what the document can paste. A bitmap tool may list CF_DIB
 /// before its PNG: take the PNG, or turn the bitmap into one (a document
 /// stores it, and BMP files are large). Copied files that are all images
 /// paste as those images; other copied files paste as their paths, one per
 /// line, when there is no text.
-fn quiet_md_adjust(entries: &mut Vec<ClipboardEntry>) {
+fn halo_notes_adjust(entries: &mut Vec<ClipboardEntry>) {
     let available = |f: u32| unsafe { IsClipboardFormatAvailable(f) }.is_ok();
     let image_ix = entries.iter().position(|e| matches!(e, ClipboardEntry::Image(_)));
     if let Some(ix) = image_ix
@@ -174,7 +174,7 @@ fn quiet_md_adjust(entries: &mut Vec<ClipboardEntry>) {
     }
 }
 
-/// quiet.md: a copied image file, read as the image it holds.
+/// Halo notes: a copied image file, read as the image it holds.
 fn read_image_file(path: &std::path::Path) -> Option<ClipboardEntry> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     let format = match ext.as_str() {
@@ -191,7 +191,7 @@ fn read_image_file(path: &std::path::Path) -> Option<ClipboardEntry> {
     Some(ClipboardEntry::Image(Image { format, bytes, id }))
 }
 
-/// quiet.md: a device-independent bitmap as a BMP file. Only a 40-byte
+/// Halo notes: a device-independent bitmap as a BMP file. Only a 40-byte
 /// BITMAPINFOHEADER keeps BI_BITFIELDS / BI_ALPHABITFIELDS masks after the
 /// header; V4 and V5 headers hold them inside (upstream's
 /// convert_dib_to_bmp adds 12 bytes for those too and shifts the picture).
@@ -288,7 +288,7 @@ fn write_string(item: &ClipboardString) -> Result<()> {
         let wide: Vec<u16> = metadata.encode_utf16().chain(Some(0)).collect_vec();
         set_clipboard_bytes(&wide, *CLIPBOARD_METADATA_FORMAT)?;
     }
-    // quiet.md: the HTML flavor, UTF-8 and NUL-terminated (its header's offsets count bytes).
+    // Halo notes: the HTML flavor, UTF-8 and NUL-terminated (its header's offsets count bytes).
     if let Some(html) = item.html.as_ref() {
         let bytes: Vec<u8> = html.bytes().filter(|&b| b != 0).chain(Some(0)).collect();
         set_clipboard_bytes(&bytes, *CLIPBOARD_HTML_FORMAT)?;
@@ -315,7 +315,7 @@ fn write_image(item: &Image) -> Result<()> {
             set_clipboard_bytes(&png_bytes, *CLIPBOARD_PNG_FORMAT)?;
         }
     }
-    // quiet.md: also provide CF_DIB (24-bit BI_RGB bottom-up, alpha composited on white) so
+    // Halo notes: also provide CF_DIB (24-bit BI_RGB bottom-up, alpha composited on white) so
     // Windows apps that ignore the registered "PNG" format (Paint, WeChat, Word) can paste it (#774).
     if item.format != ImageFormat::Svg
         && let Some(dib_bytes) = convert_to_dib(item.bytes(), item.format)
@@ -325,7 +325,7 @@ fn write_image(item: &Image) -> Result<()> {
     Ok(())
 }
 
-/// quiet.md: encode an image as a 24-bit bottom-up BI_RGB DIB (`BITMAPINFOHEADER` + BGR rows)
+/// Halo notes: encode an image as a 24-bit bottom-up BI_RGB DIB (`BITMAPINFOHEADER` + BGR rows)
 /// for Windows `CF_DIB`, compositing transparent pixels onto white (#774).
 fn convert_to_dib(bytes: &[u8], format: ImageFormat) -> Option<Vec<u8>> {
     let img_format = gpui_to_image_format(format)?;
@@ -387,7 +387,7 @@ fn read_string() -> Option<ClipboardEntry> {
     Some(ClipboardEntry::String(ClipboardString { text, metadata, html }))
 }
 
-/// quiet.md: the `HTML Format` payload as text, header included, up to its
+/// Halo notes: the `HTML Format` payload as text, header included, up to its
 /// NUL. Invalid UTF-8 is replaced; the app reads the page after the header,
 /// not the byte offsets, so that shifts nothing it relies on.
 fn read_clipboard_html() -> Option<String> {

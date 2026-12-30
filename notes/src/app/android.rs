@@ -3,7 +3,7 @@
 /// The system's Back (the button, or the swipe in from either side): what Esc would close goes
 /// first (a menu, a picker, a dialog; Radix's order), then a phone's drawer, then the page goes back a level (the
 /// phone's 「‹」), and at the top level the app goes to the background as Android's own apps do
-/// (QuietActivity keeps it, it isn't closed). The Activity hides an open keyboard before this.
+/// (HaloActivity keeps it, it isn't closed). The Activity hides an open keyboard before this.
 pub(crate) fn install_back() {
     gpui_android::on_back(|cx| {
         let Some(h) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return false };

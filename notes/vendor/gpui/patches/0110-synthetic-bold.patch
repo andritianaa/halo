@@ -8,24 +8,24 @@ index 702e853cc203d0c6b25ffe43c919fc6b66b73843..fa6918cc459ab84e50e547247aec0e1c
      /// browsers do.
      oblique: FxHashSet<FontId>,
      oblique_twins: FxHashMap<FontId, FontId>,
-+    /// quiet.md: synthetic bold. Twins that draw with their outline stroked
++    /// Halo notes: synthetic bold. Twins that draw with their outline stroked
 +    /// as well as filled, for bold text in a family whose heaviest face is
 +    /// well short of it (霞鹜文楷 stops at Medium; 小赖, 朱雀仿宋 have only a
 +    /// Regular), as browsers and Word do.
 +    embolden: FxHashSet<FontId>,
 +    bold_twins: FxHashMap<FontId, FontId>,
-     /// quiet.md: the face CoreText fell back to for a CJK character a sized
+     /// Halo notes: the face CoreText fell back to for a CJK character a sized
      /// font has no glyph for, as CoreText made it (weight and all), given to
      /// later lines instead of letting it fall back again: every line made new
 @@ -114,6 +120,18 @@ const MAX_SIZED_FONTS: usize = 256;
  /// WebKit's synthetic oblique, 14°.
  const OBLIQUE_SKEW: f32 = 0.2493;
  
-+/// quiet.md: a face this much lighter than the weight asked for is drawn
++/// Halo notes: a face this much lighter than the weight asked for is drawn
 +/// emboldened (`embolden`): Medium (500) for Bold (700), not for Semibold.
 +const SYNTHETIC_BOLD_GAP: f32 = 150.;
 +
-+/// quiet.md: how much a synthetic bold glyph's outline is stroked, in points
++/// Halo notes: how much a synthetic bold glyph's outline is stroked, in points
 +/// (the stroke straddles the outline, so it grows by half of it all round):
 +/// Skia's fake bold, 1/24 of the size at 9pt down to 1/32 at 36pt.
 +fn synthetic_bold_stroke(size: f32) -> f32 {
@@ -66,7 +66,7 @@ index 702e853cc203d0c6b25ffe43c919fc6b66b73843..fa6918cc459ab84e50e547247aec0e1c
          twin
      }
  
-+    /// quiet.md: the face drawn emboldened (`embolden`), as `oblique_twin`.
++    /// Halo notes: the face drawn emboldened (`embolden`), as `oblique_twin`.
 +    fn bold_twin(&mut self, font_id: FontId) -> FontId {
 +        if let Some(&twin) = self.bold_twins.get(&font_id) {
 +            return twin;
@@ -87,7 +87,7 @@ index 702e853cc203d0c6b25ffe43c919fc6b66b73843..fa6918cc459ab84e50e547247aec0e1c
 +    }
 +
      fn is_italic(&self, font_id: FontId) -> bool {
-         // quiet.md: font_properties, not font-kit's properties(): iOS leaves the
+         // Halo notes: font_properties, not font-kit's properties(): iOS leaves the
          // slant number out of some fallback faces' traits and properties() unwraps it.
 @@ -529,6 +575,11 @@ impl AppleTextSystemState {
              rect.origin.x = x0;
@@ -119,7 +119,7 @@ index 702e853cc203d0c6b25ffe43c919fc6b66b73843..fa6918cc459ab84e50e547247aec0e1c
          // UTF-16 ends of the runs that ask for italics.
          let mut italic_ranges: SmallVec<[(isize, isize); 4]> = SmallVec::new();
 +        let mut bold_ranges: SmallVec<[(isize, isize); 4]> = SmallVec::new();
-         // quiet.md: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
+         // Halo notes: UTF-16 ranges of the runs, with their font and size (`cjk_fallbacks`).
          let mut sized_ranges: SmallVec<[(isize, isize, FontId, u32, CTFont); 4]> = SmallVec::new();
          // Construct the attributed string, converting UTF8 ranges to UTF16 ranges.
 @@ -689,6 +747,9 @@ impl AppleTextSystemState {
@@ -136,7 +136,7 @@ index 702e853cc203d0c6b25ffe43c919fc6b66b73843..fa6918cc459ab84e50e547247aec0e1c
              let mut font_id = self.id_for_native_font(font.clone());
              // A fallback face for italic text that has no italic of its own.
              let first = run.string_indices().first().copied().unwrap_or(-1);
-+            // quiet.md: emboldened text: its own face (which CoreText hands back as the
++            // Halo notes: emboldened text: its own face (which CoreText hands back as the
 +            // plain one) and a fallback face lighter than bold are drawn emboldened too.
 +            if !self.embolden.contains(&font_id)
 +                && !self.is_emoji(font_id)
@@ -156,7 +156,7 @@ index d4568d52d986b002b0aa9e8a696b1ab5166957cb..9a024b62ce0b9daa9a2138f4cea29c90
              let res = maybe!({
                  let font_face_ref = unsafe { font.GetFontFaceReference(index).log_err()? };
                  let font_face = unsafe { font_face_ref.CreateFontFace().log_err()? };
-+                // quiet.md: synthetic bold for bold text in a family whose heaviest face is well
++                // Halo notes: synthetic bold for bold text in a family whose heaviest face is well
 +                // short of it (霞鹜文楷 stops at Medium; 小赖, 朱雀仿宋 have only a Regular), as
 +                // the macOS side does (gpui_platform_apple `embolden`) and Word and browsers do.
 +                let font_face = unsafe {
@@ -174,7 +174,7 @@ index d4568d52d986b002b0aa9e8a696b1ab5166957cb..9a024b62ce0b9daa9a2138f4cea29c90
      let family_name = get_name(localized_family_name, locale).log_err()?;
      let weight = unsafe { font_face.GetWeight() };
      let style = unsafe { font_face.GetStyle() };
-+    // quiet.md: a face DirectWrite emboldened (bold text in a family with no bold face) is
++    // Halo notes: a face DirectWrite emboldened (bold text in a family with no bold face) is
 +    // bold, so the face found for it is emboldened too (`make_font_from_font_collection`).
 +    let bold = unsafe { font_face.GetSimulations().0 & DWRITE_FONT_SIMULATIONS_BOLD.0 != 0 };
 +    let weight = font_weight_from_dwrite(weight);

@@ -976,7 +976,7 @@ fn finish_appearance(context: &AppearanceContext<'_>, mut drawing: AppearanceDra
 }
 
 /// The line width of an underline or strike-out (`through`) over a quad `h` high.
-/// quiet: as Quiet's documents have them, a sixteenth and a tenth of the size (it was 0.07 for both).
+/// halo: as Halo notes's documents have them, a sixteenth and a tenth of the size (it was 0.07 for both).
 fn markup_line_width(h: f64, through: bool) -> f64 {
     (h * if through { 0.1 } else { 0.0625 }).clamp(0.5, 4.0)
 }
@@ -1625,7 +1625,7 @@ fn draw_free_text(context: &AppearanceContext<'_>, mut drawing: AppearanceDrawin
         }
     }
     let text = d.get(b"Contents").and_then(|o| o.as_string()).map(PdfString::to_text).unwrap_or_default();
-    // quiet: a callout's text upright on a turned page, its box and line staying in the page's axes.
+    // halo: a callout's text upright on a turned page, its box and line staying in the page's axes.
     let upright = if d.contains(b"CL") { text_turn(d) } else { 0 };
     if upright != 0 {
         c.push_str("q ");

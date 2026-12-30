@@ -195,7 +195,7 @@ mod tests {
         for w in [".assets/a b.png", ".assets\\a b.png", "./.assets/a b.png"] { assert_eq!(resolve(w, &lib), here(".assets/a b.png"), "{w}"); }
         assert_eq!(resolve("../.assets/x.png", &here("工作")), here(".assets/x.png"));
         // Absolute ones, this system's or another's, stay as written.
-        for w in ["/Users/me/Quiet.md/.assets/x.png", "C:\\Users\\me\\Quiet.md\\.assets\\x.png", "C:/x.png", "\\\\server\\share\\x.png"] {
+        for w in ["/Users/me/Halo.md/.assets/x.png", "C:\\Users\\me\\Halo.md\\.assets\\x.png", "C:/x.png", "\\\\server\\share\\x.png"] {
             assert!(is_absolute_anywhere(w), "{w}");
             assert_eq!(resolve(w, &lib), PathBuf::from(w));
         }

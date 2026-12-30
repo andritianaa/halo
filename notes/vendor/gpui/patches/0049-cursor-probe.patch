@@ -1,4 +1,4 @@
-Window::cursor_style_at: the cursor style the last drawn frame asks for at a point, as if the mouse were there. Quiet's devtools pointer / pointers steps read it, so scripted checks see the pointer an offscreen window would show (tools/harness/pointer_cursors.py).
+Window::cursor_style_at: the cursor style the last drawn frame asks for at a point, as if the mouse were there. Halo notes's devtools pointer / pointers steps read it, so scripted checks see the pointer an offscreen window would show (tools/harness/pointer_cursors.py).
 
 diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
 index dffeb64a822b06d737390bb901b1647292f8e67c..8eb84ade6bb8df8778ee9bdc9bc3c2f90b4e2cde 100644

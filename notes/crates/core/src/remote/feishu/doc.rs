@@ -324,7 +324,7 @@ fn v1_place(api: &Api, doc: &str, id: &str) -> Result<(String, i64)> {
 
 /// What `docs_ai` gets in place of an upload's `<img>` / `<figure>`: a paragraph of this and the
 /// number, swapped afterwards for the empty block (docs_ai can't make an image without its file).
-const MARK: &str = "\u{2063}quiet-upload:";
+const MARK: &str = "\u{2063}halo-upload:";
 
 /// An upload in pushed XML: its number and whether it's an image (else an attachment).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

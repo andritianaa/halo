@@ -1,5 +1,5 @@
-//! `quiet mcp --app`: its MCP side on stdio and its HTTP side (integrations/codex/PANEL.md) over real TCP,
-//! against a library in a temporary folder (`QUIET_MD_HOME`).
+//! `halo-note --cli mcp --app`: its MCP side on stdio and its HTTP side (integrations/codex/PANEL.md) over real TCP,
+//! against a library in a temporary folder (`HALO_NOTES_HOME`).
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -21,7 +21,7 @@ impl Drop for App {
 
 impl App {
     fn start(name: &str) -> App {
-        let lib = TestDir::inside("quiet-panel-test", name);
+        let lib = TestDir::inside("halo-panel-test", name);
         let mut store = Store::open_at(lib.to_path_buf()).unwrap();
         let blocks = fdl_core::api::convert::paste::markdown_to_blocks("# Goals\nShip the panel.", fdl_core::api::convert::paste::Off { file: true, ..Default::default() });
         store.create_from(&Document { title: RichText::plain("Plan"), blocks, ..Default::default() }).unwrap();
@@ -31,12 +31,12 @@ impl App {
         // JavaScript files are searchable pages. Keep the web bundle out of recent notes.
         let web = lib.with_file_name("web-build");
         std::fs::create_dir_all(&web).unwrap();
-        std::fs::write(web.join("quiet_md.js"), "export default 1").unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").env("QUIET_MD_HOME", &lib).env_remove("QUIET_MD_FOLDERS").env("QUIET_MD_OPEN_LOG", lib.join("open.log"))
+        std::fs::write(web.join("halo_notes.js"), "export default 1").unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_halo-note-cli")).env("HALO_NOTES_NO_TELEMETRY", "1").env("HALO_NOTES_HOME", &lib).env_remove("HALO_NOTES_FOLDERS").env("HALO_NOTES_OPEN_LOG", lib.join("open.log"))
             .args(["mcp", "--app", "--web"]).arg(&web).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
         let mut app = App { child, input, output, origin: String::new(), token: String::new(), lib, n: 0 };
-        let page = app.rpc("resources/read", json!({ "uri": "ui://quiet/panel" }));
+        let page = app.rpc("resources/read", json!({ "uri": "ui://halo/panel" }));
         let c = &page["result"]["contents"][0];
         app.origin = c["_meta"]["ui"]["csp"]["connectDomains"][0].as_str().unwrap().to_string();
         let html = c["text"].as_str().unwrap();
@@ -121,22 +121,22 @@ fn serves_the_panel_over_mcp() {
     assert!(init["result"]["capabilities"]["resources"].is_object());
     let tools = app.rpc("tools/list", json!({}));
     let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["quiet", "quiet_run", "open_quiet", "open_in_quiet", "search_notes"]);
+    assert_eq!(names, ["halo_notes", "halo_notes_run", "open_halo", "open_in_halo", "search_notes"]);
     assert_eq!(tools["result"]["tools"][2]["_meta"]["openai/ui"]["entrypoints"][0]["type"], "thread");
     let listed = app.rpc("resources/list", json!({}));
     assert_eq!(listed["result"]["resources"][0]["mimeType"], "text/html;profile=mcp-app");
-    let page = app.rpc("resources/read", json!({ "uri": "ui://quiet/panel" }));
+    let page = app.rpc("resources/read", json!({ "uri": "ui://halo/panel" }));
     assert_eq!(page["result"]["contents"][0]["_meta"]["openai/ui"]["preferredDisplayMode"], "fullscreen");
     assert_eq!(page["result"]["ttlMs"], 0, "the page names this process's port: not to be cached");
-    // open_quiet tells the next boot what to show.
-    let opened = app.rpc("tools/call", json!({ "name": "open_quiet", "arguments": { "path": "Plan" } }));
+    // open_halo tells the next boot what to show.
+    let opened = app.rpc("tools/call", json!({ "name": "open_halo", "arguments": { "path": "Plan" } }));
     assert_eq!(opened["result"]["structuredContent"]["path"], "Plan");
     assert_eq!(boot(&app).2["open"], "Plan");
     let found = app.rpc("tools/call", json!({ "name": "search_notes", "arguments": { "query": "ship panel" } }));
     let item = &found["result"]["structuredContent"]["items"][0];
     assert_eq!((item["type"].as_str(), item["name"].as_str()), (Some("resource_link"), Some("Plan")), "{found}");
     let uri = item["uri"].as_str().unwrap().to_string();
-    assert!(uri.starts_with("quiet://doc/"));
+    assert!(uri.starts_with("halo://doc/"));
     let doc = app.rpc("resources/read", json!({ "uri": uri }));
     assert!(doc["result"]["contents"][0]["text"].as_str().unwrap().contains("Ship the panel."), "{doc}");
     let recent = app.rpc("tools/call", json!({ "name": "search_notes", "arguments": { "query": "" } }));
@@ -144,14 +144,14 @@ fn serves_the_panel_over_mcp() {
     assert_eq!(items.len(), 1, "{recent}");
     assert_eq!(items[0]["name"], "Plan", "{recent}");
     assert_eq!(items[0]["uri"], uri, "{recent}");
-    // open_in_quiet hands a quietmd:// link over (here: to the log).
-    let shown = app.rpc("tools/call", json!({ "name": "open_in_quiet", "arguments": { "path": "Plan" } }));
+    // open_in_halo hands a halonotes:// link over (here: to the log).
+    let shown = app.rpc("tools/call", json!({ "name": "open_in_halo", "arguments": { "path": "Plan" } }));
     assert_eq!(shown["result"]["isError"], false, "{shown}");
-    assert!(std::fs::read_to_string(app.lib.join("open.log")).unwrap().starts_with("quietmd://"));
+    assert!(std::fs::read_to_string(app.lib.join("open.log")).unwrap().starts_with("halonotes://"));
     // The app's tools through HTTP too.
     let r = post(&app, "/tool", &[("name", "search_notes")], br#"{"query":"goals"}"#);
     assert_eq!(r.status, 200);
-    assert!(serde_json::from_slice::<Value>(&r.body).unwrap()["structuredContent"]["items"][0]["uri"].as_str().unwrap().starts_with("quiet://doc/"));
+    assert!(serde_json::from_slice::<Value>(&r.body).unwrap()["structuredContent"]["items"][0]["uri"].as_str().unwrap().starts_with("halo://doc/"));
 }
 
 #[test]
@@ -159,7 +159,7 @@ fn guards_every_route() {
     let app = App::start("guards");
     let ping = http(&app, "GET", "/ping", &[], None, b"", false);
     assert_eq!((ping.status, ping.body.as_slice()), (200, b"pong".as_slice()));
-    assert_eq!(http(&app, "GET", "/web/quiet_md.js", &[], None, b"", false).headers["content-type"], "text/javascript");
+    assert_eq!(http(&app, "GET", "/web/halo_notes.js", &[], None, b"", false).headers["content-type"], "text/javascript");
     assert_eq!(http(&app, "GET", "/web/../Plan.xml", &[], None, b"", false).status, 403);
     assert_eq!(http(&app, "GET", "/boot", &[], None, b"", false).status, 403, "no token");
     assert_eq!(http(&app, "GET", "/boot", &[("t", "0123")], None, b"", false).status, 403, "a wrong token");
@@ -172,11 +172,11 @@ fn guards_every_route() {
     let (c, _, b) = boot(&app);
     assert_eq!(b["platform"], std::env::consts::OS);
     assert_eq!(b["tops"][0]["path"], app.top());
-    assert!(b["mounts"].as_array().unwrap().iter().any(|m| m["path"] == "/quiet-settings" && m["mode"] == "ro"));
+    assert!(b["mounts"].as_array().unwrap().iter().any(|m| m["path"] == "/halo-settings" && m["mode"] == "ro"));
     let dots = app.v("../outside.txt");
     assert_eq!(post(&app, "/fs/put", &[("c", &c), ("p", &dots), ("base", "-")], b"x").status, 403);
     assert_eq!(get(&app, "/fs/read", &[("p", "/etc/hosts")]).status, 403);
-    assert_eq!(post(&app, "/fs/put", &[("c", &c), ("p", "/quiet-settings/x.json"), ("base", "-")], b"{}").status, 403, "settings are read-only");
+    assert_eq!(post(&app, "/fs/put", &[("c", &c), ("p", "/halo-settings/x.json"), ("base", "-")], b"{}").status, 403, "settings are read-only");
     assert!(!app.lib.parent().unwrap().join("outside.txt").exists());
 }
 
@@ -193,7 +193,7 @@ fn mirrors_and_writes_files() {
     assert!(top < plan, "parents first");
     assert_eq!((recs[plan].kind, &recs[plan].bytes), (1, &std::fs::read(app.lib.join("Plan.xml")).unwrap()));
     assert!(!recs[plan].token.is_empty());
-    assert!(recs.iter().any(|r| r.path.starts_with("/quiet-settings")));
+    assert!(recs.iter().any(|r| r.path.starts_with("/halo-settings")));
     // put: new (base -), then a stale base is refused with the token now.
     let p = app.v("a.txt");
     let r = post(&app, "/fs/put", &[("c", &c), ("p", &p), ("base", "-")], b"one");
@@ -269,11 +269,11 @@ fn locks_the_real_lock_file() {
     let app = std::sync::Arc::new(App::start("lock"));
     let (a, since, _) = boot(&app);
     let (b, _, _) = boot(&app);
-    // The server runs with QUIET_MD_HOME: its local data is that home's temporary one (`local_data_dir` there).
+    // The server runs with HALO_NOTES_HOME: its local data is that home's temporary one (`local_data_dir` there).
     let home = app.lib.canonicalize().unwrap_or_else(|_| app.lib.to_path_buf());
-    let local = std::env::temp_dir().join("quiet-md-local").join("homes").join(fdl_core::api::util::app_dirs::library_key(&home));
+    let local = std::env::temp_dir().join("halo-notes-local").join("homes").join(fdl_core::api::util::app_dirs::library_key(&home));
     let real = local.join("locks").join(format!("panel-test-{}.lock", std::process::id()));
-    let p = format!("/tmp/quiet-md/locks/{}", real.file_name().unwrap().to_string_lossy());
+    let p = format!("/tmp/halo-notes/locks/{}", real.file_name().unwrap().to_string_lossy());
     std::fs::write(app.lib.join("before.txt"), "x").unwrap();
     let r = post(&app, "/fs/lock", &[("c", &a), ("p", &p), ("since", &since.to_string())], b"");
     assert_eq!(r.status, 200);
@@ -364,5 +364,5 @@ fn reads_and_writes_tables() {
         assert_eq!(r.status, 200);
         assert!(r.headers["x-result"].parse::<usize>().unwrap() >= 1);
     }
-    assert_eq!(post(&app, "/table/save", &[("c", &a), ("p", "/quiet-settings/x.sqlite"), ("base", "*")], &body).status, 403, "read-only mount");
+    assert_eq!(post(&app, "/table/save", &[("c", &a), ("p", "/halo-settings/x.sqlite"), ("base", "*")], &body).status, 403, "read-only mount");
 }

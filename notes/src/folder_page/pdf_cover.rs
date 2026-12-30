@@ -115,7 +115,7 @@ pub(crate) fn fetch<T: 'static>(cx: &mut Context<T>) {
 }
 
 fn dir() -> PathBuf {
-    if cfg!(test) { return fdl_core::vfs::temp_dir().join("quiet-pdf-covers-test") }
+    if cfg!(test) { return fdl_core::vfs::temp_dir().join("halo-pdf-covers-test") }
     fdl_core::app_dirs::data_local().unwrap_or_else(fdl_core::vfs::temp_dir).join("halo-note").join("pdf-covers")
 }
 
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn the_first_pages_top_is_kept_and_drawn_again_when_the_file_changes() {
-        let d = std::env::temp_dir().join(format!("quiet-cover-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("halo-cover-{}", uuid::Uuid::new_v4()));
         let (kept, pdf) = (d.join("covers"), d.join("a.pdf"));
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(&pdf, page(600, 800)).unwrap();

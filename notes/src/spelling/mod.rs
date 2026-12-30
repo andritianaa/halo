@@ -195,7 +195,7 @@ fn read_words() -> (Words, Option<web_time::SystemTime>, web_time::Instant) {
 }
 
 fn with_words<T>(f: impl FnOnce(&Words) -> T) -> T {
-    // read on first use, and again when another Quiet (or the user) changed the file
+    // read on first use, and again when another Halo notes (or the user) changed the file
     let (stale, looked) = match &*WORDS.read().unwrap_or_else(|e| e.into_inner()) {
         None => (true, false),
         Some((_, m, at)) if at.elapsed() > std::time::Duration::from_secs(2) => (modified() != *m, true),
@@ -212,7 +212,7 @@ pub fn knows(word: &str) -> bool { with_words(|w| w.knows(word)) }
 pub fn words() -> Vec<String> { with_words(|w| w.sorted()) }
 
 fn edit_words(f: impl FnOnce(&mut Words) -> bool) -> anyhow::Result<bool> {
-    // from the file as it is now, so another Quiet's words are kept
+    // from the file as it is now, so another Halo notes's words are kept
     let (mut w, _, _) = read_words();
     if !f(&mut w) { return Ok(false) }
     let dir = crate::store::Store::settings_dir();

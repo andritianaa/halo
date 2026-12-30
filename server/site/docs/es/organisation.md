@@ -26,4 +26,4 @@ Puedes borrar el historial desde la misma página.
 
 ## Las suscripciones de IA
 
-Si usas Claude o Codex, Halo puede mostrar lo que te queda de tu suscripción. Conecta tu cuenta en Organización y después «Suscripciones de IA».
+Si tienes una suscripción a un asistente de IA, Halo puede mostrar lo que te queda de tu suscripción. Conecta tu cuenta en Organización y después «Suscripciones de IA».

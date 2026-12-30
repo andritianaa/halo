@@ -14,5 +14,5 @@ pub(crate) use drawer::drawer;
 
 pub(crate) const LIMIT: usize = 200;
 
-/// The folder's own files, not the library's bookkeeping under `.quiet/` (as `quiet log` without --all).
-pub(crate) fn mine(p: &str) -> bool { !p.starts_with(".quiet/") }
+/// The folder's own files, not the library's bookkeeping under `.halo/` (as `halo-note --cli log` without --all).
+pub(crate) fn mine(p: &str) -> bool { !p.starts_with(".halo/") }

@@ -32,13 +32,13 @@ try {
     $env:CARGO_PROFILE_DIST_STRIP = 'none'
     # Google sign-in's desktop client secret is built in (crates/core/src/remote/cloud/signin.rs); 0.2.2 shipped without it
     # and couldn't sign in. Required outside CI; checked in both exes.
-    $google = $env:QUIET_GOOGLE_DESKTOP_SECRET
-    if (!$google -and !$env:CI) { throw 'Set QUIET_GOOGLE_DESKTOP_SECRET (Google sign-in) before packaging a release' }
-    # quiet.exe is crates/cli-shim, which runs quiet_md.exe as the command line (src/main.rs `cli_args`).
-    & cargo build --profile dist --locked -p quiet_md -p quiet_cli_shim
+    $google = $env:HALO_NOTES_GOOGLE_DESKTOP_SECRET
+    if (!$google -and !$env:CI) { throw 'Set HALO_NOTES_GOOGLE_DESKTOP_SECRET (Google sign-in) before packaging a release' }
+    # halo-note-cli.exe is crates/cli-shim, which runs halo_notes.exe as the command line (src/main.rs `cli_args`).
+    & cargo build --profile dist --locked -p halo_notes -p halo_cli_shim
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
     if ($google) {
-        foreach ($exe in 'quiet_md.exe') {
+        foreach ($exe in 'halo_notes.exe') {
             # Every 8-byte piece, not the whole string: an x86_64 build may make it from 8-byte immediates.
             $bytes = [IO.File]::ReadAllBytes((Resolve-Path "target/dist/$exe")); $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
             for ($i = 0; $i -lt $google.Length; $i += 8) {
@@ -48,8 +48,8 @@ try {
     }
     $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
     New-Item -ItemType Directory -Force $stage | Out-Null
-    Copy-Item target/dist/quiet_md.exe $stage -Force
-    Copy-Item target/dist/quiet_shim.exe (Join-Path $stage 'quiet.exe') -Force
+    Copy-Item target/dist/halo_notes.exe $stage -Force
+    Copy-Item target/dist/halo_shim.exe (Join-Path $stage 'halo-note-cli.exe') -Force
     if (!$env:VCToolsRedistDir) { throw 'Run from a Visual Studio developer shell to locate the C++ runtime' }
     $runtime = Get-ChildItem (Join-Path $env:VCToolsRedistDir 'x64/Microsoft.VC*.CRT/vcruntime140.dll') | Select-Object -First 1
     if (!$runtime) { throw 'The redistributable x64 vcruntime140.dll was not found' }
@@ -60,7 +60,7 @@ try {
     $compilerArgs = @("/DAppVersion=$version", "/DAppSource=$stage", "/O$stage")
     if ($signed) {
         $signScript = Join-Path $PSScriptRoot 'sign-windows-file.ps1'
-        foreach ($exe in 'quiet_md.exe', 'quiet.exe') {
+        foreach ($exe in 'halo_notes.exe', 'halo-note-cli.exe') {
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $signScript -FilePath "$stage/$exe" -CertificateThumbprint $CertificateThumbprint -TimestampUrl $TimestampUrl -SignTool $SignTool
             if ($LASTEXITCODE -ne 0) { throw "Signing $exe failed" }
         }
@@ -69,11 +69,11 @@ try {
         $scriptPath = $signScript.Replace('$', '$$')
         $toolPath = $SignTool.Replace('$', '$$')
         $signCommand = '$q{0}$q -NoProfile -ExecutionPolicy Bypass -File $q{1}$q -CertificateThumbprint {2} -TimestampUrl $q{3}$q -SignTool $q{4}$q -FilePath $f' -f $ps, $scriptPath, $CertificateThumbprint, $TimestampUrl, $toolPath
-        $compilerArgs += @('/DSigned', "/Squietmd=$signCommand")
+        $compilerArgs += @('/DSigned', "/Shalonotes=$signCommand")
     }
-    & $Iscc @compilerArgs packaging/windows/quiet-md.iss
+    & $Iscc @compilerArgs packaging/windows/halo-notes.iss
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-    $name = "quiet-md-$version-windows-x64-setup.exe"
+    $name = "halo-notes-$version-windows-x64-setup.exe"
     $installer = Join-Path $stage $name
     if ($signed) {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $signScript -VerifyOnly -FilePath $installer -CertificateThumbprint $CertificateThumbprint -TimestampUrl $TimestampUrl -SignTool $SignTool
@@ -85,11 +85,11 @@ try {
     # The portable ZIP (#565): the same signed programs, run where they are unpacked; portable.txt keeps
     # settings, the folder list, logs and caches in a data folder beside them (crates/core/src/app_dirs.rs).
     # It doesn't update itself (update.rs: no uninstaller beside it); a newer ZIP unpacks over it.
-    $zipName = "quiet-md-$version-windows-x64-portable.zip"
+    $zipName = "halo-notes-$version-windows-x64-portable.zip"
     $zipStage = Join-Path $stage 'portable'
     New-Item -ItemType Directory -Force $zipStage | Out-Null
-    Copy-Item "$stage/quiet_md.exe", "$stage/quiet.exe", "$stage/vcruntime140.dll", "$stage/vcruntime140_1.dll", LICENSE, THIRD_PARTY.md $zipStage -Force
-    $marker = "Quiet keeps its settings, folder list, logs and caches in the data folder beside this file,`r`nnot in AppData. Delete this file to use AppData instead.`r`n"
+    Copy-Item "$stage/halo_notes.exe", "$stage/halo-note-cli.exe", "$stage/vcruntime140.dll", "$stage/vcruntime140_1.dll", LICENSE, THIRD_PARTY.md $zipStage -Force
+    $marker = "Halo notes keeps its settings, folder list, logs and caches in the data folder beside this file,`r`nnot in AppData. Delete this file to use AppData instead.`r`n"
     [System.IO.File]::WriteAllText((Join-Path $zipStage 'portable.txt'), $marker, [System.Text.Encoding]::ASCII)
     $zip = Join-Path $output $zipName
     Remove-Item $zip -Force -ErrorAction SilentlyContinue
@@ -103,7 +103,7 @@ try {
     $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     [System.IO.File]::WriteAllText("$zip.sha256", "$zipHash  $zipName`n", [System.Text.Encoding]::ASCII)
     # Debug symbols for the logged panic addresses; kept, not published.
-    Copy-Item target/dist/quiet_md.pdb (Join-Path $output "quiet-md-$version-windows-x64.pdb") -Force
+    Copy-Item target/dist/halo_notes.pdb (Join-Path $output "halo-notes-$version-windows-x64.pdb") -Force
     Write-Output "$mode installer: $(Join-Path $output $name)"
     Write-Output "$mode portable: $zip"
 } finally { Pop-Location }

@@ -1,4 +1,4 @@
-quiet.md #16: Windows clipboard: PNG for bitmaps, copied files as images
+Halo notes #16: Windows clipboard: PNG for bitmaps, copied files as images
 
 Upstream now reads text, one image (CF_DIB included) and copied files in one
 pass. On top of that: a bitmap tool may list CF_DIB before its PNG, so prefer
@@ -28,7 +28,7 @@ index f81b2f439943bb83081990ca5f34a1eacf1d2947..9322f16893973616d03bfa6c4f0adefd
          }
      }
  
-+    quiet_md_adjust(&mut entries);
++    halo_notes_adjust(&mut entries);
      if entries.is_empty() {
          log_unsupported_clipboard_formats();
          return None;
@@ -36,12 +36,12 @@ index f81b2f439943bb83081990ca5f34a1eacf1d2947..9322f16893973616d03bfa6c4f0adefd
      Some(ClipboardItem { entries })
  }
  
-+/// quiet.md: what the document can paste. A bitmap tool may list CF_DIB
++/// Halo notes: what the document can paste. A bitmap tool may list CF_DIB
 +/// before its PNG: take the PNG, or turn the bitmap into one (a document
 +/// stores it, and BMP files are large). Copied files that are all images
 +/// paste as those images; other copied files paste as their paths, one per
 +/// line, when there is no text.
-+fn quiet_md_adjust(entries: &mut Vec<ClipboardEntry>) {
++fn halo_notes_adjust(entries: &mut Vec<ClipboardEntry>) {
 +    let available = |f: u32| unsafe { IsClipboardFormatAvailable(f) }.is_ok();
 +    let image_ix = entries.iter().position(|e| matches!(e, ClipboardEntry::Image(_)));
 +    if let Some(ix) = image_ix
@@ -79,7 +79,7 @@ index f81b2f439943bb83081990ca5f34a1eacf1d2947..9322f16893973616d03bfa6c4f0adefd
 +    }
 +}
 +
-+/// quiet.md: a copied image file, read as the image it holds.
++/// Halo notes: a copied image file, read as the image it holds.
 +fn read_image_file(path: &std::path::Path) -> Option<ClipboardEntry> {
 +    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
 +    let format = match ext.as_str() {
@@ -96,7 +96,7 @@ index f81b2f439943bb83081990ca5f34a1eacf1d2947..9322f16893973616d03bfa6c4f0adefd
 +    Some(ClipboardEntry::Image(Image { format, bytes, id }))
 +}
 +
-+/// quiet.md: a device-independent bitmap as a BMP file. Only a 40-byte
++/// Halo notes: a device-independent bitmap as a BMP file. Only a 40-byte
 +/// BITMAPINFOHEADER keeps BI_BITFIELDS / BI_ALPHABITFIELDS masks after the
 +/// header; V4 and V5 headers hold them inside (upstream's
 +/// convert_dib_to_bmp adds 12 bytes for those too and shifts the picture).

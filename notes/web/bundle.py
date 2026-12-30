@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack a Quiet library folder into one .qmdb bundle for the web build.
+"""Pack a Halo notes library folder into one .qmdb bundle for the web build.
 
 A bundle is a run of [u32 LE path length][path][u32 LE data length][data], paths
 relative to the library and joined with '/'. src/web.rs unpacks it into memory.

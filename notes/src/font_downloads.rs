@@ -8,7 +8,7 @@
 //! Each file is fetched with `curl`, as updates are (`curl::curl_command`:
 //! HTTPS only, the system's proxy settings; on iOS, which can't run curl, the
 //! system's NSURLSession on the same terms: `url_session`), from
-//! `https://download.quiet.md/fonts/<name>`, a name that carries the file's
+//! `https://halo.araylab.com/fonts/<name>`, a name that carries the file's
 //! SHA-256, which the catalog (compiled in) holds in full: a file that
 //! differs is thrown away. tools/fonts/stage.py builds the files from their
 //! upstream releases and scripts/publish-downloads.sh uploads them before a
@@ -19,9 +19,9 @@
 //! is silent and tried again only when needed after a growing pause (`Gate`).
 //!
 //! `Changed` says a font arrived (or failed); `Tick` repaints progress while
-//! anything downloads. `QUIET_MD_FONT_URL` points at another folder (testing:
+//! anything downloads. `HALO_NOTES_FONT_URL` points at another folder (testing:
 //! http and any host allowed, and a compiled-in Xiaolai is ignored),
-//! `QUIET_MD_FONT_DIR` replaces the cache folder, `QUIET_MD_TRIAL_FONTS=1`
+//! `HALO_NOTES_FONT_DIR` replaces the cache folder, `HALO_NOTES_TRIAL_FONTS=1`
 //! lists the trial fonts (as preview builds do).
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -33,7 +33,7 @@ use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::Duration;
 use web_time::Instant;
 
-const BASE: &str = "https://download.quiet.md/fonts/";
+const BASE: &str = "https://halo.araylab.com/fonts/";
 /// Whether release builds list the fonts marked `trial` (being tried out
 /// before they are offered to everyone).
 pub const TRIAL_FONTS: bool = false;
@@ -98,12 +98,12 @@ pub fn by_family(family: &str) -> Option<&'static Entry> {
     catalog().iter().find(|e| e.family.eq_ignore_ascii_case(family))
 }
 
-/// Whether the trial fonts are listed: `TRIAL_FONTS`, `QUIET_MD_TRIAL_FONTS=1`,
-/// or a preview build (scripts/preview.sh's `Quiet.md Preview….app`).
+/// Whether the trial fonts are listed: `TRIAL_FONTS`, `HALO_NOTES_TRIAL_FONTS=1`,
+/// or a preview build (scripts/preview.sh's `Halo.md Preview….app`).
 pub fn trials_shown() -> bool {
     static T: OnceLock<bool> = OnceLock::new();
-    *T.get_or_init(|| TRIAL_FONTS || std::env::var("QUIET_MD_TRIAL_FONTS").is_ok_and(|v| v == "1")
-        || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("Quiet.md Preview")))
+    *T.get_or_init(|| TRIAL_FONTS || std::env::var("HALO_NOTES_TRIAL_FONTS").is_ok_and(|v| v == "1")
+        || std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("Halo.md Preview")))
 }
 
 /// The document fonts 设置 offers, in catalog order.
@@ -145,7 +145,7 @@ pub fn init(cx: &gpui::App) {
 
 fn override_url() -> Option<&'static str> {
     static U: OnceLock<Option<String>> = OnceLock::new();
-    U.get_or_init(|| std::env::var("QUIET_MD_FONT_URL").ok().filter(|u| !u.is_empty())).as_deref()
+    U.get_or_init(|| std::env::var("HALO_NOTES_FONT_URL").ok().filter(|u| !u.is_empty())).as_deref()
 }
 
 /// Xiaolai compiled in (`embed-xiaolai`), unless a test points elsewhere.
@@ -225,7 +225,7 @@ impl gpui::Global for Tick {}
 /// Get font `id`'s files unless they are here, on their way, or (`Fetch`) a
 /// recent attempt failed. Main thread only (elsewhere a no-op).
 pub fn want(id: &str, mode: Mode) {
-    // Nobody asked for Xiaolai, and halo-note goes to Quiet's servers only when asked: the system's
+    // Nobody asked for Xiaolai, and halo-note goes to Halo notes's servers only when asked: the system's
     // fonts draw it on Windows (a compiled-in copy aside, `embed-xiaolai`).
     if cfg!(target_os = "windows") && id == XIAOLAI { return; }
     if cfg!(target_family = "wasm") || fonts(id).is_some() || entry(id).is_none() { return; }
@@ -312,7 +312,7 @@ pub fn delete(id: &str) -> std::io::Result<()> {
 
 /// Where the verified files are kept.
 pub fn cache_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("QUIET_MD_FONT_DIR") { return PathBuf::from(d); }
+    if let Some(d) = std::env::var_os("HALO_NOTES_FONT_DIR") { return PathBuf::from(d); }
     fdl_core::app_dirs::data_local().unwrap_or_else(fdl_core::vfs::temp_dir).join("halo-note").join("fonts")
 }
 
@@ -452,7 +452,7 @@ mod tests {
 
     #[test]
     fn the_cache_is_used_while_it_verifies() {
-        let dir = fdl_core::vfs::TestDir::new("quiet-md-font-test");
+        let dir = fdl_core::vfs::TestDir::new("halo-notes-font-test");
         std::fs::create_dir_all(&dir).unwrap();
         let (f, path) = (xiaolai(), dir.join(&xiaolai().name));
         std::fs::write(&path, xiaolai_file()).unwrap();
@@ -486,7 +486,7 @@ mod tests {
     #[cfg(unix)]
     fn downloads_verify_before_they_are_kept() {
         use std::io::{Read, Write};
-        let dir = fdl_core::vfs::TestDir::new("quiet-md-font-dl");
+        let dir = fdl_core::vfs::TestDir::new("halo-notes-font-dl");
         std::fs::create_dir_all(&dir).unwrap();
         let serve = |body: Vec<u8>| {
             let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

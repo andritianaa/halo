@@ -10,23 +10,23 @@ if [ "$SIGNING_IDENTITY" != - ]; then
   [ -n "${NOTARY_PROFILE:-}" ] || [ -n "${NOTARY_KEY_ID:-}" ] || { echo "Set NOTARY_PROFILE to a notarytool keychain profile, or NOTARY_KEY_ID and NOTARY_ISSUER to notarize with an App Store Connect API key" >&2; exit 1; }
 fi
 # Notarize with a keychain profile, or with an App Store Connect API key (NOTARY_KEY_ID, NOTARY_ISSUER; the .p8 is
-# base64 in the keychain item NOTARY_KEYCHAIN_ITEM, default quiet-asc-api-key), written to a private temporary
+# base64 in the keychain item NOTARY_KEYCHAIN_ITEM, default halo-asc-api-key), written to a private temporary
 # folder for the one submit and removed straight after (12-11: a notarytool profile stopped staying in the keychain).
 notarize() {
   if [ -n "${NOTARY_PROFILE:-}" ]; then xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json; return; fi
   local d rc=0; d=$(mktemp -d); chmod 700 "$d"
-  (umask 077; security find-generic-password -s "${NOTARY_KEYCHAIN_ITEM:-quiet-asc-api-key}" -w | base64 -d > "$d/AuthKey_$NOTARY_KEY_ID.p8")
+  (umask 077; security find-generic-password -s "${NOTARY_KEYCHAIN_ITEM:-halo-asc-api-key}" -w | base64 -d > "$d/AuthKey_$NOTARY_KEY_ID.p8")
   xcrun notarytool submit "$1" --key "$d/AuthKey_$NOTARY_KEY_ID.p8" --key-id "$NOTARY_KEY_ID" --issuer "${NOTARY_ISSUER:?Set NOTARY_ISSUER}" --wait --output-format json || rc=$?
   rm -rf "$d"; return $rc
 }
 export MACOSX_DEPLOYMENT_TARGET=13.0
 # Google sign-in's desktop client secret is built in (crates/core/src/remote/cloud/signin.rs); a release without it
 # can't sign in (0.2.2). Taken from the maintainer's keychain when not given; CI's ad-hoc packages may go without.
-if [ -z "${QUIET_GOOGLE_DESKTOP_SECRET:-}" ]; then
-  QUIET_GOOGLE_DESKTOP_SECRET=$(security find-generic-password -s quiet-google-desktop-secret -w 2>/dev/null || true)
+if [ -z "${HALO_NOTES_GOOGLE_DESKTOP_SECRET:-}" ]; then
+  HALO_NOTES_GOOGLE_DESKTOP_SECRET=$(security find-generic-password -s halo-google-desktop-secret -w 2>/dev/null || true)
 fi
-if [ -n "$QUIET_GOOGLE_DESKTOP_SECRET" ]; then export QUIET_GOOGLE_DESKTOP_SECRET
-elif [ "$SIGNING_IDENTITY" != - ]; then echo "QUIET_GOOGLE_DESKTOP_SECRET is not set and not in the keychain (quiet-google-desktop-secret)" >&2; exit 1
+if [ -n "$HALO_NOTES_GOOGLE_DESKTOP_SECRET" ]; then export HALO_NOTES_GOOGLE_DESKTOP_SECRET
+elif [ "$SIGNING_IDENTITY" != - ]; then echo "HALO_NOTES_GOOGLE_DESKTOP_SECRET is not set and not in the keychain (halo-google-desktop-secret)" >&2; exit 1
 fi
 target=${MACOS_TARGET:-$(rustc -vV | sed -n 's/^host: //p')}
 case "$target" in
@@ -35,36 +35,36 @@ case "$target" in
   *) echo "Unsupported macOS target: $target" >&2; exit 1 ;;
 esac
 # The commit a crash report names (src/crash.rs), so its stack can be read against this source.
-export QUIET_COMMIT=$(git rev-parse HEAD)
+export HALO_NOTES_COMMIT=$(git rev-parse HEAD)
 # The dist profile (Cargo.toml): LTO, no symbols, line tables in a dSYM.
-binary="${CARGO_TARGET_DIR:-target}/dist/quiet_md"
+binary="${CARGO_TARGET_DIR:-target}/dist/halo_notes"
 if [ -n "${MACOS_TARGET:-}" ]; then
-  cargo build --profile dist --locked --target "$target" -p quiet_md
-  binary="${CARGO_TARGET_DIR:-target}/$target/dist/quiet_md"
+  cargo build --profile dist --locked --target "$target" -p halo_notes
+  binary="${CARGO_TARGET_DIR:-target}/$target/dist/halo_notes"
 else
-  cargo build --profile dist --locked -p quiet_md
+  cargo build --profile dist --locked -p halo_notes
 fi
 lipo "$binary" -verify_arch "$arch"
-if [ -n "${QUIET_GOOGLE_DESKTOP_SECRET:-}" ]; then
+if [ -n "${HALO_NOTES_GOOGLE_DESKTOP_SECRET:-}" ]; then
   # Every 8-byte piece, not the whole string: x86_64 may build it from 8-byte immediates (0.2.3's Intel build did).
-  s=$QUIET_GOOGLE_DESKTOP_SECRET; while [ -n "$s" ]; do /usr/bin/grep -qaF -- "${s:0:8}" "$binary" || { echo "$binary was built without the Google sign-in secret (stale build cache?)" >&2; exit 1; }; s=${s:8}; done
+  s=$HALO_NOTES_GOOGLE_DESKTOP_SECRET; while [ -n "$s" ]; do /usr/bin/grep -qaF -- "${s:0:8}" "$binary" || { echo "$binary was built without the Google sign-in secret (stale build cache?)" >&2; exit 1; }; s=${s:8}; done
 fi
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 out=$(mktemp -d "$PWD/dist-release.XXXXXX")
-app="$out/Quiet.app"
+app="$out/Halo notes.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/"
-# The `quiet` command line is the app's own binary started by that name (src/main.rs `cli_args`):
+# The `halo-note --cli` command line is the app's own binary started by that name (src/main.rs `cli_args`):
 # a relative link, so it survives the bundle being moved, and links made to it (设置 › Agent's
-# ~/.local/bin/quiet, Homebrew's) keep working.
-ln -s quiet_md "$app/Contents/MacOS/quiet"
-"$app/Contents/MacOS/quiet" --version | grep -q '^quiet ' || { echo "Contents/MacOS/quiet does not run as the command line" >&2; exit 1; }
+# ~/.local/bin/halo-note-cli, Homebrew's) keep working.
+ln -s halo_notes "$app/Contents/MacOS/halo-note-cli"
+"$app/Contents/MacOS/halo-note-cli" --version | grep -q '^halo-note-cli ' || { echo "Contents/MacOS/halo-note-cli does not run as the command line" >&2; exit 1; }
 # Kept beside the package, not in it: resolves the addresses a panic logs
 # (`atos -o <dSYM> -l <base> <addresses>`) and crash reports, matched by UUID.
-ditto -c -k --norsrc --noextattr --noqtn --keepParent "$binary.dSYM/" "$out/dSYM-quiet-md-$version-macos-$arch.zip"
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$binary.dSYM/" "$out/dSYM-halo-notes-$version-macos-$arch.zip"
 cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
-# No web build in the app (0.2.11–0.2.12 carried one, ~9 MB of the DMG): Quiet in an agent's side panel
-# fetches it once from download.quiet.md, published apart (scripts/publish-web-panel.sh, integrations/codex/PANEL.md).
+# No web build in the app (0.2.11–0.2.12 carried one, ~9 MB of the DMG): Halo notes in an agent's side panel
+# fetches it once from halo.araylab.com, published apart (scripts/publish-web-panel.sh, integrations/codex/PANEL.md).
 icons="$out/AppIcon.iconset"
 mkdir -p "$icons"
 for size in 16 32 128 256 512; do
@@ -77,21 +77,21 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Quiet</string>
-<key>CFBundleDisplayName</key><string>Quiet</string>
-<key>CFBundleIdentifier</key><string>com.s1dashu.quietmd</string>
-<key>CFBundleExecutable</key><string>quiet_md</string>
+<key>CFBundleName</key><string>Halo notes</string>
+<key>CFBundleDisplayName</key><string>Halo notes</string>
+<key>CFBundleIdentifier</key><string>com.araylab.halonotes</string>
+<key>CFBundleExecutable</key><string>halo_notes</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundleVersion</key><string>$version</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDocumentsFolderUsageDescription</key><string>Quiet 将笔记保存在文稿中的 Quiet Notes 文件夹。</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Halo notes 将笔记保存在文稿中的 Halo notes 文件夹。</string>
 $(cat packaging/macos/file-types.xml)
 <key>CFBundleURLTypes</key><array><dict>
-    <key>CFBundleURLName</key><string>com.s1dashu.quietmd.open</string>
-    <key>CFBundleURLSchemes</key><array><string>quietmd</string></array>
+    <key>CFBundleURLName</key><string>com.araylab.halonotes.open</string>
+    <key>CFBundleURLSchemes</key><array><string>halonotes</string></array>
   </dict></array>
 </dict></plist>
 PLIST
@@ -120,13 +120,13 @@ PYTHON
   xcrun stapler validate "$app"
   spctl --assess --type execute --verbose=2 "$app"
 fi
-archive="$out/quiet-md-$version-macos-$arch$suffix.zip"
+archive="$out/halo-notes-$version-macos-$arch$suffix.zip"
 # No extended attributes: ditto stores them as `._*` entries, which unzip and
 # other tools unpack as real files inside the bundle, breaking its signature
-# ("damaged and can't be opened", #407). The bundle goes in as quiet.md.app, its name
+# ("damaged and can't be opened", #407). The bundle goes in as Halo notes.app, its name
 # before 0.2.1: the updater of 0.2.0 and earlier looks for it (the signature does not
-# cover the folder's name); later updaters take either and install Quiet.app.
-legacy="$out/zip-root/quiet.md.app"
+# cover the folder's name); later updaters take either and install Halo notes.app.
+legacy="$out/zip-root/Halo notes.app"
 mkdir "$out/zip-root"
 ditto --norsrc --noextattr --noqtn "$app" "$legacy"
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$legacy" "$archive"
@@ -136,7 +136,7 @@ if unzip -l "$archive" | grep '/\._' >/dev/null; then echo "AppleDouble entries 
 # The download people install from: the same stapled .app beside an /Applications link to drag it onto,
 # in a laid-out window (make-dmg.sh), about a fifth smaller than the zip.
 # The zip above stays the in-app updater's package (latest/update-*.json); both hold the same bundle.
-dmg="$out/quiet-md-$version-macos-$arch$suffix.dmg"
+dmg="$out/halo-notes-$version-macos-$arch$suffix.dmg"
 SIGNING_IDENTITY="$SIGNING_IDENTITY" scripts/make-dmg.sh "$app" "$dmg"
 if [ "$SIGNING_IDENTITY" = - ]; then
   codesign --force --sign - "$dmg"
@@ -160,7 +160,7 @@ hdiutil verify -quiet "$dmg"
 mount=$(mktemp -d)
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$dmg"
 check=0
-codesign --verify --deep --strict "$mount/Quiet.app" && [ -L "$mount/Applications" ] || check=1
+codesign --verify --deep --strict "$mount/Halo notes.app" && [ -L "$mount/Applications" ] || check=1
 hdiutil detach -quiet "$mount"; rmdir "$mount"
 [ $check = 0 ] || { echo "$dmg: the app inside does not verify" >&2; exit 1; }
 (cd "$out" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
@@ -169,6 +169,6 @@ hdiutil detach -quiet "$mount"; rmdir "$mount"
 if [ "$SIGNING_IDENTITY" != - ] && [ "${SKIP_SYMBOLS:-0}" != 1 ]; then
   # Not $(case …) inline: macOS's bash 3.2 reads the pattern's ) as the substitution's end (0.2.11's first build).
   symbols_arch=$arch; [ "$arch" = arm64 ] && symbols_arch=aarch64
-  scripts/upload-symbols.sh "$version" "macos-$symbols_arch" "$out/dSYM-quiet-md-$version-macos-$arch.zip"
+  scripts/upload-symbols.sh "$version" "macos-$symbols_arch" "$out/dSYM-halo-notes-$version-macos-$arch.zip"
 fi
-printf 'Release artifacts: %s (download), %s (in-app update)\nDebug symbols (keep, do not publish): %s\n' "$dmg" "$archive" "$out/dSYM-quiet-md-$version-macos-$arch.zip"
+printf 'Release artifacts: %s (download), %s (in-app update)\nDebug symbols (keep, do not publish): %s\n' "$dmg" "$archive" "$out/dSYM-halo-notes-$version-macos-$arch.zip"

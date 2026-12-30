@@ -1,5 +1,5 @@
 use super::{Action, Choice, Flag, GlassField, Result, Slider, TEXT, Ui};
-use crate::settings_glass::FIELDS;
+use crate::settings_glass::{FIELDS, LOOK};
 use crate::settings_view::CONTENT_END;
 
 pub(super) const GPU_REFRACTION: Flag = Flag {
@@ -49,7 +49,10 @@ impl Ui<'_> {
             Vec::new()
         };
 
-        let gpu_y = tree + 146.0 + lines_height(&advanced, 14.32)?;
+        let (look, fine) = FIELDS.split_at(LOOK);
+        let look_y = tree + 112.0;
+        let below = tree + f64::from(u32::try_from(look.len())?) * 98.0;
+        let gpu_y = below + 146.0 + lines_height(&advanced, 14.32)?;
         let ultimate_y = gpu_y + 74.0 + lines_height(&gpu, 18.0)?;
         let warning_y = ultimate_y + 28.0 + lines_height(&ultimate, 18.0)?;
         let extra_height = if extra.is_empty() {
@@ -59,7 +62,7 @@ impl Ui<'_> {
         };
         let sliders = warning_y + 28.0 + extra_height;
         // The bevel row has four DIP less bottom margin than the other rows.
-        let last = sliders + f64::from(u32::try_from(FIELDS.len() - 1)?) * 98.0 - 4.0;
+        let last = sliders + f64::from(u32::try_from(fine.len() - 1)?) * 98.0 - 4.0;
         let height = last + 111.0 - top;
         self.card(top, height);
         self.skins(top)?;
@@ -74,13 +77,14 @@ impl Ui<'_> {
             TEXT,
         )?;
         self.combo([282.0, tree + 40.0, width, 44.0], Choice::GlassPreset)?;
-        let mut y = tree + 113.2;
+        self.glass_sliders(look, look_y, tree + 22.0)?;
+        let mut y = below + 113.2;
         for line in &advanced {
             self.canvas
                 .menu_text(line, (284.0, y, width - 4.0), (12.0, [224, 163, 48]))?;
             y += 14.32;
         }
-        self.branch(282.0, gpu_y - 1.0, gpu_y - tree - 23.0);
+        self.branch(282.0, gpu_y - 1.0, gpu_y - 1.0 - (look_y + 108.0));
         self.flag("settings.gpuRefraction", 282.0, gpu_y, GPU_REFRACTION)?;
         self.render_lines(&gpu, (282.0, gpu_y + 34.0), 12.0, 18.0)?;
         self.branch(282.0, ultimate_y - 1.0, ultimate_y - gpu_y);
@@ -92,7 +96,7 @@ impl Ui<'_> {
                 .left(line, (282.0, y, width), (11.5, [224, 163, 48]))?;
             y += 13.72;
         }
-        self.glass_sliders(sliders, ultimate_y - 1.0)?;
+        self.glass_sliders(fine, sliders, ultimate_y - 1.0)?;
         Ok(height + 16.0)
     }
 
@@ -118,8 +122,13 @@ impl Ui<'_> {
         Ok(())
     }
 
-    fn glass_sliders(&mut self, mut y: f64, mut previous: f64) -> Result<()> {
-        for field in FIELDS {
+    fn glass_sliders(
+        &mut self,
+        fields: &[GlassField],
+        mut y: f64,
+        mut previous: f64,
+    ) -> Result<()> {
+        for &field in fields {
             if y > CONTENT_END + 98.0 {
                 break;
             }

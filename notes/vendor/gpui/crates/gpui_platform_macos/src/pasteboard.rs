@@ -89,7 +89,7 @@ impl Pasteboard {
                         entries.push(string_item);
                     }
 
-                    // quiet.md: WeChat also supplies the bitmap when its
+                    // Halo notes: WeChat also supplies the bitmap when its
                     // temporary file is outside the receiving app's access.
                     if single_file {
                         self.append_image(&mut entries);
@@ -98,7 +98,7 @@ impl Pasteboard {
                 }
             }
 
-            // quiet.md: screenshot tools can supply both an image and a text
+            // Halo notes: screenshot tools can supply both an image and a text
             // fallback. Keep both, so the receiving view can choose: a plain
             // string, then one image representation (the most likely format
             // first: PNG before TIFF).
@@ -125,7 +125,7 @@ impl Pasteboard {
 
         let types = self.inner.types()?;
         if types.containsObject(ut_type.inner()) {
-            // quiet.md: an empty image representation is skipped.
+            // Halo notes: an empty image representation is skipped.
             self.data_for_type(ut_type.inner()).filter(|bytes| !bytes.is_empty()).map(|bytes| {
                 let id = hash(&bytes);
 
@@ -182,7 +182,7 @@ impl Pasteboard {
             [ClipboardEntry::Image(image)] => {
                 self.write_image(image);
             }
-            // quiet.md: a copy that is a picture: the text flavors, and the picture itself for the
+            // Halo notes: a copy that is a picture: the text flavors, and the picture itself for the
             // apps that paste only images (chat inputs, Finder).
             [ClipboardEntry::String(string), ClipboardEntry::Image(image)] => {
                 self.write_plaintext(string);
@@ -240,7 +240,7 @@ impl Pasteboard {
                     .setData_forType(Some(&metadata_bytes), &self.metadata_type);
             }
 
-            // quiet.md: the HTML flavor, for apps that paste formatting.
+            // Halo notes: the HTML flavor, for apps that paste formatting.
             if let Some(html) = string.html.as_ref() {
                 let html_bytes = NSData::with_bytes(html.as_bytes());
                 self.inner
@@ -336,7 +336,7 @@ mod tests {
 
     use super::*;
 
-    // quiet.md: a private pasteboard, never the user's clipboard.
+    // Halo notes: a private pasteboard, never the user's clipboard.
     fn add_image(pasteboard: &Pasteboard, image: &Image) {
         let bytes = NSData::with_bytes(&image.bytes);
         pasteboard.inner.setData_forType(Some(&bytes), UTType::from(image.format).inner());

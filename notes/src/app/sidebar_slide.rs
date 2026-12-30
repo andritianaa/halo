@@ -39,7 +39,7 @@ impl Workspace {
     /// Sidebar width for the current window: the dragged width, kept between
     /// 268 and min(800, window − 540).
     /// The web client keeps a picture of the sidebar for the next visit's first moment (web/boot.js
-    /// `quietSnap`): what it shows, hashed, and whether it is at rest now (nothing open or moving,
+    /// `haloSnap`): what it shows, hashed, and whether it is at rest now (nothing open or moving,
     /// the pointer elsewhere), so a picture is only taken of the sidebar as the next visit opens it.
     #[cfg(target_family = "wasm")]
     pub(crate) fn note_snap(&self, window: &Window, cx: &App) {

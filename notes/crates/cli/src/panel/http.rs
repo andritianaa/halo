@@ -50,11 +50,11 @@ fn decode(s: &str) -> String {
 }
 
 /// Whether a page at `origin` may call: an MCP Apps host's sandbox (Codex's `https://*.oaiusercontent.com`,
-/// Claude's `https://*.claudemcpcontent.com`), this server, `QUIET_PANEL_ORIGINS`.
+/// Claude's `https://*.claudemcpcontent.com`), this server, `HALO_NOTES_PANEL_ORIGINS`.
 pub fn allowed(origin: &str, own: &str) -> bool {
     let sandbox = origin.strip_prefix("https://").is_some_and(|h| !h.contains(['/', '@', ':'])
         && [".oaiusercontent.com", ".claudemcpcontent.com"].iter().any(|d| h.ends_with(d) && h.len() > d.len()));
-    sandbox || origin == own || std::env::var("QUIET_PANEL_ORIGINS").is_ok_and(|l| l.split(',').any(|o| { let o = o.trim(); !o.is_empty() && o == origin }))
+    sandbox || origin == own || std::env::var("HALO_NOTES_PANEL_ORIGINS").is_ok_and(|l| l.split(',').any(|o| { let o = o.trim(); !o.is_empty() && o == origin }))
 }
 
 pub fn serve(listener: TcpListener, panel: Arc<Panel>) {
@@ -101,7 +101,7 @@ fn connection(conn: TcpStream, panel: &Panel) -> std::io::Result<()> {
     conn.set_read_timeout(Some(Duration::from_secs(120)))?;
     let mut w = conn.try_clone()?;
     let mut r = BufReader::new(conn);
-    let trace = std::env::var_os("QUIET_PANEL_TRACE").is_some();
+    let trace = std::env::var_os("HALO_NOTES_PANEL_TRACE").is_some();
     while let Some(req) = read_req(&mut r)? {
         let t = std::time::Instant::now();
         let ok_origin = req.origin.as_deref().is_none_or(|o| allowed(o, &panel.origin));
@@ -118,7 +118,7 @@ fn connection(conn: TcpStream, panel: &Panel) -> std::io::Result<()> {
         w.write_all(head.as_bytes())?;
         w.write_all(&rep.body)?;
         w.flush()?;
-        // `QUIET_PANEL_TRACE=1`: each request, its answer and how long it took, on stderr.
+        // `HALO_NOTES_PANEL_TRACE=1`: each request, its answer and how long it took, on stderr.
         if trace { eprintln!("[panel] {} {} {} {} B {:.1} ms", req.method, req.path, rep.status, rep.body.len(), t.elapsed().as_secs_f64() * 1e3); }
         if req.close { break; }
     }

@@ -1,18 +1,17 @@
-# Quiet's PDF kernel: open, page sizes, rendering by region and scale, text with positions, outline,
+# Halo notes's PDF kernel: open, page sizes, rendering by region and scale, text with positions, outline,
 # links, existing annotations, and a worker process that bounds what a hostile
 # file can cost. No GPUI: callers see only this crate's own types, so the engine underneath can change.
 # Engine: hayro (interpret and syntax, MIT/Apache-2.0); its CPU renderer is ported into `raster/`.
 [package]
-name = "quiet_pdf"
+name = "halo_pdf"
 version = "0.1.0"
 edition = "2024"
-description = "Quiet's PDF kernel: rendering, text, outline, links and annotations on hayro"
+description = "Halo notes's PDF kernel: rendering, text, outline, links and annotations on hayro"
 license = "MIT"
-authors = ["s1dashu"]
 publish = false
 
 [[bin]]
-name = "quiet-pdf-worker"
+name = "halo-pdf-worker"
 path = "src/bin/worker.rs"
 
 [dependencies]

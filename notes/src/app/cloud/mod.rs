@@ -95,7 +95,7 @@ fn answer_in(front: crate::app::Win, all: Vec<crate::app::Win>, ask: Ask, cx: &m
 fn open_file(w: &mut Workspace, key: &str, path: &str, window: &mut Window, cx: &mut Context<Workspace>) {
     let Some((_, dir)) = w.store.top_keys_dirs().into_iter().find(|(k, _)| k == key) else { return };
     let p = dir.join(path);
-    // a file under a top-level folder that is inside another one (Quiet Notes and Quiet Notes/Han Meimei) has
+    // a file under a top-level folder that is inside another one (Halo notes and Halo notes/Han Meimei) has
     // a row in each: the one of `key`'s, where its records and bars are
     let ids: Vec<String> = w.entries.iter().map(|e| e.id.clone()).filter(|id| w.store.file_path(id).is_some_and(|f| f == p)).collect();
     let id = ids.iter().find(|id| w.store.top_of(id).as_deref() == Some(key)).or(ids.first()).cloned();

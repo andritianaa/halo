@@ -16,7 +16,7 @@ use crate::editor_theme::Theme;
 use crate::l10n::{text, tr};
 use fdl_core::text_file::{self, Base, Format, ReadError, SaveError};
 use gpui::{prelude::FluentBuilder, *};
-use quiet_highlight::Grammar;
+use halo_highlight::Grammar;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -73,7 +73,7 @@ pub(crate) fn look() -> CodeLook {
     CodeLook { font: crate::editor_theme::mono_font().into(), size: crate::themes::doc_len(st.num("pre.size")), line: crate::themes::doc_len(st.num("pre.line")), ink: Theme::text_code(), faint: Theme::text_placeholder(), selection: crate::theme::Theme::selection(), colors: crate::highlight::class_color }
 }
 
-fn grammar_of(path: &Path, text: &str) -> Option<&'static str> { quiet_highlight::language(&path.file_name()?.to_string_lossy(), text.lines().next().unwrap_or("")) }
+fn grammar_of(path: &Path, text: &str) -> Option<&'static str> { halo_highlight::language(&path.file_name()?.to_string_lossy(), text.lines().next().unwrap_or("")) }
 
 impl Editor {
     /// A code file: its editor over the whole pane, in place of the document that stands for it.

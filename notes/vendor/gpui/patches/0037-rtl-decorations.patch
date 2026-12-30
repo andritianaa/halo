@@ -12,7 +12,7 @@ index 42fca255a804ab1136864f8cb22d697ba49d90ee..e96094fc964faf983a8dc8e7457c2c1d
          let mut decoration_runs = decoration_runs.iter();
          let mut wraps = wrap_boundaries.iter().peekable();
          let mut run_end = 0;
-+        // quiet.md: start of the current decoration run (see below).
++        // Halo notes: start of the current decoration run (see below).
 +        let mut run_start = 0;
          let mut color = black();
          let mut current_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> = None;
@@ -21,7 +21,7 @@ index 42fca255a804ab1136864f8cb22d697ba49d90ee..e96094fc964faf983a8dc8e7457c2c1d
                  let mut finished_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> =
                      None;
                  let mut finished_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
-+                // quiet.md: right-to-left glyphs come in visual order, so their
++                // Halo notes: right-to-left glyphs come in visual order, so their
 +                // byte indices run backwards: look the run up again from the start.
 +                if glyph.index < run_start {
 +                    decoration_runs = all_decoration_runs.iter();
@@ -54,7 +54,7 @@ index 42fca255a804ab1136864f8cb22d697ba49d90ee..e96094fc964faf983a8dc8e7457c2c1d
                  }
  
                  let mut finished_background: Option<(Point<Pixels>, Hsla)> = None;
-+                // quiet.md: as in `paint_line`, for right-to-left glyphs.
++                // Halo notes: as in `paint_line`, for right-to-left glyphs.
 +                if glyph.index < run_start {
 +                    decoration_runs = all_decoration_runs.iter();
 +                    run_end = 0;

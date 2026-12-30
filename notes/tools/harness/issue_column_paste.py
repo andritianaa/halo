@@ -9,8 +9,8 @@ out = Path(os.environ['SHOTS_DIR']).resolve()
 out.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as tmp:
     src = Path(tmp)/'source'
-    (src/'.quiet').mkdir(parents=True)
-    (src/'.quiet/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
+    (src/'.halo').mkdir(parents=True)
+    (src/'.halo/preferences.json').write_text(json.dumps(dict(language='zh', appearance='light', opaque_window=True,
         auto_update=False, quick_hotkey=False, seen_version='9.9.9', always_show_tabs=True)))
     rows = [['城市','车次']]+[['',f'G{n}'] for n in range(1,6)]+[['上海','G70']]
     data = Path(tmp)/'stations.txt'

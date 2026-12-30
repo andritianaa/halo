@@ -7,7 +7,7 @@ use gpui::{App, AsyncApp, Entity};
 use std::{cell::{Cell, RefCell}, rc::Rc, time::Duration};
 
 /// The looks' state, kept when `reminders::look_again` starts them over: when they last looked, and
-/// what is still to come as the windows last showed it (with every window closed, Quiet left in the
+/// what is still to come as the windows last showed it (with every window closed, Halo notes left in the
 /// tray or after ⌘W on a Mac, nothing else says what falls due).
 struct Looks { last: Rc<Cell<i64>>, ahead: Rc<RefCell<Vec<Due>>>, task: Option<gpui::Task<()>> }
 impl gpui::Global for Looks {}

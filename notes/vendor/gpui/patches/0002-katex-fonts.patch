@@ -1,4 +1,4 @@
-quiet.md #3: load KaTeX symbol fonts without an "m" glyph
+Halo notes #3: load KaTeX symbol fonts without an "m" glyph
 
 KaTeX's symbol faces (Size1-4, AMS, Caligraphic, Script) have no lowercase
 letters and were refused by the "has an m" check, so formulas fell back to
@@ -12,7 +12,7 @@ index f29201574e1dba76533572b9cc484f87c7e308ef..53393ce8a7f9f6e2e8770bcd27b24f54
                  // but we need to be able to load it for rendering Windows icons in
                  // the Storybook (on macOS).
                  let is_segoe_fluent_icons = font.full_name() == "Segoe Fluent Icons";
-+                // quiet.md: KaTeX's symbol faces (Size1-4, AMS, Caligraphic,
++                // Halo notes: KaTeX's symbol faces (Size1-4, AMS, Caligraphic,
 +                // Script) have no lowercase letters.
 +                let is_katex = font.full_name().starts_with("KaTeX_");
  

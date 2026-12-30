@@ -26,7 +26,7 @@ import tempfile
 from PIL import Image
 
 here = Path(__file__).resolve().parent
-work = Path(tempfile.mkdtemp(prefix="quiet-tab-overflow-"))
+work = Path(tempfile.mkdtemp(prefix="halo-tab-overflow-"))
 PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False})
 W, H = 1200, 760
 TALL = 1500  # all 36 rows in the sidebar
@@ -36,22 +36,22 @@ PROBE = "hoverrow __rows__"
 def run(name, names, script, probe=True, h=H):
     out = work / name
     lib = out / "lib"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(PREFS)
+    (lib / ".halo").mkdir(parents=True)
+    (lib / ".halo" / "preferences.json").write_text(PREFS)
     (lib / "Project").mkdir()
     for t in names:
         (lib / "Project" / f"{t}.xml").write_text(f"<title>{t}</title>\n<p>{t} text</p>\n")
     (out / "home").mkdir()
     place = f"place {os.environ['PLACE']}\n" if os.environ.get("PLACE") else ""
     (out / "s.txt").write_text(place + f"resize {W} {h}\nwait 300\nmove 700 500\nwait 2500\nrow Project\nwait 1500\n" + script + "\n" + (PROBE if probe else "quit") + "\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": str(out / "home"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "halo_notes")
+    env = {"HOME": str(out / "home"), "HALO_NOTES_HOME": str(lib), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1"}
     if name == "drag": env["FDL_ANIMATE"] = "1"  # the dropped row lands
     if "TMPDIR" in os.environ: env["TMPDIR"] = os.environ["TMPDIR"]
     code = subprocess.run(binary, env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=300).returncode
     log = (out / "log").read_text(errors="replace")
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "halo_notes"], capture_output=True, text=True).stdout
     assert str(lib) not in left, f"still running: {left}"
     if not probe:
         assert code == 0, f"exit {code}: {log[-800:]}"

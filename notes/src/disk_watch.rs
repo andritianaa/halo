@@ -326,7 +326,7 @@ mod tests {
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn a_write_under_a_followed_folder_wakes_the_waiter() {
-        let root = fdl_core::vfs::TestDir::new("quiet-watch");
+        let root = fdl_core::vfs::TestDir::new("halo-watch");
         let (inside, outside) = (root.join("in/sub"), root.join("out"));
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
@@ -349,10 +349,10 @@ mod tests {
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn a_followed_folder_let_go_can_be_renamed() {
-        let root = fdl_core::vfs::TestDir::new("quiet-watch");
-        std::fs::create_dir_all(root.join("top/.quiet")).unwrap();
+        let root = fdl_core::vfs::TestDir::new("halo-watch");
+        std::fs::create_dir_all(root.join("top/.halo")).unwrap();
         let mut w = Watch::default();
-        let targets = |top: &str| vec![Target { path: root.join(top), deep: true }, Target { path: root.join(top).join(".quiet"), deep: false }];
+        let targets = |top: &str| vec![Target { path: root.join(top), deep: true }, Target { path: root.join(top).join(".halo"), deep: false }];
         w.follow(targets("top"));
         drop_under(&root.join("top"));
         assert!(w.held.borrow().os.is_none());
@@ -371,7 +371,7 @@ mod tests {
     #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn a_failed_move_after_let_go_is_followed_again() {
-        let root = fdl_core::vfs::TestDir::new("quiet-watch");
+        let root = fdl_core::vfs::TestDir::new("halo-watch");
         std::fs::create_dir_all(root.join("top")).unwrap();
         std::fs::create_dir_all(root.join("taken")).unwrap();
         std::fs::write(root.join("taken/x.md"), "x").unwrap();

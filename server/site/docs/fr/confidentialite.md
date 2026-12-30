@@ -33,7 +33,7 @@ La liste complète, service par service, est [avec le code](https://github.com/a
 
 ## Halo notes
 
-Halo notes marche sans connexion et sans compte. Il va en ligne si une note montre une image du web, si vous choisissez une police à télécharger ou si vous ouvrez un lien. Sa synchronisation est éteinte au départ. Si vous l’activez, vos notes passent par un service extérieur (api.quiet.md) que nous ne gérons pas, ou par votre propre serveur.
+Halo notes marche sans connexion et sans compte. Il va en ligne si une note montre une image du web, si vous choisissez une police à télécharger ou si vous ouvrez un lien.
 
 ## Ce site
 
