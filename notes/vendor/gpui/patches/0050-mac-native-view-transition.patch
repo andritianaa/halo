@@ -1,0 +1,20 @@
+Update native view placement and clipping during transactional sidebar draws on macOS.
+
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index f164cb8a3e65c24b9f6d1ff63b88daac2f4c2f0b..97ab710ffb1236a4955e841d6e16b6f9ce21c788 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -2304,8 +2304,11 @@ impl PlatformWindow for MacWindow {
+         let mut this = self.0.lock();
+         let was = this.renderer.presents_with_transaction();
+         this.renderer.set_presents_with_transaction(true);
+-        this.renderer.draw(scene);
+-        this.renderer.set_presents_with_transaction(was);
++        // A sidebar transition moves embedded views too. Use the normal placement,
++        // clipping and focus path while presenting the Metal layer in the transaction.
++        drop(this);
++        self.draw(scene);
++        self.0.lock().renderer.set_presents_with_transaction(was);
+     }
+
+     // GPUI calls this without waking the frame waker when a window only needs

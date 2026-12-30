@@ -1,0 +1,22 @@
+# Colours for the code editor: which grammar a file name opens, and its lines tokenised one at a time, again only
+# from an edit to where the state comes back to what it was. No GPUI, nothing of the engine (irosashi, a port of
+# vscode-textmate) in the API, so it can be replaced. The grammars are ours to pick: languages.txt, fetch.py.
+[package]
+name = "quiet_highlight"
+version = "0.1.0"
+edition = "2024"
+description = "Quiet's code highlighting: TextMate grammars, line by line"
+license = "MIT"
+authors = ["s1dashu"]
+publish = false
+
+[dependencies]
+# without its own 250 grammars and 60 themes (some GPL): ours are in grammars/, packed by build.rs
+irosashi = { version = "=0.5.0", default-features = false }
+miniz_oxide = "0.9"
+
+[build-dependencies]
+miniz_oxide = "0.9"
+
+[lints]
+workspace = true

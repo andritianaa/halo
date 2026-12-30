@@ -1,0 +1,55 @@
+menu: L’encoche
+title: Utiliser l’encoche
+lead: L’encoche reste petite tant que vous n’en avez pas besoin. Passez la souris dessus, elle s’ouvre.
+
+## Ouvrir et fermer
+
+| Geste | Effet |
+| Passer la souris | L’encoche s’ouvre (réglable) |
+| Cliquer | Ouvrir ou fermer |
+| Clic du milieu | Lecture ou pause |
+| Molette vers le bas | Ouvrir le bac à fichiers |
+| Molette vers le haut | Revenir à la musique |
+| Glisser à gauche ou à droite | Changer de morceau |
+| Glisser vers le bas | Ouvrir le bac à fichiers |
+
+Les gestes et l’ouverture au survol se règlent dans Encoche, puis Comportement.
+
+## Choisir sa position
+
+Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les douze places : trois en haut, trois en bas, trois de chaque côté. Cliquez sur celle que vous voulez, puis sur Enregistrer.
+
+- En haut et en bas, l’encoche est couchée.
+- Sur les côtés, l’encoche fermée se tient debout. Elle s’allonge quand vous l’ouvrez.
+- En bas, elle se pose au-dessus de la barre des tâches.
+
+![La page Apparence, avec le choix de la position tout en haut](/static/img/app-n-appearance.webp)
+
+### La poser n’importe où
+
+Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis tirez une zone vide de l’encoche. Choisir une des douze places annule ce déplacement.
+
+## Choisir les icônes du haut
+
+La barre de l’encoche montre huit icônes au plus. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
+
+La musique reste toujours. Une fois à huit, éteignez une icône pour en ajouter une autre.
+
+## Changer son apparence
+
+- **Couleur et contour** : choisissez une pastille ou tapez un code comme #1F9D6B.
+- **Taille** : largeur, hauteur, arrondi et opacité ont chacun leur curseur.
+- **Îlot flottant** : l’option « Dynamic Island » détache l’encoche du bord.
+- **Verre liquide** : le thème Liquid Glass laisse voir ce qu’il y a derrière. Sur les côtés et en bas, il flotte toujours, et reste couché.
+
+## La laisser disparaître
+
+Dans Comportement, « Masquer auto si inactif » la cache après un moment, et « Rester derrière les autres fenêtres » la laisse sous vos applications. Approchez la souris de sa place pour la faire revenir.
+
+[[Ctrl+Alt+Shift+I]] active le mode invisible : les captures et les partages d’écran ne montrent plus l’encoche. Le même raccourci l’arrête.
+
+## Se passer de l’encoche
+
+Dans Comportement, éteignez « Afficher l’encoche ». Elle disparaît de l’écran, mais Halo continue de tourner : son icône reste près de l’horloge de Windows, et tous les raccourcis marchent.
+
+Cliquez sur cette icône pour ouvrir les réglages et configurer vos outils. Le même interrupteur fait revenir l’encoche.

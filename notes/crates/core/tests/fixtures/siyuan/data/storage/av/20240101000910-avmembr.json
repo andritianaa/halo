@@ -1,0 +1,205 @@
+{
+	"spec": 1,
+	"id": "20240101000910-avmembr",
+	"name": "成员",
+	"viewID": "v-m-t",
+	"keyValues": [
+		{
+			"key": {
+				"id": "k-m-name",
+				"name": "姓名",
+				"type": "block",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "x1",
+					"keyID": "k-m-name",
+					"blockID": "m1",
+					"type": "block",
+					"block": {
+						"content": "张三"
+					},
+					"isDetached": true
+				},
+				{
+					"id": "x2",
+					"keyID": "k-m-name",
+					"blockID": "m2",
+					"type": "block",
+					"block": {
+						"content": "李四"
+					},
+					"isDetached": true
+				},
+				{
+					"id": "x3",
+					"keyID": "k-m-name",
+					"blockID": "m3",
+					"type": "block",
+					"block": {
+						"content": "王五"
+					},
+					"isDetached": true
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-m-hours",
+				"name": "工时",
+				"type": "number",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "y1",
+					"keyID": "k-m-hours",
+					"blockID": "m1",
+					"type": "number",
+					"number": {
+						"content": 12,
+						"isNotEmpty": true
+					}
+				},
+				{
+					"id": "y2",
+					"keyID": "k-m-hours",
+					"blockID": "m2",
+					"type": "number",
+					"number": {
+						"content": 30.5,
+						"isNotEmpty": true
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-m-projects",
+				"name": "参与项目",
+				"type": "relation",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"relation": {
+					"avID": "20240101000900-avprojs",
+					"isTwoWay": true,
+					"backKeyID": "k-p-owner"
+				}
+			},
+			"values": [
+				{
+					"id": "z1",
+					"keyID": "k-m-projects",
+					"blockID": "m1",
+					"type": "relation",
+					"relation": {
+						"blockIDs": [
+							"p1"
+						]
+					}
+				},
+				{
+					"id": "z2",
+					"keyID": "k-m-projects",
+					"blockID": "m2",
+					"type": "relation",
+					"relation": {
+						"blockIDs": [
+							"p1",
+							"p2"
+						]
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-m-role",
+				"name": "角色",
+				"type": "select",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"options": [
+					{
+						"name": "设计",
+						"color": "3"
+					}
+				]
+			},
+			"values": [
+				{
+					"id": "w1",
+					"keyID": "k-m-role",
+					"blockID": "m1",
+					"type": "select",
+					"mSelect": [
+						{
+							"content": "设计",
+							"color": "3"
+						}
+					]
+				}
+			]
+		}
+	],
+	"views": [
+		{
+			"id": "v-m-t",
+			"name": "成员表",
+			"type": "table",
+			"table": {
+				"columns": [
+					{
+						"id": "k-m-name"
+					},
+					{
+						"id": "k-m-role"
+					},
+					{
+						"id": "k-m-hours",
+						"calc": {
+							"operator": "Average"
+						}
+					},
+					{
+						"id": "k-m-projects"
+					}
+				],
+				"rowIds": [
+					"m3",
+					"m1",
+					"m2"
+				],
+				"filters": [
+					{
+						"column": "k-m-hours",
+						"operator": ">",
+						"value": {
+							"type": "number",
+							"number": {
+								"content": 10
+							}
+						}
+					}
+				],
+				"sorts": [
+					{
+						"column": "k-m-name",
+						"order": "ASC"
+					}
+				]
+			}
+		}
+	]
+}

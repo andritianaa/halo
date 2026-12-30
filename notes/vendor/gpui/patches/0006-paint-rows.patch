@@ -1,0 +1,237 @@
+quiet.md #5: WrappedLine::paint_rows / paint_background_rows
+
+Paint a wrapped line with an explicit top for each row (relative to the
+origin) instead of uniform line heights: rows that hold an inline formula or
+button are taller than the others.
+
+diff --git a/crates/gpui/src/text_system/line.rs b/crates/gpui/src/text_system/line.rs
+index 32157752255e596f0469d6fc9392736ccdfe7a0f..dd7af301a1619b27462d189653bbce407ca49b2f 100644
+--- a/crates/gpui/src/text_system/line.rs
++++ b/crates/gpui/src/text_system/line.rs
+@@ -149,6 +149,7 @@ impl ShapedLine {
+             align_width,
+             &self.decoration_runs,
+             &[],
++            &[],
+             window,
+             &mut paint_underline,
+         )
+@@ -175,6 +176,7 @@ impl ShapedLine {
+             align_width,
+             &self.decoration_runs,
+             &[],
++            &[],
+             window,
+         )?;
+ 
+@@ -403,6 +405,7 @@ impl LineLayout {
+             align_width,
+             decoration_runs,
+             &[],
++            &[],
+             window,
+             &mut |_, origin, width, style, window| window.paint_underline(origin, width, style),
+         )
+@@ -434,6 +437,7 @@ impl LineLayout {
+             align_width,
+             decoration_runs,
+             &[],
++            &[],
+             window,
+         )
+     }
+@@ -479,6 +483,7 @@ impl WrappedLine {
+             align_width,
+             &self.decoration_runs,
+             &self.wrap_boundaries,
++            &[],
+             window,
+             &mut |_, origin, width, style, window| window.paint_underline(origin, width, style),
+         )?;
+@@ -486,6 +491,61 @@ impl WrappedLine {
+         Ok(())
+     }
+ 
++    /// quiet.md: paint this line with explicit row tops (relative to
++    /// `origin`), for rows of different heights (inline formulas, buttons).
++    pub fn paint_rows(
++        &self,
++        origin: Point<Pixels>,
++        line_height: Pixels,
++        row_tops: &[Pixels],
++        align: TextAlign,
++        bounds: Option<Bounds<Pixels>>,
++        window: &mut Window,
++        _cx: &mut App,
++    ) -> Result<()> {
++        let align_width = bounds.map(|b| b.size.width).or(self.layout.wrap_width);
++        paint_line(
++            origin,
++            &self.layout.unwrapped_layout,
++            line_height,
++            align,
++            align_width,
++            &self.decoration_runs,
++            &self.wrap_boundaries,
++            row_tops,
++            window,
++            &mut |_, origin, width, style, window| window.paint_underline(origin, width, style),
++        )
++    }
++
++    /// quiet.md: background counterpart of [`Self::paint_rows`].
++    pub fn paint_background_rows(
++        &self,
++        origin: Point<Pixels>,
++        line_height: Pixels,
++        row_tops: &[Pixels],
++        align: TextAlign,
++        bounds: Option<Bounds<Pixels>>,
++        window: &mut Window,
++        _cx: &mut App,
++    ) -> Result<()> {
++        if !has_background(&self.decoration_runs) {
++            return Ok(());
++        }
++        let align_width = bounds.map(|b| b.size.width).or(self.layout.wrap_width);
++        paint_line_background(
++            origin,
++            &self.layout.unwrapped_layout,
++            line_height,
++            align,
++            align_width,
++            &self.decoration_runs,
++            &self.wrap_boundaries,
++            row_tops,
++            window,
++        )
++    }
++
+     /// Paint the background of line of text to the window.
+     pub fn paint_background(
+         &self,
+@@ -512,6 +572,7 @@ impl WrappedLine {
+             align_width,
+             &self.decoration_runs,
+             &self.wrap_boundaries,
++            &[],
+             window,
+         )?;
+ 
+@@ -527,6 +588,7 @@ fn paint_line(
+     align_width: Option<Pixels>,
+     decoration_runs: &[DecorationRun],
+     wrap_boundaries: &[WrapBoundary],
++    row_tops: &[Pixels],
+     window: &mut Window,
+     paint_underline: &mut dyn FnMut(
+         Range<usize>,
+@@ -556,12 +618,13 @@ fn paint_line(
+                 layout,
+                 wraps.peek(),
+             ),
+-            origin.y,
++            origin.y + row_tops.first().copied().unwrap_or_default(),
+         );
+         // Each glyph is placed from an anchor, not by adding up the steps from the start of
+         // the line: in f32 the sum drifts by whole pixels over thousands of glyphs.
+         let mut anchor_x = glyph_origin.x;
+         let mut anchor_position = px(0.);
++        let mut row_ix = 0;
+         let mut max_glyph_size = size(px(0.), px(0.));
+         let mut first_glyph_x = origin.x;
+         for (run_ix, run) in layout.runs.iter().enumerate() {
+@@ -590,7 +653,7 @@ fn paint_line(
+                         );
+                         if glyph.index < run_end {
+                             underline_origin.x = origin.x;
+-                            underline_origin.y += line_height;
++                            underline_origin.y += row_step(row_tops, row_ix, line_height);
+                         } else {
+                             current_underline = None;
+                         }
+@@ -608,7 +671,7 @@ fn paint_line(
+                         );
+                         if glyph.index < run_end {
+                             strikethrough_origin.x = origin.x;
+-                            strikethrough_origin.y += line_height;
++                            strikethrough_origin.y += row_step(row_tops, row_ix, line_height);
+                         } else {
+                             current_strikethrough = None;
+                         }
+@@ -622,7 +685,8 @@ fn paint_line(
+                         layout,
+                         wraps.peek(),
+                     );
+-                    glyph_origin.y += line_height;
++                    glyph_origin.y += row_step(row_tops, row_ix, line_height);
++                    row_ix += 1;
+                     anchor_x = glyph_origin.x;
+                     anchor_position = glyph.position.x;
+                 }
+@@ -800,6 +864,7 @@ fn paint_line_background(
+     align_width: Option<Pixels>,
+     decoration_runs: &[DecorationRun],
+     wrap_boundaries: &[WrapBoundary],
++    row_tops: &[Pixels],
+     window: &mut Window,
+ ) -> Result<()> {
+     window.paint_layer(|window| {
+@@ -817,12 +882,13 @@ fn paint_line_background(
+                 layout,
+                 wraps.peek(),
+             ),
+-            origin.y,
++            origin.y + row_tops.first().copied().unwrap_or_default(),
+         );
+         // Each glyph is placed from an anchor, not by adding up the steps from the start of
+         // the line: in f32 the sum drifts by whole pixels over thousands of glyphs.
+         let mut anchor_x = glyph_origin.x;
+         let mut anchor_position = px(0.);
++        let mut row_ix = 0;
+         let mut max_glyph_size = size(px(0.), px(0.));
+         for (run_ix, run) in layout.runs.iter().enumerate() {
+             max_glyph_size = text_system.bounding_box(run.font_id, layout.font_size).size;
+@@ -846,7 +912,7 @@ fn paint_line_background(
+                         ));
+                         if glyph.index < run_end {
+                             background_origin.x = origin.x;
+-                            background_origin.y += line_height;
++                            background_origin.y += row_step(row_tops, row_ix, line_height);
+                         } else {
+                             current_background = None;
+                         }
+@@ -860,7 +926,8 @@ fn paint_line_background(
+                         layout,
+                         wraps.peek(),
+                     );
+-                    glyph_origin.y += line_height;
++                    glyph_origin.y += row_step(row_tops, row_ix, line_height);
++                    row_ix += 1;
+                     anchor_x = glyph_origin.x;
+                     anchor_position = glyph.position.x;
+                 }
+@@ -937,6 +1004,15 @@ fn paint_line_background(
+     })
+ }
+ 
++/// quiet.md: distance from row `row_ix` to the next one: uniform rows unless
++/// explicit row tops are given (rows grown by inline objects).
++fn row_step(row_tops: &[Pixels], row_ix: usize, line_height: Pixels) -> Pixels {
++    match (row_tops.get(row_ix), row_tops.get(row_ix + 1)) {
++        (Some(a), Some(b)) => *b - *a,
++        _ => line_height,
++    }
++}
++
+ fn aligned_origin_x(
+     origin: Point<Pixels>,
+     align_width: Pixels,
+@@ -1288,6 +1364,7 @@ mod tests {
+                     Some(px(16.)),
+                     &wrapped.decoration_runs,
+                     &wrapped.wrap_boundaries,
++                    &[],
+                     window,
+                     &mut |range, origin, width, style, window| {
+                         strokes.push((range, origin, width, *style));

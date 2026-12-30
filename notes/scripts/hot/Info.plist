@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- scripts/hot.sh 的 dx serve 打出来的应用用这份（Dioxus.toml 的 macos_info_plist；dx 0.7.10 的显示名写死成可执行文件名 QuietMd，
+     只能整份换）。标识和 scripts/preview.sh 的预览一样是 local.quietmd.preview：屏幕录制、电脑操作的授权按标识记，预览和热更新授权一次就够。
+     版本号写死 0（预览不检查更新）。正式包由 scripts/package.sh、release.sh 自己写 Info.plist，不读这份。 -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>CFBundleDisplayName</key>
+		<string>Quiet.md Preview · 热更新</string>
+		<key>CFBundleExecutable</key>
+		<string>quiet_md</string>
+		<key>CFBundleIdentifier</key>
+		<string>local.quietmd.preview</string>
+		<key>CFBundleName</key>
+		<string>Quiet.md Preview · 热更新</string>
+		<key>CFBundleIconFile</key>
+		<string>icon.icns</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>0</string>
+		<key>CFBundleVersion</key>
+		<string>0</string>
+		<key>LSMinimumSystemVersion</key>
+		<string>10.15</string>
+		<key>NSHighResolutionCapable</key>
+		<true/>
+	</dict>
+</plist>

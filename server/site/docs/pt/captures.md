@@ -1,0 +1,32 @@
+menu: Capturas, cores, imagens
+title: Capturar a tela, uma cor, uma imagem
+lead: Três atalhos para lembrar. O resto você ajusta uma vez só.
+
+## Fazer uma captura
+
+| Atalho | Efeito |
+| [[Ctrl+Alt+S]] | Capturar uma área |
+| [[Ctrl+Alt+R]] | Começar ou parar um vídeo |
+| [[Ctrl+Alt+C]] | Capturar uma cor |
+
+Para uma área, desenhe um retângulo com o mouse. [[Esc]] cancela. A imagem vai para a área de transferência e para a pasta escolhida.
+
+Você também pode colocar um ícone Captura no notch. [Veja como](/docs/encoche#choisir-les-icones-du-haut).
+
+![A página Captura](/static/img/app-capture.webp)
+
+## Gravar um vídeo ou o som
+
+Inicie a gravação com o atalho ou pela página Captura. O mesmo atalho encerra a gravação. O vídeo é um arquivo MP4. Você pode incluir o som do PC e o microfone, ou gravar só o som.
+
+## O conta-gotas
+
+[[Ctrl+Alt+C]] amplia o que está sob o mouse. Clique para copiar a cor. A página Conta-gotas guarda as últimas cores e mostra cada uma em vários formatos.
+
+## Converter e reduzir imagens
+
+A página Imagens transforma seus arquivos em WebP, JPEG, PNG ou AVIF, e pode reduzir o tamanho deles. Os originais não mudam. As informações ocultas da foto, como o local, são removidas das cópias.
+
+## Encontrar o mouse
+
+Sacuda o mouse: o “Spotlight do mouse” escurece a tela em volta do ponteiro. É útil para encontrá-lo em uma tela grande. A sensibilidade e o tamanho são ajustados na página dele.

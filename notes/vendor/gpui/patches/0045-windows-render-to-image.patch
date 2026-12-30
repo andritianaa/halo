@@ -1,0 +1,74 @@
+Windows: offscreen render_to_image outside tests
+
+The release self-test (src/selftest.rs) checks that the window draws and saves a
+PNG of a failing scenario through Window::render_offscreen. The DirectX
+renderer already implements it; only the test-support gate kept it out of
+shipped builds, as on macOS before.
+
+diff --git a/crates/gpui_platform_windows/src/graphics.rs b/crates/gpui_platform_windows/src/graphics.rs
+index 8051572aa29ec7dbde6d4ff9d81c7d521b1b4d20..c17f5a02c3423ac42f672949660db9de573ed91d 100644
+--- a/crates/gpui_platform_windows/src/graphics.rs
++++ b/crates/gpui_platform_windows/src/graphics.rs
+@@ -61,7 +61,6 @@ mod unavailable {
+             match *self {}
+         }
+ 
+-        #[cfg(feature = "test-support")]
+         pub(crate) fn render_to_image(
+             &mut self,
+             _scene: &Scene,
+diff --git a/crates/gpui_platform_windows/src/window.rs b/crates/gpui_platform_windows/src/window.rs
+index 78a319ff7eb7c92cf7cce3bee6cfb1a143741c49..d422de7432dd15117107649cbe5609f905153ab0 100644
+--- a/crates/gpui_platform_windows/src/window.rs
++++ b/crates/gpui_platform_windows/src/window.rs
+@@ -1050,7 +1050,7 @@ impl PlatformWindow for WindowsWindow {
+             .log_err();
+     }
+ 
+-    #[cfg(feature = "test-support")]
++    // quiet.md: also outside tests, for the release self-test and scripted captures.
+     fn render_to_image(&self, scene: &Scene) -> anyhow::Result<image::RgbaImage> {
+         self.state
+             .renderer
+diff --git a/crates/gpui_renderer_d3d11/Cargo.toml b/crates/gpui_renderer_d3d11/Cargo.toml
+index 6588b77dd49fa35739eaa81a38abd32cd926600d..9d62351cd99f23fc3da80b1da0be59c45f557774 100644
+--- a/crates/gpui_renderer_d3d11/Cargo.toml
++++ b/crates/gpui_renderer_d3d11/Cargo.toml
+@@ -15,14 +15,14 @@ path = "src/gpui_renderer_d3d11.rs"
+ doctest = false
+ 
+ [features]
+-test-support = ["gpui/test-support", "dep:image"]
++test-support = ["gpui/test-support"]
+ 
+ [target.'cfg(target_os = "windows")'.dependencies]
+ anyhow.workspace = true
+ etagere.workspace = true
+ gpui.workspace = true
+ gpui_util.workspace = true
+-image = { workspace = true, optional = true }
++image.workspace = true
+ itertools.workspace = true
+ log.workspace = true
+ parking_lot.workspace = true
+diff --git a/crates/gpui_renderer_d3d11/src/directx_renderer.rs b/crates/gpui_renderer_d3d11/src/directx_renderer.rs
+index 1a04d45043ba5e937f278008ebf199ffc0ed2b26..3769c2bd4af0c46ba82551986a78e9e43c766036 100644
+--- a/crates/gpui_renderer_d3d11/src/directx_renderer.rs
++++ b/crates/gpui_renderer_d3d11/src/directx_renderer.rs
+@@ -14,7 +14,6 @@ use gpui::{
+     Size, SubpixelSprite, Underline, WindowBackgroundAppearance, quad_depth, quad_depth_scale,
+ };
+ use gpui_util::ResultExt;
+-#[cfg(feature = "test-support")]
+ use windows::Win32::Graphics::Direct3D11::{
+     D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, D3D11_USAGE_STAGING,
+ };
+@@ -530,7 +529,7 @@ impl D3D11Renderer {
+     /// goes through MetalRenderer; this is the Windows analogue). Draws into
+     /// the existing render target, copies it into a `D3D11_USAGE_STAGING`
+     /// texture, maps it, and converts BGRA to RGBA.
+-    #[cfg(feature = "test-support")]
++    // quiet.md: also outside tests, for the release self-test and scripted captures.
+     pub fn render_to_image(
+         &mut self,
+         scene: &Scene,

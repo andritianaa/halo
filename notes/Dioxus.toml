@@ -1,0 +1,8 @@
+# Only dx reads this: scripts/hot.sh (dx serve --hot-patch). The app it bundles takes the previews' identifier, local.quietmd.preview,
+# and a Preview name (scripts/hot/Info.plist), so screen recording and computer use are granted once for every preview.
+# Release packages (scripts/package.sh, release.sh) don't use dx.
+[application]
+macos_info_plist = "scripts/hot/Info.plist"
+
+[bundle]
+identifier = "local.quietmd.preview"

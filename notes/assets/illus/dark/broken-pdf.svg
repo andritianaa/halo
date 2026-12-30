@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- Drawn by the project, after blank-doc.svg: a PDF that can't be read (dark) -->
+  <path fill="#3a3b3e" d="M16 6h22l12 12v13l-7-5-6 7-6-6-6 7-6-6-7 5V10a4 4 0 0 1 4-4Z"/>
+  <path fill="#4a4c50" d="M38 6l12 12h-9a3 3 0 0 1-3-3Z"/>
+  <path fill="#3a3b3e" d="M12 40l7-5 6 6 6-7 6 6 6-7 7 5v16a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4Z"/>
+  <path fill="none" stroke="#3a85f7" stroke-width="3" stroke-linecap="round" d="M22 14v6"/>
+</svg>

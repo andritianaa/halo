@@ -1,0 +1,36 @@
+# Upstream snapshot of GPUI (zed-industries/gpui, the standalone repository; the
+# release tag is noted beside the rev). `tools/vendor-sync` reads this file; see
+# vendor/PATCHES.md for the workflow.
+repo = "https://github.com/zed-industries/gpui"
+rev = "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9" # v0.3.0
+
+# Crate directories copied from the GPUI repository, at their upstream paths.
+# The root Cargo.toml takes the published 0.3.0 crates and points them here with
+# [patch.crates-io]. gpui_platform_web is the website's live notebooks;
+# gpui_platform_ios the iOS/iPadOS backend (docs/design/mobile.md); Android is
+# vendor/gpui_android, on gpui_renderer_wgpu. bench_metrics (gpui's
+# `bench-support` only) is left out.
+crates = [
+    "crates/gpui",
+    "crates/gpui_platform",
+    "crates/gpui_platform_macos",
+    "crates/gpui_platform_apple",
+    "crates/gpui_macros",
+    "crates/gpui_util",
+    "crates/gpui_shared_string",
+    "crates/refineable",
+    "crates/refineable/derive_refineable",
+    "crates/sum_tree",
+    "crates/gpui_scheduler",
+    "crates/http_client",
+    "crates/gpui_platform_windows",
+    "crates/gpui_renderer_d3d11",
+    "crates/gpui_platform_linux",
+    "crates/gpui_renderer_wgpu",
+    "crates/gpui_platform_web",
+    "crates/gpui_platform_ios",
+]
+
+# Directories dropped from every copied crate (not built for a non-member path
+# dependency, and gpui's examples alone are megabytes).
+drop = ["examples", "benches"]

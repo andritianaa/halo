@@ -1,0 +1,61 @@
+menu: Escrever e organizar
+title: Fazer anotações com o Halo notes
+lead: O Halo notes é o aplicativo de notas do Halo. Ele é instalado junto e se abre em uma janela própria.
+
+## Abrir
+
+Clique no ícone Notas do notch. Se ele não estiver lá, [adicione-o](/docs/encoche#choisir-les-icones-du-haut). Você também pode procurar “Halo notes” no menu Iniciar.
+
+![A janela do Halo notes: as pastas à esquerda, uma nota com tarefas e uma tabela à direita](/static/img/note.webp)
+
+## Escrever
+
+[[Ctrl+N]] cria uma nota. A primeira linha é o título. Tudo é salvo enquanto você escreve.
+
+Digite **/** no começo de uma linha para adicionar algo além de texto:
+
+- títulos, listas e citações;
+- tarefas para marcar;
+- uma tabela ou um banco de dados;
+- código, uma fórmula ou um diagrama;
+- uma imagem, um arquivo ou um desenho.
+
+Selecione um texto para deixá-lo em negrito, dar uma cor a ele ou transformá-lo em link.
+
+![O menu que se abre ao digitar /](/static/img/note-slash.webp)
+
+## Organizar
+
+A barra lateral mostra suas pastas e suas notas. Arraste uma nota para movê-la. Você também pode colocar uma nota dentro de outra e fixar as que abre com frequência.
+
+[[Ctrl+T]] abre uma aba, e [[Ctrl+Shift+N]] abre a nota em uma janela própria.
+
+## Encontrar
+
+| Atalho | Efeito |
+| [[Ctrl+J]] | Buscar em todas as notas |
+| [[Ctrl+F]] | Buscar na nota aberta |
+| [[Ctrl+Shift+H]] | Substituir na nota aberta |
+
+## Onde ficam minhas notas
+
+São arquivos, em uma pasta do seu PC. Copie essa pasta para fazer um backup. Se você desinstalar o Halo, ela continua lá.
+
+## Importar e exportar
+
+- [[Ctrl+Shift+I]] importa arquivos, inclusive Markdown.
+- [[Ctrl+O]] abre um arquivo Markdown sem importá-lo.
+- [[Ctrl+Shift+M]] copia a nota em Markdown.
+- O menu da nota oferece os outros formatos de exportação.
+
+## Ter suas notas em vários dispositivos
+
+A sincronização vem desativada e não é gerenciada pelo Halo. Ela usa um serviço externo ou o seu próprio servidor: veja a [política de privacidade](/docs/confidentialite). Sem ela, nada sai do seu PC.
+
+O mais simples ainda é colocar sua pasta de notas no OneDrive ou em um serviço parecido.
+
+## Mudar a aparência
+
+[[Ctrl+Shift+D]] alterna entre claro e escuro. [[Ctrl+Shift+Enter]] esconde tudo, menos o texto. As fontes e os temas ficam nas configurações, com [[Ctrl+,]].
+
+![Halo notes no visual escuro](/static/img/note-dark.webp)

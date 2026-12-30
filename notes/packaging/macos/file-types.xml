@@ -1,0 +1,56 @@
+<!-- Made by scripts/file-types.py; change the lists it names, not this. -->
+<key>UTImportedTypeDeclarations</key><array><dict>
+    <key>UTTypeIdentifier</key><string>net.daringfireball.markdown</string>
+    <key>UTTypeDescription</key><string>Markdown</string>
+    <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+    <key>UTTypeTagSpecification</key><dict>
+      <key>public.filename-extension</key><array><string>md</string><string>markdown</string><string>mdown</string><string>mdx</string></array>
+      <key>public.mime-type</key><string>text/markdown</string>
+    </dict>
+  </dict></array>
+<key>CFBundleDocumentTypes</key><array>
+  <dict>
+    <key>CFBundleTypeName</key><string>Markdown</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>net.daringfireball.markdown</string></array>
+    <key>CFBundleTypeExtensions</key><array><string>md</string><string>markdown</string><string>mdown</string><string>mdx</string></array>
+  </dict>
+  <dict>
+    <key>CFBundleTypeName</key><string>PDF</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>
+  </dict>
+  <dict>
+    <key>CFBundleTypeName</key><string>HTML</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>public.html</string></array>
+  </dict>
+  <dict>
+    <key>CFBundleTypeName</key><string>Excalidraw</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>CFBundleTypeExtensions</key><array><string>excalidraw</string></array>
+  </dict>
+  <dict>
+    <key>CFBundleTypeName</key><string>Text and Code</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>public.plain-text</string><string>public.source-code</string><string>public.script</string><string>public.json</string><string>public.yaml</string><string>public.css</string><string>public.log</string></array>
+  </dict>
+  <!-- By extension: macOS knows no type for most of these (.rs, .go, .vue), so no type above covers them. -->
+  <dict>
+    <key>CFBundleTypeName</key><string>Code</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>CFBundleTypeExtensions</key><array><string>txt</string><string>text</string><string>log</string><string>csv</string><string>tsv</string><string>json</string><string>jsonc</string><string>json5</string><string>jsonl</string><string>ndjson</string><string>geojson</string><string>webmanifest</string><string>yaml</string><string>yml</string><string>toml</string><string>ini</string><string>cfg</string><string>conf</string><string>config</string><string>properties</string><string>plist</string><string>strings</string><string>xcconfig</string><string>entitlements</string><string>editorconfig</string><string>lock</string><string>diff</string><string>patch</string><string>rst</string><string>adoc</string><string>asciidoc</string><string>org</string><string>tex</string><string>bib</string><string>sty</string><string>cls</string><string>srt</string><string>vtt</string><string>ics</string><string>vcf</string><string>po</string><string>pot</string><string>xsd</string><string>xsl</string><string>xslt</string><string>dtd</string><string>wsdl</string><string>rss</string><string>atom</string><string>opml</string><string>js</string><string>mjs</string><string>cjs</string><string>jsx</string><string>ts</string><string>mts</string><string>cts</string><string>tsx</string><string>vue</string><string>svelte</string><string>astro</string><string>css</string><string>scss</string><string>sass</string><string>less</string><string>styl</string><string>pcss</string><string>graphql</string><string>gql</string><string>hbs</string><string>ejs</string><string>pug</string><string>haml</string><string>liquid</string><string>twig</string><string>njk</string><string>wxml</string><string>wxss</string><string>wxs</string><string>ets</string><string>rs</string><string>go</string><string>py</string><string>pyi</string><string>pyw</string><string>rb</string><string>erb</string><string>rake</string><string>gemspec</string><string>php</string><string>java</string><string>kt</string><string>kts</string><string>scala</string><string>sbt</string><string>groovy</string><string>gradle</string><string>clj</string><string>cljs</string><string>cljc</string><string>edn</string><string>swift</string><string>m</string><string>mm</string><string>c</string><string>h</string><string>cc</string><string>cpp</string><string>cxx</string><string>hh</string><string>hpp</string><string>hxx</string><string>ino</string><string>cs</string><string>csx</string><string>csproj</string><string>sln</string><string>fs</string><string>fsi</string><string>fsx</string><string>fsproj</string><string>vb</string><string>vbproj</string><string>xaml</string><string>dart</string><string>lua</string><string>luau</string><string>pl</string><string>pm</string><string>r</string><string>rmd</string><string>jl</string><string>hs</string><string>lhs</string><string>elm</string><string>purs</string><string>ml</string><string>mli</string><string>ex</string><string>exs</string><string>eex</string><string>heex</string><string>erl</string><string>hrl</string><string>zig</string><string>nim</string><string>cr</string><string>d</string><string>pas</string><string>f90</string><string>f95</string><string>f03</string><string>for</string><string>cob</string><string>cbl</string><string>lisp</string><string>el</string><string>scm</string><string>rkt</string><string>tcl</string><string>hx</string><string>gd</string><string>gdshader</string><string>sol</string><string>move</string><string>cairo</string><string>vy</string><string>typ</string><string>coffee</string><string>applescript</string><string>asm</string><string>s</string><string>wat</string><string>ll</string><string>v</string><string>sv</string><string>vhd</string><string>vhdl</string><string>cu</string><string>cuh</string><string>metal</string><string>glsl</string><string>vert</string><string>frag</string><string>comp</string><string>hlsl</string><string>wgsl</string><string>shader</string><string>sh</string><string>bash</string><string>zsh</string><string>fish</string><string>ksh</string><string>nu</string><string>ps1</string><string>psm1</string><string>psd1</string><string>bat</string><string>cmd</string><string>awk</string><string>sed</string><string>vim</string><string>mk</string><string>mak</string><string>cmake</string><string>ninja</string><string>bazel</string><string>bzl</string><string>nix</string><string>tf</string><string>hcl</string><string>proto</string><string>thrift</string><string>avsc</string><string>prisma</string><string>sql</string><string>cypher</string><string>sparql</string><string>dockerfile</string><string>service</string><string>desktop</string><string>just</string><string>http</string><string>rest</string></array>
+  </dict>
+  <dict>
+    <key>CFBundleTypeName</key><string>Folder</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>public.folder</string></array>
+  </dict>
+</array>

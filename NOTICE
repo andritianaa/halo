@@ -1,0 +1,39 @@
+Halo
+Copyright 2026 Halo contributors
+https://github.com/andritianaa/halo
+
+Halo is licensed under the Apache License, Version 2.0. See LICENSE.
+
+This product includes software developed by others:
+
+V-Notch
+  Copyright 2026 w0otdev, with viper1aa
+  https://github.com/w0otdev/V-Notch
+  Apache License, Version 2.0 (LICENSE)
+  The notch, its design and its settings come from V-Notch. Its files were
+  modified for Halo: those under rust/crates/vnotch-*, Assets, Locales, Shaders,
+  Tests, Tools, docs and scripts may differ from the originals.
+
+Quiet
+  Copyright (c) 2026 s1dashu
+  https://github.com/s1dashu/quiet-md
+  MIT License (notes/LICENSE)
+  halo-note, in the notes folder, is a modified copy of Quiet.
+
+Lucide
+  Copyright (c) Lucide Icons and Contributors
+  Copyright (c) 2013-present Cole Bemis (icons derived from Feather)
+  https://lucide.dev
+  ISC License and MIT License (docs/licenses/Lucide-ISC.txt)
+
+Inter
+  Copyright 2020 The Inter Project Authors
+  https://github.com/rsms/inter
+  SIL Open Font License 1.1 (docs/licenses/Inter-OFL.txt)
+  Fonts/HaloRounded-Heavy.ttf is a modified version of Inter, under its own name.
+
+The other parts, with their licences, are in docs/THIRD_PARTY_NOTICES.md and
+notes/THIRD_PARTY.md.
+
+Halo is not affiliated with the authors of V-Notch or Quiet, and they do not
+endorse it. V-Notch, Quiet and the other names belong to their owners.

@@ -1,0 +1,38 @@
+DirectWrite lists a right-to-left run's glyphs in reading order and advances them leftwards from the run's right edge; place them left to right and return them in visual order as CoreText does. Lines that open with a right-to-left letter get a right-to-left reading direction (with a finite width and no wrapping, so run origins stay in the line), so neutral characters and embedded Latin words sit where macOS puts them. A run whose letters are Arabic or Hebrew is placed the same way when its bidi level stays even, which left Arabic words reading left to right (#507). Left-to-right runs in left-to-right lines take the unchanged path.
+
+diff --git a/crates/gpui_platform_windows/src/direct_write.rs b/crates/gpui_platform_windows/src/direct_write.rs
+index b950c13d52e1da45522619295223db1902449118..d3306f185dc25b56e8edd9f75cce02d7532a168f 100644
+--- a/crates/gpui_platform_windows/src/direct_write.rs
++++ b/crates/gpui_platform_windows/src/direct_write.rs
+@@ -676,6 +676,18 @@ impl DirectWriteState {
+ 
+             self.index_converter.reset(text);
+             self.run_order_scratch.clear();
++            // quiet.md: a line that opens with a right-to-left letter reads right
++            // to left, so neutral characters and embedded left-to-right words
++            // take their places as on macOS (CoreText picks the paragraph
++            // direction from the text). A finite width keeps the run origins
++            // DirectWrite reports within the line.
++            if text.chars().find(|c| c.is_alphabetic()).is_some_and(is_rtl_char) {
++                let mut metrics = DWRITE_TEXT_METRICS::default();
++                text_layout.GetMetrics(&mut metrics)?;
++                text_layout.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
++                text_layout.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT)?;
++                text_layout.SetMaxWidth(metrics.widthIncludingTrailingWhitespace)?;
++            }
+             let mut renderer_context = RendererContext {
+                 text_system: self,
+                 components,
+@@ -1303,6 +1315,12 @@ struct RendererContext<'t, 'a, 'b> {
+     width: f32,
+ }
+ 
++/// quiet.md: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
++/// Thaana, N'Ko and their presentation forms), as in `gpui::line_layout`.
++fn is_rtl_char(c: char) -> bool {
++    matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF)
++}
++
+ impl RendererContext<'_, '_, '_> {
+     fn push_run(&mut self, left: f32, run: ShapedRun) {
+         let order = &mut self.text_system.run_order_scratch;

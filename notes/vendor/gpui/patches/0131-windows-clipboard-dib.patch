@@ -1,0 +1,64 @@
+quiet.md: write CF_DIB alongside PNG on Windows clipboard (#774)
+
+diff --git a/crates/gpui_platform_windows/src/clipboard.rs b/crates/gpui_platform_windows/src/clipboard.rs
+index 594cd06e0544c566c31455d11a802b5b52ed9696..9942829ddf074c6e8508e77ec0312ebaafe11d93 100644
+--- a/crates/gpui_platform_windows/src/clipboard.rs
++++ b/crates/gpui_platform_windows/src/clipboard.rs
+@@ -315,9 +315,57 @@ fn write_image(item: &Image) -> Result<()> {
+             set_clipboard_bytes(&png_bytes, *CLIPBOARD_PNG_FORMAT)?;
+         }
+     }
++    // quiet.md: also provide CF_DIB (24-bit BI_RGB bottom-up, alpha composited on white) so
++    // Windows apps that ignore the registered "PNG" format (Paint, WeChat, Word) can paste it (#774).
++    if item.format != ImageFormat::Svg
++        && let Some(dib_bytes) = convert_to_dib(item.bytes(), item.format)
++    {
++        set_clipboard_bytes(&dib_bytes, CF_DIB.0 as u32)?;
++    }
+     Ok(())
+ }
+ 
++/// quiet.md: encode an image as a 24-bit bottom-up BI_RGB DIB (`BITMAPINFOHEADER` + BGR rows)
++/// for Windows `CF_DIB`, compositing transparent pixels onto white (#774).
++fn convert_to_dib(bytes: &[u8], format: ImageFormat) -> Option<Vec<u8>> {
++    let img_format = gpui_to_image_format(format)?;
++    let rgba = image::load_from_memory_with_format(bytes, img_format)
++        .map_err(|e| log::warn!("Failed to decode image for CF_DIB conversion: {e}"))
++        .ok()?
++        .to_rgba8();
++    let (w, h) = (rgba.width(), rgba.height());
++    if w == 0 || h == 0 {
++        return None;
++    }
++    let (wi, hi) = (i32::try_from(w).ok()?, i32::try_from(h).ok()?);
++    let stride = (w as usize).checked_mul(3)?.checked_add(3)? & !3;
++    let img_size = u32::try_from(stride.checked_mul(h as usize)?).ok()?;
++    let mut dib = Vec::with_capacity(40 + img_size as usize);
++    dib.extend_from_slice(&40u32.to_le_bytes());
++    dib.extend_from_slice(&wi.to_le_bytes());
++    dib.extend_from_slice(&hi.to_le_bytes());
++    dib.extend_from_slice(&1u16.to_le_bytes());
++    dib.extend_from_slice(&24u16.to_le_bytes());
++    dib.extend_from_slice(&0u32.to_le_bytes());
++    dib.extend_from_slice(&img_size.to_le_bytes());
++    dib.extend_from_slice(&0i32.to_le_bytes());
++    dib.extend_from_slice(&0i32.to_le_bytes());
++    dib.extend_from_slice(&0u32.to_le_bytes());
++    dib.extend_from_slice(&0u32.to_le_bytes());
++    let pad = stride - w as usize * 3;
++    for y in (0..h).rev() {
++        for x in 0..w {
++            let [r, g, b, a] = rgba.get_pixel(x, y).0;
++            let blend = |c: u8| ((c as u16 * a as u16 + 255 * (255 - a as u16) + 127) / 255) as u8;
++            dib.push(blend(b));
++            dib.push(blend(g));
++            dib.push(blend(r));
++        }
++        dib.resize(dib.len() + pad, 0);
++    }
++    Some(dib)
++}
++
+ fn convert_to_png(bytes: &[u8], format: ImageFormat) -> Option<Vec<u8>> {
+     let img_format = gpui_to_image_format(format)?;
+     let image = image::load_from_memory_with_format(bytes, img_format)

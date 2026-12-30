@@ -1,0 +1,480 @@
+{
+ "site": {
+  "skip": "Aller au contenu",
+  "nav_features": "Fonctions",
+  "nav_docs": "Documentation",
+  "nav_label": "Principal",
+  "shortcuts": "Raccourcis",
+  "updates": "Mises à jour",
+  "language": "Langue",
+  "terms": "Conditions d’utilisation",
+  "privacy": "Confidentialité",
+  "license": "Licence",
+  "get": "Télécharger",
+  "get_windows": "Télécharger pour Windows",
+  "title": "Halo, tout Windows dans une encoche",
+  "description": "Musique, fichiers, notes, captures et outils du PC au bord de votre écran. Gratuit et open source, pour Windows 10 et 11.",
+  "lost_title": "Page introuvable · Halo",
+  "lost_heading": "Cette page n’existe pas",
+  "lost_text": "Elle a peut-être changé d’adresse. La documentation a sans doute ce que vous cherchez.",
+  "open_docs": "Ouvrir la documentation",
+  "menu_start": "Commencer",
+  "menu_daily": "Au quotidien",
+  "menu_pc": "Le PC",
+  "menu_note": "Halo notes",
+  "menu_help": "Aide",
+  "menu_legal": "Informations légales",
+  "next": "Page suivante",
+  "all_pages": "Toutes les pages",
+  "on_page": "Sur cette page",
+  "docs_title": "{title} · Documentation de Halo",
+  "key_or": "ou",
+  "desk_label": "Un bureau Windows avec Halo, à essayer",
+  "hero_title": "Tout Windows dans une encoche",
+  "hero_text": "Musique, fichiers, notes, captures et outils du PC, au bord de votre écran. Gratuit et open source.",
+  "read_docs": "Lire la documentation",
+  "index_title": "Une seule app, tout ceci dedans",
+  "f_music": "Musique et paroles",
+  "f_shelf": "Bac à fichiers",
+  "f_capture": "Captures et vidéo",
+  "f_picker": "Pipette",
+  "f_clipboard": "Presse-papiers",
+  "f_search": "Recherche",
+  "f_translate": "Traduction",
+  "f_tasks": "Tâches et concentration",
+  "f_vault": "Coffre-fort",
+  "f_network": "Réseau",
+  "f_monitors": "Moniteurs",
+  "f_notes": "Notes",
+  "cards_title": "Des outils que vous ouvriez ailleurs",
+  "capture_alt": "La page Capture des réglages de Halo",
+  "capture_title": "Captures et vidéo",
+  "capture_text": "Une zone, l’écran entier, une vidéo ou le son. Un raccourci suffit, l’image part dans le presse-papiers.",
+  "tasks_alt": "La page Productivité avec les tâches et les sessions de concentration",
+  "tasks_title": "Tâches et concentration",
+  "tasks_text": "Vos tâches du jour et un minuteur, visibles dans l’encoche.",
+  "clipboard_alt": "La page Presse-papiers",
+  "clipboard_title": "Presse-papiers qui se souvient",
+  "clipboard_text": "Retrouvez ce que vous avez copié hier, chiffré sur votre PC si vous le voulez.",
+  "look_alt": "La page Apparence des réglages de l’encoche",
+  "look_title": "Une encoche à votre goût",
+  "look_text": "Couleur, taille, verre liquide, îlot flottant, et jusqu’à huit icônes dans la barre du haut.",
+  "field_title": "Le PC et la journée d’un seul regard",
+  "field_alt": "L’onglet Halo de l’encoche : processeur, mémoire, Wi-Fi, batterie, session de concentration et tâches du jour",
+  "n1": "8 icônes",
+  "n1_text": "au plus dans l’encoche, celles que vous choisissez",
+  "n2": "17 langues",
+  "n2_text": "pour l’encoche et ses réglages",
+  "n3": "0 suivi",
+  "n3_text": "aucune mesure de ce que vous faites",
+  "private_title": "Vos données restent chez vous",
+  "p1": "Pas de compte à créer.",
+  "p1_text": "Halo s’installe et marche. Réglages, tâches, historique et coffre restent sur votre PC.",
+  "p2": "Un coffre vraiment fermé.",
+  "p2_text": "Les fichiers que vous y mettez sont chiffrés avec votre mot de passe. Personne ne peut l’ouvrir à votre place, même pas nous.",
+  "p3": "Un mode sans réseau.",
+  "p3_text": "Le « Mode strictement local » coupe tout : ni météo, ni pochettes, ni paroles, ni mises à jour.",
+  "p4": "Le code est public.",
+  "p4_text": "Chacun peut lire ce que fait Halo, le compiler et proposer des changements.",
+  "see_code": "Voir le code",
+  "note_title": "Et vos notes, dans leur fenêtre",
+  "note_text": "Halo notes s’installe avec Halo et s’ouvre depuis l’encoche. Une page calme pour écrire, des dossiers pour ranger, une recherche qui trouve tout.",
+  "note_button": "Découvrir Halo notes",
+  "q1": "Tapez /",
+  "q1_text": "pour ajouter un titre, un tableau, une liste de tâches, du code ou une image.",
+  "q2": "Vos fichiers sont à vous.",
+  "q2_text": "Les notes sont des fichiers dans un dossier de votre PC.",
+  "q3": "Markdown",
+  "q3_text": "à l’import, à l’export et au copier-coller.",
+  "q4": "Plusieurs onglets,",
+  "q4_text": "des fenêtres séparées et un mode concentration.",
+  "note_alt": "La fenêtre de Halo notes : les dossiers à gauche, une note avec des tâches et un tableau à droite",
+  "faq_title": "Bon à savoir",
+  "a1": "Combien ça coûte ?",
+  "a1_text": "Rien. Halo est gratuit et son code est ouvert, Halo notes compris.",
+  "a2": "Sur quels PC ?",
+  "a2_text": "Windows 11, ou Windows 10 à partir de la version 2004, en 64 bits. Halo n’existe pas encore pour Mac ni pour Linux.",
+  "a3": "Comment se font les mises à jour ?",
+  "a3_text": "Halo vérifie s’il y a une nouvelle version et peut l’installer tout seul. Chaque mise à jour est signée, et Halo refuse celles qui ne le sont pas.",
+  "a4": "L’encoche me gêne parfois, que faire ?",
+  "a4_text": "Changez-la de place, laissez-la se cacher quand elle ne sert pas, ou passez-la derrière les fenêtres.",
+  "a3_more": "Le détail",
+  "a4_more": "Régler l’encoche",
+  "a6": "Peut-on se passer de l’encoche ?",
+  "a6_text": "Oui. Un interrupteur l’éteint : Halo reste près de l’horloge, avec ses outils, ses raccourcis et sa fenêtre de réglages.",
+  "end_title": "Posez-la en haut de votre écran",
+  "how_install": "Comment l’installer",
+  "note_dark_alt": "Halo notes en version sombre",
+  "note_slash_alt": "Le menu qui s’ouvre quand on tape /",
+  "all_title": "Tout ce que fait Halo",
+  "all_text": "Chaque outil s’allume ou s’éteint dans les réglages. Vous ne gardez que ce qui vous sert."
+ },
+ "features": [
+  [
+   "encoche",
+   "L’encoche",
+   [
+    [
+     "Douze places",
+     "Posez-la en haut, en bas ou sur un côté de l’écran."
+    ],
+    [
+     "Huit icônes au choix",
+     "La barre du haut montre les outils que vous ouvrez le plus."
+    ],
+    [
+     "À votre goût",
+     "Couleur, taille, arrondi, îlot flottant ou effet de verre."
+    ],
+    [
+     "Des gestes",
+     "Molette, glissement et clic du milieu suffisent pour la musique et les fichiers."
+    ],
+    [
+     "Discrète",
+     "Elle peut se cacher seule, disparaître des captures, ou rester éteinte."
+    ],
+    [
+     "Météo, date et caméra",
+     "Le temps qu’il fait, le jour, et votre image avant un appel."
+    ]
+   ]
+  ],
+  [
+   "musique",
+   "Musique et son",
+   [
+    [
+     "Lecture",
+     "Pochette, titre et commandes, avec Spotify, un navigateur ou un lecteur."
+    ],
+    [
+     "Paroles",
+     "Elles défilent avec le morceau, quand elles existent."
+    ],
+    [
+     "Volume par application",
+     "Un curseur pour chacune, et le choix du casque ou des enceintes."
+    ]
+   ]
+  ],
+  [
+   "organisation",
+   "Organisation",
+   [
+    [
+     "Tâches",
+     "La liste du jour, à cocher dans l’encoche."
+    ],
+    [
+     "Concentration",
+     "Un temps de travail, avec un rappel si une application vous distrait."
+    ],
+    [
+     "Minuteur",
+     "Un compte à rebours, avec des bruits de fond pour s’isoler."
+    ],
+    [
+     "Suivi d’activité",
+     "Le temps passé dans chaque application, gardé sur votre PC."
+    ],
+    [
+     "Abonnements IA",
+     "Ce qu’il vous reste sur Claude ou Codex."
+    ]
+   ]
+  ],
+  [
+   "captures",
+   "Fichiers et captures",
+   [
+    [
+     "Bac à fichiers",
+     "Déposez un fichier sur l’encoche, reprenez-le dans une autre fenêtre."
+    ],
+    [
+     "Captures",
+     "Une zone ou tout l’écran, copiée et enregistrée."
+    ],
+    [
+     "Vidéo et son",
+     "L’écran en MP4, avec le son du PC et le micro."
+    ],
+    [
+     "Pipette",
+     "Cliquez sur une couleur, son code est copié."
+    ],
+    [
+     "Images",
+     "Conversion en WebP, JPEG, PNG ou AVIF, plus légères."
+    ],
+    [
+     "Retrouver la souris",
+     "Secouez-la, l’écran s’assombrit autour du pointeur."
+    ]
+   ]
+  ],
+  [
+   "texte",
+   "Recherche et texte",
+   [
+    [
+     "Recherche",
+     "Applications, fichiers, calculs et conversions dans une seule barre."
+    ],
+    [
+     "IA",
+     "Posez une question depuis la même barre, avec votre propre clé."
+    ],
+    [
+     "Presse-papiers",
+     "Tout ce que vous avez copié, à chercher, épingler et chiffrer."
+    ],
+    [
+     "Accents",
+     "Maintenez une lettre pour taper é, ç, ñ ou ß."
+    ],
+    [
+     "Traduction",
+     "Appuyez deux fois sur Shift. Le texte choisi est traduit sur votre PC."
+    ]
+   ]
+  ],
+  [
+   "securite",
+   "Sécurité",
+   [
+    [
+     "Coffre-fort",
+     "Des fichiers chiffrés, noms compris, derrière votre mot de passe."
+    ],
+    [
+     "Micro et caméra",
+     "Un point vous signale quand ils servent."
+    ],
+    [
+     "Mode strictement local",
+     "Un interrupteur coupe tout ce qui passe par Internet."
+    ]
+   ]
+  ],
+  [
+   "reseau",
+   "Réseau",
+   [
+    [
+     "Débit",
+     "La vitesse du moment et les données utilisées par application."
+    ],
+    [
+     "Limites",
+     "Ralentissez ou bloquez une application, avec le pilote WinDivert."
+    ],
+    [
+     "Mots de passe Wi-Fi",
+     "Retrouvez ceux que ce PC connaît déjà."
+    ]
+   ]
+  ],
+  [
+   "ordinateur",
+   "Ordinateur",
+   [
+    [
+     "Moniteurs",
+     "Processeur, mémoire et batterie, avec une heure d’historique."
+    ],
+    [
+     "Appareils",
+     "La batterie de votre casque ou de votre souris Bluetooth."
+    ],
+    [
+     "Réglages rapides",
+     "Wi-Fi, Bluetooth, luminosité et éclairage nocturne depuis l’encoche."
+    ],
+    [
+     "Performance",
+     "Un profil allégé pour les PC modestes et la batterie."
+    ]
+   ]
+  ],
+  [
+   "halo-notes",
+   "Halo notes",
+   [
+    [
+     "Écrire",
+     "Titres, tableaux, listes, code et images, avec la touche /."
+    ],
+    [
+     "Ranger",
+     "Dossiers, onglets et recherche dans toutes vos notes."
+    ],
+    [
+     "Vos fichiers",
+     "Vos notes restent dans un dossier de votre PC."
+    ]
+   ]
+  ]
+ ],
+ "desk": {
+  "task1": "Relire la maquette",
+  "task2": "Appeler Camille",
+  "task3": "Publier la version 0.3",
+  "clip1": "12 rue des Lilas, 69003 Lyon",
+  "clip2": "Réunion jeudi à 14 h, salle bleue",
+  "song1": "Marée haute",
+  "song2": "Sous les pins",
+  "song3": "Dernier métro",
+  "music": "Musique",
+  "captureArea": "Capturer une zone",
+  "shelf": "Bac à fichiers",
+  "picker": "Pipette",
+  "tool": "Outil",
+  "clipboard": "Presse-papiers",
+  "vault": "Coffre-fort",
+  "months": [
+   "janv.",
+   "févr.",
+   "mars",
+   "avr.",
+   "mai",
+   "juin",
+   "juil.",
+   "août",
+   "sept.",
+   "oct.",
+   "nov.",
+   "déc."
+  ],
+  "openNotch": "Ouvrir l’encoche",
+  "monitors": "Moniteurs",
+  "settings": "Réglages",
+  "seek": "Position dans le morceau",
+  "previous": "Morceau précédent",
+  "playPause": "Lecture ou pause",
+  "next": "Morceau suivant",
+  "startPause": "Démarrer ou mettre en pause",
+  "wifi": "Maison",
+  "focus": "Concentration",
+  "reset": "Réinitialiser",
+  "today": "Aujourd’hui",
+  "copied": "Copié",
+  "delete": "Supprimer",
+  "dropHere": "Glissez ici un fichier du bureau",
+  "remove": "Enlever",
+  "sessions": "Sessions aujourd’hui : {n} · {min} min",
+  "pause": "Pause",
+  "start": "Démarrer",
+  "breakTime": "Bravo ! C’est l’heure de la pause",
+  "comma": ",",
+  "gb": "Go",
+  "file1": "Photo.jpg",
+  "file2": "Devis.pdf",
+  "file3": "Idées.txt",
+  "search": "Recherche",
+  "settingsOf": "Réglages de Halo",
+  "capture": "Capture",
+  "gNotch": "Encoche",
+  "gWork": "Organisation",
+  "gCapture": "Capture et images",
+  "gText": "Texte et recherche",
+  "gSecurity": "Sécurité",
+  "gComputer": "Ordinateur",
+  "gApp": "Application",
+  "gNetwork": "Réseau",
+  "appearance": "Apparence",
+  "behavior": "Comportement",
+  "productivity": "Productivité",
+  "activity": "Suivi d’activité",
+  "images": "Images",
+  "privacy": "Confidentialité",
+  "systemMonitors": "Moniteurs système",
+  "devices": "Périphériques",
+  "performance": "Performance",
+  "updates": "Mises à jour",
+  "colors": [
+   "Vert",
+   "Bleu",
+   "Lavande",
+   "Rose",
+   "Sable",
+   "Sauge"
+  ],
+  "places": {
+   "top-left": "En haut, à gauche",
+   "top": "En haut, au centre",
+   "top-right": "En haut, à droite",
+   "left-top": "À gauche, en haut",
+   "left": "À gauche, au centre",
+   "left-bottom": "À gauche, en bas",
+   "right-top": "À droite, en haut",
+   "right": "À droite, au centre",
+   "right-bottom": "À droite, en bas",
+   "bottom-left": "En bas, à gauche",
+   "bottom": "En bas, au centre",
+   "bottom-right": "En bas, à droite"
+  },
+  "position": "Position de l’encoche",
+  "positionHint": "Choisissez un bord et un emplacement. Sur les côtés, l’encoche fermée se tient debout.",
+  "accentColor": "Couleur d’accentuation",
+  "island": "Mode Dynamic Island",
+  "islandHint": "Détache l’encoche du bord de l’écran.",
+  "hover": "Étendre au survol",
+  "hoverHint": "Sinon, un clic ouvre l’encoche.",
+  "hide": "Masquer auto si inactif",
+  "hideHint": "Elle revient quand la souris s’approche.",
+  "newTask": "Nouvelle tâche",
+  "add": "Ajouter",
+  "screenshot": "Capture d’écran",
+  "screenshotHint": "Faites glisser pour sélectionner une zone. L’image est copiée dans le presse-papiers.",
+  "selectArea": "Sélectionner une zone",
+  "pickerHint": "Cliquez n’importe où sur ce bureau pour copier la couleur.",
+  "startPicker": "Lancer la pipette",
+  "history": "Historique",
+  "clipboardHint": "Vos captures et vos couleurs arrivent ici.",
+  "copy": "Copier",
+  "close": "Fermer",
+  "searchField": "Rechercher…",
+  "searchSettings": "Rechercher un réglage",
+  "realPc": "Cette page lit l’état du vrai PC : elle ne peut pas marcher ici.",
+  "realPcLink": "Voir ce qu’elle fait",
+  "noResult": "Aucun résultat",
+  "notes": [
+   [
+    "Bienvenue",
+    "<h1>Bienvenue</h1><p>Écrivez ici, tout s’enregistre tout seul.</p><p>Tapez <b>/</b> sur une ligne vide pour ajouter un titre, une liste ou une tâche.</p><ul class=\"todo\"><li class=\"checked\">Ouvrir Halo notes</li><li>Cocher cette ligne</li><li>Écrire la mienne</li></ul>"
+   ],
+   [
+    "Courses",
+    "<h1>Courses</h1><ul class=\"todo\"><li>Pain</li><li>Citrons</li><li>Café en grains</li></ul>"
+   ],
+   [
+    "Idées de voyage",
+    "<h1>Idées de voyage</h1><h2>Bretagne</h2><p>Le sentier des douaniers, de phare en phare.</p><h2>Jura</h2><p>Les cascades du Hérisson au printemps.</p>"
+   ]
+  ],
+  "newNote": "Nouvelle note",
+  "noteText": "Texte de la note",
+  "heading": "Titre",
+  "subheading": "Sous-titre",
+  "todo": "Tâche à cocher",
+  "bullets": "Liste à puces",
+  "untitled": "Sans titre",
+  "finder": "Rechercher une app, un réglage, ou calculer…",
+  "calculator": "Calculatrice, Entrée pour copier",
+  "nCopied": "{x} copié",
+  "shotHint": "Tirez un cadre sur ce que vous voulez capturer. Échap pour annuler.",
+  "pickHint": "Cliquez sur une couleur pour la copier. Échap pour annuler.",
+  "shotDone": "Capture enregistrée et copiée",
+  "artists": [
+   "Les Phares",
+   "Nora Vale",
+   "Atlas Nord"
+  ],
+  "shown": "Afficher l’encoche",
+  "shownHint": "Éteinte, Halo reste près de l’horloge : ses outils et ses raccourcis marchent toujours.",
+  "autoStart": "Démarrer avec Windows",
+  "autoStartHint": "Lancer automatiquement à la connexion."
+ }
+}

@@ -1,0 +1,75 @@
+//! 画板: a whiteboard ported from Excalidraw (MIT,
+//! github.com/excalidraw/excalidraw @ 3a317b55f508815d10a4c12acca99df30f026521).
+//! Model, geometry, editing algorithms and history live here, free of GPUI;
+//! tools, rendering and chrome live in the app's `board` module. Each file
+//! names the upstream file it ports. See docs/design/whiteboard-excalidraw.md.
+
+pub use crate::board_model::{consts, math, types};
+
+pub mod actions;
+pub mod align;
+pub mod app_state;
+pub mod arrow_text;
+pub mod binding;
+pub mod bounds;
+pub mod bucket_fill;
+pub mod charts;
+pub mod clipboard;
+pub mod collision;
+pub mod color;
+pub mod convert_to_shape;
+pub mod crop;
+pub mod deconstruct;
+pub mod display;
+pub mod drag;
+pub mod duplicate;
+pub mod elbow;
+pub mod embeddable;
+pub mod element_link;
+pub mod encode;
+pub mod eraser;
+pub mod export_svg;
+pub mod flowchart;
+pub mod font_subset;
+pub mod fractional_index;
+pub mod frame;
+pub mod grid;
+pub mod freehand;
+pub mod fuzzy;
+pub mod groups;
+pub mod handles;
+pub mod heading;
+pub mod history;
+pub mod hyperlink;
+pub mod image;
+pub mod json;
+pub mod linear;
+pub mod lasso;
+pub mod laser;
+pub mod library;
+pub mod list_marker;
+pub mod mermaid;
+pub mod mutate;
+pub mod new_element;
+pub mod random;
+pub mod rough;
+pub mod resize;
+pub mod restore;
+pub mod scene;
+pub mod scrollbars;
+pub mod search;
+pub mod selection;
+pub mod shape;
+pub mod size_helpers;
+pub mod snapping;
+pub mod stats;
+pub mod sticky;
+pub mod text;
+pub mod text_edit;
+pub mod text_measure;
+pub mod text_tool;
+pub mod text_wrapping;
+pub mod transform;
+pub mod utils;
+pub mod viewport;
+pub mod zindex;

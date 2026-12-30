@@ -1,0 +1,50 @@
+quiet.md #18: Linux: release the client borrow before appearance callbacks
+
+When the desktop's light/dark appearance changes, the Wayland and X11
+clients called every window's appearance callback while holding a mutable
+borrow of the client. The app's callback queries the platform and rebuilds
+menus, which borrows the client again and panicked. Copy the window handles
+out and release the borrow first.
+
+diff --git a/crates/gpui_platform_linux/src/linux/wayland/client.rs b/crates/gpui_platform_linux/src/linux/wayland/client.rs
+index 8b509e8b720b6b2123fba80b026cec869d9d013a..dc3c8415beffe8261b20b7f741df57aa29e08f62 100644
+--- a/crates/gpui_platform_linux/src/linux/wayland/client.rs
++++ b/crates/gpui_platform_linux/src/linux/wayland/client.rs
+@@ -1163,11 +1163,14 @@ impl WaylandConnection {
+                 move |event, _, _| match event {
+                     XDPEvent::WindowAppearance(appearance) => {
+                         if let Some(client) = client.0.upgrade() {
+-                            let mut client = client.borrow_mut();
+-
+-                            client.common.borrow_mut().appearance = appearance;
+-
+-                            for window in client.windows.values_mut() {
++                            let windows = {
++                                let client = client.borrow();
++                                client.common.borrow_mut().appearance = appearance;
++                                client.windows.values().cloned().collect::<Vec<_>>()
++                            };
++                            // quiet.md: appearance callbacks can query the platform and
++                            // update menus: release the client borrow before running them.
++                            for mut window in windows {
+                                 window.set_appearance(appearance);
+                             }
+                         }
+diff --git a/crates/gpui_platform_linux/src/linux/x11/client.rs b/crates/gpui_platform_linux/src/linux/x11/client.rs
+index 044fee80d293a600ac0986acb1e26dbc24b7fe9b..c3a01f95b9ac445c6630f57963fcbd066a0bf59d 100644
+--- a/crates/gpui_platform_linux/src/linux/x11/client.rs
++++ b/crates/gpui_platform_linux/src/linux/x11/client.rs
+@@ -611,8 +611,11 @@ impl X11Client {
+                     match event {
+                         XDPEvent::WindowAppearance(appearance) => {
+                             client.with_common(|common| common.appearance = appearance);
+-                            for window in client.0.borrow_mut().windows.values_mut() {
+-                                window.window.set_appearance(appearance);
++                            // quiet.md: application callbacks may re-enter the platform:
++                            // release the client borrow before running them.
++                            let windows = client.0.borrow().windows.values().map(|window| window.window.clone()).collect::<Vec<_>>();
++                            for mut window in windows {
++                                window.set_appearance(appearance);
+                             }
+                         }
+                         XDPEvent::ButtonLayout(layout_str) => {

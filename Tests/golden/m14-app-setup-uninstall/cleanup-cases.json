@@ -1,0 +1,44 @@
+{
+  "runtimeLogCases": [
+    { "relativePath": "halo-debug.log", "shouldBeDeleted": true },
+    { "relativePath": "halo-debug.log.old", "shouldBeDeleted": true },
+    { "relativePath": "halo-debug.log.1", "shouldBeDeleted": true },
+    { "relativePath": "halo-debug.log.2026-11-26", "shouldBeDeleted": true },
+    { "relativePath": "halo-crash.log", "shouldBeDeleted": true },
+    { "relativePath": "halo-crash.log.old", "shouldBeDeleted": true },
+    { "relativePath": "halo-crash.log.dmp", "shouldBeDeleted": true },
+    { "relativePath": "Halo.exe", "shouldBeDeleted": false },
+    { "relativePath": "settings.json", "shouldBeDeleted": false },
+    { "relativePath": "other.log", "shouldBeDeleted": false },
+    { "relativePath": "vnotch-debug.txt", "shouldBeDeleted": false },
+    { "relativePath": "logs\\halo-debug.log", "shouldBeDeleted": false }
+  ],
+  "tempArtifactCases": {
+    "rootFiles": [
+      { "name": "Halo-Setup.exe", "shouldBeDeleted": true },
+      { "name": "Halo-Setup-SelfContained.exe", "shouldBeDeleted": true },
+      { "name": "Halo-Setup.exe.manifest.json", "shouldBeDeleted": true },
+      { "name": "Halo-Setup.exe.sig", "shouldBeDeleted": true },
+      { "name": "Halo-Setup-SelfContained.exe.manifest.json", "shouldBeDeleted": true },
+      { "name": "Halo-Setup-SelfContained.exe.sig", "shouldBeDeleted": true },
+      { "name": "Halo-Other.exe", "shouldBeDeleted": false },
+      { "name": "notes.txt", "shouldBeDeleted": false },
+      { "name": "Halo-Setup.exe.bak", "shouldBeDeleted": false }
+    ],
+    "vnotchSubdirs": [
+      { "name": "staging-123", "shouldBeDeleted": true },
+      { "name": "download-abc", "shouldBeDeleted": true },
+      { "name": "abc.recovery", "shouldBeDeleted": false },
+      { "name": "XYZ.RECOVERY", "shouldBeDeleted": false }
+    ],
+    "vnotchRootFiles": [
+      { "name": "keep-file.txt", "shouldBeDeleted": false }
+    ]
+  },
+  "startInfoCommandCases": [
+    { "folderName": "simple-install", "ownerPid": 1234 },
+    { "folderName": "with spaces and (parens)", "ownerPid": 42 },
+    { "folderName": "quote's $env; & %TEMP%", "ownerPid": 99999 },
+    { "folderName": "unicode-ỨngDụng-日本語", "ownerPid": 7 }
+  ]
+}

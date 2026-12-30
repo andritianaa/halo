@@ -1,0 +1,84 @@
+quiet.md #17: single-axis scrollers take only gestures that lean their way
+
+In a container that scrolls on one axis only, a scroll event counts only if
+it moves more along that axis than across it. Otherwise a vertical mouse
+wheel over a wide table was turned into sideways scrolling, and the small
+sideways drift of a vertical trackpad swipe slid the table while the page
+scrolled (the concurrent-scroll lock never fires there, one delta being
+zero). Upstream's opt-in restrict_scroll_to_axis only locks trackpad
+gestures for containers with a tracked scroll handle.
+
+A mouse wheel turned with shift held scrolls sideways (ScrollEvent::scroll_delta,
+taken by div and list): the platform reports its lines as vertical, so a wide
+table never moved and the page scrolled instead.
+
+diff --git a/crates/gpui/src/elements/div.rs b/crates/gpui/src/elements/div.rs
+index 7d67693d128285165dba673c886d3674cf29dcd1..44ba1d090f7e511e57b599682db80e950b16975d 100644
+--- a/crates/gpui/src/elements/div.rs
++++ b/crates/gpui/src/elements/div.rs
+@@ -3464,7 +3464,7 @@ impl Interactivity {
+                 if phase == DispatchPhase::Bubble && hitbox.should_handle_scroll(window) {
+                     let mut scroll_offset = scroll_offset.borrow_mut();
+                     let old_scroll_offset = *scroll_offset;
+-                    let mut delta = event.delta.pixel_delta(line_height);
++                    let mut delta = event.scroll_delta().pixel_delta(line_height);
+ 
+                     if restrict_scroll_to_axis
+                         && event.delta.precise()
+@@ -3493,6 +3493,18 @@ impl Interactivity {
+                         }
+                         _ => Pixels::ZERO,
+                     };
++                    // quiet.md: a container that scrolls on one axis only takes
++                    // gestures that lean its way. Otherwise a mouse wheel over a
++                    // wide table turned into sideways scrolling, and a trackpad
++                    // swipe's small sideways drift slid the table while the page
++                    // scrolled (the lock below never fires: one delta is zero).
++                    if overflow.x != overflow.y {
++                        if delta.x.abs() > delta.y.abs() {
++                            delta_y = Pixels::ZERO;
++                        } else {
++                            delta_x = Pixels::ZERO;
++                        }
++                    }
+                     if !allow_concurrent_scroll && !delta_x.is_zero() && !delta_y.is_zero() {
+                         if delta_x.abs() > delta_y.abs() {
+                             delta_y = Pixels::ZERO;
+diff --git a/crates/gpui/src/elements/list.rs b/crates/gpui/src/elements/list.rs
+index b32f26ab7047b4d1598ee5ff9677fe7cbe8291f7..39fb140751be8fa3bd219fd4af0785bd7c43157a 100644
+--- a/crates/gpui/src/elements/list.rs
++++ b/crates/gpui/src/elements/list.rs
+@@ -1665,7 +1665,7 @@ impl Element for List {
+         let mut accumulated_scroll_delta = ScrollDelta::default();
+         window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
+             if phase == DispatchPhase::Bubble && hitbox_id.should_handle_scroll(window) {
+-                accumulated_scroll_delta = accumulated_scroll_delta.coalesce(event.delta);
++                accumulated_scroll_delta = accumulated_scroll_delta.coalesce(event.scroll_delta());
+                 let pixel_delta = accumulated_scroll_delta.pixel_delta(px(20.));
+                 list_state.0.borrow_mut().scroll(
+                     &scroll_top,
+diff --git a/crates/gpui/src/interactive.rs b/crates/gpui/src/interactive.rs
+index 054c0a605c24ecc1df47169643dd053af4247966..32451a1e6ffe996f9bb334d609ec45c97fc2160d 100644
+--- a/crates/gpui/src/interactive.rs
++++ b/crates/gpui/src/interactive.rs
+@@ -537,6 +537,20 @@ pub struct ScrollEvent {
+     pub source: ScrollSource,
+ }
+ 
++impl ScrollEvent {
++    /// quiet.md: the delta as scrolling containers take it. A mouse wheel
++    /// turned with shift held scrolls sideways, as in browsers and Finder:
++    /// the platform reports its lines as vertical, so a wide table never
++    /// moved and the page scrolled instead (user report, 2026-12-20). A
++    /// trackpad's pixels are left as they are.
++    pub fn scroll_delta(&self) -> ScrollDelta {
++        match self.delta {
++            ScrollDelta::Lines(d) if self.modifiers.shift && d.x == 0. => ScrollDelta::Lines(point(d.y, 0.)),
++            d => d,
++        }
++    }
++}
++
+ /// The former name of [`ScrollEvent`].
+ #[deprecated(note = "renamed to `ScrollEvent`")]
+ pub type ScrollWheelEvent = ScrollEvent;

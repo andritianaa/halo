@@ -1,0 +1,23 @@
+menu: Musik und Liedtexte
+title: Musik und Liedtexte
+lead: Halo zeigt, was auf Ihrem PC läuft: Spotify, ein Browser, ein Musik- oder Videoplayer.
+
+## Die Wiedergabe steuern
+
+Öffnen Sie die Notch, um das Albumcover, den Titel und die Wiedergabeleiste zu sehen. Klicken Sie in die Leiste, um vorzuspringen. Bei geschlossener Notch pausiert ein Mittelklick die Wiedergabe, und Ziehen nach links oder rechts wechselt den Titel.
+
+Sie müssen nichts verbinden: Wenn Windows den Titel in seinem eigenen Lautstärkebereich anzeigt, sieht Halo ihn auch.
+
+## Liedtexte anzeigen
+
+Öffnen Sie „Anwendung“ und dann „Liedtexte & Untertitel“ und schalten Sie die Liedtexte ein. Sie laufen mit der Musik mit, sofern es sie für diesen Titel gibt.
+
+Liedtexte, Albumcover und Hintergrundvideos kommen von Onlinediensten. Halo sendet ihnen dafür den Titel und den Interpreten. „Strikter Nur-Lokal-Modus“ schaltet diese Anfragen ab.
+
+![Die Seite „Liedtexte & Untertitel“](/static/img/app-n-advanced.webp)
+
+## Die Lautstärke jeder Anwendung einstellen
+
+Öffnen Sie den Tab „Audiomixer“ in der Notch. Jede Anwendung, die Ton abspielt, hat dort ihren Regler. Sie können auch die Ausgabe wählen: Kopfhörer, Lautsprecher oder Bildschirm.
+
+Wenn Sie die Lautstärke des PCs ändern, zeigt die Notch den Pegel anstelle des Windows-Fensters an.

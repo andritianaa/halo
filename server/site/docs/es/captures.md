@@ -1,0 +1,32 @@
+menu: Capturas, colores, imágenes
+title: Capturar la pantalla, un color, una imagen
+lead: Tres atajos que recordar. Lo demás se ajusta una sola vez.
+
+## Hacer una captura
+
+| Atajo | Efecto |
+| [[Ctrl+Alt+S]] | Capturar una zona |
+| [[Ctrl+Alt+R]] | Empezar o detener un vídeo |
+| [[Ctrl+Alt+C]] | Tomar un color |
+
+Para capturar una zona, dibuja un recuadro con el ratón. [[Esc]] cancela. La imagen va al portapapeles y a la carpeta que hayas elegido.
+
+También puedes poner un icono Captura en el notch. [Ver cómo](/docs/encoche#choisir-les-icones-du-haut).
+
+![La página Captura](/static/img/app-capture.webp)
+
+## Grabar un vídeo o el sonido
+
+Empieza la grabación con el atajo o desde la página Captura. El mismo atajo la detiene. El vídeo es un archivo MP4. Puedes añadirle el sonido del PC y el micrófono, o grabar solo el sonido.
+
+## El cuentagotas
+
+[[Ctrl+Alt+C]] amplía lo que hay debajo del ratón. Haz clic para copiar el color. La página Cuentagotas guarda los últimos colores y los da en varios formatos.
+
+## Convertir y aligerar imágenes
+
+La página Imágenes convierte tus archivos a WebP, JPEG, PNG o AVIF, y puede reducir su tamaño. Los originales no cambian. La información oculta de la foto, como el lugar, se elimina de las copias.
+
+## Encontrar el ratón
+
+Agita el ratón: «Spotlight del ratón» oscurece la pantalla alrededor del puntero. Es útil para encontrarlo en una pantalla grande. La sensibilidad y el tamaño se ajustan en su página.

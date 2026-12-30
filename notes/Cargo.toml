@@ -1,0 +1,345 @@
+[package]
+name = "quiet_md"
+version = "0.2.16"
+edition = "2024"
+description = "A fast, local-first rich text notes app for macOS and Windows, drawn with GPUI and compatible with Feishu DocxXML"
+license = "MIT"
+readme = "README.md"
+authors = ["s1dashu"]
+keywords = ["notes", "markdown", "editor", "gpui", "local-first"]
+categories = ["text-editors"]
+
+[[bin]]
+name = "halo-note"
+path = "src/main.rs"
+
+# `devtools`: the FDL_SCRIPT driver for tools/harness (`cargo build --release
+# --features devtools`). Off in release builds: shipped apps cannot be scripted.
+[features]
+default = ["webgl"]
+devtools = ["embed-xiaolai"]
+# `webgl`: in the browser, drawing with WebGL2 where WebGPU won't start. The web client is also built
+# without it (web/build-cloud.sh, `--no-default-features`), 0.45 MB smaller, for browsers with WebGPU.
+webgl = ["gpui_platform_web/webgl"]
+# `embed-xiaolai`: the board's CJK font (14 MB) compiled in instead of fetched
+# when first needed (src/font_downloads.rs). On with `devtools`, so harness
+# screenshots never depend on the network; off in shipped builds.
+embed-xiaolai = []
+# `hotpatch`: patching code into the running app on macOS (src/hotpatch.rs, scripts/hot.sh). Development only.
+hotpatch = ["fdl_core/hotpatch", "dep:subsecond", "dep:dioxus-devtools"]
+
+# `fdl_core` is the GPUI-free document engine; plain `cargo test` covers both.
+[workspace]
+members = ["crates/core", "crates/cli", "crates/cli-shim", "crates/pdf", "crates/highlight", "crates/web-sync", "crates/web-parts", "vendor/xim-ctext"]
+# vendor/gpui holds the patched GPUI crates ([patch.crates-io] below), not members.
+# vendor/xim-ctext is a member so its tests run (vendor/xim-ctext/README.md).
+exclude = ["vendor", "tools/vendor-sync"]
+default-members = [".", "crates/core", "crates/cli"]
+
+[dependencies]
+accesskit = "0.24"
+# Mermaid drawn by pele-rs only natively (below): the web client fetches crates/web-parts for it.
+fdl_core = { path = "crates/core", default-features = false }
+anyhow = "1.0.104"
+async-lock = "3.4"
+dirs = "7.0.0"
+gpui = "=0.3.0"
+# GPUI Kit's base (longbridge/gpui-component v1.0.0's gpui-base, Apache-2.0): Base UI's primitives for
+# GPUI, unstyled, under Quiet's shadcn styles; pinned, and only `crate::design` (`design::kit`) names it
+# (tools/dsm: kit_outside_design). Not its styled façade gpui-component: that one paints the window's
+# root in its own theme and draws its own window frame on Linux, where Quiet draws Quiet's.
+# gpui-base builds `TextInputConfiguration` field by field: vendor patch 0065 keeps that struct upstream's.
+gpui-base = { version = "=1.0.0", default-features = false, features = ["gpui-pre"] }
+quick-xml = "0.37"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+unicode-segmentation = "1.13.3"
+uuid = { version = "1.28.0", features = ["v4"] }
+image = { version = "0.25", default-features = false, features = ["png", "tiff", "webp"] }
+raw-window-handle = "0.6"
+rustc-hash = "2.1"
+web-time = { version = "1", features = ["serde"] }
+regex = "1"
+html5ever = "0.27"
+markup5ever_rcdom = "0.3"
+base64 = "0.22"
+# the board's 复制为 PNG rasterizes its SVG (the same resvg GPUI draws SVGs with)
+resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+# the board's Xiaolai font is stored deflated (src/board/fonts.rs)
+miniz_oxide = "0.9"
+# 设置's font lists read what each installed family is (src/font_classes.rs)
+ttf-parser = "0.25"
+minisign-verify = "0.3.0"
+# 设置 › 同步 › 端到端加密's QR code for a phone to scan (src/cloud/ui/e2ee.rs): the bare encoder, no image crates
+qrcode = { version = "0.14", default-features = false }
+sha2 = "0.10.9"
+log = "0.4"
+sys-locale = "0.3.2"
+jpeg-decoder = { version = "0.3", default-features = false }
+png = "0.18"
+icu_plurals = "2.4.0"
+icu_locale_core = "2.4.0"
+# 画板's CPU renderer above a scene size (src/board/render_vello.rs), on every
+# platform; its frames are shown with GPUI's `Window::paint_pixels`.
+vello_cpu = { version = "=0.3.0", default-features = false, features = ["std", "u8_pipeline", "multithreading"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+# Reading PDFs (src/editor/pdf), in a process of their own: this binary, started as the reader.
+quiet_pdf = { path = "crates/pdf" }
+# Code files' colours (src/editor/code): the desktop's, as the code editor is.
+quiet_highlight = { path = "crates/highlight" }
+ureq = { version = "=3.5.2", default-features = false }
+url = "2.5.8"
+
+[dev-dependencies]
+# Old encodings, for the code page's tests.
+encoding_rs = "0.8"
+# GPUI's headless test window, for the components' behaviour contracts (`design::contract`).
+gpui = { version = "=0.3.0", features = ["test-support"] }
+
+# The web build (wasm32, a live demo for the site) runs single-threaded on stable.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+# Equations (src/editor/math.rs) and Mermaid (src/mermaid.rs, fdl_core::diagram): the web
+# client fetches each as a module of its own the first time a page has one (crates/web-parts).
+katex-rs = { version = "0.4.1", default-features = false }
+fdl_core = { path = "crates/core", features = ["mermaid"] }
+# Cloud sync watches synced folders.
+notify = { version = "=8.2.1", default-features = false, features = ["macos_fsevent"] }
+
+[target.'cfg(not(any(target_family = "wasm", target_os = "android")))'.dependencies]
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "wayland", "x11"] }
+
+# Android: GPUI's backend there (vendor/gpui_android, docs/design/android.md); the app is a
+# shared library the Activity loads (packaging/android).
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.8"
+# The page numbers printing/webkit.rs writes into a PDF WebKitGTK made (it has no @page margin boxes).
+lopdf = { version = "0.48", default-features = false }
+# The crash report's signal handler (src/crash.rs).
+libc = "0.2"
+# The tray icon (tray.rs): StatusNotifierItem over D-Bus, on the zbus GPUI already uses.
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
+
+# The `quiet` command line, run from the app's own binary (src/main.rs `cli_args`): one binary in
+# the package instead of two. Linux packages still ship crates/cli's own.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+quiet_cli = { path = "crates/cli" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+gpui_android = { path = "vendor/gpui_android" }
+libc = "0.2"
+jni = "0.21"
+# The cloud session in the Android Keystore (src/android.rs), through keyring-core's default store.
+android-native-keyring-store = "=2.0.0"
+keyring-core = "=1.1.0"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui_platform = { version = "=0.3.0", default-features = false }
+gpui_platform_web = { version = "=0.3.0", default-features = false }
+futures = "0.3"
+uuid = { version = "1.28.0", features = ["v4", "js"] }
+sys-locale = { version = "0.3.2", features = ["js"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Cache", "CacheStorage", "Document", "Element", "Headers", "History", "HtmlImageElement", "ImageData", "Location", "MediaQueryList", "MessageEvent", "Navigator", "OffscreenCanvas", "OffscreenCanvasRenderingContext2d", "Performance", "PopStateEvent", "Request", "RequestInit", "Response", "ResponseInit", "ServiceWorker", "ServiceWorkerContainer", "Storage", "TextMetrics", "Url", "UrlSearchParams", "Window", "Worker", "WorkerOptions", "WorkerType", "XmlHttpRequest"] }
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+
+# The status bar's colour follows the look (`gpui_platform_ios::ios::set_status_bar_style`).
+[target.'cfg(target_os = "ios")'.dependencies]
+gpui_platform_ios = "=0.3.0"
+futures = "0.3"
+# Font downloads without curl (src/url_session.rs).
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSObject", "NSString", "NSURL", "NSURLRequest", "NSURLResponse", "NSURLSession"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+core-graphics = "0.24"
+subsecond = { version = "0.7.10", optional = true }
+dioxus-devtools = { version = "0.7.10", optional = true }
+core-foundation = "=0.10.0"
+objc = "0.2"
+futures = "0.3"
+block2 = "0.6"
+
+# editor::text::tests drives the macOS text system directly.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+lopdf = { version = "0.48", default-features = false }
+gpui_platform_apple = { version = "=0.3.0", features = ["font-kit"] }
+# The web's text system (cosmic-text, no system fonts) for the formula fonts test (src/editor/math.rs).
+gpui_renderer_wgpu = "=0.3.0"
+
+# A window-less text system for the bundled emoji font test (src/editor/emoji.rs)
+# and the system font test (src/theme.rs).
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gpui_renderer_wgpu = "=0.3.0"
+gpui_platform_linux = "=0.3.0"
+
+# DirectWrite without a window, for the emoji style test (src/emoji_style.rs).
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+gpui_platform_windows = "=0.3.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-registry = "0.5"
+# PDF and printing (printing.rs): WebView2, on the same `windows` as GPUI.
+webview2-com = "0.38"
+# Files opened while Quiet runs go to the running copy through a named pipe (single_instance.rs).
+windows = { version = "0.61", features = ["Data_Xml_Dom", "Networking_Connectivity", "UI_Notifications", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+# zed-xim (GPUI's X11 input method client) crashed on any compound text but
+# UTF-8 and JIS, such as Rime's GB2312 through IBus (#465): our copy decodes
+# all of it and never fails (vendor/xim-ctext/README.md).
+[patch.crates-io]
+xim-ctext = { path = "vendor/xim-ctext" }
+# GPUI 0.3.0 (zed-industries/gpui) with our patch series: an upstream snapshot in
+# vendor/gpui, kept in sync by tools/vendor-sync (vendor/PATCHES.md).
+gpui = { path = "vendor/gpui/crates/gpui" }
+gpui_platform = { path = "vendor/gpui/crates/gpui_platform" }
+gpui_platform_apple = { path = "vendor/gpui/crates/gpui_platform_apple" }
+gpui_platform_ios = { path = "vendor/gpui/crates/gpui_platform_ios" }
+gpui_platform_linux = { path = "vendor/gpui/crates/gpui_platform_linux" }
+gpui_platform_web = { path = "vendor/gpui/crates/gpui_platform_web" }
+gpui_platform_windows = { path = "vendor/gpui/crates/gpui_platform_windows" }
+gpui_renderer_wgpu = { path = "vendor/gpui/crates/gpui_renderer_wgpu" }
+# GPUI Kit's gpui-base asks crates.io for it: the one GPUI builds, not a second copy (~15 KB)
+gpui_sum_tree = { path = "vendor/gpui/crates/sum_tree" }
+
+# Shipped packages (scripts/release.sh and the other packaging scripts) build
+# with `--profile dist` into target/dist: whole-program LTO and no symbol table,
+# a third smaller than `release`. `release` stays the quick everyday build that
+# tests, the harness and the preview use. Line tables go to a separate file
+# (quiet_md.dSYM, .pdb, .dwp) that release.sh keeps beside the package, so
+# the raw addresses a panic logs can still be resolved (src/logging.rs).
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = "line-tables-only"
+split-debuginfo = "packed"
+# Small over fast, except where the time goes (layout, text, the document engine, decoding and
+# drawing pictures, SQLite, hashing, regex): 2.4 MB less in the DMG than opt-level 3, typing in a
+# million-character note ~3% slower per frame where all-"s" was ~12% (docs/performance/size-2026-12-10.md).
+opt-level = "s"
+[profile.dist.package.gpui]
+opt-level = 3
+[profile.dist.package.gpui_platform_macos]
+opt-level = 3
+[profile.dist.package.gpui_platform_apple]
+opt-level = 3
+[profile.dist.package.gpui_platform_windows]
+opt-level = 3
+[profile.dist.package.gpui_renderer_d3d11]
+opt-level = 3
+[profile.dist.package.taffy]
+opt-level = 3
+[profile.dist.package.fdl_core]
+opt-level = 3
+[profile.dist.package.zune-jpeg]
+opt-level = 3
+[profile.dist.package.jpeg-decoder]
+opt-level = 3
+[profile.dist.package.image-webp]
+opt-level = 3
+[profile.dist.package.png]
+opt-level = 3
+[profile.dist.package.harfrust]
+opt-level = 3
+[profile.dist.package.ttf-parser]
+opt-level = 3
+[profile.dist.package.vello_cpu]
+opt-level = 3
+[profile.dist.package.vello_common]
+opt-level = 3
+[profile.dist.package.tiny-skia]
+opt-level = 3
+[profile.dist.package.tiny-skia-path]
+opt-level = 3
+[profile.dist.package.resvg]
+opt-level = 3
+[profile.dist.package.usvg]
+opt-level = 3
+[profile.dist.package.libsqlite3-sys]
+opt-level = 3
+[profile.dist.package.miniz_oxide]
+opt-level = 3
+[profile.dist.package.zlib-rs]
+opt-level = 3
+[profile.dist.package.sha2]
+opt-level = 3
+[profile.dist.package.regex-automata]
+opt-level = 3
+[profile.dist.package.gpui_sum_tree]
+opt-level = 3
+
+# scripts/check.py's quick tiers (--dev and the push check): the workspace at opt-level 1 and incremental, so a
+# change rebuilds in seconds; dependencies at full speed, so the CPU-heavy sync and fuzz tests stay quick.
+[profile.quick]
+inherits = "release"
+opt-level = 1
+incremental = true
+codegen-units = 256
+
+[profile.quick.package."*"]
+opt-level = 3
+codegen-units = 16
+incremental = false
+
+# Plain `cargo build` / `cargo test`: line tables only (backtraces keep file and line), dependencies without debug
+# info — a dev target about half the size (agent-im measured 7.8G → 4.4G). Put `debug = true` back to step through.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# scripts/hot.sh (`dx serve --hot-patch`, src/hotpatch.rs): from dev, not release, so nothing is internalized by LTO and a
+# patch can link against every symbol of the running build; no debug info; dependencies at full speed.
+[profile.hot]
+inherits = "dev"
+debug = false
+
+[profile.hot.package."*"]
+opt-level = 3
+
+# "*" leaves the workspace's own out: the pages' renderer, unoptimised, shows blank sheets for seconds.
+[profile.hot.package.quiet_pdf]
+opt-level = 3
+
+[profile.hot.package.quiet_highlight]
+opt-level = 3
+
+# The web client and demo (web/build.sh, build-cloud.sh): smallest, then wasm-opt -Oz. A phone downloads it
+# all before the first screen: "z" makes the editor 7.10 → 6.19 MB as brotli (the sync worker 1.28 → 1.17),
+# about 5 s less on Slow 4G, for ~70 ms more starting and no change seen in scrolling frame times (12-11).
+[profile.web]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = false
+panic = "abort"
+
+# `objc`'s msg_send! checks `feature = "cargo-clippy"`, which rustc no longer
+# knows about.
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("cargo-clippy"))'] }
+
+# Style lints that fight the code's deliberate shape (GPUI closures with
+# long types, pixel tables indexed by column, enums of laid-out lines).
+[workspace.lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+needless_range_loop = "allow"
+large_enum_variant = "allow"
+field_reassign_with_default = "allow"
+wrong_self_convention = "allow"
+unusual_byte_groupings = "allow"
+# clippy.toml lists std calls that panic in a browser; only the wasm32 build
+# denies them (core's lib.rs and main.rs), since natively web_time is std.
+disallowed_methods = "allow"
+
+[lints]
+workspace = true

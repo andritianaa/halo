@@ -1,0 +1,19 @@
+A press on an edge that resizes the window goes to the window, not to the page under it. A frameless window (Windows 10, patch 0092) has its resize edges over the page: a scrollbar along the right edge took WM_NCLBUTTONDOWN as its own press, and the window could not be resized from there.
+
+diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_windows/src/events.rs
+index efdb90a50b2bac6771a29c935099d5a2209106d4..45f5fea41126c58b18d466b0793925058e218ceb 100644
+--- a/crates/gpui_platform_windows/src/events.rs
++++ b/crates/gpui_platform_windows/src/events.rs
+@@ -1106,6 +1106,12 @@ impl WindowsWindowInner {
+         wparam: WPARAM,
+         lparam: LPARAM,
+     ) -> Option<isize> {
++        // quiet.md: an edge that resizes the window is the window's, whatever the page has under
++        // it. A frameless window's edges lie over the page (Windows 10): a scrollbar at the right
++        // one took the press, and the window could not be resized there.
++        if (HTLEFT..=HTBOTTOMRIGHT).contains(&(wparam.0 as u32)) {
++            return None;
++        }
+         if let Some(mut func) = self.state.callbacks.input.take() {
+             let scale_factor = self.state.scale_factor.get();
+             let mut cursor_point = POINT {

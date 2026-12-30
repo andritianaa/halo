@@ -1,0 +1,723 @@
+//! 日期提醒 (`<time>`): an inline chip with the due date in its status
+//! colour (red once past due, orange within a week, blue later). Hovering
+//! shows the full date; a click opens the editor: a calendar, 设置时间 and
+//! 提醒 (how early). Due reminders post a system notification (see
+//! `reminders`, `Workspace::due_reminders`). Times are unix ms, days local.
+
+use crate::rich_text::reminder_time::{DAY, HOUR, MINUTE, day_of, day_start, from_days, off, ymd};
+use super::core::Pos;
+use super::overlays::{Probe, at};
+use super::view::{Editor, Menu};
+use crate::model::InlineReminder;
+use crate::l10n::{Lang, localized};
+use crate::input::{TextField, TextFieldEvent};
+use crate::editor_theme::Theme;
+use crate::design::{Checkbox, Field, FieldSize, MenuItem, Popover, menu as dmenu};
+use gpui::{prelude::FluentBuilder, *};
+use std::{cell::Cell, rc::Rc, time::Duration};
+use crate::design::Pointer;
+
+/// The 设置时间 list's step.
+const SLOT: i64 = 30 * MINUTE;
+/// A whole-day reminder is due at 23:59:59 of its day.
+const DAY_END: i64 = DAY - 1000;
+
+/// 提醒 choices of a timed reminder: notify − expire.
+const TIMED: [(&str, i64); 9] = [
+    ("事件发生时", 0),
+    ("提前 5 分钟", -5 * MINUTE),
+    ("提前 15 分钟", -15 * MINUTE),
+    ("提前 30 分钟", -30 * MINUTE),
+    ("提前 1 小时", -HOUR),
+    ("提前 2 小时", -2 * HOUR),
+    ("提前 1 天", -DAY),
+    ("提前 2 天", -2 * DAY),
+    ("提前 1 周", -7 * DAY),
+];
+/// Of a whole-day one (due 23:59:59): 09:00 of the day or days before.
+const NINE: i64 = 9 * HOUR - DAY_END;
+const WHOLE: [(&str, i64); 4] = [("当天 (09:00)", NINE), ("提前 1 天 (09:00)", NINE - DAY), ("提前 2 天 (09:00)", NINE - 2 * DAY), ("提前 1 周 (09:00)", NINE - 7 * DAY)];
+/// Listed only while chosen (older documents).
+const EVENING: (&str, i64) = ("当天 (18:00)", 18 * HOUR - DAY_END);
+
+const POPOVER_W: f32 = 314.;
+const CARD_W: f32 = 280.;
+const SELECT_W: f32 = 174.;
+/// Row pitch (menu rows, no gaps), the list's padding, its height.
+const ITEM_H: f32 = dmenu::ROW_H;
+const LIST_PAD: f32 = 2. * dmenu::PAD;
+const LIST_H: f32 = 240.;
+/// The selects: small fields.
+const SELECT_H: f32 = crate::design::G.field_sm_h;
+const SHOW_DELAY: Duration = Duration::from_millis(600);
+
+/// The next moment after `now` when a chip of `rs` reads or looks different: a day starts
+/// (今天 becomes 昨天), one falls due (red), or comes within a week (orange).
+pub fn next_change(rs: &[InlineReminder], now: i64) -> Option<i64> {
+    if rs.is_empty() { return None }
+    let midnight = day_start(now) + DAY;
+    rs.iter().flat_map(|r| [r.expire + 1, r.expire - 7 * DAY]).filter(|t| *t > now).chain([midnight]).min()
+}
+
+/// "HH:MM" of a time of day.
+pub fn slot_label(t: i64) -> String {
+    format!("{:02}:{:02}", t / HOUR, t % HOUR / MINUTE)
+}
+
+/// 00:00, 00:30 … 23:30, with an off-grid `set_time` in its place.
+pub fn time_slots(set_time: i64) -> Vec<i64> {
+    let mut v: Vec<i64> = (0..48).map(|i| i * SLOT).collect();
+    if !v.contains(&set_time) {
+        let i = v.iter().position(|s| *s > set_time).unwrap_or(v.len());
+        v.insert(i, set_time);
+    }
+    v
+}
+
+/// The slot a reminder made timed starts at: the last one not after now
+/// (00:00 from 23:30 on).
+pub fn current_slot(now: i64) -> i64 {
+    let k = (now - day_start(now)) / SLOT;
+    if k >= 47 { 0 } else { k * SLOT }
+}
+
+/// A typed time ("9:5", "14：30", "3:00 pm") as ms of the day.
+pub fn parse_time(s: &str) -> Option<i64> {
+    let s = s.replace('：', ":");
+    let pm = s.to_lowercase().contains("pm");
+    let t: String = s.chars().filter(|c| c.is_ascii_digit() || *c == ':').collect();
+    let (h, m) = t.split_once(':')?;
+    let ok = |p: &str, lead: u8| !p.is_empty() && p.len() <= 2 && p.bytes().all(|b| b.is_ascii_digit()) && (p.len() == 1 || p.as_bytes()[0] <= lead);
+    if !ok(h, b'2') || !ok(m, b'5') {
+        return None;
+    }
+    let (mut h, m): (i64, i64) = (h.parse().ok()?, m.parse().ok()?);
+    if h > 23 {
+        return None;
+    }
+    if pm && h < 12 {
+        h += 12;
+    }
+    Some(h * HOUR + m * MINUTE)
+}
+
+/// The 提醒 choices; `cur` is the reminder's notify − expire.
+pub fn jet_lags(whole_day: bool, cur: i64) -> Vec<(&'static str, i64)> {
+    if !whole_day {
+        return TIMED.iter().map(|&(label, lag)| (crate::l10n::text(label), lag)).collect();
+    }
+    let mut v = vec![];
+    if cur == EVENING.1 {
+        v.push((crate::l10n::text(EVENING.0), EVENING.1));
+    }
+    v.extend(WHOLE.iter().map(|&(label, lag)| (crate::l10n::text(label), lag)));
+    v
+}
+
+fn jet_label(whole_day: bool, cur: i64) -> String {
+    match jet_lags(whole_day, cur).into_iter().find(|(_, v)| *v == cur) {
+        Some((l, _)) => l.into(),
+        None => crate::localized_count!(-cur / MINUTE, "提前 {} 分钟", "{} minute before", "{} minutes before", -cur / MINUTE),
+    }
+}
+
+/// A new reminder: tomorrow, at this half hour.
+pub fn default_reminder(now: i64) -> InlineReminder {
+    let tod = now - day_start(now);
+    let expire = day_start(now) + DAY + tod / SLOT * SLOT;
+    InlineReminder { expire, notify: expire, should_notify: true, whole_day: false, countdown: false }
+}
+
+/// 设置时间 / 提醒 toggled (`handleNotifyChange`): a reminder made timed
+/// takes the current slot, one made whole-day ends its day, and the
+/// 提醒 choice resets to the first.
+pub fn toggle(r: &InlineReminder, whole_day: bool, should_notify: bool, now: i64) -> InlineReminder {
+    let jet = r.notify - r.expire;
+    let day = day_start(r.expire);
+    let changed_day = whole_day != r.whole_day;
+    let tod = match (changed_day, whole_day) {
+        (true, false) => current_slot(now),
+        (true, true) => DAY_END,
+        _ => r.expire - day,
+    };
+    let expire = day + tod;
+    let jet = if changed_day || should_notify != r.should_notify { jet_lags(whole_day, jet)[0].1 } else { jet };
+    InlineReminder { expire, notify: expire + jet, should_notify, whole_day, countdown: false }
+}
+
+/// Moves the reminder to local day `day`, keeping its time and 提醒.
+pub fn on_day(r: &InlineReminder, day: i64) -> InlineReminder {
+    let expire = day * DAY - off() + (r.expire - day_start(r.expire));
+    InlineReminder { expire, notify: expire + (r.notify - r.expire), ..*r }
+}
+
+pub fn at_time(r: &InlineReminder, tod: i64) -> InlineReminder {
+    let expire = day_start(r.expire) + tod;
+    InlineReminder { expire, notify: expire + (r.notify - r.expire), ..*r }
+}
+
+pub fn with_jet(r: &InlineReminder, jet: i64) -> InlineReminder {
+    InlineReminder { notify: r.expire + jet, ..*r }
+}
+
+pub(crate) fn reminder_label(r: &InlineReminder, sep: &str) -> String {
+    let lang = crate::l10n::lang();
+    if lang == Lang::Zh { return r.label(sep); }
+    let (y, m, d, h, mi) = crate::time::civil(r.expire.max(0) as u64 / 1000);
+    let day = localized(lang, "{y}年{mo}月{d}日", || format!("{y}年{m}月{d}日"), || format!("{y}-{m:02}-{d:02}"));
+    if r.whole_day { day } else { format!("{day}{sep}{h:02}:{mi:02}") }
+}
+
+/// The system notification's body.
+pub fn notification(r: &InlineReminder) -> String {
+    crate::localized_format!("日期提醒：{}", "Reminder: {}", reminder_label(r, " "))
+}
+
+// ---- UI
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Drop {
+    Time,
+    Jet,
+}
+
+pub(super) struct Panel {
+    at: Pos,
+    /// The calendar's page.
+    month: (i64, u32),
+    drop: Option<Drop>,
+}
+
+pub(super) struct RmUi {
+    panel: Option<Panel>,
+    /// 设置时间's search input.
+    time: Entity<TextField>,
+    /// The two selects (their lists hang under them).
+    selects: [Rc<Cell<Option<Bounds<Pixels>>>>; 2],
+    list: ScrollHandle,
+    /// Redraws the chips as days and statuses change.
+    _tick: Task<()>,
+}
+
+impl RmUi {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<Editor>) -> (Self, Vec<Subscription>) {
+        let time = cx.new(|cx| {
+            let mut f = TextField::new("", cx);
+            f.size = 13.;
+            f.line_height = 20.;
+            f
+        });
+        let subs = vec![cx.subscribe_in(&time, window, |e: &mut Editor, _, ev: &TextFieldEvent, window, cx| e.on_reminder_time(ev, window, cx))];
+        // #497: asleep until a chip would change (`next_change`), looked at once a minute for chips
+        // added meanwhile; a page without reminders never redraws for them.
+        let tick = cx.spawn(async |this, cx| {
+            loop {
+                let now = crate::time::now_ms() as i64;
+                let Ok(next) = this.update(cx, |e, _| next_change(&e.core.reminders(), now)) else { break };
+                let wait = next.map_or(MINUTE, |t| (t - now).clamp(1000, MINUTE));
+                cx.background_executor().timer(Duration::from_millis(wait as u64)).await;
+                let due = next.is_some_and(|t| crate::time::now_ms() as i64 >= t);
+                if this.update(cx, |_, cx| if due { cx.notify() }).is_err() {
+                    break;
+                }
+            }
+        });
+        (RmUi { panel: None, time, selects: Default::default(), list: ScrollHandle::new(), _tick: tick }, subs)
+    }
+}
+
+pub(super) fn show_delay() -> Duration {
+    SHOW_DELAY
+}
+
+fn now() -> i64 {
+    crate::time::now_ms() as i64
+}
+
+/// Records an element's window bounds (last frame).
+fn track(cell: &Rc<Cell<Option<Bounds<Pixels>>>>) -> impl IntoElement {
+    let cell = cell.clone();
+    canvas(move |b, _, _| cell.set(Some(b)), |_, _, _, _| {}).absolute().inset_0()
+}
+
+
+impl Editor {
+    pub(super) fn reminder_open(&self) -> bool {
+        self.rm.panel.is_some() && matches!(self.menu, Some(Menu::Reminder { .. }))
+    }
+
+    /// A click on a chip: the reminder editor.
+    pub(super) fn open_reminder(&mut self, p: Pos, cx: &mut Context<Self>) {
+        let Some(r) = self.core.reminder_at(p) else { return };
+        if self.read_only {
+            return self.read_only_toast(cx);
+        }
+        self.hide_button_card(cx);
+        self.hide_link_card(cx);
+        let (y, m, _) = ymd(r.expire);
+        self.rm.panel = Some(Panel { at: p, month: (y, m), drop: None });
+        self.sync_reminder_time(&r, cx);
+        self.core.clear_block_sel();
+        self.slash = None;
+        self.dragging = false;
+        self.menu = Some(Menu::Reminder { block: p.block, offset: p.offset });
+        cx.notify();
+    }
+
+    pub(super) fn insert_new_reminder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A Markdown file can't keep a reminder (⌘⌥W included).
+        if self.markdown { return; }
+        if let Some(p) = self.core.insert_reminder(&default_reminder(now())) {
+            self.changed(window, cx);
+            self.open_reminder(p, cx);
+        }
+    }
+
+    fn sync_reminder_time(&mut self, r: &InlineReminder, cx: &mut Context<Self>) {
+        let t = slot_label(r.expire - day_start(r.expire));
+        self.rm.time.update(cx, |f, cx| f.set_text(&t, cx));
+    }
+
+    fn close_reminder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.rm.panel = None;
+        if matches!(self.menu, Some(Menu::Reminder { .. })) {
+            self.menu = None;
+        }
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    fn apply_reminder(&mut self, f: impl FnOnce(&InlineReminder) -> InlineReminder, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at_) = self.rm.panel.as_ref().map(|p| p.at) else { return };
+        let Some(old) = self.core.reminder_at(at_) else {
+            self.toast(crate::l10n::tr("该提醒已删除", "This reminder was deleted"), cx);
+            return self.close_reminder(window, cx);
+        };
+        let r = f(&old);
+        if r != old {
+            self.core.set_reminder(at_, &r);
+            self.changed_preserving_viewport(window, cx);
+        }
+        self.sync_reminder_time(&r, cx);
+        cx.notify();
+    }
+
+    /// Takes a typed time (on Enter, or when focus leaves the field);
+    /// anything else puts the current one back.
+    fn commit_reminder_time(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at_) = self.rm.panel.as_ref().map(|p| p.at) else { return };
+        let Some(r) = self.core.reminder_at(at_) else { return };
+        let text = self.rm.time.read(cx).text.clone();
+        match parse_time(&text) {
+            Some(t) if t != r.expire - day_start(r.expire) => self.apply_reminder(|r| at_time(r, t), window, cx),
+            _ => self.sync_reminder_time(&r, cx),
+        }
+    }
+
+    /// A press outside the popover: it closes, keeping a typed time.
+    pub(super) fn reminder_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.reminder_open() {
+            self.commit_reminder_time(window, cx);
+        }
+        self.rm.panel = None;
+    }
+
+    fn on_reminder_time(&mut self, ev: &TextFieldEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match ev {
+            TextFieldEvent::Submit => {
+                self.commit_reminder_time(window, cx);
+                if let Some(p) = &mut self.rm.panel {
+                    p.drop = None;
+                }
+                window.focus(&self.focus, cx);
+            }
+            TextFieldEvent::Cancel => {
+                if self.rm.panel.as_ref().is_some_and(|p| p.drop.is_some()) {
+                    if let Some(p) = &mut self.rm.panel {
+                        p.drop = None;
+                    }
+                    if let Some(r) = self.rm.panel.as_ref().and_then(|p| self.core.reminder_at(p.at)) {
+                        self.sync_reminder_time(&r, cx);
+                    }
+                } else {
+                    self.close_reminder(window, cx);
+                }
+            }
+            TextFieldEvent::Changed => {
+                if let Some(p) = &mut self.rm.panel
+                    && p.drop != Some(Drop::Time)
+                {
+                    p.drop = Some(Drop::Time);
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    fn reminder_drop(&mut self, d: Drop, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(p) = &mut self.rm.panel else { return };
+        // The time select is a search field: pressing it again only moves the caret.
+        if p.drop == Some(d) {
+            if d == Drop::Jet {
+                p.drop = None;
+            }
+            return cx.notify();
+        }
+        p.drop = Some(d);
+        let at_ = p.at;
+        if d == Drop::Time {
+            let fh = self.rm.time.read(cx).focus_handle(cx);
+            window.focus(&fh, cx);
+            self.rm.time.update(cx, |f, cx| f.select_all_text(cx));
+            if let Some(r) = self.core.reminder_at(at_) {
+                let t = r.expire - day_start(r.expire);
+                let ix = time_slots(t).iter().position(|s| *s == t).unwrap_or(0);
+                let n = time_slots(t).len();
+                let max = (n as f32 * ITEM_H + LIST_PAD - LIST_H).max(0.);
+                let y = (ix as f32 * ITEM_H - LIST_H / 2. + ITEM_H).clamp(0., max);
+                self.rm.list.set_offset(point(px(0.), px(-y)));
+            }
+        } else {
+            window.focus(&self.focus, cx);
+        }
+        cx.notify();
+    }
+
+    /// The hover card: the full date (`LL`, `，HH:mm`), a small popover.
+    pub(super) fn reminder_card(&self, at_: Pos, r: &InlineReminder, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let rect = self.probed(Probe::Button(at_))?;
+        let vh = f32::from(window.viewport_size().height);
+        // Padding 5 + the 40 card and its border + 10.
+        let up = f32::from(rect.bottom()) + 5. + 42. + 10. > vh;
+        let el = div()
+            .id("rm-card")
+            .occlude()
+            .pt(px(5.))
+            .pb(px(10.))
+            .on_hover(cx.listener(|e, h: &bool, _, cx| {
+                e.btn.card_over = *h;
+                e.sync_button_card(cx);
+            }))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                Popover::new("rm-card-box").w(px(CARD_W)).child(
+                    div().mx(px(16.)).h(px(40.)).flex().items_center().justify_center().text_size(px(13.)).line_height(px(20.)).child(reminder_label(r, crate::l10n::tr("，", ", "))),
+                ),
+            );
+        let x = rect.center().x - px(CARD_W / 2.);
+        Some(if up { at(self.rel(point(x, rect.top())), Anchor::BottomLeft, el) } else { at(self.rel(point(x, rect.bottom())), Anchor::TopLeft, el) })
+    }
+
+    /// The editor (`intact` popover): calendar, 设置时间, 提醒.
+    pub(super) fn reminder_popover(&self, block: crate::model::BlockId, offset: usize, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let p = self.rm.panel.as_ref().filter(|p| p.at == Pos::new(block, offset))?;
+        let r = self.core.reminder_at(p.at)?;
+        let rect = self.probed(Probe::Button(p.at))?;
+        let now = now();
+
+        // Calendar (`design::Calendar`, Sunday first)
+        let (vy, vm) = p.month;
+        let ent = cx.entity();
+        let cal = crate::design::Calendar::new("rm-cal", vy, vm).selected(Some(from_days(day_of(r.expire))))
+            .on_month({ let ent = ent.clone(); move |y, m, _, cx| ent.update(cx, |e, cx| { if let Some(p) = &mut e.rm.panel { p.month = (y, m) } cx.notify() }) })
+            .on_pick(move |(y, m, d), window, cx| ent.update(cx, |e, cx| {
+                if let Some(p) = &mut e.rm.panel { p.month = (y, m); p.drop = None; }
+                let day = crate::time::days_from_civil(y, m, d);
+                e.apply_reminder(|r| on_day(r, day), window, cx);
+            }));
+        let calendar = div().mt(px(8.)).flex().justify_center().child(cal);
+
+        // 设置时间 / 提醒
+        let timed = !r.whole_day;
+        let check_row = |key: &'static str, on: bool, label: &'static str| {
+            div().id(key).h(px(22.)).mb(px(8.)).flex().items_center().cursor_control().child(Checkbox::new(on).mr(px(8.))).child(div().line_height(px(22.)).child(label))
+        };
+        let open = p.drop;
+        // The selects: small select fields, focused while open.
+        let select = |id: &'static str, ix: usize, active: bool| {
+            Field::select(id).sized(FieldSize::Sm).open(active).relative().w(px(SELECT_W)).child(track(&self.rm.selects[ix]))
+        };
+        let time_focused = self.rm.time.read(cx).is_focused(window);
+        let time_select = select("rm-time", 0, open == Some(Drop::Time) || time_focused)
+            .child(div().flex_1().min_w_0().child(self.rm.time.clone()))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|e, _, window, cx| {
+                    cx.stop_propagation();
+                    e.reminder_drop(Drop::Time, window, cx);
+                }),
+            );
+        let jet = r.notify - r.expire;
+        let jet_select = select("rm-jet", 1, open == Some(Drop::Jet))
+            .child(div().flex_1().min_w_0().overflow_hidden().child(jet_label(r.whole_day, jet)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|e, _, window, cx| {
+                    cx.stop_propagation();
+                    e.reminder_drop(Drop::Jet, window, cx);
+                }),
+            );
+        let (whole, notify) = (r.whole_day, r.should_notify);
+        let options = div()
+            .border_t_1()
+            .border_color(Theme::line_divider())
+            .px(px(24.))
+            .pb(px(24.))
+            .text_size(px(13.))
+            .child(
+                div()
+                    .mt(px(20.))
+                    .child(check_row("rm-set-time", timed, crate::l10n::text("设置时间")).on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |e, _, window, cx| {
+                            e.apply_reminder(|r| toggle(r, !whole, notify, now), window, cx);
+                        }),
+                    ))
+                    .when(timed, |d| d.child(time_select)),
+            )
+            .child(
+                div()
+                    .mt(px(16.))
+                    .child(check_row("rm-notify", notify, crate::l10n::text("提醒")).on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |e, _, window, cx| {
+                            e.apply_reminder(|r| toggle(r, whole, !notify, now), window, cx);
+                        }),
+                    ))
+                    .when(notify, |d| d.child(jet_select)),
+            );
+
+        let el = div()
+            .id("rm-popover")
+            .key_context("ReminderPopover")
+            .occlude()
+            .pt(px(5.))
+            .pb(px(10.))
+            // A press in the popover settles a typed time and closes the
+            // open list; the pressed control may reopen one.
+            .capture_any_mouse_down(cx.listener(|e, ev: &MouseDownEvent, window, cx| {
+                let hit = |i: usize| e.rm.selects[i].get().is_some_and(|b| b.contains(&ev.position));
+                let (in_time, in_jet) = (hit(0), hit(1));
+                if !in_time {
+                    e.commit_reminder_time(window, cx);
+                }
+                if let Some(p) = &mut e.rm.panel {
+                    let keep = match p.drop {
+                        Some(Drop::Time) => in_time,
+                        Some(Drop::Jet) => in_jet,
+                        None => false,
+                    };
+                    if !keep {
+                        p.drop = None;
+                    }
+                }
+            }))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_key_down(cx.listener(|e, ev: &KeyDownEvent, window, cx| {
+                if ev.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    e.close_reminder(window, cx);
+                }
+            }))
+            .child(Popover::new("rm-panel").w(px(POPOVER_W)).child(calendar).child(options));
+        let h = 5. + 12. + 32. + 32. + 248. + 1. + 20. + 30. + 16. + 30. + 24. + 10. + if timed { SELECT_H } else { 0. } + if notify { SELECT_H } else { 0. };
+        let vh = f32::from(window.viewport_size().height);
+        let view_top = f32::from(self.list.viewport_bounds().top());
+        let below = vh - f32::from(rect.bottom());
+        let above = f32::from(rect.top()) - view_top;
+        let up = below < h && above > below;
+        let x = rect.center().x - px(POPOVER_W / 2.);
+        Some(if up { at(self.rel(point(x, rect.top())), Anchor::BottomLeft, el) } else { at(self.rel(point(x, rect.bottom())), Anchor::TopLeft, el) })
+    }
+
+    /// The open select's list.
+    pub(super) fn reminder_layers(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(p) = self.rm.panel.as_ref().filter(|_| self.reminder_open()) else { return vec![] };
+        let (Some(d), Some(r)) = (p.drop, self.core.reminder_at(p.at)) else { return vec![] };
+        let ix = if d == Drop::Time { 0 } else { 1 };
+        let Some(a) = self.rm.selects[ix].get() else { return vec![] };
+        let set_time = r.expire - day_start(r.expire);
+        let jet = r.notify - r.expire;
+        let items: Vec<(String, i64, bool)> = match d {
+            Drop::Time => time_slots(set_time).into_iter().map(|t| (slot_label(t), t, t == set_time)).collect(),
+            Drop::Jet => jet_lags(r.whole_day, jet).into_iter().map(|(l, v)| (l.to_string(), v, v == jet)).collect(),
+        };
+        // the shared scrollbar in its own lane beside the menu rows (their 4 from the side)
+        let (key, handle) = if d == Drop::Time { ("rm-list-time", self.rm.list.clone()) } else { ("rm-list-jet", crate::design::scroll::handle("rm-list-jet")) };
+        let mut col = crate::design::scroll::make_room(div().id(("rm-list", ix)).max_h(px(LIST_H)).py(px(LIST_PAD / 2.)).overflow_y_scroll().track_scroll(&handle), key, dmenu::PAD);
+        let n = items.len();
+        // List rows: menu rows, the current choice checked.
+        for (i, (label, v, on)) in items.into_iter().enumerate() {
+            col = col.child(
+                MenuItem::new(("rm-opt", i))
+                    .label(label)
+                    .checked(on)
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |e, _, window, cx| {
+                            cx.stop_propagation();
+                            if let Some(p) = &mut e.rm.panel {
+                                p.drop = None;
+                            }
+                            match d {
+                                Drop::Time => e.apply_reminder(|r| at_time(r, v), window, cx),
+                                Drop::Jet => e.apply_reminder(|r| with_jet(r, v), window, cx),
+                            }
+                            window.focus(&e.focus, cx);
+                        }),
+                    ),
+            );
+        }
+        let w = f32::from(a.size.width).max(166.);
+        let h = (n as f32 * ITEM_H + LIST_PAD).min(LIST_H);
+        let vh = f32::from(window.viewport_size().height);
+        let below = f32::from(a.bottom()) + 4.;
+        let y = if below + h > vh - 8. { f32::from(a.top()) - 4. - h } else { below };
+        let col = col.child(crate::design::scroll::bar(key, &handle, crate::design::geo().menu_r));
+        let list = super::countdown::list_box(("rm-list-box", ix)).w(px(w)).child(col).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+        vec![deferred(anchored().position_mode(AnchoredPositionMode::Window).position(point(a.left(), px(y))).child(list)).with_priority(crate::design::layer::DIALOG).into_any_element()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DAY, HOUR, MINUTE, current_slot, day_start, default_reminder, jet_lags, parse_time, time_slots, toggle};
+    use crate::rich_text::reminder_time::{Status, status, time_string_for};
+    use crate::l10n::Lang;
+    use crate::model::InlineReminder;
+    use crate::time::local_to_unix;
+
+    fn t(y: i64, m: u32, d: u32, h: u32, mi: u32) -> i64 {
+        local_to_unix(y, m, d, h, mi) * 1000
+    }
+
+    fn time_string(expire: i64, timed: bool, now: i64) -> String { time_string_for(expire, timed, now, Lang::Zh) }
+
+    #[test]
+    fn chip_text() {
+        // Thursday 2026-10-22, 10:00.
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string(t(2026, 10, 22, 14, 0), true, now), "今天 14:00");
+        assert_eq!(time_string(t(2026, 10, 23, 0, 0), false, now), "明天");
+        assert_eq!(time_string(t(2026, 10, 21, 9, 5), true, now), "昨天 09:05");
+        assert_eq!(time_string(t(2026, 10, 25, 9, 0), false, now), "本周日");
+        assert_eq!(time_string(t(2026, 10, 20, 9, 0), false, now), "本周二");
+        assert_eq!(time_string(t(2026, 10, 27, 9, 0), false, now), "下周二");
+        assert_eq!(time_string(t(2026, 11, 3, 9, 0), false, now), "11月3日");
+        assert_eq!(time_string(t(2026, 10, 12, 9, 0), false, now), "10月12日");
+        assert_eq!(time_string(t(2027, 1, 3, 9, 0), true, now), "2027年1月3日 09:00");
+    }
+
+    #[test]
+    fn english_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 22, 14, 0), true, now, Lang::En), "Today 14:00");
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::En), "Tomorrow");
+        assert_eq!(time_string_for(t(2026, 10, 21, 9, 5), true, now, Lang::En), "Yesterday 09:05");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::En), "This Sun");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::En), "Next Tue");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::En), "11-03");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::En), "2027-01-03 09:00");
+    }
+
+    #[test]
+    fn korean_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 22, 14, 0), true, now, Lang::Ko), "오늘 14:00");
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::Ko), "내일");
+        assert_eq!(time_string_for(t(2026, 10, 21, 9, 5), true, now, Lang::Ko), "어제 09:05");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::Ko), "이번 주 일요일");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::Ko), "다음 주 화요일");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::Ko), "11월 3일");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::Ko), "2027년 1월 3일 09:00");
+    }
+
+    #[test]
+    fn japanese_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::Ja), "明日");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::Ja), "今週日曜日");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::Ja), "来週火曜日");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::Ja), "2027年1月3日 09:00");
+    }
+
+    #[test]
+    fn spanish_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::Es), "Este domingo");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::Es), "El próximo martes");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::Es), "3/11");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::Es), "3/1/2027 09:00");
+    }
+
+    #[test]
+    fn arabic_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::Ar), "غدًا");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::Ar), "الأحد هذا الأسبوع");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::Ar), "الثلاثاء القادم");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::Ar), "3/11");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::Ar), "3/1/2027 09:00");
+    }
+
+    #[test]
+    fn traditional_chinese_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::ZhTw), "明天");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::ZhTw), "本週日");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::ZhTw), "下週二");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::ZhTw), "11月3日");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::ZhTw), "2027年1月3日 09:00");
+    }
+
+    #[test]
+    fn turkish_chip_text() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(time_string_for(t(2026, 10, 23, 0, 0), false, now, Lang::Tr), "Yarın");
+        assert_eq!(time_string_for(t(2026, 10, 25, 9, 0), false, now, Lang::Tr), "Bu Pazar");
+        assert_eq!(time_string_for(t(2026, 10, 27, 9, 0), false, now, Lang::Tr), "Gelecek Salı");
+        assert_eq!(time_string_for(t(2026, 11, 3, 9, 0), false, now, Lang::Tr), "3.11");
+        assert_eq!(time_string_for(t(2027, 1, 3, 9, 0), true, now, Lang::Tr), "3.1.2027 09:00");
+    }
+
+    #[test]
+    fn statuses() {
+        let now = t(2026, 10, 22, 10, 0);
+        assert_eq!(status(now - 1, now), Status::Expired);
+        assert_eq!(status(now + 6 * DAY, now), Status::Soon);
+        assert_eq!(status(now + 8 * DAY, now), Status::Later);
+    }
+
+    #[test]
+    fn times() {
+        assert_eq!(parse_time("9:5"), Some(9 * HOUR + 5 * MINUTE));
+        assert_eq!(parse_time("14：30"), Some(14 * HOUR + 30 * MINUTE));
+        assert_eq!(parse_time("3:00 pm"), Some(15 * HOUR));
+        assert_eq!(parse_time("24:00"), None);
+        assert_eq!(parse_time("12:60"), None);
+        assert_eq!(parse_time("930"), None);
+        let v = time_slots(9 * HOUR + 15 * MINUTE);
+        assert_eq!(v.len(), 49);
+        assert_eq!(v[19], 9 * HOUR + 15 * MINUTE);
+        assert_eq!(current_slot(t(2026, 10, 22, 9, 59)), 9 * HOUR + 30 * MINUTE);
+        assert_eq!(current_slot(t(2026, 10, 22, 23, 40)), 0);
+    }
+
+    #[test]
+    fn toggles() {
+        let now = t(2026, 10, 22, 10, 10);
+        let r = default_reminder(now);
+        assert_eq!(r.expire, t(2026, 10, 23, 10, 0));
+        let w = toggle(&r, true, true, now);
+        assert!(w.whole_day);
+        assert_eq!(w.expire, t(2026, 10, 23, 23, 59) + 59_000);
+        assert_eq!(w.notify, t(2026, 10, 23, 9, 0));
+        assert_eq!(w.notify - w.expire, jet_lags(true, 0)[0].1);
+        let back = toggle(&w, false, true, now);
+        assert_eq!(back.expire, day_start(r.expire) + 10 * HOUR);
+        assert_eq!(back.notify, back.expire);
+        let off = toggle(&InlineReminder { notify: r.expire - HOUR, ..r }, false, false, now);
+        assert_eq!(off.notify, off.expire);
+    }
+}

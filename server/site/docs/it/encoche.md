@@ -1,0 +1,55 @@
+menu: Il notch
+title: Usare il notch
+lead: Il notch resta piccolo finché non ti serve. Passaci sopra con il mouse e si apre.
+
+## Aprire e chiudere
+
+| Gesto | Effetto |
+| Passare sopra con il mouse | Il notch si apre (regolabile) |
+| Fare clic | Aprire o chiudere |
+| Clic centrale | Riproduzione o pausa |
+| Rotellina verso il basso | Aprire il vassoio file |
+| Rotellina verso l’alto | Tornare alla musica |
+| Trascinare a sinistra o a destra | Cambiare brano |
+| Trascinare verso il basso | Aprire il vassoio file |
+
+I gesti e l’apertura al passaggio del mouse si regolano in Notch, poi Comportamento.
+
+## Scegliere la posizione
+
+Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodici posizioni: tre in alto, tre in basso, tre per ogni lato. Fai clic su quella che vuoi, poi su Salva.
+
+- In alto e in basso, il notch è orizzontale.
+- Ai lati, il notch chiuso sta in verticale. Si allarga quando lo apri.
+- In basso, si appoggia sopra la barra delle applicazioni.
+
+![La pagina Aspetto, con la scelta della posizione in cima](/static/img/app-n-appearance.webp)
+
+### Metterlo dove vuoi
+
+Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’area vuota del notch. Se scegli una delle dodici posizioni, questo spostamento viene annullato.
+
+## Scegliere le icone in alto
+
+La barra del notch mostra al massimo otto icone. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
+
+La musica resta sempre. Quando sono otto, spegni un’icona per aggiungerne un’altra.
+
+## Cambiare aspetto
+
+- **Colore e bordo**: scegli un colore già pronto o scrivi un codice come #1F9D6B.
+- **Dimensioni**: larghezza, altezza, angoli e opacità hanno ciascuno il proprio cursore.
+- **Isola fluttuante**: l’opzione «Modalità Dynamic Island» stacca il notch dal bordo.
+- **Vetro liquido**: il tema Vetro Liquido lascia vedere cosa c’è dietro. Ai lati e in basso fluttua sempre, e resta orizzontale.
+
+## Farlo sparire
+
+In Comportamento, «Nascondi automaticamente se inattivo» lo nasconde dopo un po’, e «Rimani dietro le altre finestre» lo lascia sotto le tue applicazioni. Avvicina il mouse al suo posto per farlo tornare.
+
+[[Ctrl+Alt+Shift+I]] attiva la modalità invisibile: gli screenshot e le condivisioni dello schermo non mostrano più il notch. La stessa scorciatoia la disattiva.
+
+## Fare a meno del notch
+
+In Comportamento, spegni «Mostra il notch». Sparisce dallo schermo, ma Halo continua a funzionare: la sua icona resta vicino all’orologio di Windows e tutte le scorciatoie funzionano.
+
+Fai clic su questa icona per aprire le impostazioni e configurare i tuoi strumenti. Lo stesso interruttore fa tornare il notch.

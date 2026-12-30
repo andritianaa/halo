@@ -1,0 +1,105 @@
+quiet.md #27: Window::set_window_min_size
+
+Change a window's minimum content size after it was created: macOS
+setContentMinSize, Windows the min_size WM_GETMINMAXINFO reports; other
+platforms keep the size given at creation. The window's minimum width is the
+document area's minimum plus the sidebar, and follows the sidebar as it opens,
+closes and is dragged wider.
+
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index 41684cadb525aba72849a5ae3383da45c56e199b..03efe48ce5e54cb79ee968b3b4f153768e5aba2e 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -1343,6 +1343,8 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
+     fn background_appearance(&self) -> WindowBackgroundAppearance;
+     fn set_title(&mut self, title: &str);
+     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
++    /// quiet.md: change the smallest content size the user can resize the window to.
++    fn set_min_size(&self, _size: Size<Pixels>) {}
+     fn minimize(&self);
+     fn zoom(&self);
+     fn toggle_fullscreen(&self);
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index 23a4ec6bff4e243d1c52b9a0d9f4a97280258d10..eaa03d422d4fca0ae88d70671bd1a4948ea918ed 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -3756,6 +3756,12 @@ impl Window {
+         self.platform_window.window_controls()
+     }
+ 
++    /// quiet.md: change the smallest content size the user can resize the
++    /// window to (macOS and Windows; elsewhere the size given at creation stays).
++    pub fn set_window_min_size(&self, size: Size<Pixels>) {
++        self.platform_window.set_min_size(size);
++    }
++
+     /// Updates the window's title at the platform level.
+     pub fn set_window_title(&mut self, title: &str) {
+         self.platform_window.set_title(title);
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index c3485c0f8094e5efdeb3ac3d34a681b5bb627b71..032c58f8b5f2162728bc778749c87c82bbdb8656 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -1930,6 +1930,16 @@ impl PlatformWindow for MacWindow {
+         false
+     }
+ 
++    fn set_min_size(&self, size: Size<Pixels>) {
++        let window = self.0.lock().native_window;
++        unsafe {
++            let _: () = msg_send![window, setContentMinSize: NSSize {
++                width: size.width.to_f64(),
++                height: size.height.to_f64(),
++            }];
++        }
++    }
++
+     fn set_title(&mut self, title: &str) {
+         unsafe {
+             let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_windows/src/events.rs
+index b28715e329040cff78bad8f03e398da0d3976041..acf28ea6769643e114b6a6a3b9aa8fe9a4ba1d8c 100644
+--- a/crates/gpui_platform_windows/src/events.rs
++++ b/crates/gpui_platform_windows/src/events.rs
+@@ -209,7 +209,7 @@ impl WindowsWindowInner {
+     }
+ 
+     fn handle_get_min_max_info_msg(&self, lparam: LPARAM) -> Option<isize> {
+-        let min_size = self.state.min_size?;
++        let min_size = self.state.min_size.get()?;
+         let scale_factor = self.state.scale_factor.get();
+         let boarder_offset = &self.state.border_offset;
+ 
+diff --git a/crates/gpui_platform_windows/src/window.rs b/crates/gpui_platform_windows/src/window.rs
+index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..c1eda4663efad4998b03768a6d203cd93f61cea5 100644
+--- a/crates/gpui_platform_windows/src/window.rs
++++ b/crates/gpui_platform_windows/src/window.rs
+@@ -48,7 +48,7 @@ impl std::ops::Deref for WindowsWindow {
+ pub struct WindowsWindowState {
+     pub origin: Cell<Point<Pixels>>,
+     pub logical_size: Cell<Size<Pixels>>,
+-    pub min_size: Option<Size<Pixels>>,
++    pub min_size: Cell<Option<Size<Pixels>>>,
+     pub fullscreen_restore_bounds: Cell<Bounds<Pixels>>,
+     pub border_offset: WindowBorderOffset,
+     pub appearance: Cell<WindowAppearance>,
+@@ -171,7 +171,7 @@ impl WindowsWindowState {
+             background_appearance: Cell::new(WindowBackgroundAppearance::Opaque),
+             scale_factor: Cell::new(scale_factor),
+             restore_from_minimized: Cell::new(restore_from_minimized),
+-            min_size,
++            min_size: Cell::new(min_size),
+             callbacks,
+             frame_signal: Arc::new(PlatformFrameSignal::new()),
+             input_handler: Cell::new(input_handler),
+@@ -919,6 +919,10 @@ impl PlatformWindow for WindowsWindow {
+         self.state.hovered.get()
+     }
+ 
++    fn set_min_size(&self, size: Size<Pixels>) {
++        self.state.min_size.set(Some(size));
++    }
++
+     fn background_appearance(&self) -> WindowBackgroundAppearance {
+         self.state.background_appearance.get()
+     }

@@ -1,0 +1,32 @@
+menu: Captures, couleurs, images
+title: Capturer l’écran, une couleur, une image
+lead: Trois raccourcis à retenir. Le reste se règle une fois.
+
+## Faire une capture
+
+| Raccourci | Effet |
+| [[Ctrl+Alt+S]] | Capturer une zone |
+| [[Ctrl+Alt+R]] | Commencer ou arrêter une vidéo |
+| [[Ctrl+Alt+C]] | Prélever une couleur |
+
+Pour une zone, tirez un cadre avec la souris. [[Échap]] annule. L’image part dans le presse-papiers et dans le dossier choisi.
+
+Vous pouvez aussi mettre une icône Capture dans l’encoche. [Voir comment](/docs/encoche#choisir-les-icones-du-haut).
+
+![La page Capture](/static/img/app-capture.webp)
+
+## Enregistrer une vidéo ou du son
+
+Lancez l’enregistrement avec le raccourci ou depuis la page Capture. Le même raccourci l’arrête. La vidéo est un fichier MP4. Vous pouvez y ajouter le son du PC et le micro, ou n’enregistrer que le son.
+
+## La pipette
+
+[[Ctrl+Alt+C]] agrandit ce qu’il y a sous la souris. Cliquez pour copier la couleur. La page Pipette garde les dernières couleurs et les donne en plusieurs formats.
+
+## Convertir et alléger des images
+
+La page Images transforme vos fichiers en WebP, JPEG, PNG ou AVIF, et peut réduire leur taille. Les originaux ne changent pas. Les informations cachées de la photo, comme le lieu, sont retirées des copies.
+
+## Montrer la souris
+
+Secouez la souris : « Spotlight souris » assombrit l’écran autour du pointeur. C’est utile pour le retrouver sur un grand écran. La sensibilité et la taille se règlent sur sa page.

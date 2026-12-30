@@ -1,0 +1,32 @@
+menu: Screenshot, colori, immagini
+title: Catturare lo schermo, un colore, un’immagine
+lead: Tre scorciatoie da ricordare. Il resto si regola una volta sola.
+
+## Fare uno screenshot
+
+| Scorciatoia | Effetto |
+| [[Ctrl+Alt+S]] | Catturare un’area |
+| [[Ctrl+Alt+R]] | Avviare o fermare un video |
+| [[Ctrl+Alt+C]] | Prelevare un colore |
+
+Per un’area, traccia un riquadro con il mouse. [[Esc]] annulla. L’immagine va negli appunti e nella cartella scelta.
+
+Puoi anche mettere un’icona Screenshot nel notch. [Ecco come](/docs/encoche#choisir-les-icones-du-haut).
+
+![La pagina Acquisizione](/static/img/app-capture.webp)
+
+## Registrare un video o l’audio
+
+Avvia la registrazione con la scorciatoia o dalla pagina Acquisizione. La stessa scorciatoia la ferma. Il video è un file MP4. Puoi aggiungere l’audio del PC e il microfono, oppure registrare solo l’audio.
+
+## Il contagocce
+
+[[Ctrl+Alt+C]] ingrandisce ciò che c’è sotto il mouse. Fai clic per copiare il colore. La pagina Contagocce conserva gli ultimi colori e li mostra in vari formati.
+
+## Convertire e alleggerire le immagini
+
+La pagina Immagini trasforma i tuoi file in WebP, JPEG, PNG o AVIF, e può ridurne le dimensioni. Gli originali non cambiano. Le informazioni nascoste nella foto, come il luogo, vengono tolte dalle copie.
+
+## Mettere in evidenza il mouse
+
+Scuoti il mouse: «Spotlight del mouse» scurisce lo schermo intorno al puntatore. È utile per ritrovarlo su uno schermo grande. La sensibilità e la dimensione si regolano nella sua pagina.

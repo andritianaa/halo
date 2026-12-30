@@ -1,0 +1,146 @@
+# Contributing
+
+Code style and commit conventions are in [AGENTS.md](AGENTS.md) (the same as CLAUDE.md). Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before you start.
+
+## What to work on
+
+Contributions are welcome, and some kinds are much more likely to be merged than others.
+
+**Most welcome:**
+
+- Bug fixes, including small UI fixes: a crash, a wrong result, a misaligned or clipped element, a wrong color in dark mode, a typo or a missing translation.
+- Performance, reliability and platform fixes (Windows, Linux, older macOS).
+- Features that leave the interface as it is: import and export formats, the `quiet` CLI, the document engine in `crates/core`, sync back ends, tests, tooling and documentation.
+
+**Please talk to us first:** changes to the UI or UX, which means how things look or how they behave when used. Examples: new buttons, menus, panels or settings; a different layout; changing what a click, drag or shortcut does; a different default order or default behavior. The interaction design is still changing quickly and is kept consistent across desktop, phone and web. Most large UI/UX changes we receive can't be merged as they are, even when the code is good, and we'd rather not waste your time. Open an issue describing the problem and your idea, and wait for a reply before writing the code.
+
+### Declare UI/UX impact in your pull request
+
+Every pull request says how much it changes the UI or UX, in the template's **UI/UX impact** line. Pick one:
+
+- `none`: nothing a user sees or does changes (engine, CLI, tests, docs, performance).
+- `fix`: puts the UI back to how it was meant to look or behave (a bug fix), with no new element or behavior.
+- `change`: adds, removes or changes something users see or do. Link the issue where it was discussed, list what changes, and attach before-and-after screenshots in light and dark mode for each platform affected.
+
+Reviews are grouped by this line: `none` and `fix` go through the usual code review and CI, while `change` also needs the maintainer's design review before merging. A pull request whose change is larger than it declares will be sent back to be declared again, so if you're unsure, choose the larger one.
+
+## Building from source
+
+macOS needs the Xcode Command Line Tools; Windows needs the Visual Studio 2022 C++ Build Tools and the Windows SDK. The Rust version is pinned in `rust-toolchain.toml`, and rustup picks it up automatically.
+
+```sh
+cargo build --release --locked
+./target/release/quiet_md                          # uses ~/Documents/Quiet Notes (or an existing ~/Documents/Quiet.md)
+QUIET_MD_HOME=/tmp/lib ./target/release/quiet_md   # uses another library
+```
+
+While developing, point `QUIET_MD_HOME` at a scratch directory; don't test against your real library.
+
+Commits that only move code are listed in `.git-blame-ignore-revs`; `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` look past them to the change that wrote a line.
+
+The repository is a Cargo workspace: `crates/core` is the document engine (`fdl_core`), which does not depend on GPUI, and the root crate is the app. GPUI is vendored from its repository (zed-industries/gpui) in `vendor/gpui`: a release (0.3.0) plus a series of local patches, kept in sync by `tools/vendor-sync` and put in place of the published crates by the root Cargo.toml's `[patch.crates-io]`; [vendor/PATCHES.md](vendor/PATCHES.md) lists the patches and the workflow. `target/debug` can grow past 10 GB; if you only build release, `cargo clean --profile dev` clears it.
+
+## Testing
+
+```sh
+scripts/check.sh --dev                                  # clippy, while working
+scripts/check.sh                                        # clippy with zero warnings and tests for what changed; run before committing
+scripts/check.sh --full                                 # everything, release profile; before a release
+cargo test --profile quick -p fdl_core                  # the document engine only, without building GPUI
+FDL_FUZZ_SEEDS=2000 cargo test --profile quick -p fdl_core random_edits   # more random edits, for the editing core
+```
+
+- The editing core has a random test: starting from a document with every block type, it makes random selections, typing, structural, style, table and undo edits, checks the model's invariants after each step, and saves and reloads every 25 steps.
+- The document format has a regression test: `crates/core/tests/fixtures/all-blocks.xml` must read and write back byte for byte.
+- UI screenshots and scripted runs are covered in [tools/harness/README.md](tools/harness/README.md).
+
+To run the checks on every commit: `git config core.hooksPath scripts/hooks`.
+
+CI runs the full checks (tests, packages and self-tests on macOS, Windows and Linux) on every pull request. Pushes to main run only a quick clippy job; the full set runs nightly.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, the editing flow, invariants, undo, rendering, the module map |
+| [docs/FORMAT.md](docs/FORMAT.md) | Library layout, index recovery, DocxXML read/write rules and local extensions |
+| [docs/THEMES.md](docs/THEMES.md) | Writing document themes in CSS: selectors, properties, named colors |
+| [AGENTS.md](AGENTS.md) | Code style, pre-commit checks, testing conventions |
+
+## Building release packages
+
+Before a release, `scripts/check.sh --full` must pass and a full CI run must be green on that commit: pushes to main start no CI run, so start one with `gh workflow run ci.yml --ref main`. After packaging, verify the signatures, notarization (macOS) and the SHA-256 of the downloads. The Windows CI build does not replace installing, uninstalling and editing on a real machine.
+
+Packaging scripts build with `cargo build --profile dist` (Cargo.toml: fat LTO, no symbol table) into `target/dist`, about a third smaller than `--release`, which stays the quick everyday build. A full `dist` build takes about four minutes, and so does relinking after a change. Line tables go to a separate file that is kept but never published: `release.sh` writes `dSYM-quiet-md-<version>-macos-<arch>.zip`, `package-windows.ps1` writes `quiet-md-<version>-windows-x64.pdb`. A panic in the log carries `base … frames: …`; on macOS, resolve them with `atos -o <unzipped dSYM> -arch <arch> -l <base> <frames>`.
+
+The declared macOS minimum is 13, not yet verified on real hardware. Intel packages can be cross-compiled on Apple Silicon; real Intel hardware validation is still needed.
+
+### macOS
+
+`scripts/release.sh` builds for the local architecture, generates the app icon, signs with a Developer ID Application certificate, submits for Apple notarization, staples the ticket and runs a Gatekeeper check, then writes a ZIP and a DMG, each with its SHA-256. The DMG (the app beside an Applications shortcut, itself signed, notarized and stapled) is the download people install from; the ZIP holds the same app and is what in-app updates fetch. It does not upload to GitHub or launch the app.
+
+Install the signing certificate, with its private key, in the login keychain and set up a notarytool keychain profile, then run:
+
+```sh
+SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="quiet-md" scripts/release.sh
+```
+
+The script stops if signing or notarization fails; whatever is left in the failed run's directory must not be shipped.
+
+To build both architectures sequentially on one Apple Silicon Mac, install the Intel Rust target once, then run the same signing and notarization flow for each architecture:
+
+```sh
+rustup target add x86_64-apple-darwin
+export SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="quiet-md"
+scripts/release.sh
+MACOS_TARGET=x86_64-apple-darwin scripts/release.sh
+```
+
+Each run keeps its output in a separate `dist-release.*` directory. Intel packages use `macos-x86_64`; Apple Silicon packages keep `macos-arm64`. CI builds both on its existing ARM runner and verifies the binary architectures and signatures. `SIGNING_IDENTITY=-` skips notarization and creates ad-hoc signed `-unsigned.zip` and `-unsigned.dmg` validation packages, which must not be distributed and are rejected by `publish-downloads.sh`.
+
+### Windows
+
+Uses Inno Setup 7. In a Visual Studio x64 Developer PowerShell:
+
+```powershell
+# An unsigned installer for local testing; nothing is uploaded or published
+.\scripts\package-windows.ps1 -Iscc 'C:\path\to\ISCC.exe'
+
+# Once the certificate is issued and connected through a hardware token or a cloud signing client,
+# pick the current user's certificate by thumbprint
+.\scripts\package-windows.ps1 -Iscc 'C:\path\to\ISCC.exe' `
+  -CertificateThumbprint '<40-character certificate thumbprint>' `
+  -TimestampUrl 'http://time.certum.pl'
+```
+
+Signing uses `signtool.exe` from the Windows SDK; `-SignTool` sets its path. The timestamp URL should be the certificate authority's RFC 3161 service (Certum in the example). The script signs the app, the installer and the uninstaller separately, checks the publisher, the trusted signature and the timestamp, and stops on any failure. The final installer and its SHA-256 go to `dist/windows/signed/` or `dist/windows/unsigned/`; the intermediate directories are not for release.
+
+The installer lets you choose the location and an optional desktop shortcut, and by default installs for the current user only. Uninstalling keeps your documents. On Windows, documents live in `Quiet.md` inside the system Documents folder.
+
+On every platform, never commit credentials, private keys or certificate files.
+
+### Uploads and in-app updates
+
+`scripts/publish-downloads.sh <package>…` uploads packages to `v<version>/` and `latest/` on `download.quiet.md`, signs them with minisign, and finally writes `latest/update-<platform>.json` (`macos-arm64`, `macos-x86_64`, `windows-x64`). On macOS pass both the DMG and the ZIP: the site and README link to `latest/quiet-md-macos-<arch>.dmg`, while the manifest always names the ZIP. That manifest is what the app reads. It checks 10 seconds after launch and every 12 hours after that, and again when a window comes to the front more than an hour after the last check (this can be turned off in Settings › General); **Check for Updates…** in the menu checks right away. The download starts only when the user clicks. The app verifies the minisign signature (its trusted comment must be the package's file name); on macOS the new package must also be signed by the same team as the running app. It then quits, swaps the package and reopens. See `src/update.rs`.
+
+Generate the update signing key once (`brew install minisign`), keep the private key outside the repository and commit the public key:
+
+```sh
+minisign -G -f -p packaging/update-key.pub -s ~/.minisign/quiet-md.key
+```
+
+The script verifies each freshly signed package against `packaging/update-key.pub` and stops if the keys don't match. A lost private key can only be replaced together with the public key, and installed copies of older versions then stop receiving updates, so keep a backup.
+
+To try the update flow locally, point `QUIET_MD_UPDATE_URL=http://127.0.0.1:<port>` at a directory holding a manifest and packages, and build with `QUIET_MD_UPDATE_PUBKEY=<test public key>`; with that variable set, unsigned builds check for updates too.
+
+For a new version, bump the version in both `Cargo.toml` files together, and write the version's highlights in `src/changelog.rs`: after updating, existing users see them once at the bottom of the sidebar.
+
+### Linux (experimental)
+
+Install Rust through rustup, then run `scripts/linux-deps.sh` on Ubuntu/Debian or Arch-based systems. Run `scripts/preview-linux.sh` for an isolated temporary library, or set `QUIET_MD_HOME` to reuse a test library. `scripts/package-linux.sh` produces a tarball and SHA-256 in `dist/linux`; it includes a desktop entry and a 512×512 icon generated with ImageMagick. The binary is dynamically linked; build on the oldest distribution you intend to support and check `runtime-libraries.txt` on the target system.
+
+The Linux build and full checks run on Ubuntu 22.04. `scripts/package-appimage.sh` also produces an x86_64 AppImage in `dist/linux`, using a pinned, SHA-256-verified linuxdeploy. It bundles shared dependencies, checks the payload against a glibc 2.35 baseline (graphics drivers remain system-provided), embeds `gh-releases-zsync` update information and `X-AppImage-*` desktop metadata, and writes a `.AppImage.zsync` file alongside the AppImage. SHA-256 and dependency reports are generated alongside it; upload the `.AppImage.zsync` file to the GitHub Release alongside the AppImage (it does not need to be passed to `scripts/publish-downloads.sh`). AppImage can be run after `chmod +x`; if FUSE is unavailable, use `--appimage-extract-and-run`. Interactive testing has been done on Omarchy 4.5 with Wayland, floating windows and 250% scaling, including Chinese title input. GNOME Wayland, X11 and systems without Noto fonts still need interactive verification; this is not a claim of support for every desktop distribution. Software Vulkan (`vulkan-swrast` on Arch) is useful in VMs or when no hardware Vulkan driver is available. Global quick-note shortcuts are not supported on Linux yet.
+
+Printing and PDF export (下载为 › PDF) lay the exported page out in the system's WebKitGTK for GTK 3 (`libwebkit2gtk-4.1`, else `4.0`), opened at run time and never linked, so Quiet runs without it and says what to install when asked to print. The .deb recommends `libwebkit2gtk-4.1-0` and the Arch package lists `webkit2gtk-4.1` as optional; the AppImage uses the system's copy. The page is laid out in a helper, the app started again as `quiet_md --webkit-print`, which inside the AppImage prefers the system's libraries to the bundled ones (`src/printing/webkit.rs`).
+
+Linux support started in [PR #7](https://github.com/s1dashu/quiet-md/pull/7) by [VJ-2303](https://github.com/VJ-2303); maintainer follow-ups add desktop integration and runtime fixes.

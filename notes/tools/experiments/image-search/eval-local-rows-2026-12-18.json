@@ -1,0 +1,1270 @@
+{
+ "SigLIP 2 B/16": {
+  "rows": [
+   {
+    "id": "I1",
+    "cat": "文字找图",
+    "query": "a guitar",
+    "rank": 1,
+    "top3": [
+     "guitar.jpg",
+     "violin.jpg",
+     "piano.jpg"
+    ]
+   },
+   {
+    "id": "I2",
+    "cat": "文字找图",
+    "query": "a red rose",
+    "rank": 1,
+    "top3": [
+     "red-rose.jpg",
+     "whiterose.jpg",
+     "dahlia.jpg"
+    ]
+   },
+   {
+    "id": "I3",
+    "cat": "文字找图",
+    "query": "hand-drawn city map with deaths clustered around a water pump",
+    "rank": 1,
+    "top3": [
+     "snow-broad-street-redrawn-map.png",
+     "snow-walking-distance-notebook.png",
+     "dunhuang-medical-scroll-reading-room.png"
+    ]
+   },
+   {
+    "id": "I4",
+    "cat": "文字找图",
+    "query": "glass jars of blue pigment powder",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "kells-raman-spectra-panel.png",
+     "pigments-timeline-poster.png"
+    ]
+   },
+   {
+    "id": "I5",
+    "cat": "文字找图",
+    "query": "watercolour of cheek cells seen through a microscope",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "microscope-onion-epidermis-page.png",
+     "kidney-medulla-histology-slide.png"
+    ]
+   },
+   {
+    "id": "I6",
+    "cat": "文字找图",
+    "query": "cross-section drawing of a steep oval wooden anatomy theatre",
+    "rank": 1,
+    "top3": [
+     "padua-theatre-section-plate.png",
+     "padua-sketchbook-page.png",
+     "specola-drawing-key-sketch.png"
+    ]
+   },
+   {
+    "id": "I7",
+    "cat": "文字找图",
+    "query": "desert cliff face full of cave openings",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "dunhuang-red-lead-cross-section.png",
+     "neijing-ming-chart-vs-vesalius-sheet.png"
+    ]
+   },
+   {
+    "id": "I8",
+    "cat": "文字找图",
+    "query": "企鹅",
+    "rank": 1,
+    "top3": [
+     "penguin.jpg",
+     "golf.jpg",
+     "owl.jpg"
+    ]
+   },
+   {
+    "id": "I9",
+    "cat": "文字找图",
+    "query": "一张手绘的眼球结构示意图",
+    "rank": 12,
+    "top3": [
+     "leonardo-sinus-vortex-study-sheet.png",
+     "haemoglobin-t-r-study-sheet.png",
+     "microscope-onion-epidermis-page.png"
+    ]
+   },
+   {
+    "id": "I10",
+    "cat": "文字找图",
+    "query": "lightning bolt",
+    "rank": 1,
+    "top3": [
+     "lightning.jpg",
+     "wellcome-raking-light-sketch.png",
+     "baseball.jpg"
+    ]
+   },
+   {
+    "id": "X1",
+    "cat": "图搜图",
+    "query": "ultramarine-lapis-route-map.png",
+    "rank": 1,
+    "top3": [
+     "kangnido-framauro-sources-route-map.png",
+     "silk-road-materia-medica-route-map.png",
+     "prussian-blue-trade-route-map.png"
+    ]
+   },
+   {
+    "id": "X2",
+    "cat": "图搜图",
+    "query": "microscope-onion-epidermis-page.png",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "microscope-blood-smear-ink-page.png",
+     "retina-layers-plate.png"
+    ]
+   },
+   {
+    "id": "X3",
+    "cat": "图搜图",
+    "query": "soccer.jpg",
+    "rank": 1,
+    "top3": [
+     "baseball.jpg",
+     "basketball.jpg",
+     "football.jpg"
+    ]
+   },
+   {
+    "id": "X4",
+    "cat": "图搜图",
+    "query": "ecorche-torso-sepia-wash-page.png",
+    "rank": 1,
+    "top3": [
+     "ecorche-lower-leg-red-chalk-sheet.png",
+     "gray-1858-labelling-comparison-plate.png",
+     "harvey-ligature-study-sheet.png"
+    ]
+   },
+   {
+    "id": "H5",
+    "cat": "细粒度找图",
+    "query": "bronze statue used for teaching acupuncture points",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "neijing-ming-chart-vs-vesalius-sheet.png",
+     "neijing-channels-waterways-plate.png"
+    ]
+   },
+   {
+    "id": "H6",
+    "cat": "细粒度找图",
+    "query": "curve of oxygen saturation against partial pressure",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "pressure-volume-loop-study-sheet.png",
+     "wiggers-diagram-plate.png"
+    ]
+   },
+   {
+    "id": "H7",
+    "cat": "细粒度找图",
+    "query": "照片：古代市场里的一个摊位",
+    "rank": 1,
+    "top3": [
+     "changan-west-market-stall-photo.png",
+     "worm-frontispiece-study-sheet.png",
+     "changan-ward-plan-plate.png"
+    ]
+   },
+   {
+    "id": "H8",
+    "cat": "细粒度找图",
+    "query": "ink drawing of swirling blood behind a heart valve",
+    "rank": 1,
+    "top3": [
+     "leonardo-sinus-vortex-study-sheet.png",
+     "harvey-ventricle-arithmetic-plate.png",
+     "specola-drawing-key-sketch.png"
+    ]
+   },
+   {
+    "id": "Z1",
+    "cat": "中文找图（新增）",
+    "query": "蓝色颜料瓶",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "pigments-raman-reference-panel.png",
+     "pigments-blue-swatch-chart.png"
+    ]
+   },
+   {
+    "id": "Z2",
+    "cat": "中文找图（新增）",
+    "query": "斑马",
+    "rank": 1,
+    "top3": [
+     "zebra.jpg",
+     "zen.jpg",
+     "pigments-raman-reference-panel.png"
+    ]
+   },
+   {
+    "id": "Z3",
+    "cat": "中文找图（新增）",
+    "query": "一把小提琴",
+    "rank": 1,
+    "top3": [
+     "violin.jpg",
+     "piano.jpg",
+     "guitar.jpg"
+    ]
+   },
+   {
+    "id": "Z4",
+    "cat": "中文找图（新增）",
+    "query": "向日葵",
+    "rank": 1,
+    "top3": [
+     "sunflower.jpg",
+     "yellow-daisy.jpg",
+     "flower.jpg"
+    ]
+   },
+   {
+    "id": "Z5",
+    "cat": "中文找图（新增）",
+    "query": "沙漠里布满洞窟的悬崖",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "silk-road-drugs-study-sheet.png",
+     "ultramarine-lapis-route-map.png"
+    ]
+   },
+   {
+    "id": "Z6",
+    "cat": "中文找图（新增）",
+    "query": "博物馆展柜里的针灸铜人",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "kymograph-physiology-museum.png",
+     "worm-frontispiece-study-sheet.png"
+    ]
+   },
+   {
+    "id": "Z7",
+    "cat": "中文找图（新增）",
+    "query": "手绘的贸易路线地图",
+    "rank": 2,
+    "top3": [
+     "snow-walking-distance-notebook.png",
+     "prussian-blue-trade-route-map.png",
+     "kangnido-framauro-sources-route-map.png"
+    ]
+   },
+   {
+    "id": "Z8",
+    "cat": "中文找图（新增）",
+    "query": "蜡做的人体解剖模型",
+    "rank": 1,
+    "top3": [
+     "specola-venus-wax-photo.png",
+     "wax-model-making-process-plate.png",
+     "specola-wax-cabinet-gallery.png"
+    ]
+   },
+   {
+    "id": "Z9",
+    "cat": "中文找图（新增）",
+    "query": "氧气解离曲线图",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "copenhagen-blood-gas-apparatus.png",
+     "wiggers-diagram-plate.png"
+    ]
+   },
+   {
+    "id": "Z10",
+    "cat": "中文找图（新增）",
+    "query": "猫头鹰",
+    "rank": 1,
+    "top3": [
+     "owl.jpg",
+     "eagle.jpg",
+     "golf.jpg"
+    ]
+   }
+  ],
+  "ms_per_image_gpu_batched": 51.9,
+  "ms_per_image_cpu": 67,
+  "ms_per_query_cpu": 28,
+  "params_vision_M": 93,
+  "params_text_M": 282
+ },
+ "Chinese-CLIP B/16": {
+  "rows": [
+   {
+    "id": "I1",
+    "cat": "文字找图",
+    "query": "a guitar",
+    "rank": 1,
+    "top3": [
+     "guitar.jpg",
+     "violin.jpg",
+     "kells-initial-pigment-study-sheet.png"
+    ]
+   },
+   {
+    "id": "I2",
+    "cat": "文字找图",
+    "query": "a red rose",
+    "rank": 1,
+    "top3": [
+     "red-rose.jpg",
+     "whiterose.jpg",
+     "herbarium-poppy-mixing-swatches-page.png"
+    ]
+   },
+   {
+    "id": "I3",
+    "cat": "文字找图",
+    "query": "hand-drawn city map with deaths clustered around a water pump",
+    "rank": 1,
+    "top3": [
+     "snow-walking-distance-notebook.png",
+     "snow-broad-street-redrawn-map.png",
+     "leonardo-aortic-root-analysis-plate.png"
+    ]
+   },
+   {
+    "id": "I4",
+    "cat": "文字找图",
+    "query": "glass jars of blue pigment powder",
+    "rank": 3,
+    "top3": [
+     "ultramarine-pastello-study-sheet.png",
+     "ultramarine-lapis-market-photo.png",
+     "pigments-reference-jars-photo.png"
+    ]
+   },
+   {
+    "id": "I5",
+    "cat": "文字找图",
+    "query": "watercolour of cheek cells seen through a microscope",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "kidney-medulla-histology-slide.png",
+     "retina-histology-microscope.png"
+    ]
+   },
+   {
+    "id": "I6",
+    "cat": "文字找图",
+    "query": "cross-section drawing of a steep oval wooden anatomy theatre",
+    "rank": 3,
+    "top3": [
+     "worm-frontispiece-study-sheet.png",
+     "padua-sketchbook-page.png",
+     "padua-theatre-section-plate.png"
+    ]
+   },
+   {
+    "id": "I7",
+    "cat": "文字找图",
+    "query": "desert cliff face full of cave openings",
+    "rank": 4,
+    "top3": [
+     "dunhuang-red-lead-cross-section.png",
+     "fabrica-woodblock-afterlife-infographic.png",
+     "dunhuang-cave220-plan-diagram.png"
+    ]
+   },
+   {
+    "id": "I8",
+    "cat": "文字找图",
+    "query": "企鹅",
+    "rank": 1,
+    "top3": [
+     "penguin.jpg",
+     "worm-frontispiece-study-sheet.png",
+     "chalk.jpg"
+    ]
+   },
+   {
+    "id": "I9",
+    "cat": "文字找图",
+    "query": "一张手绘的眼球结构示意图",
+    "rank": 1,
+    "top3": [
+     "haytham-eye-diagram-study-sheet.png",
+     "ibn-al-haytham-eye-diagram-study.png",
+     "haytham-vision-theories-plate.png"
+    ]
+   },
+   {
+    "id": "I10",
+    "cat": "文字找图",
+    "query": "lightning bolt",
+    "rank": 1,
+    "top3": [
+     "lightning.jpg",
+     "padua-sightlines-study.png",
+     "voltage-clamp-currents-plate.png"
+    ]
+   },
+   {
+    "id": "X1",
+    "cat": "图搜图",
+    "query": "ultramarine-lapis-route-map.png",
+    "rank": 2,
+    "top3": [
+     "atlas-research-map.png",
+     "kangnido-framauro-sources-route-map.png",
+     "prussian-blue-trade-route-map.png"
+    ]
+   },
+   {
+    "id": "X2",
+    "cat": "图搜图",
+    "query": "microscope-onion-epidermis-page.png",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "microscope-blood-smear-ink-page.png",
+     "smallpox-jenner-inquiry-study-sheet.png"
+    ]
+   },
+   {
+    "id": "X3",
+    "cat": "图搜图",
+    "query": "soccer.jpg",
+    "rank": 1,
+    "top3": [
+     "basketball.jpg",
+     "baseball.jpg",
+     "football.jpg"
+    ]
+   },
+   {
+    "id": "X4",
+    "cat": "图搜图",
+    "query": "ecorche-torso-sepia-wash-page.png",
+    "rank": 1,
+    "top3": [
+     "ecorche-lower-leg-red-chalk-sheet.png",
+     "harvey-ligature-study-sheet.png",
+     "ecorche-upper-limb-sketchbook-page.png"
+    ]
+   },
+   {
+    "id": "H5",
+    "cat": "细粒度找图",
+    "query": "bronze statue used for teaching acupuncture points",
+    "rank": 3,
+    "top3": [
+     "specola-venus-wax-photo.png",
+     "specola-wax-cabinet-gallery.png",
+     "neijing-bronze-figure-museum-case.png"
+    ]
+   },
+   {
+    "id": "H6",
+    "cat": "细粒度找图",
+    "query": "curve of oxygen saturation against partial pressure",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "wiggers-diagram-plate.png",
+     "leonardo-valve-flow-diagram.png"
+    ]
+   },
+   {
+    "id": "H7",
+    "cat": "细粒度找图",
+    "query": "照片：古代市场里的一个摊位",
+    "rank": 1,
+    "top3": [
+     "changan-west-market-stall-photo.png",
+     "ultramarine-lapis-market-photo.png",
+     "worm-frontispiece-study-sheet.png"
+    ]
+   },
+   {
+    "id": "H8",
+    "cat": "细粒度找图",
+    "query": "ink drawing of swirling blood behind a heart valve",
+    "rank": 2,
+    "top3": [
+     "harvey-ventricle-arithmetic-plate.png",
+     "leonardo-sinus-vortex-study-sheet.png",
+     "specola-drawing-key-sketch.png"
+    ]
+   },
+   {
+    "id": "Z1",
+    "cat": "中文找图（新增）",
+    "query": "蓝色颜料瓶",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "pigments-blue-swatch-chart.png",
+     "ultramarine-pastello-study-sheet.png"
+    ]
+   },
+   {
+    "id": "Z2",
+    "cat": "中文找图（新增）",
+    "query": "斑马",
+    "rank": 1,
+    "top3": [
+     "zebra.jpg",
+     "zen.jpg",
+     "chalk.jpg"
+    ]
+   },
+   {
+    "id": "Z3",
+    "cat": "中文找图（新增）",
+    "query": "一把小提琴",
+    "rank": 1,
+    "top3": [
+     "violin.jpg",
+     "guitar.jpg",
+     "piano.jpg"
+    ]
+   },
+   {
+    "id": "Z4",
+    "cat": "中文找图（新增）",
+    "query": "向日葵",
+    "rank": 1,
+    "top3": [
+     "sunflower.jpg",
+     "yellow-daisy.jpg",
+     "flower.jpg"
+    ]
+   },
+   {
+    "id": "Z5",
+    "cat": "中文找图（新增）",
+    "query": "沙漠里布满洞窟的悬崖",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "dunhuang-red-lead-cross-section.png",
+     "ultramarine-lapis-market-photo.png"
+    ]
+   },
+   {
+    "id": "Z6",
+    "cat": "中文找图（新增）",
+    "query": "博物馆展柜里的针灸铜人",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "specola-venus-wax-photo.png",
+     "specola-wax-cabinet-gallery.png"
+    ]
+   },
+   {
+    "id": "Z7",
+    "cat": "中文找图（新增）",
+    "query": "手绘的贸易路线地图",
+    "rank": 1,
+    "top3": [
+     "kangnido-framauro-sources-route-map.png",
+     "prussian-blue-trade-route-map.png",
+     "kangnido-africa-tracing-sheet.png"
+    ]
+   },
+   {
+    "id": "Z8",
+    "cat": "中文找图（新增）",
+    "query": "蜡做的人体解剖模型",
+    "rank": 2,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "specola-wax-cabinet-gallery.png",
+     "specola-venus-wax-photo.png"
+    ]
+   },
+   {
+    "id": "Z9",
+    "cat": "中文找图（新增）",
+    "query": "氧气解离曲线图",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "pressure-volume-loop-study-sheet.png",
+     "wiggers-diagram-plate.png"
+    ]
+   },
+   {
+    "id": "Z10",
+    "cat": "中文找图（新增）",
+    "query": "猫头鹰",
+    "rank": 1,
+    "top3": [
+     "owl.jpg",
+     "eagle.jpg",
+     "chalk.jpg"
+    ]
+   }
+  ],
+  "ms_per_image_gpu_batched": 38.0,
+  "ms_per_image_cpu": 50,
+  "ms_per_query_cpu": 26,
+  "params_vision_M": 86,
+  "params_text_M": 102
+ },
+ "SigLIP 2 L/16": {
+  "rows": [
+   {
+    "id": "I1",
+    "cat": "文字找图",
+    "query": "a guitar",
+    "rank": 1,
+    "top3": [
+     "guitar.jpg",
+     "violin.jpg",
+     "drum.jpg"
+    ]
+   },
+   {
+    "id": "I2",
+    "cat": "文字找图",
+    "query": "a red rose",
+    "rank": 1,
+    "top3": [
+     "red-rose.jpg",
+     "whiterose.jpg",
+     "merian-folio-reading-room-photo.png"
+    ]
+   },
+   {
+    "id": "I3",
+    "cat": "文字找图",
+    "query": "hand-drawn city map with deaths clustered around a water pump",
+    "rank": 1,
+    "top3": [
+     "snow-walking-distance-notebook.png",
+     "snow-broad-street-redrawn-map.png",
+     "ether-morton-inhaler-sketchbook.png"
+    ]
+   },
+   {
+    "id": "I4",
+    "cat": "文字找图",
+    "query": "glass jars of blue pigment powder",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "kells-raman-spectra-panel.png",
+     "pigments-timeline-poster.png"
+    ]
+   },
+   {
+    "id": "I5",
+    "cat": "文字找图",
+    "query": "watercolour of cheek cells seen through a microscope",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "kidney-medulla-histology-slide.png",
+     "microscope-blood-smear-ink-page.png"
+    ]
+   },
+   {
+    "id": "I6",
+    "cat": "文字找图",
+    "query": "cross-section drawing of a steep oval wooden anatomy theatre",
+    "rank": 1,
+    "top3": [
+     "padua-theatre-section-plate.png",
+     "padua-sightlines-study.png",
+     "padua-sketchbook-page.png"
+    ]
+   },
+   {
+    "id": "I7",
+    "cat": "文字找图",
+    "query": "desert cliff face full of cave openings",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "ultramarine-cross-section-stratigraphy.png",
+     "dunhuang-red-lead-cross-section.png"
+    ]
+   },
+   {
+    "id": "I8",
+    "cat": "文字找图",
+    "query": "企鹅",
+    "rank": 1,
+    "top3": [
+     "penguin.jpg",
+     "owl.jpg",
+     "drosophila-per-mutants-actogram.png"
+    ]
+   },
+   {
+    "id": "I9",
+    "cat": "文字找图",
+    "query": "一张手绘的眼球结构示意图",
+    "rank": 2,
+    "top3": [
+     "padua-sightlines-study.png",
+     "haytham-eye-diagram-study-sheet.png",
+     "padua-theatre-section-plate.png"
+    ]
+   },
+   {
+    "id": "I10",
+    "cat": "文字找图",
+    "query": "lightning bolt",
+    "rank": 1,
+    "top3": [
+     "lightning.jpg",
+     "squid-axon-rig-reconstruction.png",
+     "harvey-ligature-study-sheet.png"
+    ]
+   },
+   {
+    "id": "X1",
+    "cat": "图搜图",
+    "query": "ultramarine-lapis-route-map.png",
+    "rank": 1,
+    "top3": [
+     "kangnido-framauro-sources-route-map.png",
+     "prussian-blue-trade-route-map.png",
+     "silk-road-materia-medica-route-map.png"
+    ]
+   },
+   {
+    "id": "X2",
+    "cat": "图搜图",
+    "query": "microscope-onion-epidermis-page.png",
+    "rank": 2,
+    "top3": [
+     "retina-layers-plate.png",
+     "microscope-blood-smear-ink-page.png",
+     "hodgkin-huxley-circuit-plate.png"
+    ]
+   },
+   {
+    "id": "X3",
+    "cat": "图搜图",
+    "query": "soccer.jpg",
+    "rank": 1,
+    "top3": [
+     "baseball.jpg",
+     "tennis.jpg",
+     "basketball.jpg"
+    ]
+   },
+   {
+    "id": "X4",
+    "cat": "图搜图",
+    "query": "ecorche-torso-sepia-wash-page.png",
+    "rank": 1,
+    "top3": [
+     "ecorche-lower-leg-red-chalk-sheet.png",
+     "ecorche-upper-limb-sketchbook-page.png",
+     "gray-1858-labelling-comparison-plate.png"
+    ]
+   },
+   {
+    "id": "H5",
+    "cat": "细粒度找图",
+    "query": "bronze statue used for teaching acupuncture points",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "neijing-ming-chart-vs-vesalius-sheet.png",
+     "neijing-channels-waterways-plate.png"
+    ]
+   },
+   {
+    "id": "H6",
+    "cat": "细粒度找图",
+    "query": "curve of oxygen saturation against partial pressure",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "wiggers-diagram-plate.png",
+     "pressure-volume-loop-study-sheet.png"
+    ]
+   },
+   {
+    "id": "H7",
+    "cat": "细粒度找图",
+    "query": "照片：古代市场里的一个摊位",
+    "rank": 1,
+    "top3": [
+     "changan-west-market-stall-photo.png",
+     "worm-frontispiece-study-sheet.png",
+     "wunderkammer-recreated-cabinet-photo.png"
+    ]
+   },
+   {
+    "id": "H8",
+    "cat": "细粒度找图",
+    "query": "ink drawing of swirling blood behind a heart valve",
+    "rank": 1,
+    "top3": [
+     "leonardo-sinus-vortex-study-sheet.png",
+     "harvey-ventricle-arithmetic-plate.png",
+     "leonardo-aortic-root-analysis-plate.png"
+    ]
+   },
+   {
+    "id": "Z1",
+    "cat": "中文找图（新增）",
+    "query": "蓝色颜料瓶",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "darwin-centre-spirit-jars.png",
+     "smallpox-recognition-card-museum-case.png"
+    ]
+   },
+   {
+    "id": "Z2",
+    "cat": "中文找图（新增）",
+    "query": "斑马",
+    "rank": 1,
+    "top3": [
+     "zebra.jpg",
+     "drosophila-per-mutants-actogram.png",
+     "flower.jpg"
+    ]
+   },
+   {
+    "id": "Z3",
+    "cat": "中文找图（新增）",
+    "query": "一把小提琴",
+    "rank": 1,
+    "top3": [
+     "violin.jpg",
+     "guitar.jpg",
+     "piano.jpg"
+    ]
+   },
+   {
+    "id": "Z4",
+    "cat": "中文找图（新增）",
+    "query": "向日葵",
+    "rank": 1,
+    "top3": [
+     "sunflower.jpg",
+     "yellow-daisy.jpg",
+     "flower.jpg"
+    ]
+   },
+   {
+    "id": "Z5",
+    "cat": "中文找图（新增）",
+    "query": "沙漠里布满洞窟的悬崖",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "dunhuang-dancers-study-sheet.png",
+     "zen.jpg"
+    ]
+   },
+   {
+    "id": "Z6",
+    "cat": "中文找图（新增）",
+    "query": "博物馆展柜里的针灸铜人",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "smallpox-recognition-card-museum-case.png",
+     "specola-venus-wax-photo.png"
+    ]
+   },
+   {
+    "id": "Z7",
+    "cat": "中文找图（新增）",
+    "query": "手绘的贸易路线地图",
+    "rank": 1,
+    "top3": [
+     "prussian-blue-trade-route-map.png",
+     "kangnido-framauro-sources-route-map.png",
+     "silk-road-materia-medica-route-map.png"
+    ]
+   },
+   {
+    "id": "Z8",
+    "cat": "中文找图（新增）",
+    "query": "蜡做的人体解剖模型",
+    "rank": 1,
+    "top3": [
+     "specola-venus-wax-photo.png",
+     "specola-wax-cabinet-gallery.png",
+     "neijing-bronze-figure-museum-case.png"
+    ]
+   },
+   {
+    "id": "Z9",
+    "cat": "中文找图（新增）",
+    "query": "氧气解离曲线图",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "wiggers-diagram-plate.png",
+     "voltage-clamp-currents-plate.png"
+    ]
+   },
+   {
+    "id": "Z10",
+    "cat": "中文找图（新增）",
+    "query": "猫头鹰",
+    "rank": 1,
+    "top3": [
+     "owl.jpg",
+     "eagle.jpg",
+     "drosophila-per-mutants-actogram.png"
+    ]
+   }
+  ],
+  "ms_per_image_gpu_batched": 76.7,
+  "ms_per_image_cpu": 212,
+  "ms_per_query_cpu": 97,
+  "params_vision_M": 316,
+  "params_text_M": 566
+ },
+ "Chinese-CLIP L/14": {
+  "rows": [
+   {
+    "id": "I1",
+    "cat": "文字找图",
+    "query": "a guitar",
+    "rank": 1,
+    "top3": [
+     "guitar.jpg",
+     "turntable.jpg",
+     "piano.jpg"
+    ]
+   },
+   {
+    "id": "I2",
+    "cat": "文字找图",
+    "query": "a red rose",
+    "rank": 1,
+    "top3": [
+     "red-rose.jpg",
+     "whiterose.jpg",
+     "herbarium-poppy-mixing-swatches-page.png"
+    ]
+   },
+   {
+    "id": "I3",
+    "cat": "文字找图",
+    "query": "hand-drawn city map with deaths clustered around a water pump",
+    "rank": 2,
+    "top3": [
+     "harvey-ligature-study-sheet.png",
+     "snow-broad-street-redrawn-map.png",
+     "snow-walking-distance-notebook.png"
+    ]
+   },
+   {
+    "id": "I4",
+    "cat": "文字找图",
+    "query": "glass jars of blue pigment powder",
+    "rank": 2,
+    "top3": [
+     "ultramarine-pastello-study-sheet.png",
+     "pigments-reference-jars-photo.png",
+     "ultramarine-lapis-market-photo.png"
+    ]
+   },
+   {
+    "id": "I5",
+    "cat": "文字找图",
+    "query": "watercolour of cheek cells seen through a microscope",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "vermeer-highlight-study-sheet.png",
+     "retina-histology-microscope.png"
+    ]
+   },
+   {
+    "id": "I6",
+    "cat": "文字找图",
+    "query": "cross-section drawing of a steep oval wooden anatomy theatre",
+    "rank": 3,
+    "top3": [
+     "leonardo-sinus-vortex-study-sheet.png",
+     "padua-sketchbook-page.png",
+     "padua-theatre-section-plate.png"
+    ]
+   },
+   {
+    "id": "I7",
+    "cat": "文字找图",
+    "query": "desert cliff face full of cave openings",
+    "rank": 3,
+    "top3": [
+     "dunhuang-red-lead-cross-section.png",
+     "dunhuang-cave220-plan-diagram.png",
+     "mogao-cliff-facade.png"
+    ]
+   },
+   {
+    "id": "I8",
+    "cat": "文字找图",
+    "query": "企鹅",
+    "rank": 1,
+    "top3": [
+     "penguin.jpg",
+     "hockey.jpg",
+     "parrot.jpg"
+    ]
+   },
+   {
+    "id": "I9",
+    "cat": "文字找图",
+    "query": "一张手绘的眼球结构示意图",
+    "rank": 1,
+    "top3": [
+     "ibn-al-haytham-eye-diagram-study.png",
+     "haytham-eye-diagram-study-sheet.png",
+     "haytham-vision-theories-plate.png"
+    ]
+   },
+   {
+    "id": "I10",
+    "cat": "文字找图",
+    "query": "lightning bolt",
+    "rank": 1,
+    "top3": [
+     "lightning.jpg",
+     "wellcome-raking-light-sketch.png",
+     "turntable.jpg"
+    ]
+   },
+   {
+    "id": "X1",
+    "cat": "图搜图",
+    "query": "ultramarine-lapis-route-map.png",
+    "rank": 1,
+    "top3": [
+     "kangnido-framauro-sources-route-map.png",
+     "silk-road-materia-medica-route-map.png",
+     "atlas-research-map.png"
+    ]
+   },
+   {
+    "id": "X2",
+    "cat": "图搜图",
+    "query": "microscope-onion-epidermis-page.png",
+    "rank": 1,
+    "top3": [
+     "microscope-cheek-cells-watercolour-page.png",
+     "retina-layers-plate.png",
+     "microscope-blood-smear-ink-page.png"
+    ]
+   },
+   {
+    "id": "X3",
+    "cat": "图搜图",
+    "query": "soccer.jpg",
+    "rank": 1,
+    "top3": [
+     "basketball.jpg",
+     "baseball.jpg",
+     "tennis.jpg"
+    ]
+   },
+   {
+    "id": "X4",
+    "cat": "图搜图",
+    "query": "ecorche-torso-sepia-wash-page.png",
+    "rank": 1,
+    "top3": [
+     "ecorche-upper-limb-sketchbook-page.png",
+     "ecorche-lower-leg-red-chalk-sheet.png",
+     "gray-1858-labelling-comparison-plate.png"
+    ]
+   },
+   {
+    "id": "H5",
+    "cat": "细粒度找图",
+    "query": "bronze statue used for teaching acupuncture points",
+    "rank": 7,
+    "top3": [
+     "wax-model-making-process-plate.png",
+     "wellcome-reading-room-foam-cradle.png",
+     "vermeer-highlight-study-sheet.png"
+    ]
+   },
+   {
+    "id": "H6",
+    "cat": "细粒度找图",
+    "query": "curve of oxygen saturation against partial pressure",
+    "rank": 2,
+    "top3": [
+     "pressure-volume-loop-study-sheet.png",
+     "oxygen-dissociation-curve-plate.png",
+     "wiggers-diagram-plate.png"
+    ]
+   },
+   {
+    "id": "H7",
+    "cat": "细粒度找图",
+    "query": "照片：古代市场里的一个摊位",
+    "rank": 1,
+    "top3": [
+     "changan-west-market-stall-photo.png",
+     "ultramarine-lapis-market-photo.png",
+     "changan-ward-plan-plate.png"
+    ]
+   },
+   {
+    "id": "H8",
+    "cat": "细粒度找图",
+    "query": "ink drawing of swirling blood behind a heart valve",
+    "rank": 1,
+    "top3": [
+     "leonardo-sinus-vortex-study-sheet.png",
+     "specola-drawing-key-sketch.png",
+     "harvey-ligature-study-sheet.png"
+    ]
+   },
+   {
+    "id": "Z1",
+    "cat": "中文找图（新增）",
+    "query": "蓝色颜料瓶",
+    "rank": 1,
+    "top3": [
+     "pigments-reference-jars-photo.png",
+     "pigments-blue-swatch-chart.png",
+     "pigments-timeline-poster.png"
+    ]
+   },
+   {
+    "id": "Z2",
+    "cat": "中文找图（新增）",
+    "query": "斑马",
+    "rank": 1,
+    "top3": [
+     "zebra.jpg",
+     "piano.jpg",
+     "zen.jpg"
+    ]
+   },
+   {
+    "id": "Z3",
+    "cat": "中文找图（新增）",
+    "query": "一把小提琴",
+    "rank": 1,
+    "top3": [
+     "violin.jpg",
+     "guitar.jpg",
+     "piano.jpg"
+    ]
+   },
+   {
+    "id": "Z4",
+    "cat": "中文找图（新增）",
+    "query": "向日葵",
+    "rank": 1,
+    "top3": [
+     "sunflower.jpg",
+     "yellow-daisy.jpg",
+     "flower.jpg"
+    ]
+   },
+   {
+    "id": "Z5",
+    "cat": "中文找图（新增）",
+    "query": "沙漠里布满洞窟的悬崖",
+    "rank": 1,
+    "top3": [
+     "mogao-cliff-facade.png",
+     "dunhuang-cave220-plan-diagram.png",
+     "cactus.jpg"
+    ]
+   },
+   {
+    "id": "Z6",
+    "cat": "中文找图（新增）",
+    "query": "博物馆展柜里的针灸铜人",
+    "rank": 1,
+    "top3": [
+     "neijing-bronze-figure-museum-case.png",
+     "specola-wax-cabinet-gallery.png",
+     "smallpox-recognition-card-museum-case.png"
+    ]
+   },
+   {
+    "id": "Z7",
+    "cat": "中文找图（新增）",
+    "query": "手绘的贸易路线地图",
+    "rank": 1,
+    "top3": [
+     "kangnido-framauro-sources-route-map.png",
+     "prussian-blue-trade-route-map.png",
+     "silk-road-materia-medica-route-map.png"
+    ]
+   },
+   {
+    "id": "Z8",
+    "cat": "中文找图（新增）",
+    "query": "蜡做的人体解剖模型",
+    "rank": 1,
+    "top3": [
+     "specola-venus-wax-photo.png",
+     "specola-wax-cabinet-gallery.png",
+     "wax-model-making-process-plate.png"
+    ]
+   },
+   {
+    "id": "Z9",
+    "cat": "中文找图（新增）",
+    "query": "氧气解离曲线图",
+    "rank": 1,
+    "top3": [
+     "oxygen-dissociation-curve-plate.png",
+     "copenhagen-blood-gas-apparatus.png",
+     "pigments-raman-reference-panel.png"
+    ]
+   },
+   {
+    "id": "Z10",
+    "cat": "中文找图（新增）",
+    "query": "猫头鹰",
+    "rank": 1,
+    "top3": [
+     "owl.jpg",
+     "parrot.jpg",
+     "eagle.jpg"
+    ]
+   }
+  ],
+  "ms_per_image_gpu_batched": 73.0,
+  "ms_per_image_cpu": 199,
+  "ms_per_query_cpu": 25,
+  "params_vision_M": 303,
+  "params_text_M": 103
+ }
+}

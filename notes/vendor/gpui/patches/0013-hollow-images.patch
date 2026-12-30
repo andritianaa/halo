@@ -1,0 +1,145 @@
+quiet.md #24: hollow RenderImages and RenderImage::with_scale_factor
+
+RenderImage::hollow makes a copy with the same id and size but no pixels, for
+an image already uploaded to the windows' atlases; paint_image skips a hollow
+image a window's atlas does not have, records it and asks for another frame,
+and Window::take_missing_images hands those ids to the owner, which decodes
+them again. with_scale_factor lets a downscaled decode keep the original's
+layout size. Document images are decoded at their display size and drop their
+pixels once uploaded (docs/MEMORY.md).
+
+diff --git a/crates/gpui/src/assets.rs b/crates/gpui/src/assets.rs
+index 6d36300d85b8faff16cbab482c05a0b4577426f7..31455c17efc98148ac673890bd920469678f32bc 100644
+--- a/crates/gpui/src/assets.rs
++++ b/crates/gpui/src/assets.rs
+@@ -46,6 +46,8 @@ pub struct RenderImage {
+     /// The scale factor of this image on render.
+     pub(crate) scale_factor: f32,
+     data: SmallVec<[Frame; 1]>,
++    /// quiet.md: the size of a still image whose pixels were let go (`hollow`).
++    hollow: Option<Size<DevicePixels>>,
+ }
+ 
+ impl PartialEq for RenderImage {
+@@ -65,9 +67,35 @@ impl RenderImage {
+             id: ImageId(NEXT_ID.fetch_add(1, SeqCst)),
+             scale_factor: 1.0,
+             data: data.into(),
++            hollow: None,
+         }
+     }
+ 
++    /// quiet.md: the same image (id, size) without its pixels, for one already
++    /// in the windows' atlases: they never read the pixels again. A window
++    /// that still needs them lists the image in `Window::take_missing_images`.
++    /// Animated images stay whole.
++    pub fn hollow(&self) -> Option<Self> {
++        (self.data.len() == 1).then(|| Self {
++            id: self.id,
++            scale_factor: self.scale_factor,
++            data: SmallVec::new(),
++            hollow: Some(self.size(0)),
++        })
++    }
++
++    /// quiet.md: whether `hollow` made this.
++    pub fn is_hollow(&self) -> bool {
++        self.hollow.is_some()
++    }
++
++    /// quiet.md: pixels per display pixel, so a downscaled decode keeps the
++    /// original's natural size (`render_size`).
++    pub fn with_scale_factor(mut self, scale_factor: f32) -> Self {
++        self.scale_factor = scale_factor;
++        self
++    }
++
+     /// Convert this image into a byte slice.
+     pub fn as_bytes(&self, frame_index: usize) -> Option<&[u8]> {
+         self.data
+@@ -77,6 +105,9 @@ impl RenderImage {
+ 
+     /// Get the size of this image, in pixels.
+     pub fn size(&self, frame_index: usize) -> Size<DevicePixels> {
++        if let Some(size) = self.hollow {
++            return size;
++        }
+         self.data
+             .get(frame_index)
+             .map(|frame| {
+@@ -102,6 +133,9 @@ impl RenderImage {
+ 
+     /// Get the number of frames for this image.
+     pub fn frame_count(&self) -> usize {
++        if self.hollow.is_some() {
++            return 1;
++        }
+         self.data.len()
+     }
+ }
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index 5c49e8a12102ee69bd844fc4260b4879112a0385..9153c54857bdacff5fb08d39b4a0a7d1574c0cc9 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -1523,6 +1523,8 @@ pub struct Window {
+     sprite_atlas: Arc<dyn PlatformAtlas>,
+     image_atlas_cache: WindowImageAtlasCache,
+     last_atlas_scale_factor: f32,
++    /// quiet.md: hollow images painted without a tile since the last take.
++    missing_images: Vec<crate::ImageId>,
+     text_system: Rc<WindowTextSystem>,
+     glyph_cache: WindowGlyphCache,
+     text_rendering_mode: Rc<Cell<TextRenderingMode>>,
+@@ -2737,6 +2739,7 @@ impl Window {
+             sprite_atlas,
+             image_atlas_cache: WindowImageAtlasCache::new(MAX_INACTIVE_IMAGE_ATLAS_BYTES),
+             last_atlas_scale_factor: scale_factor,
++            missing_images: Vec::new(),
+             text_system,
+             glyph_cache: WindowGlyphCache::new(),
+             text_rendering_mode: cx.text_rendering_mode.clone(),
+@@ -3577,6 +3580,12 @@ impl Window {
+         image
+     }
+ 
++    /// quiet.md: hollow images (`RenderImage::hollow`) this window could not
++    /// draw since the last call: their owner should decode them again.
++    pub fn take_missing_images(&mut self) -> Vec<crate::ImageId> {
++        std::mem::take(&mut self.missing_images)
++    }
++
+     /// quiet.md: whether something was invalidated since the last frame was drawn.
+     pub fn needs_draw(&self) -> bool {
+         self.invalidator.is_dirty()
+@@ -5985,18 +5994,22 @@ impl Window {
+             .saturating_mul(frame_size.height.0.max(0) as usize)
+             .saturating_mul(4);
+ 
+-        let tile = self
++        // quiet.md: a hollow image not in this atlas is skipped and listed.
++        let Some(tile) = self
+             .sprite_atlas
+             .get_or_insert_with(AtlasKey::from(params), &mut || {
+-                Ok(Some((
+-                    frame_size,
+-                    Cow::Borrowed(
+-                        data.as_bytes(frame_index)
+-                            .expect("It's the caller's job to pass a valid frame index"),
+-                    ),
+-                )))
++                Ok(data
++                    .as_bytes(frame_index)
++                    .map(|bytes| (frame_size, Cow::Borrowed(bytes))))
+             })?
+-            .expect("Callback above only returns Some");
++        else {
++            // Ask for one more frame: the owner decodes it again when it next renders.
++            if self.missing_images.is_empty() {
++                self.on_next_frame(|window, _| window.refresh());
++            }
++            self.missing_images.push(data.id);
++            return Ok(());
++        };
+ 
+         let frame_bytes = if frame_size.width.0 > 512 || frame_size.height.0 > 512 {
+             self.sprite_atlas

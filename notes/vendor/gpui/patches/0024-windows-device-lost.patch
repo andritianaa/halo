@@ -1,0 +1,214 @@
+quiet.md #25: survive GPU device loss on Windows
+
+Upstream reworked device-lost handling (resources are Options, errors are
+propagated, a failed resize invalidates the devices, atlas lookups of dropped
+textures return None) but still panics when recovery fails after its five
+quick retries; a driver restart, sleep/wake or driver update can take longer.
+Instead: the platform logs the failure and tries again on the next vsync; a
+window renderer that could not recover keeps the new devices and retries on
+its next draw (drawing nothing meanwhile, building the swap chain at the
+window's current size); and after recovery the window's acrylic blur, which
+the driver restart drops, is applied again (switched off first: the same
+accent again may be ignored).
+
+diff --git a/crates/gpui_platform_windows/src/events.rs b/crates/gpui_platform_windows/src/events.rs
+index acf28ea6769643e114b6a6a3b9aa8fe9a4ba1d8c..c41b803e146042e238b38e39058581c9a57e8139 100644
+--- a/crates/gpui_platform_windows/src/events.rs
++++ b/crates/gpui_platform_windows/src/events.rs
+@@ -1354,8 +1354,18 @@ impl WindowsWindowInner {
+         let graphics = lparam.0 as *const GraphicsSession;
+         // The sender keeps the graphics handle alive for the synchronous message.
+         let graphics = unsafe { &*graphics };
++        // quiet.md: a renderer that could not recover tries again on its next
++        // draw (D3D11Renderer::pending_recovery) instead of crashing the app.
+         if let Err(err) = graphics.recover_renderer(&mut self.state.renderer.borrow_mut()) {
+-            panic!("Device lost: {err}");
++            log::error!("Device lost: {err:#}");
++        }
++        // quiet.md: the blur behind the window is gone after the driver
++        // restarts. Switch it off first; setting the same accent again may be
++        // ignored.
++        let appearance = self.state.background_appearance.get();
++        if appearance != WindowBackgroundAppearance::Opaque {
++            self.apply_background_appearance(WindowBackgroundAppearance::Opaque);
++            self.apply_background_appearance(appearance);
+         }
+         // Make sure the first `draw_window` after recovery (whether it comes
+         // from the forced WM_GPUI_FORCE_UPDATE_WINDOW or a stray WM_PAINT in
+diff --git a/crates/gpui_platform_windows/src/platform.rs b/crates/gpui_platform_windows/src/platform.rs
+index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..deb6e849ee5524cbd4bf2083716d6d52636ed833 100644
+--- a/crates/gpui_platform_windows/src/platform.rs
++++ b/crates/gpui_platform_windows/src/platform.rs
+@@ -479,8 +479,10 @@ impl WindowsPlatform {
+                     if stop.load(Ordering::Acquire) {
+                         break;
+                     }
++                    // quiet.md: the device is still lost (a driver restart can take
++                    // longer than the retries): the next vsync tries again.
+                     if let Err(err) = device_monitor() {
+-                        panic!("Device lost: {err}");
++                        log::error!("Device lost: {err:#}");
+                     }
+                     let Some(all_windows) = all_windows.upgrade() else {
+                         break;
+diff --git a/crates/gpui_platform_windows/src/window.rs b/crates/gpui_platform_windows/src/window.rs
+index c1eda4663efad4998b03768a6d203cd93f61cea5..78a319ff7eb7c92cf7cce3bee6cfb1a143741c49 100644
+--- a/crates/gpui_platform_windows/src/window.rs
++++ b/crates/gpui_platform_windows/src/window.rs
+@@ -939,30 +939,7 @@ impl PlatformWindow for WindowsWindow {
+ 
+     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
+         self.state.background_appearance.set(background_appearance);
+-        let hwnd = self.inner.hwnd;
+-        let build_number = self.inner.windows_build_number;
+-
+-        // using Dwm APIs for Mica and MicaAlt backdrops.
+-        // others follow the set_window_composition_attribute approach
+-        match background_appearance {
+-            WindowBackgroundAppearance::Opaque => {
+-                set_window_composition_attribute(hwnd, build_number, None, 0);
+-            }
+-            WindowBackgroundAppearance::Transparent => {
+-                set_window_composition_attribute(hwnd, build_number, None, 2);
+-            }
+-            WindowBackgroundAppearance::Blurred => {
+-                set_window_composition_attribute(hwnd, build_number, Some((0, 0, 0, 0)), 4);
+-            }
+-            WindowBackgroundAppearance::MicaBackdrop => {
+-                // DWMSBT_MAINWINDOW => MicaBase
+-                dwm_set_window_composition_attribute(hwnd, build_number, 2);
+-            }
+-            WindowBackgroundAppearance::MicaAltBackdrop => {
+-                // DWMSBT_TABBEDWINDOW => MicaAlt
+-                dwm_set_window_composition_attribute(hwnd, build_number, 4);
+-            }
+-        }
++        self.inner.apply_background_appearance(background_appearance);
+     }
+ 
+     fn minimize(&self) {
+@@ -1655,6 +1632,37 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
+     }
+ }
+ 
++impl WindowsWindowInner {
++    // quiet.md: split out of `set_background_appearance` so device-lost recovery
++    // can apply it again.
++    pub(crate) fn apply_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
++        let hwnd = self.hwnd;
++        let build_number = self.windows_build_number;
++
++        // using Dwm APIs for Mica and MicaAlt backdrops.
++        // others follow the set_window_composition_attribute approach
++        match background_appearance {
++            WindowBackgroundAppearance::Opaque => {
++                set_window_composition_attribute(hwnd, build_number, None, 0);
++            }
++            WindowBackgroundAppearance::Transparent => {
++                set_window_composition_attribute(hwnd, build_number, None, 2);
++            }
++            WindowBackgroundAppearance::Blurred => {
++                set_window_composition_attribute(hwnd, build_number, Some((0, 0, 0, 0)), 4);
++            }
++            WindowBackgroundAppearance::MicaBackdrop => {
++                // DWMSBT_MAINWINDOW => MicaBase
++                dwm_set_window_composition_attribute(hwnd, build_number, 2);
++            }
++            WindowBackgroundAppearance::MicaAltBackdrop => {
++                // DWMSBT_TABBEDWINDOW => MicaAlt
++                dwm_set_window_composition_attribute(hwnd, build_number, 4);
++            }
++        }
++    }
++}
++
+ /// Pop-ups are created as overlapped windows, which Windows 11 outlines with its window border.
+ fn hide_dwm_border(hwnd: HWND, windows_build_number: u32) {
+     // DWMWA_BORDER_COLOR is available only on Windows 11 (build 22000) or later
+diff --git a/crates/gpui_renderer_d3d11/src/directx_renderer.rs b/crates/gpui_renderer_d3d11/src/directx_renderer.rs
+index 56c05c8bdfbbc831eab55088ec59afc7f1ca4891..1a04d45043ba5e937f278008ebf199ffc0ed2b26 100644
+--- a/crates/gpui_renderer_d3d11/src/directx_renderer.rs
++++ b/crates/gpui_renderer_d3d11/src/directx_renderer.rs
+@@ -91,6 +91,11 @@ pub struct D3D11Renderer {
+     /// In that case we want to discard the first frame that we draw as we got reset in the middle of a frame
+     /// meaning we lost all the allocated gpu textures and scene resources.
+     skip_draws: bool,
++
++    /// quiet.md: the devices a failed device-lost recovery was given; the
++    /// next draw tries again with them (at the window's current size) instead
++    /// of the app crashing, and draws nothing until it works.
++    pending_recovery: Option<DirectXDevices>,
+ }
+ 
+ /// Direct3D objects
+@@ -235,6 +240,7 @@ impl D3D11Renderer {
+             width: 1,
+             height: 1,
+             skip_draws: false,
++            pending_recovery: None,
+         })
+     }
+ 
+@@ -321,10 +327,13 @@ impl D3D11Renderer {
+     }
+ 
+     pub(crate) fn handle_device_lost(&mut self, directx_devices: &DirectXDevices) -> Result<()> {
+-        try_to_recover_from_device_lost(|| {
++        let result = try_to_recover_from_device_lost(|| {
+             self.handle_device_lost_impl(directx_devices)
+                 .context("D3D11Renderer handling device lost")
+-        })
++        });
++        // quiet.md: retry on the next draw instead of giving up.
++        self.pending_recovery = result.is_err().then(|| directx_devices.clone());
++        result
+     }
+ 
+     fn handle_device_lost_impl(&mut self, directx_devices: &DirectXDevices) -> Result<()> {
+@@ -401,7 +410,14 @@ impl D3D11Renderer {
+         scene: &Scene,
+         background_appearance: WindowBackgroundAppearance,
+     ) -> Result<()> {
+-        if self.skip_draws {
++        if let Some(devices) = self.pending_recovery.take() {
++            if let Err(err) = self.handle_device_lost_impl(&devices) {
++                log::error!("D3D11Renderer still recovering from device lost: {err:#}");
++                self.pending_recovery = Some(devices);
++            }
++            return Ok(());
++        }
++        if self.skip_draws || self.devices.is_none() || self.resources.is_none() {
+             // skip drawing this frame, we just recovered from a device lost event
+             // and so likely do not have the textures anymore that are required for drawing
+             return Ok(());
+@@ -634,6 +650,11 @@ impl D3D11Renderer {
+         }
+         self.width = width;
+         self.height = height;
++        // quiet.md: while recovering from device lost there is no swap chain;
++        // recovery builds one at this size.
++        if self.pending_recovery.is_some() || self.devices.is_none() || self.resources.is_none() {
++            return Ok(());
++        }
+ 
+         // Clear the render target before resizing
+         let devices = self.devices.as_ref().context("devices missing")?;
+diff --git a/crates/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs b/crates/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
+index ae8cac64608a7d7f76df44db7abe5b6e2f1b09d0..44aa435fa9bb453afdc92f912f9368123828fa43 100644
+--- a/crates/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
++++ b/crates/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
+@@ -91,10 +91,13 @@ impl D3D11Session {
+ 
+             // Recreating the device too soon after loss can leave windows blank.
+             std::thread::sleep(Duration::from_millis(350));
++            // quiet.md: a driver restart can outlast the retries; flag the devices so the
++            // next call tries again, where Zed panics.
+             graphics.devices = try_to_recover_from_device_lost(|| {
+                 DirectXDevices::new()
+                     .context("Failed to recreate new DirectX devices after device lost")
+-            })?;
++            })
++            .inspect_err(|_| graphics.invalidate_devices.store(true, Ordering::Release))?;
+             log::info!("DirectX devices successfully recreated.");
+ 
+             on_recovered(&graphics);

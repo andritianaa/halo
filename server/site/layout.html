@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+{{alternates}}
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:locale" content="{{lang}}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://halo.araylab.com/static/img/{{shots}}/partage.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbfaf8">
+<link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/site.css">
+<link rel="stylesheet" href="/static/css/desk.css">
+<script src="/static/js/site.js" defer></script>
+<script src="/static/js/desk.js" defer></script>
+</head>
+<body class="{{kind}}">
+<a class="skip" href="#contenu">{{skip}}</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="32" height="32">Halo</a>
+  <nav aria-label="{{nav_label}}">
+    <a href="/#fonctions">{{nav_features}}</a>
+    <a href="/#halo-notes">Halo notes</a>
+    <a href="/docs/">{{nav_docs}}</a>
+    <a href="https://github.com/andritianaa/halo">GitHub</a>
+  </nav>
+  <details class="langs"><summary aria-label="{{language}}: {{code}}" title="{{language}}"><img src="/static/img/flags/{{lang}}.svg" alt="" width="24" height="18"></summary><ul>{{languages}}</ul></details>
+  <a class="button small" href="/download/latest/Halo-Setup.exe">{{get}}</a>
+</header>
+<main id="contenu">
+{{body}}
+</main>
+<footer>
+  <div class="foot">
+    <a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="32" height="32">Halo</a>
+    <ul>
+      <li><a href="/docs/">{{nav_docs}}</a></li>
+      <li><a href="/docs/halo-notes">Halo notes</a></li>
+      <li><a href="/docs/raccourcis">{{shortcuts}}</a></li>
+      <li><a href="/docs/mises-a-jour">{{updates}}</a></li>
+      <li><a href="https://github.com/andritianaa/halo">GitHub</a></li>
+    </ul>
+    <ul class="legal">
+      <li><a href="/docs/conditions">{{terms}}</a></li>
+      <li><a href="/docs/confidentialite">{{privacy}}</a></li>
+      <li><a href="/docs/licence">{{license}}</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

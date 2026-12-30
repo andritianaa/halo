@@ -1,0 +1,97 @@
+Carry weight and slant traits to macOS fallback descriptors for non-regular or italic faces, and include bold runs in synthetic-bold fallback ranges (#743)
+
+diff --git a/crates/gpui_platform_apple/src/open_type.rs b/crates/gpui_platform_apple/src/open_type.rs
+index 200ce9e5e9b80316b986c882ad4890b1629a337e..754a109377800e6d965a30dd7b020a43c08a0ec7 100644
+--- a/crates/gpui_platform_apple/src/open_type.rs
++++ b/crates/gpui_platform_apple/src/open_type.rs
+@@ -15,7 +15,8 @@ use core_text::{
+     font_descriptor::{
+         CTFontDescriptor, CTFontDescriptorCreateWithAttributes,
+         CTFontDescriptorCreateWithNameAndSize, kCTFontCascadeListAttribute,
+-        kCTFontFeatureSettingsAttribute,
++        kCTFontFamilyNameAttribute, kCTFontFeatureSettingsAttribute, kCTFontItalicTrait,
++        kCTFontSlantTrait, kCTFontTraitsAttribute, kCTFontWeightTrait,
+     },
+ };
+ use font_kit::font::Font as FontKitFont;
+@@ -101,20 +102,60 @@ fn generate_feature_array(features: &FontFeatures) -> CFMutableArrayRef {
+ 
+ fn generate_fallback_array(fallbacks: &FontFallbacks, font: &mut FontKitFont) -> CFMutableArrayRef {
+     unsafe {
++        let ct = font.native_font();
++        let all_traits = ct.all_traits();
++        let weight = all_traits
++            .find(kCTFontWeightTrait)
++            .and_then(|v| v.downcast::<CFNumber>())
++            .and_then(|n| n.to_f64())
++            .unwrap_or(0.0);
++        let italic = (ct.symbolic_traits() & kCTFontItalicTrait) != 0;
+         let fallback_array = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+         for user_fallback in fallbacks.fallback_list() {
+-            // quiet.md: look the fallback up by name, as GPUI 0.2 did. A
+-            // family-name + traits descriptor resolves "PingFang SC" to the
+-            // family in PingFang.ttc instead of the system's UI copy, whose
+-            // outlines the app's CJK text was tuned with (see also
+-            // fallback-font-identity).
+             let name = CFString::from(user_fallback.as_str());
+-            let fallback_desc = CTFontDescriptorCreateWithNameAndSize(name.as_concrete_TypeRef(), 0.0);
++            let fallback_desc = if weight.abs() < 1e-3 && !italic {
++                // quiet.md: look the fallback up by name for regular upright text,
++                // as GPUI 0.2 did. A family-name + traits descriptor resolves
++                // "PingFang SC" to the family in PingFang.ttc instead of the
++                // system's UI copy, whose outlines the app's CJK text was tuned
++                // with (see also fallback-font-identity).
++                CTFontDescriptorCreateWithNameAndSize(name.as_concrete_TypeRef(), 0.0)
++            } else {
++                // quiet.md: carry weight and slant traits to fallback descriptors
++                // for non-regular or italic faces, so bold Latin fonts fall back
++                // to Semibold/Bold CJK faces instead of Regular (#743).
++                let traits_keys = [kCTFontWeightTrait, kCTFontSlantTrait];
++                let weight_value = CFNumber::from(weight);
++                let slant_value = CFNumber::from(if italic { 1.0 } else { 0.0 });
++                let traits_values = [weight_value.as_CFTypeRef(), slant_value.as_CFTypeRef()];
++                let traits = CFDictionaryCreate(
++                    kCFAllocatorDefault,
++                    &traits_keys as *const _ as _,
++                    &traits_values as *const _ as _,
++                    traits_keys.len() as isize,
++                    &kCFTypeDictionaryKeyCallBacks,
++                    &kCFTypeDictionaryValueCallBacks,
++                );
++                let attr_keys = [kCTFontFamilyNameAttribute, kCTFontTraitsAttribute];
++                let attr_values = [name.as_CFTypeRef(), traits as _];
++                let attrs = CFDictionaryCreate(
++                    kCFAllocatorDefault,
++                    &attr_keys as *const _ as _,
++                    &attr_values as *const _ as _,
++                    attr_keys.len() as isize,
++                    &kCFTypeDictionaryKeyCallBacks,
++                    &kCFTypeDictionaryValueCallBacks,
++                );
++                CFRelease(traits as _);
++                let desc = CTFontDescriptorCreateWithAttributes(attrs);
++                CFRelease(attrs as _);
++                desc
++            };
+             CFArrayAppendValue(fallback_array, fallback_desc as _);
+             CFRelease(fallback_desc as _);
+         }
+ 
+-        append_system_fallbacks(fallback_array, &font.native_font());
++        append_system_fallbacks(fallback_array, &ct);
+         fallback_array
+     }
+ }
+diff --git a/crates/gpui_platform_apple/src/text_system.rs b/crates/gpui_platform_apple/src/text_system.rs
+index fa6918cc459ab84e50e547247aec0e1ccea85552..9ecaed6a3e3d1aa245dbcd52424a35697cd32b58 100644
+--- a/crates/gpui_platform_apple/src/text_system.rs
++++ b/crates/gpui_platform_apple/src/text_system.rs
+@@ -747,7 +747,7 @@ impl AppleTextSystemState {
+                 if self.is_italic(run.font_id) {
+                     italic_ranges.push((utf16_start, utf16_end));
+                 }
+-                if self.embolden.contains(&run.font_id) {
++                if self.embolden.contains(&run.font_id) || self.weight(run.font_id) >= 650. {
+                     bold_ranges.push((utf16_start, utf16_end));
+                 }
+                 let font = &self.fonts[run.font_id.0];

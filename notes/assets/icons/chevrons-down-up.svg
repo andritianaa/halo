@@ -1,0 +1,2 @@
+<!-- 本项目绘制: 全部折叠's chevrons pointing in (shadcn/Lucide's ChevronsDownUp), on an 18-unit grid with a 1.5 stroke, chevrons-up-down.svg turned inward. MIT. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none"><polyline points="5.75 3.25 9 6.5 12.25 3.25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></polyline><polyline points="5.75 14.75 9 11.5 12.25 14.75" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></polyline></svg>

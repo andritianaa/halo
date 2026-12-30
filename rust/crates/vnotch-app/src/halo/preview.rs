@@ -1,0 +1,426 @@
+//! Draws the notch page and every page of its tools to PNG files, with sample content:
+//! `HALO_PREVIEW=<folder> Halo-tests.exe halo::preview --ignored`.
+use super::{
+    page::{Page, PageView, WIDTH},
+    runtime::{Core, Snapshot, TaskLine},
+    tools::{Input, Look, SECTIONS, Tools},
+};
+use crate::{Result, canvas::Target, clock::Clip, settings_editor::Section};
+use halo_modules::{clipboard::Content, colorpicker::Rgb};
+use image::RgbaImage;
+use std::{path::Path, time::Duration};
+
+/// Twice the size with `HALO_PREVIEW_DPI=192`.
+fn dpi() -> u32 {
+    std::env::var("HALO_PREVIEW_DPI")
+        .ok()
+        .and_then(|dpi| dpi.parse().ok())
+        .unwrap_or(96)
+}
+
+/// The sample content is in French, or in English with `HALO_PREVIEW_LANG=en`.
+fn say(french: &'static str, english: &'static str) -> &'static str {
+    if std::env::var("HALO_PREVIEW_LANG").is_ok_and(|lang| lang == "en") {
+        english
+    } else {
+        french
+    }
+}
+
+fn lang() -> halo_core::i18n::Lang {
+    if say("fr", "en") == "en" {
+        halo_core::i18n::Lang::En
+    } else {
+        halo_core::i18n::Lang::Fr
+    }
+}
+
+const OPT_IN: [&str; 5] = ["clipboard", "activity", "vault", "netlimit", "wifikeys"];
+
+fn fill(core: &Core) {
+    if let Some(tasks) = &core.modules.tasks {
+        for text in [
+            say("Relire la maquette", "Review the mock-up"),
+            say("Appeler Camille", "Call Camille"),
+            say("Publier la version 0.3", "Publish version 0.3"),
+        ] {
+            tasks.add(text, None, false);
+        }
+        let done = tasks.add(say("Trier les notes", "Sort the notes"), None, false);
+        tasks.toggle(done);
+        tasks.log_focus(25);
+        tasks.log_focus(25);
+    }
+    if let Some(store) = &core.modules.clipboard {
+        let picture = RgbaImage::from_fn(320, 200, |x, y| {
+            image::Rgba([(x * 255 / 320) as u8, 90, (y * 255 / 200) as u8, 255])
+        });
+        let mut png = std::io::Cursor::new(Vec::new());
+        if picture.write_to(&mut png, image::ImageFormat::Png).is_ok() {
+            let content = Content::Image {
+                png: png.into_inner(),
+                width: 320,
+                height: 200,
+            };
+            store.record(content, "mspaint.exe");
+        }
+        for (text, app) in [
+            ("cargo build --release", "WindowsTerminal.exe"),
+            ("https://github.com/andritianaa/halo", "firefox.exe"),
+            (
+                say(
+                    "Réunion jeudi à 14 h, salle bleue",
+                    "Meeting on Thursday at 2 pm, blue room",
+                ),
+                "OUTLOOK.EXE",
+            ),
+            (
+                say("12 rue des Lilas, 69003 Lyon", "12 Lilac Street, London"),
+                "chrome.exe",
+            ),
+        ] {
+            store.record(Content::Text(text.into()), app);
+        }
+        if let Some(entry) = store.list(say("Lilas", "Lil"), 1).first() {
+            store.set_pinned(entry.id, true);
+        }
+    }
+    if let Some(activity) = &core.modules.activity {
+        let mut at = halo_modules::activity::day_start(0) + 60;
+        for (app, minutes) in [("Code.exe", 74), ("firefox.exe", 38), ("Spotify.exe", 12)] {
+            for _ in 0..minutes * 6 {
+                activity.observe(at, Some((app, "")));
+                at += 10;
+            }
+        }
+        activity.flush(at);
+    }
+    core.modules.picker.update(|store| {
+        for (r, g, b) in [
+            (129, 140, 248),
+            (235, 95, 85),
+            (90, 200, 130),
+            (250, 204, 21),
+            (14, 165, 233),
+        ] {
+            store.push(Rgb(r, g, b));
+        }
+    });
+}
+
+fn notch_content() -> Snapshot {
+    let task = |id, text: &str| TaskLine {
+        id,
+        text: text.into(),
+    };
+    Snapshot {
+        ready: true,
+        lang: lang(),
+        cpu: 23.0,
+        ram: 61.0,
+        ram_text: say("9,8 / 16 Go", "9.8 / 16 GB").into(),
+        wifi: Some(say("Maison", "Home").into()),
+        battery: Some((82, false)),
+        focus_running: true,
+        focus_seconds: 1122,
+        focus_progress: 0.25,
+        sessions: 2,
+        minutes: 50,
+        tasks: vec![
+            task(1, say("Relire la maquette", "Review the mock-up")),
+            task(2, say("Appeler Camille", "Call Camille")),
+            task(3, say("Publier la version 0.3", "Publish version 0.3")),
+        ],
+        pending: 3,
+        ..Snapshot::default()
+    }
+}
+
+fn notch_page(folder: &Path) -> Result<()> {
+    let mut page = Page::default();
+    page.update(notch_content());
+    let (columns, rows) = (WIDTH as u32 * 2, 328 * 2);
+    let mut image = RgbaImage::from_pixel(columns, rows, image::Rgba([0, 0, 0, 255]));
+    let target = Target {
+        clip: Clip {
+            left: 0,
+            top: 0,
+            right: columns,
+            bottom: rows,
+        },
+        image: &mut image,
+        origin: (0.0, 0.0),
+        scale: 2.0,
+        opacity: 1.0,
+    };
+    PageView::new(192)?.draw(target, &page)?;
+    image.save(folder.join("00-notch.png"))?;
+    Ok(())
+}
+
+/// A song's cover: the bands of the site.
+fn cover() -> RgbaImage {
+    RgbaImage::from_fn(200, 200, |x, y| {
+        let (x, y) = (f64::from(x) - 220.0, f64::from(y) - 220.0);
+        image::Rgba(match (x.hypot(y) / 41.0) as u32 {
+            0 | 1 => [255, 255, 255, 255],
+            2 => [127, 216, 176, 255],
+            3 => [79, 201, 138, 255],
+            4 => [31, 157, 107, 255],
+            5 => [18, 105, 74, 255],
+            _ => [11, 59, 42, 255],
+        })
+    })
+}
+
+fn site_settings() -> vnotch_core::settings::NotchSettings {
+    vnotch_core::settings::NotchSettings {
+        has_seen_cpp26_notice: true,
+        language: say("fr", "en").into(),
+        nav_tab_order: "Media,FileShelf,Halo,Notes,Screenshot,Color,ClipboardHistory,Vault".into(),
+        visible_nav_tabs: "Media,FileShelf,Halo,Notes,Screenshot,Color,ClipboardHistory,Vault"
+            .into(),
+        ..Default::default()
+    }
+}
+
+/// A notch with a song playing.
+fn playing() -> Result<crate::motion::MainView> {
+    const SECOND: i64 = 10_000_000;
+    let mut view = crate::motion::MainView::new(crate::Layout {
+        island: false,
+        widget: true,
+    })?;
+    view.load_settings(&site_settings());
+    view.playback.update(vnotch_rust::sys::m10::MediaSnapshot {
+        media_source: "Spotify".into(),
+        track: say("Marée haute", "High Tide").into(),
+        artist: say("Les Phares", "The Lighthouses").into(),
+        album: say("Le port", "The Harbour").into(),
+        playback_rate: 1.0,
+        is_playing: true,
+        is_seek_enabled: true,
+        duration_ticks: 214 * SECOND,
+        position_ticks: 78 * SECOND,
+        ..Default::default()
+    });
+    view.music.update(&view.playback.snapshot, 500.0);
+    view.playback.artwork.load_with_backdrop(cover(), 500.0)?;
+    view.halo.update(notch_content());
+    Ok(view)
+}
+
+const TIME: windows_sys::Win32::Foundation::SYSTEMTIME =
+    windows_sys::Win32::Foundation::SYSTEMTIME {
+        wYear: 2026,
+        wMonth: 12,
+        wDayOfWeek: 3,
+        wDay: 30,
+        wHour: 10,
+        wMinute: 9,
+        wSecond: 36,
+        wMilliseconds: 0,
+    };
+
+/// The notch as the site shows it: a song playing, then the Halo tab.
+fn site(folder: &Path) -> Result<()> {
+    use crate::render::Renderer;
+    use vnotch_core::platform::NotchView;
+    let mut view = playing()?;
+    let mut now = 2000.0;
+    for (page, name) in [
+        (NotchView::Compact, "site-compact.png"),
+        (NotchView::Media, "site-media.png"),
+        (NotchView::Halo, "site-halo.png"),
+    ] {
+        let mut notch = Renderer::new(192, false)?;
+        view.navigate(page, now);
+        let mut frame = view.frame(now + 100.0);
+        // The cover and the text fade in over several frames.
+        for step in 1..40 {
+            frame = view.frame(100.0f64.mul_add(f64::from(step), now + 100.0));
+            notch.draw(&frame, &TIME, &view)?;
+        }
+        notch.draw(&frame, &TIME, &view)?;
+        notch.surface.save(folder.join(name))?;
+        now += 6000.0;
+    }
+    Ok(())
+}
+
+/// Every place of the notch on a small, clear screen: closed, on its way, and open.
+fn docks(folder: &Path) -> Result<()> {
+    use super::dock::{SPOTS, floats};
+    use crate::render::Renderer;
+    use vnotch_core::platform::NotchView;
+    use windows_sys::Win32::Foundation::RECT;
+    let dpi = dpi();
+    let pixels = |dip: u32| dip * dpi / 96;
+    let (width, height) = (pixels(1000), pixels(620));
+    let screen = RECT {
+        right: width.cast_signed(),
+        bottom: height.cast_signed(),
+        ..Default::default()
+    };
+    let work = RECT {
+        bottom: pixels(590).cast_signed(),
+        ..screen
+    };
+    // The site only shows the notch that holds to its edge.
+    let styles: &[&str] = if dpi > 96 { &[""] } else { &["", "island-"] };
+    for style in styles {
+        for (name, _) in SPOTS {
+            let mut view = playing()?;
+            let mut settings = site_settings();
+            name.clone_into(&mut settings.notch_dock);
+            settings.enable_dynamic_island_mode = !style.is_empty();
+            view.load_settings(&settings);
+            let mut notch = Renderer::new(dpi, floats(&settings))?;
+            notch.configure(&settings);
+            for step in 1..20 {
+                let frame = view.frame(200.0f64.mul_add(f64::from(step), 600.0));
+                notch.draw(&frame, &TIME, &view)?;
+            }
+            for (state, at) in [("closed", 5000.0), ("moving", 5110.0), ("open", 9000.0)] {
+                if state == "moving" {
+                    view.navigate(NotchView::Media, 5000.0);
+                }
+                let mut frame = view.frame(at);
+                for step in 0..6 {
+                    if state != "moving" {
+                        frame = view.frame(f64::from(step).mul_add(60.0, at));
+                    }
+                    notch.draw(&frame, &TIME, &view)?;
+                }
+                if notch.redraws() {
+                    notch.redraw_docked(&frame);
+                }
+                let shape = notch.shape(&frame);
+                let place = shape.place(screen, work, f64::from(dpi) / 96.0);
+                let picture = notch.output();
+                let left = place.x - picture.width().cast_signed() / 2;
+                let top = place.y - notch.pad().cast_signed();
+                let mut sheet = RgbaImage::new(width, height);
+                image::imageops::replace(&mut sheet, picture, left.into(), top.into());
+                sheet.save(folder.join(format!("dock-{style}{name}-{state}.png")))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn dock_pictures() -> Result<()> {
+    let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
+    docks(Path::new(&folder))
+}
+
+/// The settings window and the notch as they come, to compare with.
+fn originals(folder: &Path) -> Result<()> {
+    use crate::{motion::MainView, render::Renderer, settings_view::SettingsView};
+    let settings = vnotch_core::settings::NotchSettings {
+        has_seen_cpp26_notice: true,
+        language: say("fr", "en").into(),
+        ..Default::default()
+    };
+    let editor =
+        crate::settings_editor::Editor::new(&settings, crate::settings_editor::Section::Behavior);
+    let mut window = SettingsView::new(dpi())?;
+    window.reduced_motion = true;
+    window.draw(&editor)?;
+    window.image.save(folder.join("90-settings.png"))?;
+    for (page, name) in crate::settings_editor::SECTIONS {
+        if page.tool().is_none() {
+            let editor = crate::settings_editor::Editor::new(&settings, page);
+            let mut window = SettingsView::new(dpi())?;
+            window.reduced_motion = true;
+            // Wine cannot draw some of them.
+            if let Err(error) = window.draw(&editor) {
+                println!("{page:?}: {error}");
+                continue;
+            }
+            let name = name.rsplit('.').next().unwrap_or(name);
+            window.image.save(folder.join(format!("n-{name}.png")))?;
+        }
+    }
+    let mut view = MainView::new(crate::Layout {
+        island: false,
+        widget: true,
+    })?;
+    let mut notch = Renderer::new(192, false)?;
+    let time = windows_sys::Win32::Foundation::SYSTEMTIME::default();
+    let frame = view.frame(1000.0);
+    notch.draw(&frame, &time, &view)?;
+    notch.surface.save(folder.join("91-compact.png"))?;
+    view.toggle(1000.0);
+    view.frame(1100.0);
+    let frame = view.frame(3000.0);
+    notch.draw(&frame, &time, &view)?;
+    notch.surface.save(folder.join("92-media.png"))?;
+    // The same notch with another choice of icons, and a recording under way.
+    let chosen = vnotch_core::settings::NotchSettings {
+        nav_tab_order: "Media,Notes,Screenshot,Video,Color,ClipboardHistory,Halo,Vault".into(),
+        visible_nav_tabs: "Media,Notes,Screenshot,Video,Color,ClipboardHistory,Halo,Vault".into(),
+        hide_camera: true,
+        ..settings
+    };
+    view.load_settings(&chosen);
+    view.halo.data.video = Some(4);
+    let frame = view.frame(9000.0);
+    notch.draw(&frame, &time, &view)?;
+    notch.surface.save(folder.join("93-chosen.png"))?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn pictures() -> Result<()> {
+    let folder = std::env::var_os("HALO_PREVIEW").ok_or("HALO_PREVIEW is not set")?;
+    let folder = Path::new(&folder);
+    notch_page(folder)?;
+    site(folder)?;
+    originals(folder)?;
+    let mut core = Core::open();
+    core.config.lang = lang();
+    core.enable(&OPT_IN);
+    fill(&core);
+    // Lets the system and resource monitors take a few real samples.
+    for _ in 0..40 {
+        core.tick();
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    let settings = vnotch_core::settings::NotchSettings {
+        has_seen_cpp26_notice: true,
+        language: say("fr", "en").into(),
+        ..Default::default()
+    };
+    let mut editor = crate::settings_editor::Editor::new(&settings, Section::Behavior);
+    let mut tools = Tools::new()?;
+    for (index, page) in SECTIONS.into_iter().enumerate() {
+        editor.section = Section::from_tool(page);
+        let mut window = crate::settings_view::SettingsView::new(dpi())?;
+        window.reduced_motion = true;
+        // Drawn once to know where the page starts.
+        window.draw(&editor)?;
+        let look = Look {
+            window: 0,
+            scale: window.scale,
+            top: window.content_top(&editor),
+            accent: settings.accent_color.clone(),
+            reduced: true,
+            mirrored: false,
+        };
+        tools.handle(Input::Open(page, look), &mut core)?;
+        tools.tick(&mut core)?;
+        // The page has finished appearing by the second picture.
+        std::thread::sleep(Duration::from_millis(250));
+        tools.refresh();
+        window.tool = tools.tick(&mut core)?;
+        window.draw(&editor)?;
+        let name = format!("{:02}-{page:?}.png", index + 1).to_lowercase();
+        window.image.save(folder.join(name))?;
+    }
+    core.close();
+    Ok(())
+}

@@ -1,0 +1,135 @@
+abap
+angular-expression
+angular-html angular-let-declaration angular-template angular-template-blocks html
+angular-let-declaration angular-expression
+angular-template angular-expression
+angular-template-blocks angular-expression angular-html angular-template
+applescript
+asm
+astro css javascript json less postcss scss stylus tsx typescript
+awk
+bat
+bibtex
+c
+cairo python
+clojure
+cmake
+cobol html java
+codeowners
+coffee javascript
+common-lisp
+cpp cpp-macro regexp
+cpp-macro cpp regexp
+crystal c css html javascript shellscript sql
+csharp
+css
+csv
+cypher
+d
+dart
+diff
+docker
+elixir html
+elm
+emacs-lisp
+erb html ruby
+erlang markdown
+es-tag-css css javascript typescript
+es-tag-glsl javascript typescript
+es-tag-html html javascript typescript
+es-tag-sql sql typescript
+es-tag-xml xml
+fish
+fortran-fixed-form fortran-free-form
+fortran-free-form
+fsharp markdown
+gdscript
+gdshader
+git-commit diff
+git-rebase shellscript
+go
+graphql javascript jsx tsx typescript
+groovy
+haml coffee css javascript markdown ruby
+handlebars css html javascript yaml
+haskell
+haxe
+hlsl
+html css javascript
+html-derivative angular-let-declaration angular-template angular-template-blocks html vue-directives vue-interpolations
+http graphql json shellscript xml
+ini
+java
+javascript es-tag-css es-tag-glsl es-tag-html es-tag-sql es-tag-xml
+jinja
+json
+json5
+jsonc
+jsonl
+jsx
+julia cpp javascript python r sql
+just javascript perl python ruby shellscript typescript
+kotlin
+latex css haskell html java javascript julia lua python ruby rust scala shellscript tex typescript xml yaml
+less
+liquid css html javascript json
+log
+lua c
+make
+markdown abap bat bibtex c clojure coffee cpp csharp css dart diff docker elixir erlang fsharp git-commit git-rebase go groovy handlebars html html-derivative ini java javascript json jsonc jsonl julia latex less log lua make markdown-nix markdown-vue objective-c perl php powershell pug python r raku regexp rst ruby rust scala scss shellscript sql swift tsx typescript vb vue-directives vue-interpolations xml xsl yaml
+markdown-nix nix
+markdown-vue vue
+move
+nix
+nushell
+objective-c
+objective-cpp
+ocaml
+pascal
+perl css html javascript sql xml
+php css html javascript json sql xml
+po
+postcss
+powershell
+prisma
+proto
+pug coffee css html javascript scss stylus vue-directives vue-interpolations
+python
+r
+raku
+regexp
+rst cmake cpp html-derivative javascript python ruby shellscript yaml
+ruby c cpp css graphql haml html javascript lua shellscript sql xml yaml
+rust
+scala
+scheme
+scss css
+shaderlab hlsl
+shellscript
+solidity
+sql
+stylus
+svelte coffee css javascript less markdown postcss pug scss stylus typescript
+swift
+system-verilog
+tex r
+toml
+tsv
+tsx
+twig css javascript php python ruby scss
+typescript es-tag-css es-tag-glsl es-tag-html es-tag-sql es-tag-xml
+typst bat bibtex c clojure coffee cpp csharp css dart diff docker elixir erlang fsharp git-commit git-rebase go groovy handlebars html ini java javascript json jsonc julia latex less log lua make markdown objective-c perl php powershell pug python r raku regexp ruby rust scala scss shellscript sql swift system-verilog tsx twig typescript vb verilog xml xsl yaml
+vb
+verilog
+vhdl
+viml
+vue coffee css graphql html html-derivative javascript json json5 jsonc jsx less markdown pug scss stylus toml tsx typescript yaml
+vue-directives vue
+vue-interpolations vue
+vyper
+wasm
+wgsl
+xml java
+xsl xml
+yaml
+zig

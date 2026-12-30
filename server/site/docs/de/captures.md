@@ -1,0 +1,32 @@
+menu: Screenshots, Farben, Bilder
+title: Bildschirm, Farbe oder Bild aufnehmen
+lead: Drei Tastenkürzel zum Merken. Den Rest stellen Sie einmal ein.
+
+## Einen Screenshot machen
+
+| Tastenkürzel | Wirkung |
+| [[Strg+Alt+S]] | Einen Bereich aufnehmen |
+| [[Strg+Alt+R]] | Ein Video starten oder beenden |
+| [[Strg+Alt+C]] | Eine Farbe aufnehmen |
+
+Für einen Bereich ziehen Sie mit der Maus einen Rahmen. [[Esc]] bricht ab. Das Bild landet in der Zwischenablage und im gewählten Ordner.
+
+Sie können auch ein Symbol für Screenshots in die Notch legen. [So geht es](/docs/encoche#choisir-les-icones-du-haut).
+
+![Die Seite „Aufnahme“](/static/img/app-capture.webp)
+
+## Video oder Ton aufnehmen
+
+Starten Sie die Aufnahme mit dem Tastenkürzel oder auf der Seite „Aufnahme“. Dasselbe Tastenkürzel beendet sie. Das Video ist eine MP4-Datei. Sie können den Ton des PCs und das Mikrofon hinzufügen oder nur den Ton aufnehmen.
+
+## Die Farbpipette
+
+[[Strg+Alt+C]] vergrößert, was unter der Maus liegt. Klicken Sie, um die Farbe zu kopieren. Die Seite „Farbpipette“ merkt sich die letzten Farben und gibt sie in mehreren Formaten aus.
+
+## Bilder umwandeln und verkleinern
+
+Die Seite „Bilder“ wandelt Ihre Dateien in WebP, JPEG, PNG oder AVIF um und kann ihre Größe verringern. Die Originale bleiben unverändert. Versteckte Angaben im Foto, etwa der Ort, werden aus den Kopien entfernt.
+
+## Die Maus finden
+
+Schütteln Sie die Maus: Das „Maus-Spotlight“ dunkelt den Bildschirm rund um den Mauszeiger ab. So finden Sie ihn auch auf einem großen Bildschirm wieder. Empfindlichkeit und Größe stellen Sie auf der zugehörigen Seite ein.

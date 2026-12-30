@@ -1,0 +1,17 @@
+gpui_web: the diagonal resize cursors were swapped (ResizeUpLeftDownRight is CSS nwse-resize, upper-left to lower-right). Image corner handles in the web demo pointed the wrong way
+
+diff --git a/crates/gpui_platform_web/src/platform.rs b/crates/gpui_platform_web/src/platform.rs
+index 1b569c2a3cfeb02eccfc67e69dacc9eea8cda92b..ce8e27d6783dfda267dda4e9a06ba40f028ccfca 100644
+--- a/crates/gpui_platform_web/src/platform.rs
++++ b/crates/gpui_platform_web/src/platform.rs
+@@ -592,8 +592,8 @@ impl Platform for WebPlatform {
+             CursorStyle::ResizeUp | CursorStyle::ResizeDown | CursorStyle::ResizeUpDown => {
+                 "ns-resize"
+             }
+-            CursorStyle::ResizeUpLeftDownRight => "nesw-resize",
+-            CursorStyle::ResizeUpRightDownLeft => "nwse-resize",
++            CursorStyle::ResizeUpLeftDownRight => "nwse-resize",
++            CursorStyle::ResizeUpRightDownLeft => "nesw-resize",
+             CursorStyle::ResizeColumn => "col-resize",
+             CursorStyle::ResizeRow => "row-resize",
+             CursorStyle::IBeamCursorForVerticalLayout => "vertical-text",

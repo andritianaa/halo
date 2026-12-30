@@ -1,0 +1,84 @@
+CursorStyle::Move (CSS move): the board shows it over what a drag would move
+
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index 0aaca33b9c6af7d1710423f6e6fb612addef2470..46c036acdc5498824efbff3a792afe1f5f39b8a5 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -3357,6 +3357,9 @@ pub enum CursorStyle {
+     /// No pointer: the element draws its own in its place (a drawing app's eraser circle)
+     /// corresponds to the CSS cursor value `none` (Linux shows a crosshair)
+     None,
++    /// A cursor indicating that something can be moved in any direction
++    /// corresponds to the CSS cursor value `move`
++    Move,
+ }
+ 
+ /// A clipboard item that should be copied to the clipboard
+diff --git a/crates/gpui_platform_linux/src/linux/platform.rs b/crates/gpui_platform_linux/src/linux/platform.rs
+index 7f40ad6fb541308cef5132da18911fa44844a126..850fe54c668bde0a9a03e6e8676f36b425c5b324 100644
+--- a/crates/gpui_platform_linux/src/linux/platform.rs
++++ b/crates/gpui_platform_linux/src/linux/platform.rs
+@@ -1397,6 +1397,7 @@ pub(super) fn cursor_style_to_icon_names(style: CursorStyle) -> &'static [&'stat
+         CursorStyle::ContextualMenu => &["context-menu"],
+         // cursor themes have no blank cursor; the crosshair marks the point instead
+         CursorStyle::None => &["crosshair", "cross"],
++        CursorStyle::Move => &["move", "fleur", "all-scroll"],
+     }
+ }
+ 
+diff --git a/crates/gpui_platform_linux/src/linux/wayland.rs b/crates/gpui_platform_linux/src/linux/wayland.rs
+index 3a3429c8209005d480ae8311dfb5c91159e2b139..b02a27cdd1ac225aed127768ff2ad774c6d36ce4 100644
+--- a/crates/gpui_platform_linux/src/linux/wayland.rs
++++ b/crates/gpui_platform_linux/src/linux/wayland.rs
+@@ -40,5 +40,6 @@ pub(super) fn to_shape(style: CursorStyle) -> Shape {
+         CursorStyle::ContextualMenu => Shape::ContextMenu,
+         // hiding takes `wl_pointer.set_cursor` with no surface; the crosshair marks the point instead
+         CursorStyle::None => Shape::Crosshair,
++        CursorStyle::Move => Shape::Move,
+     }
+ }
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index e3dc1f196ba76ba30526622f0dd72c7b95497b61..088162802794492cf489848ebd4a38148026c175 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -2920,6 +2920,8 @@ pub(crate) unsafe fn native_cursor(style: CursorStyle) -> *mut AnyObject {
+             CursorStyle::DragCopy => msg_send![class!(NSCursor), dragCopyCursor],
+             CursorStyle::ContextualMenu => msg_send![class!(NSCursor), contextualMenuCursor],
+             CursorStyle::None => blank_cursor(),
++            // Undocumented, as the resize ones above (WebKit's CSS `move`)
++            CursorStyle::Move => msg_send![class!(NSCursor), _moveCursor],
+         }
+     }
+ }
+diff --git a/crates/gpui_platform_web/src/platform.rs b/crates/gpui_platform_web/src/platform.rs
+index d2f90bcbdabcf17e69434ebd44c940ee20d896ed..d84bd6c56d62aa824add4e6e11f19fcb3d014435 100644
+--- a/crates/gpui_platform_web/src/platform.rs
++++ b/crates/gpui_platform_web/src/platform.rs
+@@ -595,6 +595,7 @@ impl Platform for WebPlatform {
+             CursorStyle::DragCopy => "copy",
+             CursorStyle::ContextualMenu => "context-menu",
+             CursorStyle::None => "none",
++            CursorStyle::Move => "move",
+         };
+ 
+         self.last_cursor_css.set(css_cursor);
+diff --git a/crates/gpui_platform_windows/src/util.rs b/crates/gpui_platform_windows/src/util.rs
+index a1ff860c2966deb2eae44af6a9278f3526aa72c1..eea977bf864351cf8c341639865ecaec1b9379b7 100644
+--- a/crates/gpui_platform_windows/src/util.rs
++++ b/crates/gpui_platform_windows/src/util.rs
+@@ -101,6 +101,7 @@ pub(crate) fn load_cursor(style: CursorStyle) -> Option<HCURSOR> {
+     static NO: OnceLock<SafeCursor> = OnceLock::new();
+     static GRAB: OnceLock<SafeCursor> = OnceLock::new();
+     static GRABBING: OnceLock<SafeCursor> = OnceLock::new();
++    static SIZEALL: OnceLock<SafeCursor> = OnceLock::new();
+     let (lock, name) = match style {
+         // hidden: the element draws its own pointer (`SetCursor(NULL)`)
+         CursorStyle::None => return None,
+@@ -121,6 +122,7 @@ pub(crate) fn load_cursor(style: CursorStyle) -> Option<HCURSOR> {
+         CursorStyle::ResizeUpLeftDownRight => (&SIZENWSE, IDC_SIZENWSE),
+         CursorStyle::ResizeUpRightDownLeft => (&SIZENESW, IDC_SIZENESW),
+         CursorStyle::OperationNotAllowed => (&NO, IDC_NO),
++        CursorStyle::Move => (&SIZEALL, IDC_SIZEALL),
+         _ => (&ARROW, IDC_ARROW),
+     };
+     Some(

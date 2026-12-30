@@ -1,0 +1,56 @@
+quiet.md #8: PathPromptOptions.extensions
+
+Limit the files an open panel offers to the given extensions (macOS
+NSOpenPanel allowedFileTypes; other platforms ignore it). The import dialog
+lists only Markdown / text and .xml files.
+
+diff --git a/crates/gpui/src/app/test_context.rs b/crates/gpui/src/app/test_context.rs
+index 2a48c82887d932ea6517152502a32b46ee8f391a..8fd9dd2865a40fdc40ca0c190528d3c1c82a9413 100644
+--- a/crates/gpui/src/app/test_context.rs
++++ b/crates/gpui/src/app/test_context.rs
+@@ -1561,6 +1561,7 @@ mod tests {
+                 directories: true,
+                 multiple: true,
+                 prompt: None,
++                extensions: None,
+             })
+         });
+         assert!(cx.did_prompt_for_paths());
+@@ -1587,6 +1588,7 @@ mod tests {
+                 directories: false,
+                 multiple: false,
+                 prompt: None,
++                extensions: None,
+             })
+         });
+ 
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index 5607135c957c8cdea4416833bf61834366b82fdf..3fa4c54094c0596de3962b701c9333a9371a75dd 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -3169,6 +3169,9 @@ pub struct PathPromptOptions {
+     pub multiple: bool,
+     /// The prompt to show to a user when selecting a path
+     pub prompt: Option<SharedString>,
++    /// quiet.md: file extensions (without the dot) the prompt lets the user
++    /// pick; `None` allows any file. Only honoured on macOS.
++    pub extensions: Option<Vec<SharedString>>,
+ }
+ 
+ /// What kind of prompt styling to show
+diff --git a/crates/gpui_platform_macos/src/platform.rs b/crates/gpui_platform_macos/src/platform.rs
+index e8d35bb8da2a9377cc4ac48bcb86525da1fecd7d..d1dbd82876f6986d34bcb9d838971dbcd495c81b 100644
+--- a/crates/gpui_platform_macos/src/platform.rs
++++ b/crates/gpui_platform_macos/src/platform.rs
+@@ -914,6 +914,11 @@ impl Platform for MacPlatform {
+                 if let Some(prompt) = options.prompt {
+                     panel.setPrompt(Some(&NSString::from_str(prompt.as_str())));
+                 }
++                if let Some(exts) = &options.extensions {
++                    let types: Vec<Retained<NSString>> = exts.iter().map(|e| NSString::from_str(e)).collect();
++                    let types = NSArray::from_retained_slice(&types);
++                    let _: () = unsafe { msg_send![&*panel, setAllowedFileTypes: &*types] };
++                }
+ 
+                 panel.beginWithCompletionHandler(&handler);
+             })

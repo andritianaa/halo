@@ -1,0 +1,2 @@
+<!-- 本项目绘制：信封（用邮箱登录），18 单位网格，1.5 线宽，MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><rect x="2.75" y="3.75" width="12.5" height="10.5" rx="2"/><path d="m3.25 5.75 5.75 4 5.75-4"/></g></svg>

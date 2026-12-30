@@ -1,0 +1,55 @@
+[package]
+name = "vnotch-ffi"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "vnotch_rust"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["ffi-exports"]
+ffi-exports = [
+    "dep:base64",
+    "dep:hidapi",
+    "dep:postcard",
+    "dep:reqwest",
+    "dep:sha2",
+    "dep:tokio",
+    "dep:windows",
+    "dep:windows-core",
+]
+cdylib-exports = ["ffi-exports"]
+test-hooks = ["cdylib-exports"]
+
+[dependencies]
+base64 = { workspace = true, optional = true }
+vnotch-core = { path = "../vnotch-core" }
+crossbeam-channel.workspace = true
+parking_lot.workspace = true
+postcard = { workspace = true, optional = true }
+rayon.workspace = true
+reqwest = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+windows = { workspace = true, optional = true }
+windows-core = { workspace = true, optional = true }
+windows-sys.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+p256.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"], optional = true }
+# Must stay the version rusqlite uses in halo-modules.
+libsqlite3-sys = { version = "0.40", features = ["bundled"] }
+
+[lints]
+workspace = true

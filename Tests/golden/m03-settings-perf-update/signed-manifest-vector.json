@@ -1,0 +1,8 @@
+{
+  "expectedVersion": "99.4.0",
+  "expectedInstaller": "Halo-Setup.exe",
+  "currentVersion": "1.0.0",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE73+DbOQKXM01Wb1cl+ejRNIdI0/4\ndFLLL+8VdgPFglyzB7UNrHP3SIE6eBjkcnh/bQhp3O6YDtrBqjxFMn2cMw==\n-----END PUBLIC KEY-----",
+  "manifestJson": "{\"Sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"Version\":\"99.4.0\",\"SchemaVersion\":1,\"Size\":1048576,\"InstallerName\":\"Halo-Setup.exe\"}",
+  "signatureBase64": "XvaJdRrxi4G4lM7GR3niA1z/0uSfbilo7Tc8e+NWRv0zIOC3asZ0peHP/cInLE9wOV2oHxeB9NXzzzTXu50fzQ=="
+}

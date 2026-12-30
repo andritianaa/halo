@@ -1,0 +1,4 @@
+# The C runtime is linked in: the uninstaller finishes its work from a copy in %TEMP%, where
+# vcruntime140.dll would be missing on a PC without the Visual C++ runtime.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

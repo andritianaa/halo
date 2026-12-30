@@ -1,0 +1,14 @@
+# Two windows on one library: one on a note, the second ("Open in new window") on the folder of
+# 15,000 notes (tomb-b). Heap snapshots by the caller at 42 s (one window) and 100 s (two):
+# docs/performance/memory-fixes-2026-12-06.md, "Two windows".
+resize 1280 800
+move 5 5
+wait 20000
+row Note
+wait 25000
+rrow Notes
+wait 800
+row Open in new window
+wait 50000
+windows 2
+quit

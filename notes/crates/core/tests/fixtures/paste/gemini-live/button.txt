@@ -1,0 +1,18 @@
+德国联邦机动车运输管理局（Kraftfahrt-Bundesamt，简称 **KBA**）成立于 1951 年 8 月 4 日，总部位于弗伦斯堡（Flensburg），隶属于德国联邦交通部。它是德国负责道路交通安全与机动车监管的核心联邦机构，主要事务涵盖以下四个方面：
+
+* **车辆与零部件型式认证（Typgenehmigung）：** KBA 是德国唯一的机动车认证主管机构，负责依据德国《道路交通许可条例》（StVZO）、欧盟法规以及联合国欧洲经委会（ECE）法规，对整车、挂车及关键零部件（如发动机、制动系统、轮胎等）进行型式审批。此外，KBA 还负责审查制造商的批量生产一致性（CoP），以及审批具备自动驾驶功能车辆的运营许可。
+* **缺陷调查与产品召回：** 负责监督市场上的车辆及零部件是否持续符合安全与环保标准，并管理汽车改装的合规监督。一旦发现设计、制造缺陷或违规行为，KBA 有权要求制造商启动安全召回程序。
+* **中央登记册管理（Zentrale Register）：** 维护多项全国性的道路交通核心数据库：
+* **驾驶适任性登记册（FAER）：** 记录交通违章行为及扣分（即德国人熟知的“弗伦斯堡扣分”），这是 KBA 在公众中最知名的职能。
+* **车辆与驾驶证登记册：** 集中记录全德机动车的注册与保有量变动，以及已颁发的驾驶证信息、准驾车型和附加限制条件。
+
+
+* **交通与车辆数据统计：** 定期整理并发布关于机动车和挂车保有量、驾驶证发放、交通违章以及德籍和欧洲卡车公路货运量的官方统计报告，并在遵守数据保护法规的前提下为相关机构提供定制统计服务。
+
+---
+
+**参考来源**
+
+1. Kraftfahrt-Bundesamt (KBA) 官方网站：[Our authority (KBA)](https://www.kba.de/EN/DasKBA_en/daskba_node_en.html) 与 [Our authority - 职能概述](https://www.kba.de/EN/DasKBA_en/daskba_inhalt_en.html)
+2. helpcheck 德国交通法百科：[Kraftfahrt-Bundesamt: Die Aufgaben](https://www.helpcheck.de/lexikon/kraftfahrt-bundesamt)
+3. DQS 认证机构：[KBA认证（德国公路交通法）](https://dqsglobal.cn/certification-services/kba)

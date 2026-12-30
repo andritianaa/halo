@@ -1,0 +1,24 @@
+cosmic-text lays a right-to-left paragraph out from its right end and hands its glyphs over in that order; Core Text and DirectWrite (0038) give them left to right. `WrapBoundary` and painting take a row's first glyph as its left edge, so on Android, Linux and the web every wrapped row of Arabic but the last stood its own width too far left, off the page (#721). A line with any right-to-left glyph is now sorted by x before its runs are made. Test: `wrapped_rtl_rows_start_at_their_left_end` (src/editor/bidi.rs).
+
+diff --git a/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs b/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+index 7c7de646d3600c35e03d2ca95de5ddbbe4185f3f..30150fe3aa35bfa425719ad1aab6c7b03f63b351 100644
+--- a/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
++++ b/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+@@ -854,8 +854,16 @@ impl CosmicTextSystemState {
+             )
+         });
+ 
++        // quiet.md: cosmic-text lays a right-to-left paragraph out from its right end and hands
++        // the glyphs over in that order. Core Text and DirectWrite give them left to right, which
++        // wrapping and painting count on: a row starts where its first glyph is.
++        let mut glyphs: Vec<_> = layout.glyphs.iter().collect();
++        if glyphs.iter().any(|glyph| glyph.level.is_rtl()) {
++            glyphs.sort_by(|a, b| a.x.total_cmp(&b.x));
++        }
++
+         let mut runs: Vec<ShapedRun> = Vec::new();
+-        for glyph in &layout.glyphs {
++        for glyph in glyphs {
+             let mut font_id = FontId(glyph.metadata);
+             let mut loaded_font = self.loaded_font(font_id);
+             if loaded_font.font.id() != glyph.font_id {

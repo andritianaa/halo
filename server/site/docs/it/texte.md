@@ -1,0 +1,36 @@
+menu: Ricerca e testo
+title: Cercare, copiare, tradurre
+lead: Una barra per trovare tutto, e un aiuto ovunque tu scriva.
+
+## La ricerca
+
+[[Alt+Spazio]] apre la ricerca. Scrivi il nome di un’applicazione o di un file, un calcolo o una conversione, poi premi [[Invio]].
+
+| Tasto | Effetto |
+| [[Su]] e [[Giù]] | Scegliere un risultato |
+| [[Invio]] | Aprire |
+| [[Tab]] | Fare la domanda a un’IA |
+| [[Esc]] | Chiudere |
+
+Per l’IA serve una tua chiave, da inserire in Testo e ricerca, poi Spotlight. Senza chiave, il resto funziona normalmente.
+
+![Le impostazioni della ricerca](/static/img/app-n-spotlight.webp)
+
+## Gli appunti
+
+Spenti all’inizio. Attivali in Testo e ricerca, poi Appunti. Da quel momento Halo conserva ciò che copi, anche dopo un riavvio.
+
+- Cerca nella cronologia e fai clic per copiare di nuovo.
+- Fissa ciò che usi spesso.
+- Attiva la crittografia perché solo il tuo account Windows possa leggerla.
+- Indica le applicazioni da ignorare. Ciò che copia un gestore di password non viene conservato.
+
+## Gli accenti
+
+Quick Accent aiuta a scrivere é, ç, ñ o ß su qualsiasi tastiera. Tieni premuta la lettera, premi il tasto di attivazione e scegli l’accento. All’inizio è la barra spaziatrice; funzionano anche le frecce, se le scegli. Tutto si regola nella pagina Quick Accent.
+
+## La traduzione
+
+Seleziona un testo in qualsiasi applicazione, poi premi due volte [[Shift]]. La traduzione compare accanto.
+
+Avviene sul tuo PC, senza inviare il testo. Il motore leggero conosce un centinaio di lingue. Modelli più precisi si scaricano dalle impostazioni.

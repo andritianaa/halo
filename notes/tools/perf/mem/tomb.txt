@@ -1,0 +1,36 @@
+# docs/performance/tombstone.md: what a second window costs. One window on a note, a second
+# window ("Open in new window") on TARGET, both idle 60 s (CPU), the second one minimised, then
+# closed. TARGET and WAIT are filled in by the caller (sed); libraries: tomb-a / tomb-b there.
+resize 1280 800
+move 5 5
+wait 20000
+row Note
+wait 4000
+shot s1-one
+wait 1000
+shot c1-start
+wait 60000
+shot c1-end
+wait 1000
+rrow TARGET
+wait 800
+row Open in new window
+wait WAIT
+windows 2
+shot s2-two
+wait 1000
+shot c2-start
+wait 60000
+shot c2-end
+wait 1000
+window 1
+key cmd-m
+wait 10000
+shot s3-minimised
+wait 1000
+key cmd-w
+wait 10000
+window 0
+shot s4-closed
+wait 1000
+quit

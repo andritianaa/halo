@@ -1,0 +1,18 @@
+A tap leaves nothing hovered: after the synthesized mouse down/up, the window's pointer is parked outside it and the window redrawn, so the row under the finger loses its hover style when the finger lifts (UIKit has no hover for touches). Mouse input is unchanged; tooltips that open at the pointer no longer open after a tap.
+
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index 8eb84ade6bb8df8778ee9bdc9bc3c2f90b4e2cde..665ff6b90b1c08442e19472f16e6cfd21bfb2434 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -6952,6 +6952,11 @@ impl Window {
+                 self.dispatch_mouse_event(&down, cx);
+                 cx.propagate_event = true;
+                 self.dispatch_mouse_event(&up, cx);
++                // quiet.md: a finger leaves nothing hovered once lifted (UIKit has no hover for
++                // touches): park the pointer outside the window so the tapped row's hover style
++                // doesn't stay until the next touch.
++                self.mouse_position = point(px(-1.0e4), px(-1.0e4));
++                self.refresh();
+             }
+             RecognizedTouchGesture::TouchDrag(touch_drag) => {
+                 self.mouse_position = touch_drag.start_position;

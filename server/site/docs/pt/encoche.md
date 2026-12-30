@@ -1,0 +1,55 @@
+menu: O notch
+title: Usar o notch
+lead: O notch fica pequeno enquanto você não precisa dele. Passe o mouse por cima e ele se abre.
+
+## Abrir e fechar
+
+| Gesto | Efeito |
+| Passar o mouse | O notch se abre (ajustável) |
+| Clicar | Abrir ou fechar |
+| Clique do meio | Reproduzir ou pausar |
+| Roda do mouse para baixo | Abrir a bandeja de arquivos |
+| Roda do mouse para cima | Voltar para a música |
+| Deslizar para a esquerda ou para a direita | Mudar de faixa |
+| Deslizar para baixo | Abrir a bandeja de arquivos |
+
+Os gestos e a abertura ao passar o mouse são ajustados em Notch, depois Comportamento.
+
+## Escolher a posição
+
+Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os doze lugares: três em cima, três embaixo, três de cada lado. Clique no que você quiser e depois em Salvar.
+
+- Em cima e embaixo, o notch fica na horizontal.
+- Nas laterais, o notch fechado fica na vertical. Ele se alonga quando você o abre.
+- Embaixo, ele fica logo acima da barra de tarefas.
+
+![A página Aparência, com a escolha da posição bem no topo](/static/img/app-n-appearance.webp)
+
+### Colocar em qualquer lugar
+
+Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vazia do notch. Escolher um dos doze lugares desfaz esse deslocamento.
+
+## Escolher os ícones do topo
+
+A barra do notch mostra no máximo oito ícones. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
+
+A música fica sempre. Quando chegar a oito, desative um ícone para adicionar outro.
+
+## Mudar a aparência
+
+- **Cor e borda**: escolha uma amostra ou digite um código como #1F9D6B.
+- **Tamanho**: largura, altura, arredondamento e opacidade têm cada um o seu controle.
+- **Ilha flutuante**: a opção “Dynamic Island” solta o notch da borda.
+- **Vidro líquido**: o tema Vidro Líquido deixa ver o que está atrás. Nas laterais e embaixo, ele sempre flutua e continua na horizontal.
+
+## Deixar que ele desapareça
+
+Em Comportamento, “Ocultar automaticamente quando inativo” esconde o notch depois de um tempo, e “Permanecer atrás de outras janelas” o deixa por baixo dos seus aplicativos. Leve o mouse até o lugar dele para trazê-lo de volta.
+
+[[Ctrl+Alt+Shift+I]] ativa o modo invisível: as capturas e os compartilhamentos de tela deixam de mostrar o notch. O mesmo atalho desativa esse modo.
+
+## Ficar sem o notch
+
+Em Comportamento, desative “Mostrar o notch”. Ele some da tela, mas o Halo continua funcionando: o ícone dele fica perto do relógio do Windows, e todos os atalhos funcionam.
+
+Clique nesse ícone para abrir as configurações e ajustar suas ferramentas. A mesma opção traz o notch de volta.

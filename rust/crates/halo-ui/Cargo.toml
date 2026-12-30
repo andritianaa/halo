@@ -1,0 +1,17 @@
+[package]
+name = "halo-ui"
+description = "Halo design tokens and motion primitives."
+version = "0.2.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+# Halo keeps its own lint profile instead of the notch workspace one.
+[lints.rust]

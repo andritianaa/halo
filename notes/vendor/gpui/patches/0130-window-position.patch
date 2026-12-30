@@ -1,0 +1,186 @@
+quiet.md: Window::position_on_display / move_to: where a window is on its screen and putting it there, for `quiet window`
+
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index 6ebef802be964fc58c6e551954d32e8fe2b7ba9f..93153bd0c862e9b87cda2f4f9d36744c6cab130c 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -1316,6 +1316,17 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
+         false
+     }
+     fn resize(&mut self, size: Size<Pixels>);
++    /// quiet.md: the window's top-left from the top-left of the display it is on, in logical pixels
++    /// (its frame's on macOS, its client area's elsewhere); None where the system does not tell (Wayland).
++    fn position_on_display(&self) -> Option<Point<Pixels>> {
++        None
++    }
++    /// quiet.md: moves the window so its top-left is `origin` from the top-left of `display` (None: the
++    /// one it is on), as `position_on_display` measures it; false where the system does not let an app
++    /// place its windows (Wayland).
++    fn move_to(&mut self, _origin: Point<Pixels>, _display: Option<DisplayId>) -> bool {
++        false
++    }
+     fn scale_factor(&self) -> f32;
+     fn appearance(&self) -> WindowAppearance;
+     fn display(&self) -> Option<Rc<dyn PlatformDisplay>>;
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index cdf4e9f941705f1fa33996e852911657a15c7a40..12894656daa4438fc72e239f40ea49a9df6428e8 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -3660,6 +3660,17 @@ impl Window {
+         self.platform_window.resize(size);
+     }
+ 
++    /// quiet.md: the window's top-left from the top-left of its display (`PlatformWindow::position_on_display`).
++    pub fn position_on_display(&self) -> Option<Point<Pixels>> {
++        self.platform_window.position_on_display()
++    }
++
++    /// quiet.md: moves the window to `origin` from the top-left of `display`, or of the one it is on
++    /// (`PlatformWindow::move_to`); false where the system does not allow it.
++    pub fn move_to(&mut self, origin: Point<Pixels>, display: Option<DisplayId>) -> bool {
++        self.platform_window.move_to(origin, display)
++    }
++
+     /// Returns whether or not the window is currently fullscreen
+     pub fn is_fullscreen(&self) -> bool {
+         self.platform_window.is_fullscreen()
+diff --git a/crates/gpui_platform_linux/src/linux/x11/window.rs b/crates/gpui_platform_linux/src/linux/x11/window.rs
+index f86d6094cd213bc77a9b78c1454277b3b5632d88..8132735221f2e368fb896d31430e1d9127991b87 100644
+--- a/crates/gpui_platform_linux/src/linux/x11/window.rs
++++ b/crates/gpui_platform_linux/src/linux/x11/window.rs
+@@ -3,7 +3,7 @@ use x11rb::connection::RequestConnection;
+ 
+ use crate::linux::X11ClientStatePtr;
+ use gpui::{
+-    AnyWindowHandle, Bounds, Decorations, DevicePixels, ForegroundExecutor, GpuSpecs, Modifiers,
++    AnyWindowHandle, Bounds, Decorations, DevicePixels, DisplayId, ForegroundExecutor, GpuSpecs, Modifiers,
+     Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow,
+     Point, PromptButton, PromptLevel, RequestFrameOptions, ResizeEdge, ScaledPixels, Scene, Size,
+     Tiling, WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControlArea,
+@@ -1490,6 +1490,23 @@ impl PlatformWindow for X11Window {
+         xcb_flush(&self.0.xcb);
+     }
+ 
++    // An X screen is one display spanning every monitor, its origin the root's.
++    fn position_on_display(&self) -> Option<Point<Pixels>> {
++        Some(self.0.state.borrow().bounds.origin)
++    }
++
++    fn move_to(&mut self, origin: Point<Pixels>, _display: Option<DisplayId>) -> bool {
++        let scale = self.0.state.borrow().scale_factor;
++        let (x, y) = ((origin.x.as_f32() * scale).round() as i32, (origin.y.as_f32() * scale).round() as i32);
++        check_reply(
++            || format!("X11 ConfigureWindow failed. x: {x}, y: {y}"),
++            self.0.xcb.configure_window(self.0.x_window, &xproto::ConfigureWindowAux::new().x(x).y(y)),
++        )
++        .log_err();
++        xcb_flush(&self.0.xcb);
++        true
++    }
++
+     fn scale_factor(&self) -> f32 {
+         self.0.state.borrow().scale_factor
+     }
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index 925c1cad1fd68c3537bc137ebe2ab40466f040c0..dc8a40456afd13f52f9fcec52132da42f1c7e5e8 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -8,7 +8,7 @@ use anyhow::Result;
+ use block2::RcBlock;
+ use dispatch2::DispatchQueue;
+ use gpui::{
+-    AnyWindowHandle, BackgroundExecutor, Bounds, Capslock, CursorStyle, ExternalDragPayload,
++    AnyWindowHandle, BackgroundExecutor, Bounds, Capslock, CursorStyle, DisplayId, ExternalDragPayload,
+     ExternalPaths, FileDropEvent, ForegroundExecutor, FrameRequestSource, KeyDownEvent,
+     KeybindingKeystroke, Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
+     MouseMoveEvent, MouseUpEvent, Pixels, PlatformAtlas, PlatformDisplay, PlatformFrameSignal,
+@@ -1569,6 +1569,45 @@ impl PlatformWindow for MacWindow {
+             .detach();
+     }
+ 
++    fn position_on_display(&self) -> Option<Point<Pixels>> {
++        let this = self.0.lock();
++        let window = this.native_window();
++        let (frame, screen) = (window.frame(), window.screen()?.frame());
++        // AppKit counts up from the bottom of the main screen: from the top of the window's own here.
++        Some(point(
++            px((frame.origin.x - screen.origin.x) as f32),
++            px((screen.origin.y + screen.size.height - frame.origin.y - frame.size.height) as f32),
++        ))
++    }
++
++    fn move_to(&mut self, origin: Point<Pixels>, display: Option<DisplayId>) -> bool {
++        let this = self.0.lock();
++        let window = this.native_window;
++        let closed = this.closed.clone();
++        this.foreground_executor
++            .spawn(async move {
++                if_window_not_closed(closed, || unsafe {
++                    let Some(marker) = MainThreadMarker::new() else { return };
++                    let native: &NSWindow = &*window.cast::<NSWindow>();
++                    let screen = match display {
++                        Some(id) => NSScreen::screens(marker).iter().find(|s| {
++                            display_id_for_screen(Retained::as_ptr(s).cast_mut().cast()).map(|d| DisplayId::new(d as u64)) == Some(id)
++                        }),
++                        None => native.screen(),
++                    };
++                    let Some(screen) = screen.or_else(|| NSScreen::mainScreen(marker)) else { return };
++                    let f = screen.frame();
++                    let top_left = NSPoint::new(
++                        f.origin.x + origin.x.as_f32() as f64,
++                        f.origin.y + f.size.height - origin.y.as_f32() as f64,
++                    );
++                    let _: () = msg_send![window, setFrameTopLeftPoint: top_left];
++                })
++            })
++            .detach();
++        true
++    }
++
+     fn merge_all_windows(&self) {
+         let native_window = self.0.lock().native_window;
+         extern "C" fn merge_windows_async(context: *mut std::ffi::c_void) {
+diff --git a/crates/gpui_platform_windows/src/window.rs b/crates/gpui_platform_windows/src/window.rs
+index 87245824d68d21c0e8e4936f44d4e7bbea8019c5..7adc7f12e829da6acd0b5ab862788231ffd65bad 100644
+--- a/crates/gpui_platform_windows/src/window.rs
++++ b/crates/gpui_platform_windows/src/window.rs
+@@ -724,6 +724,39 @@ impl PlatformWindow for WindowsWindow {
+             .detach();
+     }
+ 
++    fn position_on_display(&self) -> Option<Point<Pixels>> {
++        let display = self.state.display.get();
++        let (scale, on) = (self.scale_factor(), display.physical_bounds().origin);
++        let origin = self.state.origin.get();
++        Some(point(
++            px((origin.x.as_f32() * scale - on.x.0 as f32) / display.scale_factor()),
++            px((origin.y.as_f32() * scale - on.y.0 as f32) / display.scale_factor()),
++        ))
++    }
++
++    fn move_to(&mut self, origin: Point<Pixels>, display: Option<DisplayId>) -> bool {
++        let Some(display) = display.map_or(Some(self.state.display.get()), WindowsDisplay::new) else { return false };
++        let (on, scale) = (display.physical_bounds().origin, display.scale_factor());
++        let size = self.state.logical_size.get().to_device_pixels(self.scale_factor());
++        let bounds = Bounds::new(
++            point(DevicePixels(on.x.0 + (origin.x.as_f32() * scale).round() as i32), DevicePixels(on.y.0 + (origin.y.as_f32() * scale).round() as i32)),
++            size,
++        );
++        let rect = calculate_window_rect(bounds, &self.state.border_offset);
++        let hwnd = self.inner.hwnd;
++        self.inner
++            .executor
++            .spawn(async move {
++                unsafe {
++                    SetWindowPos(hwnd, None, rect.left, rect.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
++                        .context("unable to move the window")
++                        .log_err();
++                }
++            })
++            .detach();
++        true
++    }
++
+     fn scale_factor(&self) -> f32 {
+         self.state.scale_factor.get()
+     }

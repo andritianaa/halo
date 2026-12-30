@@ -1,0 +1,80 @@
+Decode only the picture formats Quiet opens: no dds, exr, ff, hdr, qoi or tga in image. The binary loses exr and the other decoders (about 0.6 MB on macOS arm64).
+
+diff --git a/crates/gpui/Cargo.toml b/crates/gpui/Cargo.toml
+index eafe78239fcc0b0649004f7390e6a72477271a67..4385b431bd0c73998d3a60000560962914293ff5 100644
+--- a/crates/gpui/Cargo.toml
++++ b/crates/gpui/Cargo.toml
+@@ -74,7 +74,7 @@ gpui_macros.workspace = true
+ gpui_shared_string.workspace = true
+ http_client.workspace = true
+ icu_segmenter.workspace = true
+-image.workspace = true
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ inventory.workspace = true
+ itertools.workspace = true
+ jiff.workspace = true
+diff --git a/crates/gpui_platform_apple/Cargo.toml b/crates/gpui_platform_apple/Cargo.toml
+index f9ed257c0950ff77116e095d179af277ec44032a..7d6629fdecfca2c3139d6a382d9191abd777cd6d 100644
+--- a/crates/gpui_platform_apple/Cargo.toml
++++ b/crates/gpui_platform_apple/Cargo.toml
+@@ -38,7 +38,7 @@ futures.workspace = true
+ # WARNING: If you change this, you must also publish a new version of zed-font-kit to crates.io
+ font-kit = { workspace = true, optional = true, features = ["source"] }
+ gpui_util.workspace = true
+-image.workspace = true
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ libc.workspace = true
+ log.workspace = true
+ mach2.workspace = true
+diff --git a/crates/gpui_platform_macos/Cargo.toml b/crates/gpui_platform_macos/Cargo.toml
+index f69a6ec62d00af5a92048f51ce1631801644e5a8..189670b8e72148871fa992245e3175442d9d278b 100644
+--- a/crates/gpui_platform_macos/Cargo.toml
++++ b/crates/gpui_platform_macos/Cargo.toml
+@@ -39,7 +39,7 @@ foreign-types.workspace = true
+ futures.workspace = true
+ gpui_platform_apple.workspace = true
+ gpui_util.workspace = true
+-image.workspace = true
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ itertools.workspace = true
+ log.workspace = true
+ objc2.workspace = true
+diff --git a/crates/gpui_platform_windows/Cargo.toml b/crates/gpui_platform_windows/Cargo.toml
+index f2d123f5daaf046cf6b650979af82bcf770e47b9..aee2fbb5701579e20c2ccdc5b3964df0790ebf74 100644
+--- a/crates/gpui_platform_windows/Cargo.toml
++++ b/crates/gpui_platform_windows/Cargo.toml
+@@ -31,7 +31,7 @@ futures.workspace = true
+ gpui.workspace = true
+ gpui_renderer_d3d11 = { workspace = true, optional = true }
+ gpui_util.workspace = true
+-image.workspace = true
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ itertools.workspace = true
+ log.workspace = true
+ parking_lot.workspace = true
+diff --git a/crates/gpui_renderer_d3d11/Cargo.toml b/crates/gpui_renderer_d3d11/Cargo.toml
+index 9d62351cd99f23fc3da80b1da0be59c45f557774..8e25b9ff48d19ed0cd77c71bced8ca83a58decf6 100644
+--- a/crates/gpui_renderer_d3d11/Cargo.toml
++++ b/crates/gpui_renderer_d3d11/Cargo.toml
+@@ -22,7 +22,7 @@ anyhow.workspace = true
+ etagere.workspace = true
+ gpui.workspace = true
+ gpui_util.workspace = true
+-image.workspace = true
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"] } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ itertools.workspace = true
+ log.workspace = true
+ parking_lot.workspace = true
+diff --git a/crates/gpui_renderer_wgpu/Cargo.toml b/crates/gpui_renderer_wgpu/Cargo.toml
+index e9176f77450d8bf03cb0c1db56db2dcfd4772611..606c593489c177e945c21e54ea42e5131e60a6b7 100644
+--- a/crates/gpui_renderer_wgpu/Cargo.toml
++++ b/crates/gpui_renderer_wgpu/Cargo.toml
+@@ -28,7 +28,7 @@ cosmic-text = "0.19.0"
+ unicode-script = "0.5"
+ etagere.workspace = true
+ itertools.workspace = true
+-image = { workspace = true, optional = true }
++image = { version = "0.25.1", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "rayon", "tiff", "webp"], optional = true } # quiet.md: no dds, exr, ff, hdr, qoi or tga (0111)
+ log.workspace = true
+ parking_lot.workspace = true
+ profiling.workspace = true

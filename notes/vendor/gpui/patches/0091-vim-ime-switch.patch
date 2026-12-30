@@ -1,0 +1,143 @@
+PlatformWindow::set_ime_active / Window::set_ime_active: a modal editor (Quiet's Vim mode, from #286) turns the system input method off outside Insert, where its letters are commands, and on again. macOS switches to the current ASCII-capable input source (when an IME input mode such as Pinyin is active) and back, after discarding marked text; the source is global, so one window at a time holds it and another window's true leaves it alone. Windows takes the window's input context away (ImmAssociateContextEx with a null context, after cancelling the composition) so keys arrive as WM_KEYDOWN rather than VK_PROCESSKEY, and gives the default one back. Linux and the rest keep the default no-op. Called every frame with the same value; implementations act only on a change.
+
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index f9bcc912c87675d3145f35771b99d29273bd3169..febadd190c7eb061b60f3b3e5579955630af9106 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -1508,6 +1508,11 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
+ 
+     fn update_ime_position(&self, _bounds: Bounds<Pixels>);
+ 
++    /// quiet.md: let the system input method compose (`true`) or keep it out of the way (`false`),
++    /// for a modal editor whose keys are commands outside its insert mode. Called every frame with
++    /// the same value; implementations act only on a change. A no-op where unsupported.
++    fn set_ime_active(&self, _active: bool) {}
++
+     // Mobile platform methods.
+ 
+     /// The regions of this window currently obscured or reserved by the
+diff --git a/crates/gpui/src/window.rs b/crates/gpui/src/window.rs
+index 95efbd191c3c15207b374e3c62c1c328658d0a14..39b497438fc75928892208408a9d8cb57b01674d 100644
+--- a/crates/gpui/src/window.rs
++++ b/crates/gpui/src/window.rs
+@@ -7769,6 +7769,11 @@ impl Window {
+         self.platform_window.toggle_simple_fullscreen();
+     }
+ 
++    /// quiet.md: whether the system input method may compose in this window (`PlatformWindow::set_ime_active`).
++    pub fn set_ime_active(&self, active: bool) {
++        self.platform_window.set_ime_active(active);
++    }
++
+     /// Updates the IME panel position suggestions for languages like japanese, chinese.
+     pub fn invalidate_character_coordinates(&self) {
+         self.on_next_frame(|window, cx| {
+diff --git a/crates/gpui_platform_macos/src/platform.rs b/crates/gpui_platform_macos/src/platform.rs
+index d1dbd82876f6986d34bcb9d838971dbcd495c81b..d303590e2f71d972b329eb512857ff4475eb83cd 100644
+--- a/crates/gpui_platform_macos/src/platform.rs
++++ b/crates/gpui_platform_macos/src/platform.rs
+@@ -1658,6 +1658,9 @@ unsafe fn ns_url_to_path(url: *mut AnyObject) -> Result<PathBuf> {
+ unsafe extern "C" {
+     pub(super) fn TISCopyCurrentKeyboardLayoutInputSource() -> *mut AnyObject;
+     pub(super) fn TISCopyCurrentKeyboardInputSource() -> *mut AnyObject;
++    // quiet.md: switch to an ASCII source outside a modal editor's insert mode, and back (set_ime_active).
++    pub(super) fn TISCopyCurrentASCIICapableKeyboardInputSource() -> *mut AnyObject;
++    pub(super) fn TISSelectInputSource(inputSource: *mut AnyObject) -> i32;
+     pub(super) fn TISGetInputSourceProperty(
+         inputSource: *mut AnyObject,
+         propertyKey: *const c_void,
+diff --git a/crates/gpui_platform_macos/src/window.rs b/crates/gpui_platform_macos/src/window.rs
+index f164cb8a3e65c24b9f6d1ff63b88daac2f4c2f0b..81c94334d593b59e702cd23586b48325bb38884f 100644
+--- a/crates/gpui_platform_macos/src/window.rs
++++ b/crates/gpui_platform_macos/src/window.rs
+@@ -1,6 +1,6 @@
+ use crate::{
+-    BoolExt, MacDisplay, NSRange, NSStringExt, TISCopyCurrentKeyboardInputSource,
+-    TISGetInputSourceProperty, WindowFrameSource, events::platform_input_from_native,
++    BoolExt, MacDisplay, NSRange, NSStringExt, TISCopyCurrentASCIICapableKeyboardInputSource,
++    TISCopyCurrentKeyboardInputSource, TISGetInputSourceProperty, TISSelectInputSource, WindowFrameSource, events::platform_input_from_native,
+     kTISPropertyInputSourceIsASCIICapable, kTISPropertyInputSourceType, kTISTypeKeyboardInputMode,
+     ns_string, renderer,
+ };
+@@ -2391,6 +2391,48 @@ impl PlatformWindow for MacWindow {
+         })
+     }
+ 
++    fn set_ime_active(&self, active: bool) {
++        // quiet.md: the input source is the whole system's, so one window at a time holds it: the one
++        // that turned the input method off, with the source to give back (null when it was already
++        // an ASCII one). Another window's `true` (each window calls every frame) leaves it alone.
++        static HELD: Mutex<Option<(usize, usize)>> = Mutex::new(None);
++        let view = self.0.lock().native_view.as_ptr() as usize;
++        let mut held = HELD.lock();
++        unsafe {
++            if !active {
++                if let Some((owner, _)) = held.as_mut() {
++                    *owner = view;
++                    return;
++                }
++                let input_context: *mut AnyObject = msg_send![view as *mut AnyObject, inputContext];
++                if !input_context.is_null() {
++                    let _: () = msg_send![input_context, discardMarkedText];
++                }
++                let mut saved = 0;
++                if is_ime_input_source_active() {
++                    let current = TISCopyCurrentKeyboardInputSource();
++                    let ascii = TISCopyCurrentASCIICapableKeyboardInputSource();
++                    if !ascii.is_null() {
++                        TISSelectInputSource(ascii);
++                        CFRelease(ascii as CFTypeRef);
++                        saved = current as usize;
++                    } else if !current.is_null() {
++                        CFRelease(current as CFTypeRef);
++                    }
++                }
++                *held = Some((view, saved));
++            } else if let Some((owner, saved)) = *held
++                && owner == view
++            {
++                *held = None;
++                if saved != 0 {
++                    TISSelectInputSource(saved as *mut AnyObject);
++                    CFRelease(saved as CFTypeRef);
++                }
++            }
++        }
++    }
++
+     fn update_ime_position(&self, _bounds: Bounds<Pixels>) {
+         let executor = self.0.lock().foreground_executor.clone();
+         executor
+diff --git a/crates/gpui_platform_windows/src/window.rs b/crates/gpui_platform_windows/src/window.rs
+index d422de7432dd15117107649cbe5609f905153ab0..d38fe50bfcf8426c129797163b7632e50997a295 100644
+--- a/crates/gpui_platform_windows/src/window.rs
++++ b/crates/gpui_platform_windows/src/window.rs
+@@ -1070,6 +1070,28 @@ impl PlatformWindow for WindowsWindow {
+         self.state.renderer.borrow().gpu_specs().log_err()
+     }
+ 
++    fn set_ime_active(&self, active: bool) {
++        use windows::Win32::UI::Input::Ime::{CPS_CANCEL, HIMC, IACE_CHILDREN, IACE_DEFAULT, ImmAssociateContextEx, ImmGetContext, ImmNotifyIME, ImmReleaseContext, NI_COMPOSITIONSTR};
++        // quiet.md: windows whose input method is off. Off, the window has no input context, so keys
++        // reach it as WM_KEYDOWN instead of VK_PROCESSKEY; on again, it gets the default one back.
++        thread_local! { static OFF: std::cell::RefCell<std::collections::HashSet<isize>> = Default::default(); }
++        let hwnd = self.inner.hwnd;
++        let changed = OFF.with(|off| { let mut off = off.borrow_mut(); if active { off.remove(&(hwnd.0 as isize)) } else { off.insert(hwnd.0 as isize) } });
++        if !changed { return }
++        unsafe {
++            if active {
++                let _ = ImmAssociateContextEx(hwnd, HIMC::default(), IACE_DEFAULT);
++            } else {
++                let himc = ImmGetContext(hwnd);
++                if !himc.is_invalid() {
++                    let _ = ImmNotifyIME(himc, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
++                    let _ = ImmReleaseContext(hwnd, himc);
++                }
++                let _ = ImmAssociateContextEx(hwnd, HIMC::default(), IACE_CHILDREN);
++            }
++        }
++    }
++
+     fn update_ime_position(&self, bounds: Bounds<Pixels>) {
+         let scale_factor = self.state.scale_factor.get();
+         let caret_position = POINT {

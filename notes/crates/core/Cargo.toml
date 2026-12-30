@@ -1,0 +1,123 @@
+# The document engine: model, DocxXML, the editing core, the library on
+# disk, import and export. No GPUI, so it builds and tests on its own.
+[package]
+name = "fdl_core"
+version = "0.2.16"
+edition = "2024"
+description = "The document engine behind Quiet.md: model, DocxXML, editing core, library"
+license = "MIT"
+readme = "../../README.md"
+authors = ["s1dashu"]
+
+[features]
+# Mermaid drawn by pele-rs (`diagram::draw`, `board::mermaid`): off in the web client's own
+# build, which fetches crates/web-parts for it the first time a page has a diagram.
+default = ["mermaid"]
+mermaid = ["dep:pele-rs"]
+# 数据表 in the web client (webapp/packages/table): `table::sqlite` on SQLite compiled to wasm
+# (sqlite-wasm-rs), its files in the library's own file system (`table::sqlite_vfs`).
+web-sqlite = ["dep:rusqlite", "dep:sqlite-wasm-rs"]
+# What the tests make end-to-end encrypted libraries with, as 0.2.8–0.2.13 did (the keys set up, a
+# folder encrypted): for the web client's tests of making them plaintext. Goes with the migration.
+e2ee-fixtures = []
+# `kept`: what the app's `hotpatch` development build keeps while its own code is replaced.
+hotpatch = []
+
+# Needs the fixtures that make an encrypted library (`--features e2ee-fixtures`).
+[[test]]
+name = "cloud_decrypt_staging"
+required-features = ["e2ee-fixtures"]
+
+[dependencies]
+anyhow = "1.0.104"
+base64 = "0.22"
+dirs = "7.0.0"
+quick-xml = "0.37"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+regex = "1.13"
+unicode-normalization = "0.1.26"
+unicode-segmentation = "1.13.3"
+unicode-width = "0.2.2"
+uuid = { version = "1.28.0", features = ["v4"] }
+# The QR code a connected device shows to add another to a server of the person's own (cloud-self-host.md).
+qrcode = { version = "0.14", default-features = false }
+rustc-hash = "2.1"
+web-time = { version = "1", features = ["serde"] }
+html5ever = "0.27"
+markup5ever_rcdom = "0.3"
+miniz_oxide = "0.9"
+sha1_smol = "1.0"
+# 拼音 for finding Chinese titles by their pinyin (`spell`): readings without tones only.
+pinyin = { version = "0.11", default-features = false, features = ["plain"] }
+# End-to-end encryption of cloud sync (docs/design/cloud-e2ee.md §2): audited or widely used
+# RustCrypto and dalek crates only; randomness from getrandom, keys built from bytes.
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+hkdf = "0.12"
+hmac = "0.12"
+sha2 = "0.10"
+sha3 = "0.10"
+x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+ed25519-dalek = { version = "2", features = ["zeroize"] }
+ml-kem = { version = "0.2", features = ["deterministic", "zeroize"] }
+bip39 = { version = "2", default-features = false, features = ["std", "chinese-simplified"] }
+zeroize = "1"
+getrandom = "0.3"
+# Mermaid flowcharts as board elements (`board::mermaid`): the vendored renderer the app draws
+# Mermaid blocks with (vendor/pele-rs/README.md); the types the app draws, as the ones not
+# converted are inserted as their picture.
+pele-rs = { path = "../../vendor/pele-rs", optional = true, default-features = false, features = ["flowchart", "sequence", "class", "state", "er", "gantt", "pie", "mindmap", "journey", "timeline", "git", "quadrantchart", "xychart"] }
+
+
+# Cloud sync's HTTP (`remote::UreqHttp`): connections kept open between
+# requests, which curl run once per request can't do. iOS uses NSURLSession (the app's `url_session`).
+[target.'cfg(not(any(target_family = "wasm", target_os = "ios")))'.dependencies]
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls", "socks-proxy"] }
+[target.'cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))'.dependencies]
+keyring = "=4.2.0"
+# Code and text files (`text_file`): which encoding an old one is in, and back.
+chardetng = "1"
+encoding_rs = "0.8"
+# Android: the app sets keyring-core's default store to the Android Keystore's (src/android.rs).
+[target.'cfg(target_os = "android")'.dependencies]
+keyring-core = "=1.1.0"
+# iOS keeps the session in the data-protection keychain, which keyring's default store doesn't reach there.
+[target.'cfg(target_os = "ios")'.dependencies]
+keyring-core = "=1.1.0"
+apple-native-keyring-store = { version = "=1.0.3", features = ["protected"] }
+# The live feed's TLS (tungstenite's rustls) picks its crypto from the features: ureq brings ring elsewhere.
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "logging", "tls12"] }
+# The 数据表 file (`table::sqlite`); bundled, so the three platforms carry the same SQLite.
+# Cloud sync: the session in the system keychain, the live feed, the sign-in's PKCE.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+# Git repositories for `export --git` and the mirror (`git_export`): pure Rust, no `git` on the system.
+gix = { version = "0.91", default-features = false, features = ["sha1", "revision"] }
+# The mirror's push (`git_push`) deflates its pack.
+flate2 = "1.1"
+rusqlite = { version = "0.43", features = ["bundled"] }
+tungstenite = { version = "=0.29.0", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+sha2 = "0.10.9"
+
+# file_ids: a file's NTFS index (GetFileInformationByHandle), what an inode is elsewhere.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading"] }
+# Which agent runs the CLI: the processes above it (`provenance::ancestors`); whether an app runs (`control`).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+uuid = { version = "1.28.0", features = ["v4", "js"] }
+js-sys = "0.3"
+getrandom = { version = "0.3", features = ["wasm_js"] }
+rusqlite = { version = "0.43", optional = true }
+sqlite-wasm-rs = { version = "0.6.3", optional = true, features = ["wasm-bindgen"] }
+
+[lints]
+workspace = true
+
+# Words in Chinese and Japanese (editor::core::word_at), with ICU's Chinese–Japanese dictionary, as Android's
+# BreakIterator finds them; gpui carries the crate already, for line breaks. Not on the web.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+# A provider over icu_segmenter's compiled data without the Southeast Asian dictionaries (core.rs `CjDictionary`).
+icu_provider = { version = "2.4.0", default-features = false }

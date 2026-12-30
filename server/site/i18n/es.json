@@ -1,0 +1,480 @@
+{
+ "site": {
+  "skip": "Ir al contenido",
+  "nav_features": "Funciones",
+  "nav_docs": "Documentación",
+  "nav_label": "Principal",
+  "shortcuts": "Atajos",
+  "updates": "Actualizaciones",
+  "language": "Idioma",
+  "terms": "Condiciones de uso",
+  "privacy": "Política de privacidad",
+  "license": "Licencia",
+  "get": "Descargar",
+  "get_windows": "Descargar para Windows",
+  "title": "Halo, todo Windows en un notch",
+  "description": "Música, archivos, notas, capturas y herramientas del PC en el borde de tu pantalla. Gratis y de código abierto, para Windows 10 y 11.",
+  "lost_title": "Página no encontrada · Halo",
+  "lost_heading": "Esta página no existe",
+  "lost_text": "Puede que haya cambiado de dirección. Seguramente encuentres lo que buscas en la documentación.",
+  "open_docs": "Abrir la documentación",
+  "menu_start": "Primeros pasos",
+  "menu_daily": "En el día a día",
+  "menu_pc": "El PC",
+  "menu_note": "Halo notes",
+  "menu_help": "Ayuda",
+  "menu_legal": "Información legal",
+  "next": "Página siguiente",
+  "all_pages": "Todas las páginas",
+  "on_page": "En esta página",
+  "docs_title": "{title} · Documentación de Halo",
+  "key_or": "o",
+  "desk_label": "Un escritorio de Windows con Halo, para probarlo",
+  "hero_title": "Todo Windows en un notch",
+  "hero_text": "Música, archivos, notas, capturas y herramientas del PC, en el borde de tu pantalla. Gratis y de código abierto.",
+  "read_docs": "Leer la documentación",
+  "index_title": "Una sola app con todo esto dentro",
+  "f_music": "Música y letras",
+  "f_shelf": "Bandeja de archivos",
+  "f_capture": "Capturas y vídeo",
+  "f_picker": "Cuentagotas",
+  "f_clipboard": "Portapapeles",
+  "f_search": "Búsqueda",
+  "f_translate": "Traducción",
+  "f_tasks": "Tareas y concentración",
+  "f_vault": "Caja fuerte",
+  "f_network": "Red",
+  "f_monitors": "Monitores",
+  "f_notes": "Notas",
+  "cards_title": "Herramientas que abrirías aparte",
+  "capture_alt": "La página Captura de la configuración de Halo",
+  "capture_title": "Capturas y vídeo",
+  "capture_text": "Una zona, la pantalla entera, un vídeo o el sonido. Basta un atajo y la imagen va al portapapeles.",
+  "tasks_alt": "La página Productividad con las tareas y las sesiones de concentración",
+  "tasks_title": "Tareas y concentración",
+  "tasks_text": "Tus tareas del día y un temporizador, a la vista en el notch.",
+  "clipboard_alt": "La página Portapapeles",
+  "clipboard_title": "Un portapapeles con memoria",
+  "clipboard_text": "Recupera lo que copiaste ayer, cifrado en tu PC si lo prefieres.",
+  "look_alt": "La página Apariencia de los ajustes del notch",
+  "look_title": "Un notch a tu gusto",
+  "look_text": "Color, tamaño, cristal líquido, isla flotante y hasta ocho iconos en la barra de arriba.",
+  "field_title": "El PC y tu día, de un vistazo",
+  "field_alt": "La pestaña Halo del notch: procesador, memoria, Wi-Fi, batería, sesión de concentración y tareas del día",
+  "n1": "8 iconos",
+  "n1_text": "como máximo en el notch, los que tú elijas",
+  "n2": "17 idiomas",
+  "n2_text": "para el notch y sus ajustes",
+  "n3": "0 rastreo",
+  "n3_text": "no se mide nada de lo que haces",
+  "private_title": "Tus datos se quedan contigo",
+  "p1": "Sin crear ninguna cuenta.",
+  "p1_text": "Halo se instala y funciona. Los ajustes, las tareas, el historial y la caja fuerte se quedan en tu PC.",
+  "p2": "Una caja fuerte bien cerrada.",
+  "p2_text": "Los archivos que guardas en ella se cifran con tu contraseña. Nadie puede abrirla por ti, ni siquiera nosotros.",
+  "p3": "Un modo sin red.",
+  "p3_text": "El «Modo estricto solo local» lo corta todo: ni clima, ni carátulas, ni letras, ni actualizaciones.",
+  "p4": "El código es público.",
+  "p4_text": "Cualquiera puede leer lo que hace Halo, compilarlo y proponer cambios.",
+  "see_code": "Ver el código",
+  "note_title": "Y tus notas, en su ventana",
+  "note_text": "Halo notes se instala con Halo y se abre desde el notch. Una página tranquila para escribir, carpetas para ordenar y una búsqueda que lo encuentra todo.",
+  "note_button": "Descubrir Halo notes",
+  "q1": "Escribe /",
+  "q1_text": "para añadir un título, una tabla, una lista de tareas, código o una imagen.",
+  "q2": "Tus archivos son tuyos.",
+  "q2_text": "Las notas son archivos en una carpeta de tu PC.",
+  "q3": "Markdown",
+  "q3_text": "al importar, al exportar y al copiar y pegar.",
+  "q4": "Varias pestañas,",
+  "q4_text": "ventanas separadas y un modo concentración.",
+  "note_alt": "La ventana de Halo notes: las carpetas a la izquierda y una nota con tareas y una tabla a la derecha",
+  "faq_title": "Conviene saber",
+  "a1": "¿Cuánto cuesta?",
+  "a1_text": "Nada. Halo es gratis y su código es abierto, Halo notes incluido.",
+  "a2": "¿En qué PC funciona?",
+  "a2_text": "Windows 11, o Windows 10 a partir de la versión 2004, de 64 bits. Halo aún no existe para Mac ni para Linux.",
+  "a3": "¿Cómo se actualiza?",
+  "a3_text": "Halo comprueba si hay una versión nueva y puede instalarla solo. Cada actualización va firmada, y Halo rechaza las que no lo están.",
+  "a4": "A veces el notch me estorba, ¿qué hago?",
+  "a4_text": "Cámbialo de sitio, deja que se oculte cuando no se usa o ponlo detrás de las ventanas.",
+  "a3_more": "Más detalles",
+  "a4_more": "Ajustar el notch",
+  "a6": "¿Se puede usar sin el notch?",
+  "a6_text": "Sí. Un interruptor lo apaga: Halo sigue junto al reloj, con sus herramientas, sus atajos y su ventana de configuración.",
+  "end_title": "Ponlo en lo alto de tu pantalla",
+  "how_install": "Cómo instalarlo",
+  "note_dark_alt": "Halo notes en modo oscuro",
+  "note_slash_alt": "El menú que se abre al escribir /",
+  "all_title": "Todo lo que hace Halo",
+  "all_text": "Cada herramienta se activa o se desactiva en los ajustes. Te quedas solo con lo que usas."
+ },
+ "features": [
+  [
+   "encoche",
+   "El notch",
+   [
+    [
+     "Doce posiciones",
+     "Ponlo arriba, abajo o en un lado de la pantalla."
+    ],
+    [
+     "Ocho iconos a elegir",
+     "La barra superior muestra las herramientas que más abres."
+    ],
+    [
+     "A tu gusto",
+     "Color, tamaño, esquinas, isla flotante o efecto de cristal."
+    ],
+    [
+     "Gestos",
+     "La rueda, el deslizamiento y el clic central bastan para la música y los archivos."
+    ],
+    [
+     "Discreto",
+     "Puede ocultarse solo, no salir en las capturas o quedarse apagado."
+    ],
+    [
+     "Clima, fecha y cámara",
+     "El tiempo que hace, el día y tu imagen antes de una llamada."
+    ]
+   ]
+  ],
+  [
+   "musique",
+   "Música y sonido",
+   [
+    [
+     "Reproducción",
+     "Carátula, título y controles, con Spotify, un navegador o un reproductor."
+    ],
+    [
+     "Letras",
+     "Avanzan con la canción, cuando existen."
+    ],
+    [
+     "Volumen por aplicación",
+     "Un control para cada una, y la elección de auriculares o altavoces."
+    ]
+   ]
+  ],
+  [
+   "organisation",
+   "Organización",
+   [
+    [
+     "Tareas",
+     "La lista del día, para marcar en el notch."
+    ],
+    [
+     "Concentración",
+     "Un tiempo de trabajo, con un aviso si una aplicación te distrae."
+    ],
+    [
+     "Temporizador",
+     "Una cuenta atrás, con sonidos de fondo para aislarte."
+    ],
+    [
+     "Actividad",
+     "El tiempo en cada aplicación, guardado en tu PC."
+    ],
+    [
+     "Suscripciones de IA",
+     "Lo que te queda en Claude o Codex."
+    ]
+   ]
+  ],
+  [
+   "captures",
+   "Archivos y capturas",
+   [
+    [
+     "Bandeja de archivos",
+     "Suelta un archivo en el notch y recupéralo en otra ventana."
+    ],
+    [
+     "Capturas",
+     "Una zona o toda la pantalla, copiada y guardada."
+    ],
+    [
+     "Vídeo y sonido",
+     "La pantalla en MP4, con el sonido del PC y el micrófono."
+    ],
+    [
+     "Cuentagotas",
+     "Haz clic en un color y su código se copia."
+    ],
+    [
+     "Imágenes",
+     "Conversión a WebP, JPEG, PNG o AVIF, con menos peso."
+    ],
+    [
+     "Encontrar el ratón",
+     "Agítalo y la pantalla se oscurece alrededor del puntero."
+    ]
+   ]
+  ],
+  [
+   "texte",
+   "Búsqueda y texto",
+   [
+    [
+     "Búsqueda",
+     "Aplicaciones, archivos, cálculos y conversiones en una sola barra."
+    ],
+    [
+     "IA",
+     "Haz una pregunta desde la misma barra, con tu propia clave."
+    ],
+    [
+     "Portapapeles",
+     "Todo lo que has copiado, para buscar, fijar y cifrar."
+    ],
+    [
+     "Acentos",
+     "Mantén una letra para escribir é, ç, ñ o ß."
+    ],
+    [
+     "Traducción",
+     "Pulsa Shift dos veces. El texto elegido se traduce en tu PC."
+    ]
+   ]
+  ],
+  [
+   "securite",
+   "Seguridad",
+   [
+    [
+     "Caja fuerte",
+     "Archivos cifrados, nombres incluidos, tras tu contraseña."
+    ],
+    [
+     "Micrófono y cámara",
+     "Un punto te avisa cuando se están usando."
+    ],
+    [
+     "Modo estricto solo local",
+     "Un interruptor corta todo lo que pasa por Internet."
+    ]
+   ]
+  ],
+  [
+   "reseau",
+   "Red",
+   [
+    [
+     "Consumo",
+     "La velocidad del momento y los datos de cada aplicación."
+    ],
+    [
+     "Límites",
+     "Frena o bloquea una aplicación, con el controlador WinDivert."
+    ],
+    [
+     "Contraseñas de Wi-Fi",
+     "Recupera las que este PC ya conoce."
+    ]
+   ]
+  ],
+  [
+   "ordinateur",
+   "Ordenador",
+   [
+    [
+     "Monitores",
+     "Procesador, memoria y batería, con una hora de historial."
+    ],
+    [
+     "Dispositivos",
+     "La batería de tus auriculares o tu ratón Bluetooth."
+    ],
+    [
+     "Ajustes rápidos",
+     "Wi-Fi, Bluetooth, brillo y luz nocturna desde el notch."
+    ],
+    [
+     "Rendimiento",
+     "Un perfil más ligero para PC modestos y para la batería."
+    ]
+   ]
+  ],
+  [
+   "halo-notes",
+   "Halo notes",
+   [
+    [
+     "Escribir",
+     "Títulos, tablas, listas, código e imágenes, con la tecla /."
+    ],
+    [
+     "Ordenar",
+     "Carpetas, pestañas y búsqueda en todas tus notas."
+    ],
+    [
+     "Tus archivos",
+     "Tus notas se quedan en una carpeta de tu PC."
+    ]
+   ]
+  ]
+ ],
+ "desk": {
+  "task1": "Revisar la maqueta",
+  "task2": "Llamar a Lucía",
+  "task3": "Publicar la versión 0.3",
+  "clip1": "Calle de los Olivos, 12, 41003 Sevilla",
+  "clip2": "Reunión el jueves a las 14:00, sala azul",
+  "song1": "Marea alta",
+  "song2": "Bajo los pinos",
+  "song3": "Último metro",
+  "music": "Música",
+  "captureArea": "Capturar una zona",
+  "shelf": "Bandeja de archivos",
+  "picker": "Cuentagotas",
+  "tool": "Herramienta",
+  "clipboard": "Portapapeles",
+  "vault": "Caja fuerte",
+  "months": [
+   "ene.",
+   "feb.",
+   "mar.",
+   "abr.",
+   "may.",
+   "jun.",
+   "jul.",
+   "ago.",
+   "sept.",
+   "oct.",
+   "nov.",
+   "dic."
+  ],
+  "openNotch": "Abrir el notch",
+  "monitors": "Monitores",
+  "settings": "Configuración",
+  "seek": "Posición en la canción",
+  "previous": "Canción anterior",
+  "playPause": "Reproducir o pausar",
+  "next": "Canción siguiente",
+  "startPause": "Iniciar o pausar",
+  "wifi": "Casa",
+  "focus": "Concentración",
+  "reset": "Restablecer",
+  "today": "Hoy",
+  "copied": "Copiado",
+  "delete": "Eliminar",
+  "dropHere": "Arrastra aquí un archivo del escritorio",
+  "remove": "Quitar",
+  "sessions": "Sesiones hoy: {n} · {min} min",
+  "pause": "Pausar",
+  "start": "Iniciar",
+  "breakTime": "¡Bien hecho! Hora de descansar",
+  "comma": ",",
+  "gb": "GB",
+  "file1": "Foto.jpg",
+  "file2": "Presupuesto.pdf",
+  "file3": "Ideas.txt",
+  "search": "Buscar",
+  "settingsOf": "Configuración de Halo",
+  "capture": "Captura",
+  "gNotch": "Muesca",
+  "gWork": "Organización",
+  "gCapture": "Captura e imágenes",
+  "gText": "Texto y búsqueda",
+  "gSecurity": "Seguridad",
+  "gComputer": "Equipo",
+  "gApp": "Aplicación",
+  "gNetwork": "Red",
+  "appearance": "Apariencia",
+  "behavior": "Comportamiento",
+  "productivity": "Productividad",
+  "activity": "Actividad",
+  "images": "Imágenes",
+  "privacy": "Privacidad",
+  "systemMonitors": "Monitores del sistema",
+  "devices": "Dispositivos",
+  "performance": "Rendimiento",
+  "updates": "Actualizaciones",
+  "colors": [
+   "Verde",
+   "Azul",
+   "Lavanda",
+   "Rosa",
+   "Arena",
+   "Salvia"
+  ],
+  "places": {
+   "top-left": "Arriba, a la izquierda",
+   "top": "Arriba, en el centro",
+   "top-right": "Arriba, a la derecha",
+   "left-top": "A la izquierda, arriba",
+   "left": "A la izquierda, en el centro",
+   "left-bottom": "A la izquierda, abajo",
+   "right-top": "A la derecha, arriba",
+   "right": "A la derecha, en el centro",
+   "right-bottom": "A la derecha, abajo",
+   "bottom-left": "Abajo, a la izquierda",
+   "bottom": "Abajo, en el centro",
+   "bottom-right": "Abajo, a la derecha"
+  },
+  "position": "Posición del notch",
+  "positionHint": "Elige un borde y un lugar. En los lados, el notch cerrado se pone en vertical.",
+  "accentColor": "Color de acento",
+  "island": "Modo Dynamic Island",
+  "islandHint": "Separa el notch del borde de la pantalla.",
+  "hover": "Expandir al pasar el cursor",
+  "hoverHint": "Si no, el notch se abre con un clic.",
+  "hide": "Ocultar automáticamente al estar inactivo",
+  "hideHint": "Vuelve cuando se acerca el ratón.",
+  "newTask": "Nueva tarea",
+  "add": "Añadir",
+  "screenshot": "Captura de pantalla",
+  "screenshotHint": "Arrastra para seleccionar un área. La imagen se copia al portapapeles.",
+  "selectArea": "Seleccionar área",
+  "pickerHint": "Haz clic en cualquier punto de este escritorio para copiar el color.",
+  "startPicker": "Elegir un color",
+  "history": "Historial",
+  "clipboardHint": "Aquí llegan tus capturas y tus colores.",
+  "copy": "Copiar",
+  "close": "Cerrar",
+  "searchField": "Buscar…",
+  "searchSettings": "Buscar un ajuste",
+  "realPc": "Esta página lee el estado del PC real: aquí no puede funcionar.",
+  "realPcLink": "Ver qué hace",
+  "noResult": "Sin resultados",
+  "notes": [
+   [
+    "Te damos la bienvenida",
+    "<h1>Te damos la bienvenida</h1><p>Escribe aquí, todo se guarda solo.</p><p>Escribe <b>/</b> en una línea vacía para añadir un título, una lista o una tarea.</p><ul class=\"todo\"><li class=\"checked\">Abrir Halo notes</li><li>Marcar esta línea</li><li>Escribir la mía</li></ul>"
+   ],
+   [
+    "Compra",
+    "<h1>Compra</h1><ul class=\"todo\"><li>Pan</li><li>Limones</li><li>Café en grano</li></ul>"
+   ],
+   [
+    "Ideas de viaje",
+    "<h1>Ideas de viaje</h1><h2>Galicia</h2><p>El Camiño dos Faros, de faro en faro.</p><h2>Valle del Jerte</h2><p>Los cerezos en flor en primavera.</p>"
+   ]
+  ],
+  "newNote": "Nueva nota",
+  "noteText": "Texto de la nota",
+  "heading": "Título",
+  "subheading": "Subtítulo",
+  "todo": "Tarea",
+  "bullets": "Lista con viñetas",
+  "untitled": "Sin título",
+  "finder": "Busca una app, un ajuste o haz un cálculo…",
+  "calculator": "Calculadora, Intro para copiar",
+  "nCopied": "{x} copiado",
+  "shotHint": "Dibuja un recuadro sobre lo que quieras capturar. Esc para cancelar.",
+  "pickHint": "Haz clic en un color para copiarlo. Esc para cancelar.",
+  "shotDone": "Captura guardada y copiada",
+  "artists": [
+   "Los Faros",
+   "Nora Vale",
+   "Atlas Norte"
+  ],
+  "shown": "Mostrar el notch",
+  "shownHint": "Si lo desactiva, Halo se queda junto al reloj: sus herramientas y atajos siguen funcionando.",
+  "autoStart": "Iniciar con Windows",
+  "autoStartHint": "Iniciar automáticamente al iniciar sesión."
+ }
+}

@@ -1,0 +1,66 @@
+GLES fallback for Android phones without Vulkan: GL-only instance when Vulkan has no adapter; WebGL2 limits and shaders on a GLES short of the downlevel defaults
+
+diff --git a/crates/gpui_renderer_wgpu/src/wgpu_context.rs b/crates/gpui_renderer_wgpu/src/wgpu_context.rs
+index a8642f82ed98a3ec819f4797b99090c1c3f5552e..2dc88676283f56ff4f421a5bbbf5ef55b241cf1d 100644
+--- a/crates/gpui_renderer_wgpu/src/wgpu_context.rs
++++ b/crates/gpui_renderer_wgpu/src/wgpu_context.rs
+@@ -490,8 +490,15 @@ impl WgpuContext {
+ 
+     #[cfg(not(target_family = "wasm"))]
+     pub fn instance(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> wgpu::Instance {
++        // quiet.md: Android's Vulkan loader connects the window when a Vulkan surface is made,
++        // even with no driver to draw with, and EGL then can't have it (BadAlloc: already
++        // connected). A phone without a Vulkan adapter makes its instance GL alone.
++        #[cfg(target_os = "android")]
++        let backends = if Self::has_vulkan() { wgpu::Backends::VULKAN | wgpu::Backends::GL } else { wgpu::Backends::GL };
++        #[cfg(not(target_os = "android"))]
++        let backends = wgpu::Backends::VULKAN | wgpu::Backends::GL;
+         wgpu::Instance::new(wgpu::InstanceDescriptor {
+-            backends: wgpu::Backends::VULKAN | wgpu::Backends::GL,
++            backends,
+             flags: wgpu::InstanceFlags::default(),
+             backend_options: wgpu::BackendOptions::default(),
+             memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+@@ -499,6 +506,24 @@ impl WgpuContext {
+         })
+     }
+ 
++    /// quiet.md: whether Vulkan offers an adapter, asked without a surface (asked once).
++    #[cfg(target_os = "android")]
++    fn has_vulkan() -> bool {
++        static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++        *HAS.get_or_init(|| {
++            let probe = wgpu::Instance::new(wgpu::InstanceDescriptor {
++                backends: wgpu::Backends::VULKAN,
++                flags: wgpu::InstanceFlags::default(),
++                backend_options: wgpu::BackendOptions::default(),
++                memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
++                display: None,
++            });
++            let has = !gpui::block_on(probe.enumerate_adapters(wgpu::Backends::VULKAN)).is_empty();
++            if !has { log::info!("No Vulkan adapter: drawing with GLES alone"); }
++            has
++        })
++    }
++
+     pub fn check_compatible_with_surface(&self, surface: &wgpu::Surface<'_>) -> anyhow::Result<()> {
+         let caps = surface.get_capabilities(&self.adapter);
+         if caps.formats.is_empty() {
+@@ -748,10 +773,13 @@ impl WgpuContext {
+         if adapter.get_info().backend != wgpu::Backend::Gl {
+             return false;
+         }
+-        !adapter
+-            .get_downlevel_capabilities()
+-            .flags
+-            .contains(wgpu::DownlevelFlags::VERTEX_STORAGE | wgpu::DownlevelFlags::FRAGMENT_STORAGE)
++        // quiet.md: also a GL whose limits fall short of the downlevel defaults (an Android
++        // phone without Vulkan), which can't get a device with them.
++        !wgpu::Limits::downlevel_defaults().check_limits(&adapter.limits())
++            || !adapter
++                .get_downlevel_capabilities()
++                .flags
++                .contains(wgpu::DownlevelFlags::VERTEX_STORAGE | wgpu::DownlevelFlags::FRAGMENT_STORAGE)
+     }
+ 
+     pub fn supports_dual_source_blending(&self) -> bool {

@@ -1,0 +1,100 @@
+Android system fonts: CosmicTextSystem::new_android loads /system/fonts and falls back by script and language as fonts.xml does
+
+diff --git a/crates/gpui_renderer_wgpu/Cargo.toml b/crates/gpui_renderer_wgpu/Cargo.toml
+index c90095c51160280c2dfb7f63dfd526484f82f75a..e9176f77450d8bf03cb0c1db56db2dcfd4772611 100644
+--- a/crates/gpui_renderer_wgpu/Cargo.toml
++++ b/crates/gpui_renderer_wgpu/Cargo.toml
+@@ -25,6 +25,7 @@ gpui.workspace = true
+ anyhow.workspace = true
+ bytemuck.workspace = true
+ cosmic-text = "0.19.0"
++unicode-script = "0.5"
+ etagere.workspace = true
+ itertools.workspace = true
+ image = { workspace = true, optional = true }
+diff --git a/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs b/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+index 980193a42a14828197f3e1f61f3f55f81df41a08..bf4c3750dcb453dd281eb9a2dd48315b34b79b6d 100644
+--- a/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
++++ b/crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+@@ -144,6 +144,35 @@ impl CosmicTextSystem {
+         }))
+     }
+ 
++    /// quiet.md: Android has no fontconfig, and cosmic-text keeps no fallback list for it, so
++    /// CJK, emoji and symbols drew as boxes. The system's font directories are scanned
++    /// (memory-mapped, read when a face is first shaped) and fallback follows Android's own
++    /// fonts.xml order, with the CJK face picked by `locale` (`zh-CN`, `zh-TW`, `ja`, …).
++    pub fn new_android(system_font_fallback: &str, locale: &str) -> Self {
++        let mut db = cosmic_text::fontdb::Database::new();
++        for dir in ["/system/fonts", "/product/fonts", "/system_ext/fonts"] {
++            db.load_fonts_dir(dir);
++        }
++        db.set_sans_serif_family("Roboto");
++        db.set_monospace_family("Droid Sans Mono");
++        let font_system = FontSystem::new_with_locale_and_db_and_fallback(
++            locale.to_string(),
++            db,
++            AndroidFallback,
++        );
++        Self(RwLock::new(CosmicTextSystemState {
++            font_system,
++            scratch: ShapeBuffer::default(),
++            swash_scale_context: ScaleContext::new(),
++            pending_glyph_images: FxHashMap::default(),
++            loaded_fonts: Vec::new(),
++            loaded_font_ids_by_key: FxHashMap::default(),
++            font_ids_by_family_cache: FxHashMap::default(),
++            system_font_fallback: system_font_fallback.to_string(),
++            missing_glyph_sink: None,
++        }))
++    }
++
+     pub fn new_without_system_fonts(system_font_fallback: &str) -> Self {
+         let font_system = FontSystem::new_with_locale_and_db(
+             "en-US".to_string(),
+@@ -1993,3 +2022,45 @@ mod tests {
+         assert!(spans.is_empty());
+     }
+ }
++
++/// quiet.md: the font fallback Android itself uses (frameworks/base/data/fonts/fonts.xml).
++struct AndroidFallback;
++
++impl cosmic_text::Fallback for AndroidFallback {
++    fn common_fallback(&self) -> &[&'static str] {
++        &["Roboto", "Noto Sans CJK SC", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Color Emoji"]
++    }
++
++    fn forbidden_fallback(&self) -> &[&'static str] {
++        &[]
++    }
++
++    fn script_fallback(&self, script: unicode_script::Script, locale: &str) -> &[&'static str] {
++        use unicode_script::Script as S;
++        let cjk: &'static [&'static str] = match locale {
++            l if l.starts_with("ja") => &["Noto Sans CJK JP"],
++            l if l.starts_with("ko") => &["Noto Sans CJK KR"],
++            "zh-HK" | "zh-MO" => &["Noto Sans CJK HK"],
++            l if l.starts_with("zh-TW") || l.starts_with("zh-Hant") => &["Noto Sans CJK TC"],
++            _ => &["Noto Sans CJK SC"],
++        };
++        match script {
++            S::Han | S::Bopomofo => cjk,
++            S::Hiragana | S::Katakana => &["Noto Sans CJK JP"],
++            S::Hangul => &["Noto Sans CJK KR"],
++            S::Arabic => &["Noto Naskh Arabic"],
++            S::Hebrew => &["Noto Sans Hebrew"],
++            S::Thai => &["Noto Sans Thai"],
++            S::Devanagari => &["Noto Sans Devanagari"],
++            S::Bengali => &["Noto Sans Bengali"],
++            S::Tamil => &["Noto Sans Tamil"],
++            S::Armenian => &["Noto Sans Armenian"],
++            S::Georgian => &["Noto Sans Georgian"],
++            S::Ethiopic => &["Noto Sans Ethiopic"],
++            S::Khmer => &["Noto Sans Khmer"],
++            S::Lao => &["Noto Sans Lao"],
++            S::Myanmar => &["Noto Sans Myanmar"],
++            _ => &[],
++        }
++    }
++}

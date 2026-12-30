@@ -1,0 +1,121 @@
+# Not here for want of a permissive grammar (they open uncoloured): tf, hcl (MPL-2.0), tcl, sparql, org, rkt.
+# grammar, then the names it opens: an extension, or a whole file name after `=` (both in any case).
+json json geojson webmanifest avsc
+jsonc jsonc
+json5 json5
+jsonl jsonl ndjson
+yaml yaml yml
+toml toml =pipfile =cargo.lock =poetry.lock =uv.lock
+ini ini cfg conf config properties editorconfig service desktop
+xml xml plist xsd dtd wsdl rss atom opml csproj fsproj vbproj xaml entitlements
+xsl xsl xslt
+csv csv
+tsv tsv
+log log
+diff diff patch
+rst rst
+asciidoc adoc asciidoc
+latex tex
+tex sty cls
+bibtex bib
+po po pot
+javascript js mjs cjs wxs
+jsx jsx
+typescript ts mts cts ets
+tsx tsx
+vue vue
+svelte svelte
+astro astro
+html ejs wxml
+css css wxss
+scss scss
+sass sass
+less less
+stylus styl
+postcss pcss
+graphql graphql gql
+handlebars hbs
+pug pug
+haml haml
+liquid liquid
+twig twig
+jinja njk
+rust rs
+go go
+python py pyi pyw bazel bzl =build =workspace
+ruby rb rake gemspec =rakefile =gemfile =podfile =brewfile =fastfile =appfile =vagrantfile
+erb erb
+php php
+java java
+kotlin kt kts
+scala scala sbt
+groovy groovy gradle =jenkinsfile
+clojure clj cljs cljc edn
+swift swift
+objective-c m
+objective-cpp mm
+c c h glsl vert frag comp
+cpp cc cpp cxx hh hpp hxx ino cu cuh metal
+csharp cs csx
+fsharp fs fsi fsx
+vb vb
+dart dart
+lua lua
+luau luau
+perl pl pm
+r r
+julia jl
+haskell hs
+elm elm
+purescript purs
+ocaml ml mli
+elixir ex exs
+erlang erl hrl
+zig zig
+nim nim
+crystal cr
+d d
+pascal pas
+fortran-free-form f90 f95 f03
+fortran-fixed-form for
+cobol cob cbl
+common-lisp lisp
+emacs-lisp el
+scheme scm
+haxe hx
+gdscript gd
+gdshader gdshader
+solidity sol
+move move
+cairo cairo
+vyper vy
+typst typ
+coffee coffee
+applescript applescript
+asm asm s
+wasm wat
+llvm ll
+verilog v
+system-verilog sv
+vhdl vhd vhdl
+hlsl hlsl
+wgsl wgsl
+shaderlab shader
+shellscript sh bash zsh ksh =pkgbuild
+fish fish
+nushell nu
+powershell ps1 psm1 psd1
+bat bat cmd
+awk awk
+viml vim
+make mk mak =makefile =gnumakefile
+cmake cmake =cmakelists.txt
+just just =justfile
+nix nix
+proto proto
+prisma prisma
+sql sql
+cypher cypher
+docker dockerfile =dockerfile =containerfile
+http http rest
+codeowners =codeowners

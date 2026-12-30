@@ -1,0 +1,59 @@
+# One look at the disk for every window (docs/performance/memory-fixes-2026-12-06.md, "One look at the disk"):
+# idle CPU with one window, three, and all three minimised; a file written into the library and an open
+# document appended to from outside (the caller writes Fresh.md at shot ext-go and appends at ext2-go),
+# each window finding the new page and reading its open document again.
+resize 1280 800
+move 5 5
+wait 8000
+row Note
+wait 3000
+shot c1-start
+wait 30000
+shot c1-end
+wait 500
+rrow Other
+wait 800
+row Open in new window
+wait 3000
+window 0
+rrow Note
+wait 800
+row Open in new window
+wait 3000
+windows 3
+shot c3-start
+wait 30000
+shot c3-end
+wait 500
+shot ext-go
+wait 2000
+shot ext-ok
+wait 6000
+window 1
+row Fresh
+wait 500
+window 2
+row Fresh
+wait 500
+window 0
+row Fresh
+wait 1000
+shot ext2-go
+wait 6000
+shot ext2-ok
+wait 500
+window 2
+key cmd-m
+wait 500
+window 1
+key cmd-m
+wait 500
+window 0
+key cmd-m
+wait 3000
+shot h-start
+wait 30000
+shot h-end
+wait 4000
+wait 500
+quit

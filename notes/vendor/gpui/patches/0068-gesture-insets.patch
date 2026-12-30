@@ -1,0 +1,29 @@
+WindowInsets::gestures: the edges the system keeps for its own gestures (Android's systemGestures(); zero on iOS), so an app's edge pan can leave the system back swipe alone
+
+diff --git a/crates/gpui/src/platform.rs b/crates/gpui/src/platform.rs
+index 8ae1c9cf0a320121d0fef51e1253b0cf6fe1ae84..9d5652557efff377def0b76a89a6e5e6957f3553 100644
+--- a/crates/gpui/src/platform.rs
++++ b/crates/gpui/src/platform.rs
+@@ -1258,6 +1258,10 @@ pub struct WindowInsets {
+     /// Content inset from an edge by `d` lines up with the display by using a
+     /// radius of `radius - d`. (iOS 26+: a concentric `UICornerConfiguration`.)
+     pub corner_radii: Corners<Pixels>,
++    /// quiet.md: the edges the system keeps for its own gestures (Android's back swipe under
++    /// gesture navigation: `WindowInsets.Type.systemGestures()`); a pan starting there is the
++    /// system's. Zero where the platform doesn't say (iOS).
++    pub gestures: Edges<Pixels>,
+ }
+ 
+ impl WindowInsets {
+diff --git a/crates/gpui_platform_ios/src/ios/window.rs b/crates/gpui_platform_ios/src/ios/window.rs
+index 0086cb9de5604f80caabc1a57ed78c526f1352f8..e7740137cd6f730c238457fb8e31730c9a2fc247 100644
+--- a/crates/gpui_platform_ios/src/ios/window.rs
++++ b/crates/gpui_platform_ios/src/ios/window.rs
+@@ -699,6 +699,7 @@ impl IosWindowState {
+                 ..Default::default()
+             },
+             corner_radii: self.display_corner_radii(),
++            gestures: Edges::default(),
+         }
+     }
+ 

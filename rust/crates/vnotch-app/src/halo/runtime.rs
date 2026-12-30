@@ -1,0 +1,836 @@
+//! Owns every Halo module on one background thread. The notch only sends commands and
+//! reads a snapshot, so a slow module can never stall an animation.
+use super::{
+    overlays::{Outcome, Overlays, Purpose},
+    tools::{Frame, Input, Section, Tools},
+};
+use crate::Result;
+use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
+use halo_core::overlay::Rect;
+use halo_core::{
+    bus::Bus,
+    config::Config,
+    i18n::{self, Lang},
+    module::{ModuleState, Registry},
+};
+use halo_modules::focus::Phase;
+use parking_lot::Mutex;
+use std::{
+    os::windows::io::AsRawHandle,
+    path::PathBuf,
+    ptr::null_mut,
+    sync::Arc,
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::{
+    System::Threading::GetThreadId,
+    UI::{
+        Input::KeyboardAndMouse::{
+            MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
+        },
+        WindowsAndMessaging::{
+            DispatchMessageW, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE,
+            PeekMessageW, PostMessageW, PostThreadMessageW, QS_ALLINPUT, SW_HIDE, SW_SHOW,
+            ShowWindowAsync, TranslateMessage, WM_APP, WM_CLOSE, WM_HOTKEY,
+        },
+    },
+};
+
+const TICK: Duration = Duration::from_millis(250);
+/// How soon a mouse shake or an accent key shows on screen.
+const POLL: Duration = Duration::from_millis(50);
+/// Pointer-following overlays move at about sixty frames per second.
+const FRAME: Duration = Duration::from_millis(15);
+const WAKE: u32 = WM_APP;
+/// Tells the settings window that a page has a new picture.
+pub const PAGE_DRAWN: u32 = WM_APP + 26;
+/// Asks the notch to open Settings on a page: its place in `tools::SECTIONS`.
+pub const OPEN_PAGE: u32 = WM_APP + 27;
+/// Halo's shortcuts: Ctrl+Alt with S (screenshot), R (screen recording), C (colour) and
+/// H (Halo's pages in Settings).
+const HOTKEYS: [(i32, u8, Command); 4] = [
+    (1, b'S', Command::Screenshot),
+    (2, b'R', Command::ToggleVideo),
+    (3, b'C', Command::PickColor),
+    (4, b'H', Command::Tools(None)),
+];
+/// How long Windows needs to take the settings window off the screen before a capture.
+const HIDE: Duration = Duration::from_millis(250);
+const REMINDERS: Duration = Duration::from_secs(2);
+const DISTRACTION_COOLDOWN: Duration = Duration::from_secs(90);
+/// The notch already shows media and notifications, and follows its own start-up setting.
+const REPLACED_BY_NOTCH: [&str; 3] = ["media", "notifications", "autostart"];
+pub const MAX_TASKS: usize = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    ToggleFocus,
+    ResetFocus,
+    CompleteTask(i64),
+    Screenshot,
+    ToggleVideo,
+    ToggleAudio,
+    PickColor,
+    Spotlight,
+    Notes,
+    /// Opens Settings on one of Halo's pages, the given one or the last one shown.
+    Tools(Option<Section>),
+    FullScreenshot,
+    FullVideo,
+    /// Starts the whole app again with administrator rights.
+    Elevate,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TaskLine {
+    pub id: i64,
+    pub text: String,
+}
+
+/// Everything the page draws. Comparing two of them tells the notch whether to repaint.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Snapshot {
+    pub ready: bool,
+    pub lang: Lang,
+    pub cpu: f64,
+    pub ram: f64,
+    pub ram_text: String,
+    pub wifi: Option<String>,
+    pub battery: Option<(u8, bool)>,
+    pub focus_break: bool,
+    pub focus_running: bool,
+    pub focus_seconds: u64,
+    pub focus_progress: f64,
+    pub sessions: u32,
+    pub minutes: u32,
+    pub tasks: Vec<TaskLine>,
+    pub pending: usize,
+    pub video: Option<u64>,
+    pub audio: Option<u64>,
+}
+
+enum Message {
+    Command(Command),
+    Page(Input),
+    Language(Lang),
+    Notch(bool),
+    Say(String),
+    Quit,
+}
+
+/// Settings' side of the pages: what the user does goes out, pictures come back.
+#[derive(Clone)]
+pub struct Pages {
+    messages: Sender<Message>,
+    thread: u32,
+    frame: Arc<Mutex<Option<Frame>>>,
+}
+
+impl Pages {
+    pub fn send(&self, input: Input) {
+        self.post(Message::Page(input));
+    }
+
+    /// The latest picture, once.
+    pub fn frame(&self) -> Option<Frame> {
+        self.frame.lock().take()
+    }
+
+    fn post(&self, message: Message) {
+        // Once the thread has stopped there is nothing left to tell it.
+        if self.messages.send(message).is_ok() {
+            // SAFETY: The thread waits for window messages, so one tells it to look at its
+            // own. A failed post only delays it until the next tick.
+            unsafe { PostThreadMessageW(self.thread, WAKE, 0, 0) };
+        }
+    }
+}
+
+pub struct Runtime {
+    pages: Pages,
+    shared: Arc<Mutex<Snapshot>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Runtime {
+    /// `owner` is the notch window, asked to close when the app restarts elevated.
+    pub fn start(owner: isize) -> Result<Self> {
+        let (messages, inbox) = unbounded();
+        let frame = Arc::new(Mutex::new(None));
+        let drawn = Arc::clone(&frame);
+        let shared = Arc::new(Mutex::new(Snapshot::default()));
+        let publish = Arc::clone(&shared);
+        let thread = std::thread::Builder::new()
+            .name("halo".into())
+            .spawn(move || Engine::load((publish, drawn), owner).run(&inbox))?;
+        // SAFETY: The join handle keeps the thread's handle valid.
+        let id = unsafe { GetThreadId(thread.as_raw_handle()) };
+        Ok(Self {
+            pages: Pages {
+                messages,
+                thread: id,
+                frame,
+            },
+            shared,
+            thread: Some(thread),
+        })
+    }
+
+    pub fn send(&self, command: Command) {
+        self.pages.post(Message::Command(command));
+    }
+
+    /// Halo's own texts follow the language of the notch.
+    pub fn speak(&self, lang: Lang) {
+        self.pages.post(Message::Language(lang));
+    }
+
+    /// Without the notch, Halo says itself that a recording has started.
+    pub fn show_notch(&self, shown: bool) {
+        self.pages.post(Message::Notch(shown));
+    }
+
+    /// Shows a short message on the screen.
+    pub fn say(&self, text: String) {
+        self.pages.post(Message::Say(text));
+    }
+
+    pub fn pages(&self) -> Pages {
+        self.pages.clone()
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        self.shared.lock().clone()
+    }
+}
+
+impl Drop for Runtime {
+    fn drop(&mut self) {
+        // The loop finalizes recordings before it ends.
+        self.pages.post(Message::Quit);
+        if let Some(thread) = self.thread.take()
+            && thread.join().is_err()
+        {
+            crate::media::report(format_args!("Halo runtime stopped unexpectedly"));
+        }
+    }
+}
+
+/// Halo's settings and modules, as the engine and its pages use them.
+pub struct Core {
+    pub config: Config,
+    config_path: PathBuf,
+    registry: Registry,
+    pub modules: halo_modules::Handles,
+    pub capture: halo_capture::Handles,
+    pub secure: halo_secure::Handles,
+}
+
+impl Core {
+    pub fn open() -> Self {
+        let config_path = Config::default_path();
+        let mut config = Config::load_or_default(&config_path);
+        if !config_path.exists() {
+            config.lang = Lang::from_locale(&halo_platform::user_locale());
+        }
+        let mut registry = Registry::new(Bus::new());
+        let modules = halo_modules::register_all(&mut registry, &config);
+        let capture = halo_capture::register(&mut registry, &config);
+        let secure = halo_secure::register(&mut registry, &config);
+        halo_capture::set_microphone(Some(config.settings.mic_device.clone()));
+        let mut core = Self {
+            config,
+            config_path,
+            registry,
+            modules,
+            capture,
+            secure,
+        };
+        core.apply();
+        core.sync_focus_lengths();
+        core
+    }
+
+    #[cfg(test)]
+    pub fn enable(&mut self, modules: &[&str]) {
+        for id in modules {
+            self.config.modules.insert((*id).into(), true);
+        }
+        self.apply();
+    }
+
+    #[cfg(test)]
+    pub fn tick(&mut self) {
+        self.registry.tick();
+    }
+
+    #[cfg(test)]
+    pub fn close(&mut self) {
+        self.registry.shutdown();
+    }
+
+    pub fn text(&self, key: &str) -> String {
+        i18n::t(self.config.lang, key).to_string()
+    }
+
+    pub fn format(&self, key: &str, values: &[(&str, &str)]) -> String {
+        i18n::tf(self.config.lang, key, values)
+    }
+
+    pub fn running(&self, module: &str) -> bool {
+        self.registry.state(module) == Some(ModuleState::Running)
+    }
+
+    /// Changes the settings, applies them to the modules and saves them.
+    pub fn update(&mut self, change: impl FnOnce(&mut Config)) {
+        change(&mut self.config);
+        self.apply();
+        if let Err(error) = self.config.save(&self.config_path) {
+            crate::media::report(format_args!("Saving Halo settings: {error:#}"));
+        }
+    }
+
+    fn apply(&mut self) {
+        // Applied to a copy: the user's saved choices stay untouched.
+        let mut active = self.config.clone();
+        for id in REPLACED_BY_NOTCH {
+            active.modules.insert(id.into(), false);
+        }
+        self.registry.apply(&active);
+    }
+
+    pub fn toggle_focus(&self) {
+        self.modules
+            .focus
+            .with(|focus| focus.toggle(Instant::now()));
+    }
+
+    /// New lengths apply at once, unless a session is under way.
+    pub fn sync_focus_lengths(&self) {
+        let settings = &self.config.settings;
+        let minutes = |value: u32| Duration::from_secs(u64::from(value.max(1)) * 60);
+        self.modules.focus.with(|focus| {
+            focus.focus_len = minutes(settings.focus_minutes);
+            focus.break_len = minutes(settings.break_minutes);
+            if focus.phase() == Phase::Idle {
+                focus.reset();
+            }
+        });
+    }
+}
+
+struct Engine {
+    core: Core,
+    owner: isize,
+    notch: bool,
+    shared: Arc<Mutex<Snapshot>>,
+    frame: Arc<Mutex<Option<Frame>>>,
+    overlays: Overlays,
+    tools: Option<Tools>,
+    hidden: Option<Instant>,
+    section: Section,
+    distraction: Option<(String, Instant)>,
+}
+
+impl Engine {
+    fn load(
+        (shared, frame): (Arc<Mutex<Snapshot>>, Arc<Mutex<Option<Frame>>>),
+        owner: isize,
+    ) -> Self {
+        Self {
+            core: Core::open(),
+            owner,
+            notch: true,
+            shared,
+            frame,
+            overlays: Overlays::default(),
+            tools: None,
+            hidden: None,
+            section: Section::Productivity,
+            distraction: None,
+        }
+    }
+
+    fn run(mut self, inbox: &Receiver<Message>) {
+        if !self.core.config_path.exists()
+            && let Err(error) = self.core.config.save(&self.core.config_path)
+        {
+            crate::media::report(format_args!("Saving Halo settings: {error:#}"));
+        }
+        for (id, key, _) in HOTKEYS {
+            let modifiers = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+            // SAFETY: Registers for this thread; the loop below receives WM_HOTKEY.
+            if unsafe { RegisterHotKey(null_mut(), id, modifiers, u32::from(key)) } == 0 {
+                crate::media::report(format_args!(
+                    "Ctrl+Alt+{} is used by another app",
+                    char::from(key)
+                ));
+            }
+        }
+        let mut reminders = Instant::now();
+        let mut slow: Option<Instant> = None;
+        while self.receive(inbox) {
+            if slow.is_none_or(|last| last.elapsed() >= TICK) {
+                slow = Some(Instant::now());
+                self.core.registry.tick();
+                self.advance_focus();
+                if reminders.elapsed() >= REMINDERS {
+                    reminders = Instant::now();
+                    self.remind();
+                    self.watch_distractions();
+                }
+                self.publish();
+            }
+            self.float();
+            self.run_tools();
+            self.wait();
+        }
+        for (id, ..) in HOTKEYS {
+            // SAFETY: Releases what this thread registered above.
+            unsafe { UnregisterHotKey(null_mut(), id) };
+        }
+        self.core.registry.shutdown();
+    }
+
+    /// Handles everything that is waiting. Returns `false` once the notch is closing.
+    fn receive(&mut self, inbox: &Receiver<Message>) -> bool {
+        loop {
+            match inbox.try_recv() {
+                Ok(Message::Command(command)) => {
+                    self.handle(command);
+                    self.publish();
+                }
+                Ok(Message::Page(input)) => self.page(input),
+                Ok(Message::Language(lang)) => self.speak(lang),
+                Ok(Message::Notch(shown)) => self.notch = shown,
+                Ok(Message::Say(text)) => self.say(text),
+                Err(TryRecvError::Empty) => return true,
+                Ok(Message::Quit) | Err(TryRecvError::Disconnected) => return false,
+            }
+        }
+    }
+
+    fn speak(&mut self, lang: Lang) {
+        if self.core.config.lang == lang {
+            return;
+        }
+        self.core.update(|config| config.lang = lang);
+        if let Some(tools) = &mut self.tools {
+            tools.refresh();
+        }
+        self.publish();
+    }
+
+    fn page(&mut self, input: Input) {
+        if let Input::Open(section, _) = &input {
+            self.section = *section;
+            // A picture nobody took belongs to a window that is gone.
+            *self.frame.lock() = None;
+        }
+        if self.tools.is_none() {
+            match Tools::new() {
+                Ok(tools) => self.tools = Some(tools),
+                Err(error) => return self.say(error.to_string()),
+            }
+        }
+        if let Some(tools) = &mut self.tools
+            && let Err(error) = tools.handle(input, &mut self.core)
+        {
+            crate::media::report(format_args!("Halo page: {error}"));
+        }
+    }
+
+    fn float(&mut self) {
+        let settings = &self.core.config.settings;
+        let look = (
+            f64::from(settings.spotlight_radius),
+            f64::from(settings.spotlight_dim) / 100.0,
+        );
+        let chooser = self.core.modules.accent.get();
+        let outcome = self
+            .overlays
+            .choose(&chooser)
+            .and_then(|()| self.overlays.tick(&self.core.modules.spotlight, look));
+        match outcome {
+            Ok(Some(Outcome::Picked(color))) => {
+                let text = color.format(self.core.modules.picker.get().format);
+                self.core.modules.picker.update(|store| store.push(color));
+                if halo_modules::clipboard::copy_text(&text) {
+                    self.say(text);
+                }
+            }
+            Ok(Some(Outcome::Selected(Purpose::Screenshot, area))) => {
+                match self.core.capture.screenshot.capture_region(area) {
+                    Ok(_) => self.say(self.core.text("capture.saved")),
+                    Err(error) => self.say(format!("{error:#}")),
+                }
+            }
+            Ok(Some(Outcome::Selected(Purpose::Video, area))) => {
+                // The recording should show the desktop, not the window that started it.
+                self.close_tools();
+                self.start_video(area);
+            }
+            Ok(None) => {}
+            Err(error) => crate::media::report(format_args!("Halo overlay: {error}")),
+        }
+    }
+
+    fn wait(&mut self) {
+        let tools = self.hidden.is_none() && self.tools.as_ref().is_some_and(Tools::moving);
+        let pause = if tools || self.overlays.active() {
+            FRAME
+        } else {
+            POLL
+        };
+        let pause = u32::try_from(pause.as_millis()).unwrap_or(u32::MAX);
+        let mut message = Default::default();
+        // SAFETY: Waits on this thread's own queue and writes into a live message.
+        unsafe {
+            MsgWaitForMultipleObjectsEx(
+                0,
+                std::ptr::null(),
+                pause,
+                QS_ALLINPUT,
+                MWMO_INPUTAVAILABLE,
+            );
+        }
+        // SAFETY: As above; dispatching runs the procedures of this thread's windows.
+        while unsafe { PeekMessageW(&raw mut message, null_mut(), 0, 0, PM_REMOVE) } != 0 {
+            if message.message == WM_HOTKEY {
+                let hotkey = HOTKEYS
+                    .iter()
+                    .find(|(id, ..)| usize::try_from(*id) == Ok(message.wParam));
+                if let Some((.., command)) = hotkey {
+                    self.handle(*command);
+                }
+                continue;
+            }
+            // SAFETY: `message` was just filled by PeekMessageW.
+            unsafe {
+                TranslateMessage(&raw const message);
+                DispatchMessageW(&raw const message);
+            }
+        }
+    }
+
+    /// The settings window belongs to the notch's thread, which opens it on the page.
+    fn open_tools(&self, section: Option<Section>) {
+        let place = section.unwrap_or(self.section) as usize;
+        // SAFETY: Posting to a window that is gone only fails.
+        unsafe { PostMessageW(self.owner as *mut _, OPEN_PAGE, place, 0) };
+    }
+
+    fn window(&self) -> Option<isize> {
+        self.tools.as_ref().and_then(Tools::window)
+    }
+
+    /// Takes Settings off the screen until the picker or the selection is over. It stays when
+    /// it shows one of the notch's own pages: the capture was not started from it.
+    fn hide_tools(&mut self) {
+        if let Some(window) = self.window() {
+            // SAFETY: Queued to the thread that owns the window; fails if it is gone.
+            unsafe { ShowWindowAsync(window as *mut _, SW_HIDE) };
+            self.hidden = Some(Instant::now());
+        }
+    }
+
+    /// Closes Settings before a recording, without showing how it leaves.
+    fn close_tools(&mut self) {
+        if let Some(window) = self.window() {
+            self.hide_tools();
+            // SAFETY: As in `hide_tools`.
+            unsafe { PostMessageW(window as *mut _, WM_CLOSE, 0, 0) };
+            self.hidden = None;
+        }
+    }
+
+    fn run_tools(&mut self) {
+        if let Some(since) = self.hidden {
+            if self.overlays.choosing() || since.elapsed() < HIDE {
+                return;
+            }
+            self.hidden = None;
+            if let Some(window) = self.window() {
+                // SAFETY: As in `hide_tools`.
+                unsafe { ShowWindowAsync(window as *mut _, SW_SHOW) };
+            }
+        }
+        let Some(tools) = &mut self.tools else {
+            return;
+        };
+        let drawn = tools.tick(&mut self.core);
+        let requests = std::mem::take(&mut tools.state.requests);
+        let messages = std::mem::take(&mut tools.state.messages);
+        match (drawn, tools.window()) {
+            (Ok(Some(frame)), Some(window)) => {
+                // One message is enough for every picture drawn before Settings takes one.
+                if self.frame.lock().replace(frame).is_none() {
+                    // SAFETY: As in `hide_tools`.
+                    unsafe { PostMessageW(window as *mut _, PAGE_DRAWN, 0, 0) };
+                }
+            }
+            (Err(error), _) => crate::media::report(format_args!("Halo page: {error}")),
+            _ => {}
+        }
+        for message in messages {
+            self.say(message);
+        }
+        for request in requests {
+            self.handle(request);
+        }
+    }
+
+    fn say(&mut self, text: String) {
+        let recording = self.core.capture.video.state().recording;
+        if let Err(error) = self.overlays.say(&text, recording) {
+            crate::media::report(format_args!("Halo message \"{text}\": {error}"));
+        }
+    }
+
+    fn handle(&mut self, command: Command) {
+        let now = Instant::now();
+        match command {
+            Command::ToggleFocus => self.core.modules.focus.with(|focus| focus.toggle(now)),
+            Command::ResetFocus => self.core.modules.focus.with(|focus| focus.reset()),
+            Command::CompleteTask(id) => {
+                if let Some(tasks) = &self.core.modules.tasks {
+                    tasks.toggle(id);
+                }
+            }
+            Command::Screenshot => self.select(Purpose::Screenshot),
+            Command::FullScreenshot => {
+                self.hide_tools();
+                std::thread::sleep(HIDE);
+                match self.core.capture.screenshot.capture_screen(None) {
+                    Ok(_) => self.say(self.core.text("capture.saved")),
+                    Err(error) => self.say(format!("{error:#}")),
+                }
+            }
+            Command::FullVideo => {
+                self.close_tools();
+                let (x, y) = halo_platform::cursor_pos().unwrap_or_default();
+                let screens = halo_capture::screenshot::monitor_bounds();
+                let screen = screens.iter().find(|screen| screen.contains(x, y));
+                if let Some(area) = screen.or(screens.first()) {
+                    self.start_video(*area);
+                }
+            }
+            Command::Tools(section) => self.open_tools(section),
+            Command::Elevate => {
+                if halo_platform::relaunch_elevated("--restart") {
+                    // The new process waits for this one to release the profile.
+                    // SAFETY: Posting to a window that is gone only fails.
+                    unsafe { PostMessageW(self.owner as *mut _, WM_CLOSE, 0, 0) };
+                }
+            }
+            Command::PickColor => {
+                self.hide_tools();
+                let format = self.core.modules.picker.get().format;
+                if let Err(error) = self.overlays.start_picker(format) {
+                    self.say(error.to_string());
+                }
+            }
+            Command::Spotlight => {
+                if let Some(point) = halo_platform::cursor_pos() {
+                    self.core.modules.spotlight.trigger(point);
+                }
+            }
+            Command::ToggleVideo => self.toggle_video(),
+            Command::ToggleAudio => self.toggle_audio(),
+            Command::Notes => {
+                if let Err(error) = super::notes::open() {
+                    self.say(error.to_string());
+                }
+            }
+        }
+    }
+
+    fn select(&mut self, purpose: Purpose) {
+        self.hide_tools();
+        let hint = self.core.text("capture.region_hint");
+        if let Err(error) = self.overlays.start_region(purpose, hint) {
+            self.say(error.to_string());
+        }
+    }
+
+    fn toggle_video(&mut self) {
+        if !self.core.capture.video.state().recording {
+            return self.select(Purpose::Video);
+        }
+        match self.core.capture.video.stop() {
+            Ok(_) => self.say(self.core.text("capture.video_saved")),
+            Err(error) => self.say(format!("{error:#}")),
+        }
+    }
+
+    fn start_video(&mut self, area: Rect) {
+        let settings = &self.core.config.settings;
+        let audio = halo_capture::AudioOpts {
+            mic: settings.capture_mic,
+            system: settings.capture_system,
+        };
+        let effects = halo_capture::Effects {
+            cursor: settings.capture_cursor,
+            clicks: halo_capture::ClickStyle::parse(&settings.capture_clicks),
+        };
+        let started = self
+            .core
+            .capture
+            .video
+            .start(area, settings.capture_fps, audio, effects);
+        match started {
+            Err(error) => self.say(format!("{error:#}")),
+            Ok(_) if !self.notch => self.say(self.core.text("capture.video_started")),
+            Ok(_) => {}
+        }
+    }
+
+    fn toggle_audio(&mut self) {
+        let audio = self.core.capture.audio.clone();
+        let settings = &self.core.config.settings;
+        let result = if audio.state().recording {
+            audio
+                .stop()
+                .map(|_| self.say(self.core.text("capture.audio_saved")))
+        } else {
+            let source = halo_capture::Source {
+                mic: settings.audio_mic,
+                system: settings.audio_system,
+            };
+            let format = if settings.audio_format == "flac" {
+                halo_capture::Format::Flac
+            } else {
+                halo_capture::Format::Wav
+            };
+            audio.start(source, format).map(|_| ())
+        };
+        if let Err(error) = result {
+            self.say(format!("{error:#}"));
+        }
+    }
+
+    fn advance_focus(&mut self) {
+        let Some(ended) = self
+            .core
+            .modules
+            .focus
+            .with(|focus| focus.tick(Instant::now()))
+        else {
+            return;
+        };
+        if ended == Phase::Focus {
+            if let Some(tasks) = &self.core.modules.tasks {
+                tasks.log_focus(self.core.config.settings.focus_minutes);
+            }
+            self.say(self.core.text("prod.break"));
+        } else {
+            self.say(self.core.text("prod.focus"));
+        }
+    }
+
+    fn remind(&mut self) {
+        let due = self
+            .core
+            .modules
+            .tasks
+            .as_ref()
+            .map(|tasks| tasks.take_due_reminders(halo_modules::store::now()))
+            .unwrap_or_default();
+        for task in due {
+            self.say(task.text);
+        }
+    }
+
+    fn watch_distractions(&mut self) {
+        let focusing = self
+            .core
+            .modules
+            .focus
+            .with(|focus| focus.phase() == Phase::Focus && focus.running());
+        if !focusing {
+            return;
+        }
+        let window = halo_platform::proc::foreground_window();
+        let Some(app) = halo_platform::proc::process_exe(halo_platform::proc::window_pid(window))
+        else {
+            return;
+        };
+        let apps = &self.core.config.settings.distraction_apps;
+        let warned = self
+            .distraction
+            .as_ref()
+            .is_some_and(|(last, at)| *last == app && at.elapsed() < DISTRACTION_COOLDOWN);
+        if warned || !apps.iter().any(|listed| listed.eq_ignore_ascii_case(&app)) {
+            return;
+        }
+        let name = app.trim_end_matches(".exe").to_owned();
+        self.distraction = Some((app, Instant::now()));
+        self.say(i18n::tf(
+            self.core.config.lang,
+            "toast.distraction",
+            &[("app", &name)],
+        ));
+    }
+
+    fn publish(&self) {
+        let system = self.core.modules.system.get();
+        let now = Instant::now();
+        let day = halo_modules::activity::day_start(0);
+        let (tasks, stats) = self.core.modules.tasks.as_ref().map_or_else(
+            || (Vec::new(), (0, 0)),
+            |tasks| {
+                let open = tasks.today(day, day + 86_400);
+                (open, tasks.focus_stats(day))
+            },
+        );
+        let open: Vec<_> = tasks.into_iter().filter(|task| !task.done).collect();
+        let focus = self.core.modules.focus.with(|focus| {
+            (
+                focus.phase() == Phase::Break,
+                focus.running(),
+                focus.remaining(now).as_secs_f64().ceil() as u64,
+                f64::from(focus.progress(now)),
+            )
+        });
+        let (video, audio) = (
+            self.core.capture.video.state(),
+            self.core.capture.audio.state(),
+        );
+        let bytes = halo_modules::system::format_bytes;
+        let next = Snapshot {
+            ready: true,
+            lang: self.core.config.lang,
+            cpu: f64::from(system.cpu).round(),
+            ram: f64::from(system.ram_percent()).round(),
+            ram_text: format!("{} / {}", bytes(system.ram_used), bytes(system.ram_total)),
+            wifi: system
+                .wifi
+                .filter(|wifi| wifi.connected)
+                .map(|wifi| wifi.ssid),
+            battery: system
+                .battery
+                .percent
+                .filter(|_| system.battery.present)
+                .map(|percent| (percent, system.battery.charging)),
+            focus_break: focus.0,
+            focus_running: focus.1,
+            focus_seconds: focus.2,
+            focus_progress: focus.3,
+            sessions: stats.0,
+            minutes: stats.1,
+            pending: open.len(),
+            tasks: open
+                .into_iter()
+                .take(MAX_TASKS)
+                .map(|task| TaskLine {
+                    id: task.id,
+                    text: task.text,
+                })
+                .collect(),
+            video: video.recording.then_some(video.elapsed.as_secs()),
+            audio: audio.recording.then_some(audio.elapsed.as_secs()),
+        };
+        *self.shared.lock() = next;
+    }
+}

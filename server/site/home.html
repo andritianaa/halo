@@ -1,0 +1,124 @@
+<section class="hero desk" data-desk aria-label="{{desk_label}}">
+  <svg class="bands" viewBox="0 0 1440 860" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <circle cx="1440" cy="900" r="1000" fill="#0b3b2a"/><circle cx="1440" cy="900" r="800" fill="#0e5039"/>
+    <circle cx="1440" cy="900" r="610" fill="#12694a"/><circle cx="1440" cy="900" r="430" fill="#1f9d6b"/>
+    <circle cx="1440" cy="900" r="260" fill="#7fd8b0"/>
+  </svg>
+  <div class="notch"><img src="/static/img/notch-media.webp" alt="" width="1040" height="330"></div>
+  <div class="hero-text">
+    <h1>{{hero_title}}</h1>
+    <p>{{hero_text}}</p>
+    <div class="actions">
+      <a class="button light" href="/download/latest/Halo-Setup.exe">{{get_windows}}</a>
+      <a class="button ghost" href="/docs/">{{read_docs}}</a>
+    </div>
+  </div>
+  <script type="application/json" id="desk-words">{{desk}}</script>
+</section>
+
+<section class="index">
+  <h2>{{index_title}}</h2>
+  <ul>
+    <li><a href="/docs/musique">{{f_music}}</a></li>
+    <li><a href="/docs/fichiers">{{f_shelf}}</a></li>
+    <li><a href="/docs/captures">{{f_capture}}</a></li>
+    <li><a href="/docs/captures#la-pipette">{{f_picker}}</a></li>
+    <li><a href="/docs/texte#le-presse-papiers">{{f_clipboard}}</a></li>
+    <li><a href="/docs/texte#la-recherche">{{f_search}}</a></li>
+    <li><a href="/docs/texte#la-traduction">{{f_translate}}</a></li>
+    <li><a href="/docs/organisation">{{f_tasks}}</a></li>
+    <li><a href="/docs/securite#le-coffre-fort">{{f_vault}}</a></li>
+    <li><a href="/docs/reseau">{{f_network}}</a></li>
+    <li><a href="/docs/ordinateur">{{f_monitors}}</a></li>
+    <li><a href="/docs/halo-notes">{{f_notes}}</a></li>
+  </ul>
+</section>
+
+<section class="cards">
+  <h2>{{cards_title}}</h2>
+  <div class="grid">
+    <a class="card wide" href="/docs/captures">
+      <img src="/static/img/app-capture.webp" alt="{{capture_alt}}" width="1760" height="1420" loading="lazy">
+      <h3>{{capture_title}}</h3>
+      <p>{{capture_text}}</p>
+    </a>
+    <a class="card" href="/docs/organisation">
+      <img src="/static/img/app-productivity.webp" alt="{{tasks_alt}}" width="1760" height="1420" loading="lazy">
+      <h3>{{tasks_title}}</h3>
+      <p>{{tasks_text}}</p>
+    </a>
+    <a class="card" href="/docs/texte">
+      <img src="/static/img/app-clipboard.webp" alt="{{clipboard_alt}}" width="1760" height="1420" loading="lazy">
+      <h3>{{clipboard_title}}</h3>
+      <p>{{clipboard_text}}</p>
+    </a>
+    <a class="card wide" href="/docs/encoche">
+      <img src="/static/img/app-n-appearance.webp" alt="{{look_alt}}" width="1760" height="1420" loading="lazy">
+      <h3>{{look_title}}</h3>
+      <p>{{look_text}}</p>
+    </a>
+  </div>
+</section>
+
+<section class="all" id="fonctions">
+  <h2>{{all_title}}</h2>
+  <p class="intro">{{all_text}}</p>
+  {{features}}
+</section>
+
+<section class="field">
+  <h2>{{field_title}}</h2>
+  <img src="/static/img/notch-halo.webp" alt="{{field_alt}}" width="1120" height="700" loading="lazy">
+  <dl>
+    <div><dt>{{n1}}</dt><dd>{{n1_text}}</dd></div>
+    <div><dt>{{n2}}</dt><dd>{{n2_text}}</dd></div>
+    <div><dt>{{n3}}</dt><dd>{{n3_text}}</dd></div>
+  </dl>
+</section>
+
+<section class="private">
+  <h2>{{private_title}}</h2>
+  <div class="rows">
+    <p><strong>{{p1}}</strong> {{p1_text}}</p>
+    <p><strong>{{p2}}</strong> {{p2_text}}</p>
+    <p><strong>{{p3}}</strong> {{p3_text}}</p>
+    <p><strong>{{p4}}</strong> {{p4_text}} <a href="https://github.com/andritianaa/halo">{{see_code}}</a></p>
+  </div>
+</section>
+
+<section class="note-app" id="halo-notes">
+  <div>
+    <h2>{{note_title}}</h2>
+    <p>{{note_text}}</p>
+    <a class="button" href="/docs/halo-notes">{{note_button}}</a>
+  </div>
+  <img class="shot" src="/static/img/note.webp" alt="{{note_alt}}" width="1920" height="1230" loading="lazy">
+  <ul>
+    <li><strong>{{q1}}</strong> {{q1_text}}</li>
+    <li><strong>{{q2}}</strong> {{q2_text}}</li>
+    <li><strong>{{q3}}</strong> {{q3_text}}</li>
+    <li><strong>{{q4}}</strong> {{q4_text}}</li>
+  </ul>
+  <img class="shot half" src="/static/img/note-dark.webp" alt="{{note_dark_alt}}" width="1920" height="1230" loading="lazy">
+  <img class="shot half" src="/static/img/note-slash.webp" alt="{{note_slash_alt}}" width="1920" height="1230" loading="lazy">
+</section>
+
+<section class="faq">
+  <h2>{{faq_title}}</h2>
+  <div>
+    <details open><summary>{{a1}}</summary><p>{{a1_text}}</p></details>
+    <details><summary>{{a2}}</summary><p>{{a2_text}}</p></details>
+    <details><summary>{{a3}}</summary><p>{{a3_text}} <a href="/docs/mises-a-jour">{{a3_more}}</a></p></details>
+    <details><summary>{{a4}}</summary><p>{{a4_text}} <a href="/docs/encoche">{{a4_more}}</a></p></details>
+    <details><summary>{{a6}}</summary><p>{{a6_text}} <a href="/docs/encoche#se-passer-de-l-encoche">{{a4_more}}</a></p></details>
+  </div>
+</section>
+
+<section class="end">
+  <img src="/static/img/notch-media.webp" alt="" width="1040" height="330" loading="lazy">
+  <h2>{{end_title}}</h2>
+  <div class="actions">
+    <a class="button light" href="/download/latest/Halo-Setup.exe">{{get_windows}}</a>
+    <a class="button ghost" href="/docs/installer">{{how_install}}</a>
+  </div>
+</section>

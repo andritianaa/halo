@@ -1,0 +1,21 @@
+# 瀑布流 scrolled through 3,000 pictures (docs/PERFORMANCE.md, 瀑布流). Library: tools/perf/gen_library.py --gallery 3000 <lib>/Gallery
+move 5 5
+wait 1000
+row Gallery
+wait 3000
+shot top
+wait 1500
+bench 300 wheel 900 700 30
+shot slow
+wait 2500
+bench 600 wheel 900 700 150
+shot fast
+wait 2500
+bench 600 wheel 900 700 150
+shot deeper
+wait 2500
+bench 1200 wheel 900 700 -150
+shot back
+wait 35000
+shot idle
+wait 1500

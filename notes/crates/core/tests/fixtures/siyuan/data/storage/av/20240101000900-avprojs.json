@@ -1,0 +1,829 @@
+{
+	"spec": 13,
+	"id": "20240101000900-avprojs",
+	"name": "项目",
+	"viewID": "v-p-board",
+	"keyIDs": null,
+	"keyValues": [
+		{
+			"key": {
+				"id": "k-p-name",
+				"name": "项目",
+				"type": "block",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "a1",
+					"keyID": "k-p-name",
+					"blockID": "p1",
+					"type": "block",
+					"block": {
+						"content": "官网改版"
+					},
+					"isDetached": true
+				},
+				{
+					"id": "a2",
+					"keyID": "k-p-name",
+					"blockID": "p2",
+					"type": "block",
+					"block": {
+						"id": "20240101000400-inboxdd",
+						"content": "",
+						"created": 1704153600000
+					}
+				},
+				{
+					"id": "a3",
+					"keyID": "k-p-name",
+					"blockID": "p3",
+					"type": "block",
+					"block": {
+						"id": "20240101000600-blockrf",
+						"content": "可被引用的段落"
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-status",
+				"name": "状态",
+				"type": "select",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"options": [
+					{
+						"name": "进行中",
+						"color": "4",
+						"desc": ""
+					},
+					{
+						"name": "已完成",
+						"color": "6",
+						"desc": ""
+					},
+					{
+						"name": "搁置",
+						"color": "1",
+						"desc": ""
+					}
+				]
+			},
+			"values": [
+				{
+					"id": "b1",
+					"keyID": "k-p-status",
+					"blockID": "p1",
+					"type": "select",
+					"mSelect": [
+						{
+							"content": "进行中",
+							"color": "4"
+						}
+					]
+				},
+				{
+					"id": "b2",
+					"keyID": "k-p-status",
+					"blockID": "p2",
+					"type": "select",
+					"mSelect": [
+						{
+							"content": "已完成",
+							"color": "6"
+						}
+					]
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-tags",
+				"name": "标签",
+				"type": "mSelect",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"options": [
+					{
+						"name": "设计",
+						"color": "2",
+						"desc": ""
+					}
+				]
+			},
+			"values": [
+				{
+					"id": "c1",
+					"keyID": "k-p-tags",
+					"blockID": "p1",
+					"type": "mSelect",
+					"mSelect": [
+						{
+							"content": "设计",
+							"color": "2"
+						},
+						{
+							"content": "前端",
+							"color": "11"
+						}
+					]
+				},
+				{
+					"id": "c2",
+					"keyID": "k-p-tags",
+					"blockID": "p2",
+					"type": "mSelect",
+					"mSelect": [
+						{
+							"content": "文档",
+							"color": "14"
+						}
+					]
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-budget",
+				"name": "预算",
+				"type": "number",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "CNY",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "d1",
+					"keyID": "k-p-budget",
+					"blockID": "p1",
+					"type": "number",
+					"number": {
+						"content": 12000,
+						"isNotEmpty": true,
+						"format": "CNY",
+						"formattedContent": "¥12,000.00"
+					}
+				},
+				{
+					"id": "d2",
+					"keyID": "k-p-budget",
+					"blockID": "p2",
+					"type": "number",
+					"number": {
+						"content": 3500.5,
+						"isNotEmpty": true
+					}
+				},
+				{
+					"id": "d3",
+					"keyID": "k-p-budget",
+					"blockID": "p3",
+					"type": "number",
+					"number": {
+						"content": 0,
+						"isNotEmpty": false
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-progress",
+				"name": "完成度",
+				"type": "number",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "percent",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "e1",
+					"keyID": "k-p-progress",
+					"blockID": "p1",
+					"type": "number",
+					"number": {
+						"content": 0.4,
+						"isNotEmpty": true
+					}
+				},
+				{
+					"id": "e2",
+					"keyID": "k-p-progress",
+					"blockID": "p2",
+					"type": "number",
+					"number": {
+						"content": 1,
+						"isNotEmpty": true
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-due",
+				"name": "周期",
+				"type": "date",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "f1",
+					"keyID": "k-p-due",
+					"blockID": "p1",
+					"type": "date",
+					"date": {
+						"content": 1709251200000,
+						"isNotEmpty": true,
+						"hasEndDate": true,
+						"isNotTime": true,
+						"content2": 1711843200000,
+						"isNotEmpty2": true
+					}
+				},
+				{
+					"id": "f2",
+					"keyID": "k-p-due",
+					"blockID": "p2",
+					"type": "date",
+					"date": {
+						"content": 1707557400000,
+						"isNotEmpty": true,
+						"hasEndDate": false,
+						"isNotTime": false,
+						"content2": 0,
+						"isNotEmpty2": false
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-done",
+				"name": "归档",
+				"type": "checkbox",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "g1",
+					"keyID": "k-p-done",
+					"blockID": "p2",
+					"type": "checkbox",
+					"checkbox": {
+						"checked": true
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-site",
+				"name": "网址",
+				"type": "url",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "h1",
+					"keyID": "k-p-site",
+					"blockID": "p1",
+					"type": "url",
+					"url": {
+						"content": "https://example.com"
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-mail",
+				"name": "联系邮箱",
+				"type": "email",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "i1",
+					"keyID": "k-p-mail",
+					"blockID": "p1",
+					"type": "email",
+					"email": {
+						"content": "team@example.com"
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-phone",
+				"name": "电话",
+				"type": "phone",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "j1",
+					"keyID": "k-p-phone",
+					"blockID": "p1",
+					"type": "phone",
+					"phone": {
+						"content": "010-12345678"
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-files",
+				"name": "附件",
+				"type": "mAsset",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "l1",
+					"keyID": "k-p-files",
+					"blockID": "p1",
+					"type": "mAsset",
+					"mAsset": [
+						{
+							"type": "file",
+							"name": "说明书.pdf",
+							"content": "assets/说明书-20240101000000-fileaaa.pdf"
+						},
+						{
+							"type": "image",
+							"name": "",
+							"content": "https://example.com/a.png"
+						},
+						{
+							"type": "file",
+							"name": "丢了",
+							"content": "assets/不存在.pdf"
+						}
+					]
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-owner",
+				"name": "负责人",
+				"type": "relation",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"relation": {
+					"avID": "20240101000910-avmembr",
+					"isTwoWay": true,
+					"backKeyID": "k-m-projects"
+				}
+			},
+			"values": [
+				{
+					"id": "m1",
+					"keyID": "k-p-owner",
+					"blockID": "p1",
+					"type": "relation",
+					"relation": {
+						"blockIDs": [
+							"m1",
+							"m2"
+						],
+						"contents": null
+					}
+				},
+				{
+					"id": "m2",
+					"keyID": "k-p-owner",
+					"blockID": "p2",
+					"type": "relation",
+					"relation": {
+						"blockIDs": [
+							"m2"
+						]
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-headcount",
+				"name": "人数",
+				"type": "rollup",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"rollup": {
+					"relationKeyID": "k-p-owner",
+					"keyID": "k-m-name",
+					"calc": {
+						"operator": "Count all"
+					}
+				}
+			},
+			"values": []
+		},
+		{
+			"key": {
+				"id": "k-p-hours",
+				"name": "工时合计",
+				"type": "rollup",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"rollup": {
+					"relationKeyID": "k-p-owner",
+					"keyID": "k-m-hours",
+					"calc": {
+						"operator": "Sum"
+					}
+				}
+			},
+			"values": []
+		},
+		{
+			"key": {
+				"id": "k-p-median",
+				"name": "工时中位数",
+				"type": "rollup",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"rollup": {
+					"relationKeyID": "k-p-owner",
+					"keyID": "k-m-hours",
+					"calc": {
+						"operator": "Median"
+					}
+				}
+			},
+			"values": []
+		},
+		{
+			"key": {
+				"id": "k-p-tpl",
+				"name": "摘要",
+				"type": "template",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "{{.项目}}（{{.状态}}）"
+			},
+			"values": [
+				{
+					"id": "n1",
+					"keyID": "k-p-tpl",
+					"blockID": "p1",
+					"type": "template",
+					"template": {
+						"content": "官网改版（进行中）"
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-created",
+				"name": "创建时间",
+				"type": "created",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": "",
+				"created": {
+					"includeTime": false
+				}
+			},
+			"values": [
+				{
+					"id": "o1",
+					"keyID": "k-p-created",
+					"blockID": "p1",
+					"type": "created",
+					"created": {
+						"content": 1704067200000,
+						"isNotEmpty": true
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-updated",
+				"name": "更新时间",
+				"type": "updated",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": [
+				{
+					"id": "q1",
+					"keyID": "k-p-updated",
+					"blockID": "p1",
+					"type": "updated",
+					"updated": {
+						"content": 1706745600000,
+						"isNotEmpty": true
+					}
+				}
+			]
+		},
+		{
+			"key": {
+				"id": "k-p-no",
+				"name": "序号",
+				"type": "lineNumber",
+				"icon": "",
+				"desc": "",
+				"numberFormat": "",
+				"template": ""
+			},
+			"values": []
+		}
+	],
+	"views": [
+		{
+			"id": "v-p-table",
+			"icon": "",
+			"name": "全部项目",
+			"hideAttrViewName": false,
+			"desc": "",
+			"type": "table",
+			"pageSize": 50,
+			"conditionalColors": null,
+			"itemIds": [
+				"p2",
+				"p1",
+				"p3"
+			],
+			"filters": {
+				"combination": "and",
+				"filters": [
+					{
+						"column": "k-p-status",
+						"operator": "!=",
+						"value": {
+							"type": "select",
+							"mSelect": [
+								{
+									"content": "搁置"
+								}
+							]
+						}
+					},
+					{
+						"column": "k-p-budget",
+						"operator": "Is between",
+						"value": {
+							"type": "number",
+							"number": {
+								"content": 1000,
+								"isNotEmpty": true
+							}
+						},
+						"value2": {
+							"type": "number",
+							"number": {
+								"content": 20000,
+								"isNotEmpty": true
+							}
+						}
+					},
+					{
+						"column": "k-p-name",
+						"operator": "Starts with",
+						"value": {
+							"type": "block",
+							"block": {
+								"content": "官"
+							}
+						}
+					},
+					{
+						"combination": "and",
+						"filters": [
+							{
+								"column": "k-p-done",
+								"operator": "Is false"
+							}
+						]
+					},
+					{
+						"combination": "or",
+						"filters": [
+							{
+								"column": "k-p-site",
+								"operator": "Is not empty"
+							},
+							{
+								"column": "k-p-mail",
+								"operator": "Is not empty"
+							}
+						]
+					}
+				]
+			},
+			"sorts": [
+				{
+					"column": "k-p-due",
+					"order": "DESC"
+				}
+			],
+			"table": {
+				"spec": 0,
+				"id": "t-p",
+				"showIcon": true,
+				"wrapField": false,
+				"columns": [
+					{
+						"id": "k-p-name",
+						"pin": true,
+						"width": "260px",
+						"calc": {
+							"operator": "Count all"
+						}
+					},
+					{
+						"id": "k-p-status",
+						"pin": true,
+						"width": "120px"
+					},
+					{
+						"id": "k-p-tags"
+					},
+					{
+						"id": "k-p-budget",
+						"calc": {
+							"operator": "Sum"
+						}
+					},
+					{
+						"id": "k-p-progress",
+						"calc": {
+							"operator": "Median"
+						}
+					},
+					{
+						"id": "k-p-due"
+					},
+					{
+						"id": "k-p-done"
+					},
+					{
+						"id": "k-p-site"
+					},
+					{
+						"id": "k-p-mail"
+					},
+					{
+						"id": "k-p-phone"
+					},
+					{
+						"id": "k-p-files"
+					},
+					{
+						"id": "k-p-owner"
+					},
+					{
+						"id": "k-p-headcount"
+					},
+					{
+						"id": "k-p-hours"
+					},
+					{
+						"id": "k-p-median"
+					},
+					{
+						"id": "k-p-tpl"
+					},
+					{
+						"id": "k-p-created"
+					},
+					{
+						"id": "k-p-updated"
+					},
+					{
+						"id": "k-p-no",
+						"hidden": true
+					}
+				]
+			}
+		},
+		{
+			"id": "v-p-board",
+			"icon": "",
+			"name": "看板",
+			"type": "kanban",
+			"pageSize": 50,
+			"conditionalColors": [],
+			"filters": [
+				{
+					"column": "k-p-due",
+					"operator": ">",
+					"value": {
+						"type": "date",
+						"date": {
+							"content": 0
+						}
+					},
+					"relativeDate": {
+						"count": 7,
+						"unit": 0,
+						"direction": -1
+					}
+				}
+			],
+			"group": {
+				"field": "k-p-status",
+				"method": 0,
+				"order": 3,
+				"hideEmpty": false
+			},
+			"kanban": {
+				"spec": 0,
+				"id": "k-b",
+				"fillColBackgroundColor": true,
+				"fields": [
+					{
+						"id": "k-p-name"
+					},
+					{
+						"id": "k-p-tags"
+					}
+				]
+			}
+		},
+		{
+			"id": "v-p-gallery",
+			"icon": "",
+			"name": "画廊",
+			"type": "gallery",
+			"pageSize": 50,
+			"conditionalColors": [
+				{
+					"x": 1
+				}
+			],
+			"group": {
+				"field": "k-p-due",
+				"method": 5,
+				"order": 1
+			},
+			"gallery": {
+				"spec": 0,
+				"id": "g-p",
+				"fields": [
+					{
+						"id": "k-p-name"
+					},
+					{
+						"id": "k-p-files"
+					}
+				]
+			}
+		},
+		{
+			"id": "v-p-cal",
+			"icon": "",
+			"name": "",
+			"type": "calendar",
+			"calendar": {}
+		}
+	]
+}
