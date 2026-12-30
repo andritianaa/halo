@@ -8094,7 +8094,7 @@ impl Preview {
             return Some(changed);
         }
         if frame.page == NotchView::Playlists {
-            let local = self.wheel_point(msg.lParam, now);
+            let local = frame.page_point(self.wheel_point(msg.lParam, now));
             let music = &self.view.halo.data.music;
             if self.view.lists.scrolls(music, local) {
                 return Some(self.view.lists.step((delta < 0, 2), music));
