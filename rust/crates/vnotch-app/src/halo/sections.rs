@@ -89,6 +89,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, core: &mut Core) -> Out {
         Section::Accent => accent(ui, core),
         Section::Spotlight => spotlight(ui, core),
         Section::Shortcuts => shortcuts(ui, core),
+        Section::Playlists => super::playlists_page::draw(ui, state, core),
     }
 }
 
@@ -816,8 +817,9 @@ fn picker(ui: &mut Ui<'_>, core: &Core) -> Out {
 
 impl State {
     /// Files dropped on the window, or chosen in a Windows dialog.
-    pub fn receive(&mut self, picked: Picked, core: &Core) {
+    pub fn receive(&mut self, picked: Picked, core: &mut Core) {
         match picked {
+            Picked::MusicFolder(folder) => super::playlists_page::add_folder(core, &folder),
             Picked::Images(files) => self
                 .image_files
                 .extend(files.into_iter().filter(|file| is_image(file))),

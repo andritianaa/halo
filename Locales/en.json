@@ -1107,6 +1107,7 @@
   "settings.group.network": "Network",
   "settings.group.computer": "Computer",
   "nav.halo": "Halo",
+  "nav.playlists": "Playlists",
   "aiUsage.openSettings": "Open settings",
   "aiUsage.preview": "Allowance",
   "aiUsage.claudeNotConnected": "Connect Claude Code in settings to track limits.",

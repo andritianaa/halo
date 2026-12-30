@@ -64,10 +64,11 @@ pub enum Section {
     Accent,
     Spotlight,
     Shortcuts,
+    Playlists,
 }
 
 /// Every page, in the order of `Section`.
-pub const SECTIONS: [Section; 14] = [
+pub const SECTIONS: [Section; 15] = [
     Section::Productivity,
     Section::Clipboard,
     Section::System,
@@ -82,6 +83,7 @@ pub const SECTIONS: [Section; 14] = [
     Section::Accent,
     Section::Spotlight,
     Section::Shortcuts,
+    Section::Playlists,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -91,6 +93,8 @@ pub enum Field {
     VaultPassword,
     VaultName,
     VaultRecovery,
+    PlaylistName,
+    MusicSearch,
 }
 
 pub type Action = Rc<dyn Fn(&mut State, &mut Core)>;
@@ -99,6 +103,7 @@ pub type Action = Rc<dyn Fn(&mut State, &mut Core)>;
 pub enum Picked {
     Images(Vec<PathBuf>),
     VaultAdd(Vec<PathBuf>),
+    MusicFolder(PathBuf),
 }
 
 /// Progress of a slow vault operation, shared with the thread that runs it.
@@ -135,11 +140,16 @@ pub struct State {
     pub microphones: Option<Vec<String>>,
     pub mic_test: Option<halo_capture::MicTest>,
     pub picked: mpsc::Sender<Picked>,
+    pub music: super::playlists_page::Memory,
 }
 
 impl State {
     pub fn text(&self, field: Field) -> &str {
         self.texts.get(&field).map_or("", |text| text.as_str())
+    }
+
+    pub fn write(&mut self, field: Field, text: &str) {
+        self.texts.insert(field, Zeroizing::new(text.to_owned()));
     }
 
     pub fn clear(&mut self, field: Field) {
@@ -161,6 +171,10 @@ impl State {
         for field in [Field::VaultPassword, Field::VaultRecovery] {
             self.clear(field);
         }
+        for field in [Field::PlaylistName, Field::MusicSearch] {
+            self.clear(field);
+        }
+        self.music.close();
         self.wifi = None;
         self.wifi_shown.clear();
         self.mic_test = None;
@@ -266,6 +280,7 @@ impl Tools {
                 microphones: None,
                 mic_test: None,
                 picked,
+                music: Default::default(),
             },
             chosen,
             hits: Vec::new(),

@@ -1107,6 +1107,7 @@
   "settings.group.network": "Ağ",
   "settings.group.computer": "Bilgisayar",
   "nav.halo": "Halo",
+  "nav.playlists": "Çalma listeleri",
   "aiUsage.openSettings": "Ayarları aç",
   "aiUsage.preview": "Çentik görünümü önizlemesi",
   "aiUsage.claudeNotConnected": "Limitleri izlemek için ayarlardan Claude Code'u bağlayın.",

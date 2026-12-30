@@ -1107,6 +1107,7 @@
   "settings.group.network": "नेटवर्क",
   "settings.group.computer": "कंप्यूटर",
   "nav.halo": "Halo",
+  "nav.playlists": "प्लेलिस्ट",
   "aiUsage.openSettings": "सेटिंग्स खोलें",
   "aiUsage.preview": "नॉच दृश्य पूर्वावलोकन",
   "aiUsage.claudeNotConnected": "सीमाएँ देखने के लिए सेटिंग्स में Claude Code जोड़ें।",

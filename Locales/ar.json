@@ -1107,6 +1107,7 @@
   "settings.group.network": "الشبكة",
   "settings.group.computer": "الكمبيوتر",
   "nav.halo": "Halo",
+  "nav.playlists": "قوائم التشغيل",
   "aiUsage.openSettings": "فتح الإعدادات",
   "aiUsage.preview": "معاينة عرض النتوء",
   "aiUsage.claudeNotConnected": "اربط Claude Code في الإعدادات لمتابعة الحدود.",

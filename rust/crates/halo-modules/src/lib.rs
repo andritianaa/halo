@@ -71,7 +71,7 @@ pub fn register_all(registry: &mut Registry, config: &Config) -> Handles {
     let media = media::MediaSession::new();
     let tasks = tasks::Tasks::new(&db);
     let resources = resources::Resources::new();
-    let music = music::Music::new(&db);
+    let music = music::Music::new(&db, s);
     let wintheme = wintheme::WinTheme::new(config);
     let notifications = notify::Notifications::new();
 

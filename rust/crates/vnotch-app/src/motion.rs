@@ -345,6 +345,7 @@ mod tests {
             NotchView::Secondary,
             NotchView::AiUsage,
             NotchView::Halo,
+            NotchView::Playlists,
         ] {
             for island in [false, true] {
                 let mut view = MainView::new(Layout {
@@ -360,9 +361,10 @@ mod tests {
                         start.mixer_x,
                         start.tray_x,
                         start.usage_x,
-                        start.halo_x
+                        start.halo_x,
+                        start.lists_x
                     ],
-                    [0.0; 6]
+                    [0.0; 7]
                 );
                 assert_eq!(start.content_alpha, 0.0);
                 match target {
@@ -1537,6 +1539,8 @@ pub struct Frame {
     pub mixer_x: f64,
     pub halo_alpha: f64,
     pub halo_x: f64,
+    pub lists_alpha: f64,
+    pub lists_x: f64,
     pub mixer_time: f64,
     pub timer_alpha: f64,
     pub timer_x: f64,
@@ -1677,6 +1681,7 @@ fn page_width(page: NotchView) -> Option<f64> {
         NotchView::Timer => Some(600.0),
         NotchView::AudioMixer => Some(720.0),
         NotchView::Halo => Some(crate::halo::page::WIDTH),
+        NotchView::Playlists => Some(crate::halo::playlists::WIDTH),
         _ => None,
     }
 }
@@ -2072,6 +2077,7 @@ pub struct MainView {
     pub playback: Playback,
     pub mixer: Mixer,
     pub halo: crate::halo::page::Page,
+    pub lists: crate::halo::playlists::Page,
     pub tray: Tray,
     pub camera: super::camera::Camera,
     completion: Option<f64>,
@@ -2145,6 +2151,7 @@ impl MainView {
             playback: Playback::default(),
             mixer: Mixer::default(),
             halo: crate::halo::page::Page::default(),
+            lists: crate::halo::playlists::Page::default(),
             tray: Tray::default(),
             camera: super::camera::Camera::default(),
             completion: None,
@@ -2917,14 +2924,19 @@ impl MainView {
     }
 
     pub fn toggle_clipboard(&mut self, now: f64) -> bool {
+        self.toggle_page(NotchView::Secondary, now)
+    }
+
+    /// Opens a page of the notch, or closes the notch when it already shows it.
+    pub fn toggle_page(&mut self, page: NotchView, now: f64) -> bool {
         if self.running() || self.completing() {
             return false;
         }
         self.timer.cancel();
-        let target = if self.target() == NotchView::Secondary {
+        let target = if self.target() == page {
             NotchView::Compact
         } else {
-            NotchView::Secondary
+            page
         };
         self.navigate(target, now);
         self.target() == target
@@ -3769,6 +3781,10 @@ impl MainView {
                 frame.halo_alpha = mix(from.halo_alpha, 1.0, shell);
                 frame.halo_x = 0.0;
             }
+            NotchView::Playlists => {
+                frame.lists_alpha = mix(from.lists_alpha, 1.0, shell);
+                frame.lists_x = 0.0;
+            }
             NotchView::AiUsage => {
                 frame.usage_alpha = mix(from.usage_alpha, 1.0, shell);
                 frame.usage_x = 0.0;
@@ -3830,6 +3846,8 @@ impl MainView {
             transition.pose(NotchView::AudioMixer, from.mixer_alpha, from.mixer_x);
         (frame.halo_alpha, frame.halo_x) =
             transition.pose(NotchView::Halo, from.halo_alpha, from.halo_x);
+        (frame.lists_alpha, frame.lists_x) =
+            transition.pose(NotchView::Playlists, from.lists_alpha, from.lists_x);
         frame.media_scale_delta =
             transition.scale_delta(NotchView::Media, from.content_alpha, from.media_scale_delta);
         frame.usage_scale_delta =
@@ -3850,7 +3868,8 @@ impl MainView {
             frame.usage_alpha,
             frame.mixer_alpha,
             frame.halo_alpha,
-        ) = (0.0, 0.0, 0.0, 0.0, 0.0);
+            frame.lists_alpha,
+        ) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         if target == NotchView::Timer {
             self.media_to_timer_vertical(frame, elapsed);
         } else {
@@ -3933,7 +3952,7 @@ impl MainView {
         let target = self.target();
         let height = match target {
             NotchView::Secondary => return (self.tray.width, 268.0),
-            NotchView::Camera | NotchView::Halo => 328.0,
+            NotchView::Camera | NotchView::Halo | NotchView::Playlists => 328.0,
             NotchView::AiUsage => crate::usage_view::expanded_height(self),
             NotchView::Timer => 376.0,
             NotchView::AudioMixer => self.mixer.height(self.started + elapsed),
@@ -4034,6 +4053,7 @@ impl MainView {
         frame.tray_alpha = mix(from.tray_alpha, 0.0, t);
         frame.mixer_alpha = mix(from.mixer_alpha, 0.0, t);
         frame.halo_alpha = mix(from.halo_alpha, 0.0, t);
+        frame.lists_alpha = mix(from.lists_alpha, 0.0, t);
         frame.timer_alpha = mix(from.timer_alpha, 0.0, t);
         (frame.media_y, frame.timer_y) = (0.0, 0.0);
     }

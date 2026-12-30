@@ -918,6 +918,7 @@ fn select_view(view: &mut crate::motion::MainView, index: usize, now: f64) {
         7 => NotchView::Camera,
         8 => NotchView::AiUsage,
         9 => NotchView::Halo,
+        10 => NotchView::Playlists,
         _ => return,
     };
     view.navigate(page, now);

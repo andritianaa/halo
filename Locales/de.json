@@ -1107,6 +1107,7 @@
   "settings.group.network": "Netzwerk",
   "settings.group.computer": "Computer",
   "nav.halo": "Halo",
+  "nav.playlists": "Playlists",
   "aiUsage.openSettings": "Einstellungen öffnen",
   "aiUsage.preview": "Notch-Vorschau",
   "aiUsage.claudeNotConnected": "Verbinde Claude Code in den Einstellungen für Limits.",

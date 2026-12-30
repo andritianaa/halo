@@ -7,7 +7,7 @@ use crate::platform::geometry::round_to_i32_ties_even;
 pub const DEFAULT_NAV_TABS: &str = "Media,Secondary,Timer,AudioMixer,Camera,AiUsage,Halo,Notes";
 
 /// Canonical supported navigation tab keys in default order: the notch's pages, then its tools.
-pub const SUPPORTED_NAV_TAB_KEYS: [&str; 24] = [
+pub const SUPPORTED_NAV_TAB_KEYS: [&str; 25] = [
     "Media",
     "Secondary",
     "Timer",
@@ -15,6 +15,7 @@ pub const SUPPORTED_NAV_TAB_KEYS: [&str; 24] = [
     "Camera",
     "AiUsage",
     "Halo",
+    "Playlists",
     "Notes",
     "Screenshot",
     "FullScreenshot",

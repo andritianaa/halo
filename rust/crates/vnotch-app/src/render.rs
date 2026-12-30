@@ -23,14 +23,21 @@ pub const WIDTH: u32 = 984;
 pub const HEIGHT: u32 = 416;
 const ATLAS_SCALE: f64 = 4.0;
 const ICON: f64 = 36.0;
-const ICON_COUNT: u32 = 34;
+const ICON_COUNT: u32 = 35;
 const PLAY_ICON: u32 = 15;
 const HALO_ICON: u32 = 16;
-const TOOL_ICONS: u32 = ICON_COUNT - HALO_ICON - 1;
+const TOOL_ICONS: u32 = ICON_COUNT - HALO_ICON - 2;
+/// After the tools, so that they keep their slots. Its cell in `nav_icons.png` is the second.
+const PLAYLISTS_ICON: (u32, u32) = (ICON_COUNT - 1, 27);
 
 // Atlas slot 6 is the settings gear, so the tabs from the seventh on have their own slots.
 const fn nav_icon(tab: u32) -> u32 {
-    if tab < 6 { tab } else { HALO_ICON + tab - 6 }
+    match tab {
+        0..6 => tab,
+        6 => HALO_ICON,
+        7 => PLAYLISTS_ICON.0,
+        _ => HALO_ICON + tab - 7,
+    }
 }
 const LABEL: f64 = 132.0;
 // Top-bar status glyphs in `icons.png` bake 0.45 rest alpha; scale to full white.
@@ -394,6 +401,7 @@ pub struct Renderer {
     usage: Option<super::usage_view::UsageView>,
     mixer: Option<MixerView>,
     halo: Option<crate::halo::page::PageView>,
+    lists: Option<crate::halo::playlists::PageView>,
     pub tray: Option<super::tray_view::TrayView>,
     widgets: Option<crate::widgets::Widgets>,
     /// Those of the first element of the home page, with their own motion.
@@ -2193,13 +2201,16 @@ fn place_tool_glyphs(atlas: &mut GrayImage, alpha: &mut GrayImage, side: u32) ->
     let icons = crate::halo::shortcuts::icons()?;
     let cell = icons.height();
     // The rest of the picture is for the menu of Settings.
-    let tools = image::imageops::crop_imm(icons, 0, 0, TOOL_ICONS * cell, cell).to_image();
+    let slots = (0..TOOL_ICONS).map(|tool| (HALO_ICON + 1 + tool, tool));
     let inset = side.saturating_sub(cell) / 2;
-    for (x, y, pixel) in tools.enumerate_pixels() {
-        let left = (HALO_ICON + 1 + x / cell) * side + inset + x % cell;
-        let ink = image::Luma([byte(f64::from(pixel[0]) * 0.45)]);
-        atlas.put_pixel(left, y + inset, ink);
-        alpha.put_pixel(left, y + inset, ink);
+    for (slot, from) in slots.chain([PLAYLISTS_ICON]) {
+        let glyph = image::imageops::crop_imm(icons, from * cell, 0, cell, cell).to_image();
+        for (x, y, pixel) in glyph.enumerate_pixels() {
+            let left = slot * side + inset + x;
+            let ink = image::Luma([byte(f64::from(pixel[0]) * 0.45)]);
+            atlas.put_pixel(left, y + inset, ink);
+            alpha.put_pixel(left, y + inset, ink);
+        }
     }
     Ok(())
 }
@@ -2209,7 +2220,7 @@ impl Renderer {
         let rgba = image::load_from_memory(include_bytes!("icons.png"))?.into_rgba8();
         let height =
             vnotch_core::platform::round_to_i32_ties_even(ICON * ATLAS_SCALE).cast_unsigned();
-        let full_w = rgba.width() + (2 + TOOL_ICONS) * height;
+        let full_w = rgba.width() + (3 + TOOL_ICONS) * height;
         // All atlas resources are monochrome. Store only the premultiplied ink mask,
         // plus WPF's PlayButtonSvgIcon rasterized into slot 15.
         let mut atlas = GrayImage::new(full_w, rgba.height());
@@ -2285,6 +2296,7 @@ impl Renderer {
             usage: None,
             mixer: None,
             halo: None,
+            lists: None,
             tray: None,
             widgets: None,
             first_widgets: None,
@@ -2544,6 +2556,7 @@ impl Renderer {
             && frame.timer_alpha <= 0.0
             && frame.mixer_alpha <= 0.0
             && frame.halo_alpha <= 0.0
+            && frame.lists_alpha <= 0.0
             && frame.tray_alpha <= 0.0
             && frame.camera_alpha <= 0.0
             && frame.usage_alpha <= 0.0
@@ -2646,6 +2659,7 @@ impl Renderer {
             && frame.timer_alpha <= 0.0
             && frame.mixer_alpha <= 0.0
             && frame.halo_alpha <= 0.0
+            && frame.lists_alpha <= 0.0
             && frame.camera_alpha <= 0.0
             && frame.usage_alpha <= 0.0
             && frame.idle_alpha <= 0.0
@@ -3330,6 +3344,9 @@ impl Renderer {
         if frame.halo_alpha > 0.0 {
             self.halo_panel(frame, top, view)?;
         }
+        if frame.lists_alpha > 0.0 {
+            self.lists_panel(frame, top, view)?;
+        }
         if frame.tray_alpha > 0.0 {
             self.tray_panel(frame, top, view)?;
         }
@@ -3354,6 +3371,7 @@ impl Renderer {
             ),
             (frame.mixer_alpha > 0.0, frame.mixer_x),
             (frame.halo_alpha > 0.0, frame.halo_x),
+            (frame.lists_alpha > 0.0, frame.lists_x),
             (frame.tray_alpha > 0.0, frame.tray_x),
             (frame.camera_alpha > 0.0, frame.camera_x),
             (frame.usage_alpha > 0.0, frame.usage_x),
@@ -3699,6 +3717,30 @@ impl Renderer {
         Ok(())
     }
 
+    fn lists_panel(&mut self, frame: &Frame, top: f64, view: &MainView) -> super::Result<()> {
+        let center = f64::from(WIDTH) / 2.0 + frame.lists_x;
+        let clip = self.clip(
+            center - frame.width / 2.0 + 8.0,
+            top + 40.0,
+            (frame.width - 16.0, frame.height - 48.0),
+        );
+        if self.lists.is_none() {
+            self.lists = Some(crate::halo::playlists::PageView::new(self.dpi)?);
+        }
+        if let Some(page) = &mut self.lists {
+            let target = Target {
+                clip,
+                image: &mut self.surface,
+                origin: (center - crate::halo::playlists::WIDTH / 2.0, top),
+                scale: self.scale,
+                opacity: frame.lists_alpha,
+            };
+            let data = &view.halo.data;
+            page.draw(target, &view.lists, (&data.music, data.lang))?;
+        }
+        Ok(())
+    }
+
     pub fn timer_input_position(
         &mut self,
         timer: &crate::timer::Timer,
@@ -3816,6 +3858,7 @@ impl Renderer {
             NotchView::Camera => 4,
             NotchView::AiUsage => 5,
             NotchView::Halo => 6,
+            NotchView::Playlists => 7,
             _ => 0,
         };
         let lifted = frame.icons.iter().position(|icon| icon.lift > 0.01);

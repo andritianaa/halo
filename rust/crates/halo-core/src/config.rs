@@ -164,6 +164,11 @@ pub struct ModuleSettings {
     pub images_quality: u8,
     pub images_format: String,
     pub images_max_px: u32,
+    /// M15: folders the music comes from, and how playlists are played
+    /// ("off", "all" or "one" for the repeat).
+    pub music_folders: Vec<String>,
+    pub music_shuffle: bool,
+    pub music_repeat: String,
     /// File shelf: paths dropped on the notch (shortcuts only, files are not moved).
     pub shelf: Vec<String>,
     /// Look for a new version on GitHub at startup and once a day.
@@ -245,6 +250,9 @@ impl Default for ModuleSettings {
             images_quality: 82,
             images_format: "webp".into(),
             images_max_px: 1920,
+            music_folders: Vec::new(),
+            music_shuffle: false,
+            music_repeat: "off".into(),
             shelf: Vec::new(),
             update_check: true,
         }

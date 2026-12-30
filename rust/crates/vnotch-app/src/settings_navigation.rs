@@ -151,7 +151,7 @@ const WIDTH: f64 = 174.0;
 /// Where the menu ends, above the link to the project.
 const BOTTOM: f64 = 576.0;
 /// The most lines the menu can show: every group, and the pages of the largest one.
-pub(super) const VISIBLE: usize = GROUPS.len() + 5;
+pub(super) const VISIBLE: usize = GROUPS.len() + 6;
 /// Pages sit further right than the group that holds them.
 const INDENT: f64 = 12.0;
 const NAV_LABEL_MAX_W: f64 = 119.0;
