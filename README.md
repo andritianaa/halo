@@ -1,3 +1,5 @@
+[![Halo: all of Windows in one notch. Free and open source, for Windows 10 and 11](docs/halo-cover.jpg)](https://halo.araylab.com)
+
 # Halo
 
 [Français](README.fr.md)
