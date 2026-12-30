@@ -9,6 +9,7 @@ use vnotch_core::platform::nav_tabs::{
     calculate_target_slot_hysteresis, parse_unique_tokens, resolve_full_nav_tab_order,
 };
 use vnotch_core::platform::{SmoothScrollInput, round_to_i32_ties_even, smooth_scroll_step};
+use vnotch_core::settings::RestItem;
 use vnotch_core::settings::{
     NotchSettings, RestartCheckEndpoint, SettingsEditSession, check_requires_restart,
     normalize_process_priority,
@@ -590,19 +591,22 @@ mod tests {
         let locale = LocaleService::new(&[]);
         view.draw(&editor)?;
         let start = view.max_scroll;
-        for (index, id) in ["none", "time", "weather", "both"].iter().enumerate() {
-            editor.edit(Action::Select(Choice::Idle, index), 0.0);
-            assert_eq!(&editor.data.idle_widget, id);
-            assert_eq!(Choice::Idle.options(&editor, &locale).1, Some(index));
+        for (index, (_, id)) in RestItem::ALL.iter().enumerate() {
+            editor.edit(Action::Select(Choice::Idle(0), index), 0.0);
+            assert_eq!(&editor.data.idle_left, id);
+            let (names, selected) = Choice::Idle(0).options(&editor, &locale);
+            assert_eq!(selected, Some(index));
+            assert!(!names[index].contains("settings."), "{id} has a name");
             view.draw(&editor)?;
             assert_eq!(view.max_scroll > start, index != 0);
         }
         editor.edit(Action::Slider(Slider::IdleOpacity), 0.72);
         assert_eq!(Slider::IdleOpacity.read(&editor.data), 70);
-        editor.edit(Action::Select(Choice::Idle, 9), 0.0);
-        assert_eq!(editor.data.idle_widget, "both");
+        editor.edit(Action::Select(Choice::Idle(0), 99), 0.0);
+        assert_eq!(editor.data.idle_left, "aiUsage");
+        assert_eq!(editor.data.idle_right, "none");
         let restored = editor.cancel();
-        assert_eq!(restored.idle_widget, original.idle_widget);
+        assert!(!restored.rest_chosen());
         assert_eq!(Slider::IdleOpacity.read(&restored), 100);
         Ok(())
     }
@@ -1800,7 +1804,8 @@ impl Slider {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
-    Idle,
+    /// What a place of the closed notch shows: 0 on the left, 1 in the middle, 2 on the right.
+    Idle(usize),
     Expanded,
     ClockStyle,
     Monitor,
@@ -1822,7 +1827,6 @@ pub enum Choice {
 }
 
 const PROVIDERS: [&str; 4] = ["OpenAI", "Gemini", "Claude", "DeepSeek"];
-const IDLE: [&str; 4] = ["none", "time", "weather", "both"];
 pub(crate) const EXPANDED: [&str; 8] = [
     "calendar",
     "clock",
@@ -1903,17 +1907,20 @@ impl Choice {
         let data = &editor.data;
         let devices = &editor.devices;
         match self {
-            Self::Idle => (
-                [
-                    "settings.widget.none",
-                    "settings.widget.clock",
-                    "settings.widget.weather",
-                    "settings.idleWidget.both",
-                ]
-                .map(|key| locale.get(key))
-                .into(),
-                IDLE.iter().position(|&id| id == data.idle_widget),
-            ),
+            Self::Idle(place) => {
+                let chosen = data.rest_items().get(place).copied().unwrap_or_default();
+                (
+                    RestItem::ALL
+                        .map(|(item, id)| match item {
+                            RestItem::None => locale.get("settings.widget.none"),
+                            RestItem::Time => locale.get("settings.widget.clock"),
+                            RestItem::Weather => locale.get("settings.widget.weather"),
+                            _ => locale.get(&format!("settings.idleWidget.{id}")),
+                        })
+                        .into(),
+                    RestItem::ALL.iter().position(|&(item, _)| item == chosen),
+                )
+            }
             Self::Expanded => (
                 EXPANDED
                     .map(|id| locale.get(&format!("settings.widget.{id}")))
@@ -2056,9 +2063,9 @@ impl Choice {
         (devices, panel): (&crate::devices::Devices, &mut ModelPanel),
     ) {
         match self {
-            Self::Idle => {
-                if let Some(&id) = IDLE.get(index) {
-                    id.clone_into(&mut data.idle_widget);
+            Self::Idle(place) => {
+                if let Some(&(item, _)) = RestItem::ALL.get(index) {
+                    data.set_rest_item(place, item);
                 }
             }
             Self::Expanded => {

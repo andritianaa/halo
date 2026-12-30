@@ -54,7 +54,9 @@ fn entry_key(entry: Entry) -> String {
 
 fn choice_key(kind: Choice) -> &'static str {
     match kind {
-        Choice::Idle => "combo.idle",
+        Choice::Idle(0) => "combo.idle.left",
+        Choice::Idle(1) => "combo.idle.center",
+        Choice::Idle(_) => "combo.idle.right",
         Choice::Expanded => "combo.expanded",
         Choice::ClockStyle => "combo.clockStyle",
         Choice::Monitor => "combo.monitor",
@@ -3000,7 +3002,7 @@ impl Ui<'_> {
         }
         y = self.tabs(y)?;
         for (kind, key) in [
-            (Choice::Idle, "settings.idleWidget"),
+            (Choice::Idle(0), "settings.idleWidget"),
             (Choice::Expanded, "settings.expandedWidget"),
             (Choice::ClockStyle, "settings.clockPageStyle"),
         ] {
@@ -3011,10 +3013,12 @@ impl Ui<'_> {
                 .replace("{0}", &self.locale.get("settings.nav.system"))
                 .replace("{1}", &self.locale.get("settings.nav.privacy"));
             y += 42.0 + self.wrap_value(&hint, 254.0, y + 35.0, 551.2, 12.0, 18.0)?;
-            self.combo([254.0, y, 551.2, 44.0], kind)?;
-            y += 44.0;
-            if kind == Choice::Idle {
+            if kind == Choice::Idle(0) {
+                y += self.idle_places(y)?;
                 y += self.idle_options(y)?;
+            } else {
+                self.combo([254.0, y, 551.2, 44.0], kind)?;
+                y += 44.0;
             }
             y += 32.0;
         }
@@ -3212,9 +3216,22 @@ impl Ui<'_> {
         Ok(y + 82.0)
     }
 
+    /// The three places of the closed notch, side by side as on the notch. Returns the height.
+    fn idle_places(&mut self, y: f64) -> Result<f64> {
+        let width = (self.control_right - 254.0 - 24.0) / 3.0;
+        let mut x = 254.0;
+        for (place, key) in ["left", "center", "right"].into_iter().enumerate() {
+            let key = format!("settings.idleWidget.{key}");
+            self.text(&key, x, y + 6.0, width, 12.0, MUTED)?;
+            self.combo([x, y + 20.0, width, 44.0], Choice::Idle(place))?;
+            x += width + 12.0;
+        }
+        Ok(64.0)
+    }
+
     fn idle_options(&mut self, y: f64) -> Result<f64> {
         let appearance = self.editor.data.notch_appearance();
-        let show_idle = appearance.show_time || appearance.show_weather;
+        let show_idle = appearance.show_idle_options;
         let clock_pose = self.feedback.collapsible_pose(
             super::feedback::CollapsibleKey::IdleClock,
             appearance.show_time,

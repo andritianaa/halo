@@ -535,11 +535,8 @@ mod tests {
                 .iter()
                 .filter(|(rect, _)| rect[0] >= 225.0)
                 .filter_map(|&(rect, action)| {
-                    matches!(
-                        action,
-                        Action::Announcement(true) | Action::RestartNow
-                    )
-                    .then_some(rect)
+                    matches!(action, Action::Announcement(true) | Action::RestartNow)
+                        .then_some(rect)
                 })
                 .collect::<Vec<_>>();
             assert_eq!(positions.len(), 2);
@@ -666,7 +663,9 @@ mod tests {
                             continue;
                         }
                         let center = (x + w * 0.5, y + h * 0.5);
-                        assert!(center.1 < CONTENT_END && center.1 > crate::settings_view::CONTENT_TOP);
+                        assert!(
+                            center.1 < CONTENT_END && center.1 > crate::settings_view::CONTENT_TOP
+                        );
                         assert_eq!(view.hit(center).map(|hit| hit.0), Some([x, y, w, h]));
                         reachable += 1;
                     }
@@ -1811,7 +1810,7 @@ mod tests {
                 r[3] > 0.0
                     && matches!(
                         a,
-                        Action::Dropdown(Choice::Idle) | Action::Slider(Slider::IdleOpacity)
+                        Action::Dropdown(Choice::Idle(0)) | Action::Slider(Slider::IdleOpacity)
                     )
             };
             if view.hits.iter().filter(|hit| shown(hit)).count() == 2 {
@@ -1821,7 +1820,7 @@ mod tests {
         let idx = view
             .hits
             .iter()
-            .position(|(_, a)| matches!(a, Action::Dropdown(Choice::Idle)))
+            .position(|(_, a)| matches!(a, Action::Dropdown(Choice::Idle(0))))
             .ok_or("missing idle combo")?;
         let combo = view.hits[idx].0;
         let toggles: Vec<f64> = view.hits[idx + 1..]
@@ -3113,7 +3112,6 @@ fn shell(x: f64, y: f64, scale: f64) -> (Rgba<u8>, u8) {
         rim_alpha,
     )
 }
-
 
 // DirectWrite clusters use UTF-16 offsets. Map each one back to the original
 // UTF-8 string even when the displayed run contains only password bullets.

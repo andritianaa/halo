@@ -4,6 +4,7 @@
     reason = "Bridges Halo's own crates, which follow their own lint profile"
 )]
 pub mod dock;
+pub mod idle;
 pub mod keys;
 mod layer;
 pub mod notes;

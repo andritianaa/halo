@@ -98,6 +98,17 @@ pub struct Snapshot {
     pub pending: usize,
     pub video: Option<u64>,
     pub audio: Option<u64>,
+    /// Sound volume in percent, 0 when muted.
+    pub volume: Option<u8>,
+    /// Only read while the closed notch shows it.
+    pub reminder: Option<Reminder>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reminder {
+    /// Unix seconds.
+    pub due: i64,
+    pub text: String,
 }
 
 enum Message {
@@ -108,6 +119,8 @@ enum Message {
     Say(String),
     /// The search is on or off in the notch's settings.
     Search(bool),
+    /// The closed notch shows the next reminder, or stops showing it.
+    Reminder(bool),
     /// The shortcut chosen for the clipboard in 1.0.0.
     Clipboard(String),
     Quit,
@@ -193,6 +206,10 @@ impl Runtime {
     /// While the search is off, its shortcut is left to other apps.
     pub fn search(&self, on: bool) {
         self.pages.post(Message::Search(on));
+    }
+
+    pub fn watch_reminder(&self, on: bool) {
+        self.pages.post(Message::Reminder(on));
     }
 
     pub fn adopt_clipboard_key(&self, text: String) {
@@ -336,6 +353,8 @@ struct Engine {
     hidden: Option<Instant>,
     section: Section,
     distraction: Option<(String, Instant)>,
+    reminder: Option<Reminder>,
+    watch_reminder: bool,
 }
 
 impl Engine {
@@ -354,6 +373,8 @@ impl Engine {
             hidden: None,
             section: Section::Productivity,
             distraction: None,
+            reminder: None,
+            watch_reminder: false,
         }
     }
 
@@ -374,6 +395,7 @@ impl Engine {
                 if reminders.elapsed() >= REMINDERS {
                     reminders = Instant::now();
                     self.remind();
+                    self.read_reminder();
                     self.watch_distractions();
                 }
                 self.publish();
@@ -399,6 +421,11 @@ impl Engine {
                 Ok(Message::Notch(shown)) => self.notch = shown,
                 Ok(Message::Say(text)) => self.say(text),
                 Ok(Message::Search(on)) => self.core.keys.search(on, &self.core.config),
+                Ok(Message::Reminder(on)) => {
+                    self.watch_reminder = on;
+                    self.read_reminder();
+                    self.publish();
+                }
                 Ok(Message::Clipboard(text)) => {
                     keys::adopt(&mut self.core, &text);
                     self.core.keys.register(&self.core.config);
@@ -767,6 +794,19 @@ impl Engine {
         }
     }
 
+    fn read_reminder(&mut self) {
+        let tasks = self.core.modules.tasks.as_ref();
+        self.reminder = tasks
+            .filter(|_| self.watch_reminder)
+            .and_then(|tasks| tasks.next_reminder(halo_modules::store::now()))
+            .and_then(|task| {
+                Some(Reminder {
+                    due: task.due?,
+                    text: task.text,
+                })
+            });
+    }
+
     fn watch_distractions(&mut self) {
         let focusing = self
             .core
@@ -855,6 +895,14 @@ impl Engine {
                 .collect(),
             video: video.recording.then_some(video.elapsed.as_secs()),
             audio: audio.recording.then_some(audio.elapsed.as_secs()),
+            volume: system.volume.map(|volume| {
+                if volume.muted {
+                    0
+                } else {
+                    (volume.level.clamp(0.0, 1.0) * 100.0).round() as u8
+                }
+            }),
+            reminder: self.reminder.clone(),
         };
         let recorded = (next.video, next.audio);
         let last = std::mem::replace(&mut *self.shared.lock(), next);

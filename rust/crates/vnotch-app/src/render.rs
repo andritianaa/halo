@@ -2601,13 +2601,14 @@ impl Renderer {
         scene: Option<StaticScene>,
     ) -> super::Result<()> {
         self.tray_shell = None;
+        self.docked.upright = None;
         self.clear_previous_shell();
         self.active_clip = (!self.glass_enabled()).then(|| self.shell_clip_bounds(frame, top));
         let result = self.draw_layers(frame, time, view);
         self.active_clip = None;
         result?;
         self.shell(frame, top);
-        if frame.idle_alpha > 0.0 && view.settings.idle_widget != "none" {
+        if frame.idle_alpha > 0.0 && view.settings.rests() {
             self.idle_widgets(frame, time, view)?;
         }
         self.draw_privacy(frame, top, view);
@@ -3094,7 +3095,7 @@ impl Renderer {
 
     fn draw_privacy(&mut self, frame: &Frame, top: f64, view: &MainView) {
         if let Some(dot) = frame.privacy {
-            if view.settings.idle_widget == "none" && frame.music.is_none() {
+            if !view.settings.rests() && frame.music.is_none() {
                 let (clip, _) = self.dot_bounds(frame, top);
                 let image = image::imageops::crop_imm(
                     &self.surface,
@@ -3123,7 +3124,7 @@ impl Renderer {
         cached.privacy = Some(dot);
         if !same_margin
             || without_timestamps(*frame) != without_timestamps(cached)
-            || view.settings.idle_widget != "none"
+            || view.settings.rests()
         {
             return false;
         }
@@ -3262,11 +3263,26 @@ impl Renderer {
         let restore_y = frame.completion_restore.map_or(0.0, |r| r.y);
         let center = f64::from(WIDTH) / 2.0;
         let reserved = if frame.privacy.is_some() { 32.0 } else { 0.0 };
+        let turn = self.shape(frame).turn;
         let clip = self.clip(
             center - frame.width / 2.0 + 8.0,
             top,
             (frame.width - 16.0 - reserved, frame.height),
         );
+        let fill = self.shell_fill(frame);
+        let content = Content {
+            time,
+            view,
+            frame,
+            locale: &self.locale,
+        };
+        let widgets = crate::widgets::Widgets::get(&mut self.widgets, self.dpi)?;
+        if turn > 0.5 {
+            let mut sheet = crate::halo::idle::sheet(frame, self.scale, fill);
+            widgets.standing(&mut sheet, frame, &content)?;
+            self.docked.upright = Some(sheet);
+            return Ok(());
+        }
         let target = Target {
             clip,
             image: &mut self.surface,
@@ -3275,20 +3291,27 @@ impl Renderer {
                 top + restore_y + frame.height / 2.0,
             ),
             scale: self.scale,
-            opacity: frame.idle_alpha,
+            opacity: frame.idle_alpha * turn.mul_add(-2.0, 1.0),
         };
-        crate::widgets::Widgets::get(&mut self.widgets, self.dpi)?.compact(
-            target,
-            frame,
-            &Content {
-                time,
-                view,
-                frame,
-                locale: &self.locale,
-            },
-        )?;
+        widgets.compact(target, frame, &content)
+    }
 
-        Ok(())
+    /// How long the closed notch has to be for what it shows at rest.
+    pub fn idle_length(
+        &mut self,
+        frame: &Frame,
+        time: &SYSTEMTIME,
+        view: &MainView,
+    ) -> super::Result<f64> {
+        if !view.settings.rests() {
+            return Ok(0.0);
+        }
+        let stands = self.docked.dock.side() && !self.docked.flat && !self.glass_enabled();
+        crate::widgets::Widgets::get(&mut self.widgets, self.dpi)?.idle_length(
+            (view, frame),
+            (time, &self.locale),
+            stands,
+        )
     }
 
     fn panels(&mut self, frame: &Frame, time: &SYSTEMTIME, view: &MainView) -> super::Result<()> {

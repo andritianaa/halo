@@ -2028,6 +2028,9 @@ pub struct MainView {
     pub playback: Playback,
     pub mixer: Mixer,
     pub halo: crate::halo::page::Page,
+    pub idle: crate::halo::idle::Data,
+    /// The length the readings of the closed notch ask for.
+    rest_width: f64,
     pub tray: Tray,
     pub camera: super::camera::Camera,
     completion: Option<f64>,
@@ -2098,6 +2101,8 @@ impl MainView {
             playback: Playback::default(),
             mixer: Mixer::default(),
             halo: crate::halo::page::Page::default(),
+            idle: crate::halo::idle::Data::default(),
+            rest_width: 0.0,
             tray: Tray::default(),
             camera: super::camera::Camera::default(),
             completion: None,
@@ -2140,6 +2145,7 @@ impl MainView {
         self.sync_navigation_after_settings(settings);
         (self.compact.width, self.compact.height, self.compact.radius) =
             Frame::initial_bounds(self.island, settings);
+        self.compact.width = self.compact.width.max(self.rest_width);
         self.apply_live_settings_motion(
             (&old_settings, settings),
             (prev_island, prev_widget),
@@ -2150,6 +2156,37 @@ impl MainView {
         } else {
             self.from.widget = self.effective_media_widget();
         }
+    }
+
+    /// The width set by the user for the closed notch.
+    pub fn closed_width(&self) -> f64 {
+        Frame::initial_bounds(self.island, &self.settings).0
+    }
+
+    /// The closed notch grows for its readings and comes back without them, in a short glide.
+    pub fn sync_rest_width(&mut self, needed: f64) -> bool {
+        if self.running() {
+            return false;
+        }
+        self.rest_width = needed;
+        let width = self.closed_width().max(needed);
+        if (width - self.compact.width).abs() <= 0.5 {
+            return false;
+        }
+        let from = self.live_compact_bounds();
+        self.compact.width = width;
+        if self.target() == NotchView::Compact {
+            self.from = self.compact;
+            self.compact_resize =
+                self.last_now
+                    .filter(|_| !self.reduced())
+                    .map(|started| CompactResize {
+                        started,
+                        from,
+                        to: (width, self.compact.height, self.compact.radius),
+                    });
+        }
+        true
     }
 
     fn effective_media_widget(&self) -> bool {
