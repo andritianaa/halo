@@ -2135,6 +2135,7 @@ impl SettingsView {
     }
 }
 
+#[derive(Clone, Copy)]
 struct ShadowPixel {
     index: u32,
     bare: u8,
@@ -3027,24 +3028,37 @@ pub(crate) fn window_shell(layout: Layout, scale: f64) -> Result<RgbaImage> {
 }
 
 fn shell_background(layout: Layout, scale: f64) -> Result<(RgbaImage, Vec<ShadowPixel>)> {
+    use rayon::prelude::*;
     let w = u32::try_from(round_to_i32_ties_even(layout.width * scale))?;
     let h = u32::try_from(round_to_i32_ties_even(layout.height * scale))?;
-    let mut shadow = Vec::new();
-    let background = RgbaImage::from_fn(w, h, |x, y| {
-        let (color, bare) = shell(
-            (f64::from(x) + 0.5) / scale,
-            (f64::from(y) + 0.5) / scale,
-            (scale, layout),
-        );
-        if bare != color[3] {
-            shadow.push(ShadowPixel {
-                index: y * w + x,
-                bare,
-                full: color[3],
-            });
+    let mut background = RgbaImage::new(w, h);
+    // All of it is computed again for each step of a resize.
+    let rows = background.par_chunks_exact_mut(w as usize * 4).zip(0..h);
+    let shadow = rows.map(|(row, y)| {
+        let mut shadow = Vec::new();
+        let y_dip = (f64::from(y) + 0.5) / scale;
+        let middle = (22.0..layout.height - 22.0).contains(&y_dip);
+        for (pixel, x) in row.chunks_exact_mut(4).zip(0..w) {
+            let x_dip = (f64::from(x) + 0.5) / scale;
+            if middle && x_dip > 44.0 && x_dip < layout.width - 44.0 {
+                // Far from the edges, which is nearly every pixel, only the glow is left.
+                let value = byte(glow(x_dip, y_dip, layout));
+                pixel.copy_from_slice(&[value, value, value, 255]);
+                continue;
+            }
+            let (color, bare) = shell(x_dip, y_dip, (scale, layout));
+            if bare != color[3] {
+                shadow.push(ShadowPixel {
+                    index: y * w + x,
+                    bare,
+                    full: color[3],
+                });
+            }
+            pixel.copy_from_slice(&color.0);
         }
-        color
+        shadow
     });
+    let shadow = shadow.collect::<Vec<_>>().concat();
     Ok((background, shadow))
 }
 
@@ -3118,6 +3132,24 @@ fn settings_icons() -> Result<&'static GrayImage> {
     Ok(SETTINGS_ICONS.get_or_init(|| decoded))
 }
 
+/// How light the inside of the window is, before its border and shadow.
+fn glow(x: f64, y: f64, layout: Layout) -> f64 {
+    // WindowGlow runs along the physical diagonal of the inset shell.
+    let width = layout.width - 36.0;
+    let height = layout.height - 36.0;
+    let t = ((x - 18.0) * width + (y - 18.0) * height) / (width * width + height * height);
+    let base = if t < 0.55 {
+        9.0 - 6.0 * t / 0.55
+    } else {
+        3.0 * (1.0 - t) / 0.45
+    };
+    if x < 209.0 && y < layout.bottom(624.4) {
+        base + 4.0
+    } else {
+        base
+    }
+}
+
 fn shell(x: f64, y: f64, (scale, layout): (f64, Layout)) -> (Rgba<u8>, u8) {
     let middle = (layout.width / 2.0, layout.height / 2.0);
     let dx = (x - middle.0).abs() - (middle.0 - 42.0);
@@ -3127,23 +3159,7 @@ fn shell(x: f64, y: f64, (scale, layout): (f64, Layout)) -> (Rgba<u8>, u8) {
     } else {
         dx.max(dy)
     } - 24.0;
-    // WindowGlow runs along the physical diagonal of the inset shell.
-    let width = layout.width - 36.0;
-    let height = layout.height - 36.0;
-    let t = ((x - 18.0) * width + (y - 18.0) * height) / (width * width + height * height);
-    let mut base = if t < 0.55 {
-        9.0 - 6.0 * t / 0.55
-    } else {
-        3.0 * (1.0 - t) / 0.45
-    };
-    if x < 209.0 && y < layout.bottom(624.4) {
-        base += 4.0;
-    }
-    if (edge + 1.0) * scale < -0.5 {
-        // Inside the border, which is nearly every pixel.
-        let value = byte(base);
-        return (Rgba([value, value, value, 255]), 255);
-    }
+    let base = glow(x, y, layout);
     let alpha = (0.5 - edge * scale).clamp(0.0, 1.0);
     let shadow = 0.207 * (-0.08 * edge.max(0.0) - 0.0039 * edge.max(0.0).powi(2)).exp();
     let border = (0.5 + (edge + 1.0) * scale).clamp(0.0, 1.0);

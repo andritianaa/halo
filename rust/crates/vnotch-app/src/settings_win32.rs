@@ -4897,11 +4897,7 @@ impl Dialog {
                 self.sync_caret_timer(false);
             }
             if press.drag && !self.sizing.wanted.maximized {
-                // SAFETY: Delegate this gesture to the window manager for the move loop.
-                unsafe {
-                    ReleaseCapture();
-                    SendMessageW(self.hwnd, WM_NCLBUTTONDOWN, HTCAPTION as usize, 0);
-                }
+                self.hold_to_move()?;
             }
             return Ok(if press.repaint || focused {
                 Effect::Paint

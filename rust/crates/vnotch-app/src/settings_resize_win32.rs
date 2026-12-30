@@ -3,6 +3,9 @@ use super::*;
 use crate::settings_view::layout::{Layout, Remembered};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, WM_LBUTTONDBLCLK};
 
+/// In the `wParam` of mouse messages.
+const LEFT_BUTTON: usize = 1;
+
 /// The edges held by the pointer, and the window when it took them.
 #[derive(Clone, Copy)]
 struct Drag {
@@ -21,6 +24,8 @@ pub(super) struct Sizing {
     /// The edges under the pointer.
     over: Option<(i8, i8)>,
     drag: Option<Drag>,
+    /// Where the pointer took the window to move it.
+    held: Option<POINT>,
     /// Where the next picture goes, when the window moves with it.
     pub place: Option<POINT>,
 }
@@ -107,6 +112,46 @@ fn cursor() -> io::Result<POINT> {
 }
 
 impl Dialog {
+    /// The window moves once the pointer does, so that a second click can still be seen.
+    pub(super) fn hold_to_move(&mut self) -> Result<()> {
+        self.sizing.held = Some(cursor()?);
+        // SAFETY: This HWND owns the gesture through release or lost capture.
+        unsafe { SetCapture(self.hwnd) };
+        Ok(())
+    }
+
+    /// Whether the gesture went to Windows, which moves the window until the button is released.
+    fn moved_by_hold(&mut self, msg: &MSG) -> Result<bool> {
+        let Some(from) = self.sizing.held else {
+            return Ok(false);
+        };
+        let now = cursor()?;
+        let far = (now.x - from.x).abs().max((now.y - from.y).abs()) > 3;
+        let held = msg.message == WM_MOUSEMOVE && msg.wParam & LEFT_BUTTON != 0;
+        if held && !far {
+            return Ok(true);
+        }
+        if held
+            || matches!(
+                msg.message,
+                WM_MOUSEMOVE | WM_LBUTTONUP | RELEASE | IME_RESET
+            )
+        {
+            self.sizing.held = None;
+            // SAFETY: Gives back the capture this window took for the gesture.
+            unsafe {
+                if GetCapture() == self.hwnd {
+                    ReleaseCapture();
+                }
+            }
+        }
+        if held {
+            // SAFETY: Delegate this gesture to the window manager for the move loop.
+            unsafe { SendMessageW(self.hwnd, WM_NCLBUTTONDOWN, HTCAPTION as usize, 0) };
+        }
+        Ok(held)
+    }
+
     /// Draws the window at another size, with its top left corner at `place`.
     fn resize(&mut self, layout: Layout, place: POINT) -> Result<()> {
         // These follow controls that are about to move.
@@ -216,7 +261,9 @@ impl Dialog {
 
     /// Takes what is about the size of the window. `raw` is not mirrored.
     pub(super) fn resize_event(&mut self, msg: &MSG, raw: (f64, f64)) -> Result<Option<Effect>> {
-        const LEFT_BUTTON: usize = 1;
+        if self.moved_by_hold(msg)? {
+            return Ok(Some(Effect::None));
+        }
         if let Some(drag) = self.sizing.drag {
             match msg.message {
                 WM_MOUSEMOVE if msg.wParam & LEFT_BUTTON != 0 => {
