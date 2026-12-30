@@ -64,10 +64,11 @@ pub enum Section {
     Accent,
     Spotlight,
     Shortcuts,
+    Ai,
 }
 
 /// Every page, in the order of `Section`.
-pub const SECTIONS: [Section; 14] = [
+pub const SECTIONS: [Section; 15] = [
     Section::Productivity,
     Section::Clipboard,
     Section::System,
@@ -82,6 +83,7 @@ pub const SECTIONS: [Section; 14] = [
     Section::Accent,
     Section::Spotlight,
     Section::Shortcuts,
+    Section::Ai,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -91,6 +93,9 @@ pub enum Field {
     VaultPassword,
     VaultName,
     VaultRecovery,
+    AiKey,
+    AiAddress,
+    AiModel,
 }
 
 pub type Action = Rc<dyn Fn(&mut State, &mut Core)>;
@@ -158,7 +163,13 @@ impl State {
         self.focus = None;
         self.armed = None;
         // Passwords and revealed keys never outlive the page that showed them.
-        for field in [Field::VaultPassword, Field::VaultRecovery] {
+        for field in [
+            Field::VaultPassword,
+            Field::VaultRecovery,
+            Field::AiKey,
+            Field::AiAddress,
+            Field::AiModel,
+        ] {
             self.clear(field);
         }
         self.wifi = None;
@@ -331,6 +342,9 @@ impl Tools {
         }
         if self.look.is_none() {
             return Ok(None);
+        }
+        if core.ai.changed() {
+            self.drawn = None;
         }
         let period = if self.moving() {
             Duration::ZERO

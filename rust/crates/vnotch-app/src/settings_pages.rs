@@ -46,8 +46,6 @@ fn entry_key(entry: Entry) -> String {
         Entry::UsageColor(index) => format!("entry.usageColor.{index}"),
         Entry::City => "entry.city".into(),
         Entry::Youtube => "entry.youtube".into(),
-        Entry::AiKey => "entry.aiKey".into(),
-        Entry::AiModel => "entry.aiModel".into(),
         Entry::ExcludedApps => "entry.excludedApps".into(),
     }
 }
@@ -67,7 +65,6 @@ fn choice_key(kind: Choice) -> &'static str {
         Choice::Skin => "combo.skin",
         Choice::GlassPreset => "combo.glassPreset",
         Choice::Opening => "combo.opening",
-        Choice::Provider => "combo.provider",
         Choice::Source => "combo.source",
         Choice::Target => "combo.target",
         Choice::Model => "combo.model",
@@ -648,7 +645,7 @@ impl Ui<'_> {
             523.2,
             12.0,
         )?;
-        let height = 710.0
+        let height = 460.0
             + conflict_h
             + 18.0 * f64::from(u32::try_from(intro.len() + hint.len() + notice.len())?);
         self.card(top, height);
@@ -674,14 +671,7 @@ impl Ui<'_> {
         let hint_h = 18.0 * f64::from(u32::try_from(hint.len())?);
         let notice_h = 18.0 * f64::from(u32::try_from(notice.len())?);
         let y_end = base + 243.0 + hint_h + 18.0 + notice_h + 29.0;
-        let joints = [
-            base + 111.0,
-            base + 217.0,
-            y_end,
-            y_end + 102.0,
-            y_end + 204.0,
-            y_end + 320.0,
-        ];
+        let joints = [base + 111.0, base + 217.0, y_end + 8.0, y_end + 70.0];
         self.tree_trunk(262.0, base + 87.0, &joints);
         self.text(
             "settings.spotlight.defaultMode",
@@ -696,31 +686,18 @@ impl Ui<'_> {
         let y = base + 243.0;
         let y = y + self.render_lines(&hint, (282.0, y), 12.0, 18.0)? + 18.0;
         let y = y + self.render_lines(&notice, (282.0, y), 12.0, 18.0)? + 29.0;
-        self.text("settings.spotlightAi.provider", 282.0, y, 523.2, 14.0, TEXT)?;
-        self.combo([282.0, y + 21.0, 523.2, 44.0], Choice::Provider)?;
-        self.text(
-            "settings.spotlightAi.model",
-            282.0,
-            y + 102.0,
-            523.2,
-            14.0,
-            TEXT,
+        let width = self.button_width("settings.spotlightAi.open", 150.0, 18.0)?;
+        self.button(
+            [282.0, y - 9.0, width.min(523.2), 34.0],
+            "settings.spotlightAi.open",
+            Action::Page(Section::Ai),
+            false,
         )?;
-        self.field(Entry::AiModel, y + 123.0)?;
-        self.text(
-            "settings.spotlightAi.key",
-            282.0,
-            y + 204.0,
-            523.2,
-            14.0,
-            TEXT,
-        )?;
-        self.field(Entry::AiKey, y + 225.0)?;
         self.slider(
             Slider::AiSpeed,
             "settings.spotlightAi.speed",
             282.0,
-            y + 309.0,
+            y + 59.0,
         )?;
         if !enabled {
             self.hits.truncate(first);
@@ -2579,7 +2556,7 @@ impl Ui<'_> {
     fn combo(&mut self, bounds: crate::canvas::Rect, kind: Choice) -> Result<()> {
         let disabled = match kind {
             Choice::Battery => !self.editor.data.show_battery_indicator,
-            Choice::Provider | Choice::Opening => !self.editor.data.enable_spotlight,
+            Choice::Opening => !self.editor.data.enable_spotlight,
             Choice::Model
             | Choice::CustomPrompt
             | Choice::Source

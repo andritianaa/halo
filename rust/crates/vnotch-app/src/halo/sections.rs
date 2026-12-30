@@ -37,7 +37,7 @@ use std::{
 use zeroize::Zeroizing;
 
 /// Cells of `icons.png`, in the order of `icons.txt`.
-mod icon {
+pub mod icon {
     pub const PLAY: u32 = 16;
     pub const PAUSE: u32 = 17;
     pub const RESET: u32 = 18;
@@ -89,6 +89,7 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, core: &mut Core) -> Out {
         Section::Accent => accent(ui, core),
         Section::Spotlight => spotlight(ui, core),
         Section::Shortcuts => shortcuts(ui, core),
+        Section::Ai => super::ai::page(ui, state, core),
     }
 }
 
@@ -108,7 +109,7 @@ fn start(process: &mut Process) {
     }
 }
 
-fn local_time(seconds: i64, format: &str) -> String {
+pub fn local_time(seconds: i64, format: &str) -> String {
     chrono::DateTime::from_timestamp(seconds, 0)
         .map(|time| {
             time.with_timezone(&chrono::Local)

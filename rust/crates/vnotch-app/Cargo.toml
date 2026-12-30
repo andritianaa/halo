@@ -16,6 +16,7 @@ default = []
 frame-compare = []
 
 [dependencies]
+halo-ai.workspace = true
 chrono.workspace = true
 crossbeam-channel.workspace = true
 halo-capture.workspace = true
@@ -37,6 +38,9 @@ windows = { workspace = true, features = ["Win32_Graphics_DirectWrite", "Devices
 windows-core.workspace = true
 windows-sys = { workspace = true, features = ["Win32_Networking_WinSock", "Win32_System_Time", "Win32_UI_Controls_Dialogs"] }
 zeroize.workspace = true
+
+[dev-dependencies]
+halo-ai = { workspace = true, features = ["mock"] }
 
 [lints]
 workspace = true

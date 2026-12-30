@@ -264,42 +264,13 @@ mod tests {
     }
 
     #[test]
-    fn provider_change_drops_the_previous_models_undo_stack() {
-        let mut editor = Editor::new(&NotchSettings::default(), Section::Spotlight);
-        editor.edit(Action::Select(Choice::Provider, 0), 0.0);
-        editor.edit(Action::Focus(Entry::AiModel), 0.0);
-        editor.insert_text("first");
-        editor.insert_text(" model");
-        assert!(editor.can_undo());
-        editor.edit(Action::Select(Choice::Provider, 1), 0.0);
-        editor.edit(Action::Focus(Entry::AiModel), 0.0);
-        assert!(!editor.can_undo());
-        assert_eq!(editor.undo_text(), (false, false));
-        assert_eq!(editor.data.spotlight_open_ai_model, "first model");
-    }
-
-    #[test]
-    fn spotlight_switches_providers_without_mixing_credentials() {
+    fn cancel_restores_how_the_search_opens() {
         let mut editor = Editor::new(&NotchSettings::default(), Section::Spotlight);
         editor.edit(Action::Select(Choice::Opening, 1), 0.0);
         editor.edit(Action::Slider(Slider::AiSpeed), 1.0);
         assert!(editor.data.spotlight_default_ai);
         assert_eq!(editor.data.spotlight_ai_words_per_second, 30);
-        for i in 0..4 {
-            editor.edit(Action::Select(Choice::Provider, i), 0.0);
-            editor.edit(Action::Focus(Entry::AiModel), 0.0);
-            editor.insert_text(&format!("model-{i}"));
-            editor.edit(Action::Focus(Entry::AiKey), 0.0);
-            editor.insert_text(&format!("example-{i}"));
-        }
-        for i in (0..4).rev() {
-            editor.edit(Action::Select(Choice::Provider, i), 0.0);
-            assert_eq!(editor.entry_text(Entry::AiModel), format!("model-{i}"));
-            assert_eq!(editor.entry_text(Entry::AiKey), format!("example-{i}"));
-        }
-        let old = editor.cancel();
-        assert!(!old.spotlight_default_ai);
-        assert!(old.spotlight_claude_model.is_empty());
+        assert!(!editor.cancel().spotlight_default_ai);
     }
 
     #[test]
@@ -397,7 +368,6 @@ mod tests {
         assert!(editor.masked(Entry::Youtube));
         editor.edit(Action::RevealYoutube, 0.0);
         assert!(!editor.masked(Entry::Youtube));
-        assert!(editor.masked(Entry::AiKey));
         assert_eq!(editor.entry_text(Entry::Youtube), "sample");
         editor.edit(Action::RevealYoutube, 0.0);
         assert!(editor.masked(Entry::Youtube));
@@ -1533,11 +1503,12 @@ pub enum Section {
     Accent,
     MouseSpotlight,
     Shortcuts,
+    Ai,
 }
 
 /// Every page with the name shown in the menu. The notch's names are in `Locales`, those of
 /// Halo's pages in `halo-core`; `Section::title` reads the right one.
-pub const SECTIONS: [(Section, &str); 28] = [
+pub const SECTIONS: [(Section, &str); 29] = [
     (Section::Appearance, "settings.nav.appearance"),
     (Section::ControlCenter, "settings.nav.controlCenter"),
     (Section::Skins, "settings.nav.skins"),
@@ -1566,6 +1537,7 @@ pub const SECTIONS: [(Section, &str); 28] = [
     (Section::Accent, "module.accent"),
     (Section::MouseSpotlight, "module.spotlight"),
     (Section::Shortcuts, "keys.title"),
+    (Section::Ai, "module.ai"),
 ];
 /// The pages that the notch draws itself.
 pub const NATIVE: usize = SECTIONS.len() - crate::halo::tools::SECTIONS.len();
@@ -1604,6 +1576,7 @@ pub const GROUPS: [(&str, u32, &[Section]); 8] = [
         21,
         &[
             Section::Spotlight,
+            Section::Ai,
             Section::Clipboard,
             Section::Accent,
             Section::Translation,
@@ -1674,6 +1647,7 @@ impl Section {
             Tool::Accent => 16,
             Tool::Spotlight => 7,
             Tool::Shortcuts => 26,
+            Tool::Ai => 27,
         })
     }
 
@@ -1813,7 +1787,6 @@ pub enum Choice {
     Skin,
     GlassPreset,
     Opening,
-    Provider,
     Source,
     Target,
     Model,
@@ -1821,7 +1794,6 @@ pub enum Choice {
     Currency,
 }
 
-const PROVIDERS: [&str; 4] = ["OpenAI", "Gemini", "Claude", "DeepSeek"];
 const IDLE: [&str; 4] = ["none", "time", "weather", "both"];
 pub(crate) const EXPANDED: [&str; 8] = [
     "calendar",
@@ -1953,15 +1925,6 @@ impl Choice {
                     .into(),
                 Some(usize::from(data.spotlight_default_ai)),
             ),
-            Self::Provider => (
-                PROVIDERS.map(str::to_owned).into(),
-                Some(
-                    PROVIDERS
-                        .iter()
-                        .position(|&s| s == data.spotlight_ai_provider)
-                        .unwrap_or_default(),
-                ),
-            ),
             Self::Source | Self::Target => {
                 let source = self == Self::Source;
                 let current = if source {
@@ -2083,11 +2046,6 @@ impl Choice {
             Self::Opening => {
                 if index < 2 {
                     data.spotlight_default_ai = index == 1;
-                }
-            }
-            Self::Provider => {
-                if let Some(&name) = PROVIDERS.get(index) {
-                    name.clone_into(&mut data.spotlight_ai_provider);
                 }
             }
             Self::Source => {
@@ -2273,8 +2231,6 @@ pub enum Entry {
     UsageColor(usize),
     City,
     Youtube,
-    AiKey,
-    AiModel,
     ExcludedApps,
 }
 
@@ -2958,7 +2914,7 @@ impl TextCursor {
         input: &str,
         (range, field): (std::ops::Range<usize>, Option<Entry>),
     ) {
-        let secret = matches!(field, Some(Entry::AiKey | Entry::Youtube));
+        let secret = matches!(field, Some(Entry::Youtube));
         let limit: usize = match field {
             Some(Entry::Number(_)) => 16,
             Some(Entry::UsageColor(_) | Entry::NotchColor(_)) => 32,
@@ -3898,7 +3854,7 @@ impl Editor {
     }
 
     pub fn masked(&self, field: Entry) -> bool {
-        field == Entry::AiKey || field == Entry::Youtube && !self.youtube_visible
+        field == Entry::Youtube && !self.youtube_visible
     }
 
     pub fn youtube_status(&self) -> Option<&'static str> {
@@ -3912,20 +3868,8 @@ impl Editor {
         }
     }
 
-    fn ai_credentials(&self) -> (Option<&str>, &str) {
-        let d = &self.data;
-        let (key, model) = match d.spotlight_ai_provider.as_str() {
-            "Claude" => (&d.spotlight_claude_api_key, &d.spotlight_claude_model),
-            "Gemini" => (&d.spotlight_gemini_api_key, &d.spotlight_gemini_model),
-            "DeepSeek" => (&d.spotlight_deep_seek_api_key, &d.spotlight_deep_seek_model),
-            _ => (&d.spotlight_open_ai_api_key, &d.spotlight_open_ai_model),
-        };
-        (key.as_deref(), model)
-    }
-
     pub fn entry_text(&self, entry: Entry) -> &str {
         let d = &self.data;
-        let (key, model) = self.ai_credentials();
         match entry {
             Entry::NotchColor(border) => self.input.notch_drafts[usize::from(border)]
                 .as_deref()
@@ -3951,36 +3895,7 @@ impl Editor {
             }
             Entry::City => &d.manual_city,
             Entry::Youtube => d.you_tube_api_key.as_deref().unwrap_or_default(),
-            Entry::AiModel => model,
-            Entry::AiKey => key.unwrap_or_default(),
             Entry::ExcludedApps => &d.translation_excluded_apps,
-        }
-    }
-
-    fn ai_field(&mut self, field: Entry) -> &mut String {
-        let d = &mut self.data;
-        let (key, model) = match d.spotlight_ai_provider.as_str() {
-            "Claude" => (
-                &mut d.spotlight_claude_api_key,
-                &mut d.spotlight_claude_model,
-            ),
-            "Gemini" => (
-                &mut d.spotlight_gemini_api_key,
-                &mut d.spotlight_gemini_model,
-            ),
-            "DeepSeek" => (
-                &mut d.spotlight_deep_seek_api_key,
-                &mut d.spotlight_deep_seek_model,
-            ),
-            _ => (
-                &mut d.spotlight_open_ai_api_key,
-                &mut d.spotlight_open_ai_model,
-            ),
-        };
-        if field == Entry::AiKey {
-            key.get_or_insert_with(String::new)
-        } else {
-            model
         }
     }
 
@@ -4162,10 +4077,6 @@ impl Editor {
                 false
             }
             Entry::NotchColor(border) => self.restore_notch_color(border, text),
-            Entry::AiKey | Entry::AiModel if self.data.enable_spotlight => {
-                *self.ai_field(field) = text;
-                self.session.preview(&self.data)
-            }
             Entry::ExcludedApps if self.data.enable_live_translation => {
                 self.data.translation_excluded_apps = text;
                 self.session.preview(&self.data)
@@ -4337,7 +4248,6 @@ impl Editor {
     fn edit_value(&mut self, field: Entry, text: &str) -> bool {
         let mut cursor = self.input.entry_cursor;
         let buffer = match field {
-            Entry::AiKey | Entry::AiModel if self.data.enable_spotlight => self.ai_field(field),
             Entry::ExcludedApps if self.data.enable_live_translation => {
                 &mut self.data.translation_excluded_apps
             }
@@ -4510,9 +4420,6 @@ impl Editor {
                 };
             }
             Action::Select(kind, index) => {
-                if kind == Choice::Provider {
-                    self.input.text_undo.clear();
-                }
                 kind.apply(index, data, (&self.devices, &mut self.model));
             }
             Action::Page(section) => {

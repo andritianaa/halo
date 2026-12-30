@@ -1290,6 +1290,12 @@ fn history_label(item: &ChatSummary, loc: &LocaleService) -> Result<String> {
 }
 
 fn config<'a>(s: &'a NotchSettings, provider: &str) -> (&'a str, &'a str) {
+    if let Some(setup) = &s.ai {
+        return AiProvider::parse(provider).map_or(("", ""), |provider| {
+            let account = setup.account(provider);
+            (account.key.trim(), account.model.trim())
+        });
+    }
     let (key, model) = match provider {
         "OpenAI" => (&s.spotlight_open_ai_api_key, &s.spotlight_open_ai_model),
         "Claude" => (&s.spotlight_claude_api_key, &s.spotlight_claude_model),
@@ -1299,12 +1305,32 @@ fn config<'a>(s: &'a NotchSettings, provider: &str) -> (&'a str, &'a str) {
     };
     (key.as_deref().unwrap_or_default().trim(), model.trim())
 }
+/// The address of a program on the user's own PC or network.
+fn address<'a>(s: &'a NotchSettings, provider: &str) -> &'a str {
+    let setup = s.ai.as_deref().zip(AiProvider::parse(provider));
+    setup.map_or("", |(setup, provider)| {
+        setup.account(provider).address.trim()
+    })
+}
+/// It has what it needs to answer. Some programs on the user's own PC need no key.
+fn configured(s: &NotchSettings, provider: &str) -> bool {
+    match (&s.ai, AiProvider::parse(provider)) {
+        (Some(setup), Some(provider)) => setup.ready(provider),
+        _ => {
+            let (key, model) = config(s, provider);
+            !key.is_empty() && !model.is_empty()
+        }
+    }
+}
 fn online(s: &NotchSettings) -> bool {
-    !s.enable_local_only_mode && s.allow_online_ai
+    crate::ai_setup::allowed(s)
 }
 
+/// As many as the window has room for.
+const MENU_ROWS: usize = 7;
+
 pub struct ProviderMenu {
-    pub choices: [(AiProvider, Option<String>); 4],
+    pub choices: Vec<(AiProvider, Option<String>)>,
     pub focus: Option<AiProvider>,
     pub pressed: Option<AiProvider>,
     pub(super) motion: MenuSurfaceMotionState,
@@ -1331,11 +1357,25 @@ fn resting_menu_motion() -> MenuSurfaceMotionState {
 impl ProviderMenu {
     pub fn new(settings: &NotchSettings, current: Option<AiProvider>) -> Self {
         use AiProvider::{Claude, DeepSeek, Gemini, OpenAi};
-        let choices = [OpenAi, Gemini, Claude, DeepSeek].map(|provider| {
-            let (key, model) = config(settings, provider.as_str());
-            let configured = !key.is_empty() && !model.is_empty();
-            (provider, configured.then(|| model.to_owned()))
-        });
+        let mut offered = vec![OpenAi, Gemini, Claude, DeepSeek];
+        if let Some(setup) = &settings.ai {
+            // Only those the user has set up, the one in use first.
+            offered = halo_ai::PROVIDERS.into_iter().collect();
+            offered.retain(|provider| setup.ready(*provider));
+            offered.sort_by_key(|provider| *provider != setup.active);
+            offered.truncate(MENU_ROWS);
+            if offered.is_empty() {
+                offered.push(setup.active);
+            }
+        }
+        let choices: Vec<_> = offered
+            .into_iter()
+            .map(|provider| {
+                let name = provider.as_str();
+                let model = config(settings, name).1.to_owned();
+                (provider, configured(settings, name).then_some(model))
+            })
+            .collect();
         let focus = choices
             .iter()
             .filter(|(_, model)| model.is_some())
@@ -1928,7 +1968,8 @@ impl Chat {
             self.release_private_history()?;
             return Ok(true);
         }
-        let account_changed = config(previous, &self.provider) != config(s, &self.provider);
+        let account_changed = config(previous, &self.provider) != config(s, &self.provider)
+            || address(previous, &self.provider) != address(s, &self.provider);
         if !online(s) || !s.enable_spotlight || account_changed {
             self.cancel_balance();
             self.cancel()?;
@@ -2211,8 +2252,7 @@ impl Chat {
         provider: AiProvider,
     ) -> Result<bool> {
         let name = provider.as_str();
-        let (key, model) = config(settings, name);
-        if name == self.provider || key.is_empty() || model.is_empty() {
+        if name == self.provider || !configured(settings, name) {
             return Ok(false);
         }
         self.reset()?;
@@ -2622,13 +2662,18 @@ impl Chat {
         self.status = "spotlight.ai.waiting".into();
     }
 
-    fn request(&self, key: &str, prompt: &SpotlightAiMessage) -> zeroize::Zeroizing<String> {
+    fn request(
+        &self,
+        (key, address): (&str, &str),
+        prompt: &SpotlightAiMessage,
+    ) -> zeroize::Zeroizing<String> {
         let mut context = prune_chat_request_context(&self.messages);
         context.push(prompt.clone());
         zeroize::Zeroizing::new(
             serde_json::json!({
             "provider": self.provider,
             "apiKey": key,
+            "address": address,
             "model": self.model,
             "messages": prune_chat_request_context(&context),
             "idleTimeoutMs":60000
@@ -2671,14 +2716,14 @@ impl Chat {
         }
         let (key, _) = config(s, &self.provider);
         let model = self.request_model(s);
-        if key.is_empty() || model.is_empty() {
+        if model.is_empty() || !configured(s, &self.provider) {
             return Ok(self.reject_send("spotlight.ai.configure", true));
         }
         if self.messages.is_empty() {
             self.model = model.into();
         }
         let prompt = SpotlightAiMessage::new("user", text.trim());
-        let json = self.request(key, &prompt);
+        let json = self.request((key, address(s, &self.provider)), &prompt);
         let id = match self.client()?.start_stream(&json) {
             Ok(id) => id,
             Err(vnotch_core::VnCoreError::Unauthorized(_)) => {

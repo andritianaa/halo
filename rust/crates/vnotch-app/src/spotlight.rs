@@ -182,6 +182,7 @@ pub struct Spotlight {
 }
 impl Spotlight {
     fn initial(host: Host, profile: PathBuf, settings: &NotchSettings, reduced: bool) -> Self {
+        let settings = &crate::ai_setup::with_current(settings);
         let ai = ai::Chat::new(host.hwnd as isize, WAKE, profile.clone(), settings);
         let mut s = Self {
             editor: None,
@@ -381,6 +382,7 @@ impl Spotlight {
         reduced: bool,
         committed: bool,
     ) -> Result<()> {
+        let settings = &crate::ai_setup::with_current(settings);
         if committed {
             self.close_providers();
             if self.ai.configure(&self.committed_settings, settings)? {

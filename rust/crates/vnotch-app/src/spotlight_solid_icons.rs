@@ -737,7 +737,7 @@ impl MorphIcon {
             Some(AiProvider::Gemini) => Self::Gemini,
             Some(AiProvider::Claude) => Self::Claude,
             Some(AiProvider::DeepSeek) => Self::DeepSeek,
-            None => Self::Neutral,
+            _ => Self::Neutral,
         }
     }
 

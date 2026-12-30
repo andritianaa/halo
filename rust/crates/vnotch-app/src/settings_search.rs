@@ -671,7 +671,11 @@ impl Index {
             let mut section_text = format!("{section:?}");
             append_translations(&mut section_text, locale, key);
             append_halo_names(&mut section_text, section);
-            append_translations(&mut section_text, locale, crate::settings_editor::GROUPS[section.group()].0);
+            append_translations(
+                &mut section_text,
+                locale,
+                crate::settings_editor::GROUPS[section.group()].0,
+            );
             let section_text = normalize(&section_text, None);
             builder.add_section((section, &section_text), (editor, locale));
         }
@@ -1063,9 +1067,7 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
         ]),
         Section::Spotlight => items.extend([
             ("settings.spotlight.defaultMode", Select(Choice::Opening)),
-            ("settings.spotlightAi.provider", Select(Choice::Provider)),
-            ("settings.spotlightAi.model", Input(Entry::AiModel)),
-            ("settings.spotlightAi.key", Input(Entry::AiKey)),
+            ("settings.spotlightAi.open", Command(Action::Page(Section::Ai))),
             ("settings.spotlightAi.speed", Range(Slider::AiSpeed)),
         ]),
         Section::Translation => items.extend([
@@ -1240,7 +1242,10 @@ impl Ui<'_> {
             };
             let lines = if matches!(item.control, Control::Command(Action::Page(_))) {
                 // Says where the page is in the menu.
-                vec![self.locale.get(crate::settings_editor::GROUPS[item.section.group()].0)]
+                vec![
+                    self.locale
+                        .get(crate::settings_editor::GROUPS[item.section.group()].0),
+                ]
             } else if text == *key {
                 Vec::new()
             } else {

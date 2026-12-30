@@ -3,6 +3,7 @@
     clippy::pedantic,
     reason = "Bridges Halo's own crates, which follow their own lint profile"
 )]
+pub mod ai;
 pub mod dock;
 pub mod keys;
 mod layer;

@@ -484,8 +484,8 @@ impl Model {
     }
     pub fn height(&self, now: f64) -> f64 {
         let content = if self.ai {
-            let minimum = if self.provider_menu.is_some() {
-                244.
+            let minimum = if let Some(menu) = &self.provider_menu {
+                68. + 44. * layout_count(menu.choices.len())
             } else {
                 200.
             };

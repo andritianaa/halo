@@ -41,6 +41,7 @@
     )
 )]
 
+mod ai_setup;
 mod artwork;
 mod battery;
 mod battery_view;
@@ -418,7 +419,7 @@ fn run_desktop(args: &[std::ffi::OsString]) -> Result<()> {
     let guard = instance(&name, restart);
     if !matches!(guard, Ok(Some(_))) {
         if !probe && !args.iter().any(|arg| sign_in_arg(arg)) {
-            window::show_running();
+            window::show_running(args.iter().any(|arg| arg == ai_setup::PAGE_ARG));
         }
         return guard.map(drop);
     }
@@ -481,10 +482,9 @@ fn main() -> Result<()> {
         std::process::exit(code);
     }
     #[cfg(feature = "frame-compare")]
-    if !args
-        .iter()
-        .all(|arg| arg == "--island" || arg == "--no-widget" || arg == "--restart")
-    {
+    if !args.iter().all(|arg| {
+        arg == "--island" || arg == "--no-widget" || arg == "--restart" || arg == ai_setup::PAGE_ARG
+    }) {
         let [mode, directory] = args.as_slice() else {
             return Err(USAGE.into());
         };

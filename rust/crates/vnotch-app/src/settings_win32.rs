@@ -1173,10 +1173,10 @@ mod tests {
     #[test]
     fn unfocusing_a_shortcut_still_allows_the_same_press_to_move_the_dialog() {
         use crate::settings_editor::Entry;
-        let mut entry = Some(Entry::AiModel);
+        let mut entry = Some(Entry::ExcludedApps);
         assert!(background_press(&mut entry, 23.0).drag);
         assert!(entry.is_none());
-        entry = Some(Entry::AiModel);
+        entry = Some(Entry::ExcludedApps);
         let effect = background_press(&mut entry, 125.0);
         assert!(effect.drag && effect.repaint);
         assert!(entry.is_none());
@@ -7160,6 +7160,9 @@ impl Preview {
         }
         self.configure_updates(now, committed)?;
         let spotlight_data = effective_spotlight_settings(&data, &baseline, committed);
+        if committed && !self.probe {
+            crate::ai_setup::follow(&data);
+        }
         self.configure_spotlight(&spotlight_data);
         self.configure_translation(&data);
         self.sync_live_usage(&baseline, committed, close_after)?;
