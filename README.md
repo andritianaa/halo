@@ -49,7 +49,7 @@ There is no account, no advertising and no usage statistics. If it crashes, Halo
 | `Shift` twice | Translate the selected text |
 | `Ctrl+Alt+Shift+I` | Hide the notch from screenshots and screen sharing |
 
-Every other page and tool has one too, with `Ctrl+Alt+Shift` and a letter or a digit: see [the full list](https://halo.araylab.com/en/docs/raccourcis). To change one, click it and press other keys.
+Every other page and tool has one too, with `Ctrl+Alt+Shift` and a letter or a digit: see [the full list](https://halo.araylab.com/en/docs/shortcuts). To change one, click it and press other keys.
 
 ## Install
 
