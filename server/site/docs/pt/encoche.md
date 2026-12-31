@@ -35,7 +35,9 @@ Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vaz
 
 ## Escolher os ícones do topo
 
-A barra do notch mostra quantos ícones você quiser: ela fica mais larga. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem. Passe o mouse sobre um ícone para ler o nome e o atalho de teclado dele. A lista em Aparência também mostra esses atalhos.
+A barra do notch mostra quantos ícones você quiser: ela fica mais larga. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem. Passe o mouse sobre um ícone para ler o nome e o atalho de teclado dele. A lista em Aparência também mostra esses atalhos: clique em um deles e pressione outras teclas para mudá-lo.
+
+![A lista de ícones, com o atalho de cada um](/static/img/app-n-icons.webp)
 
 A música fica sempre.
 

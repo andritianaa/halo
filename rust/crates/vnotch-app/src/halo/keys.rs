@@ -10,7 +10,10 @@ use halo_platform::hooks::{self, HookThread};
 use parking_lot::Mutex;
 use std::{
     ptr::null_mut,
-    sync::mpsc::{Receiver, channel},
+    sync::{
+        LazyLock,
+        mpsc::{Receiver, channel},
+    },
     time::{Duration, Instant},
 };
 use vnotch_core::platform::{NotchView, is_os_reserved_hotkey, parse_hotkey_modifiers_utf8};
@@ -38,6 +41,12 @@ pub enum Notch {
     Clipboard,
     Invisible,
     Playlists,
+    Media,
+    Timer,
+    Mixer,
+    Camera,
+    AiUsage,
+    Halo,
 }
 
 impl Notch {
@@ -48,9 +57,30 @@ impl Notch {
             Self::Clipboard,
             Self::Invisible,
             Self::Playlists,
+            Self::Media,
+            Self::Timer,
+            Self::Mixer,
+            Self::Camera,
+            Self::AiUsage,
+            Self::Halo,
         ]
         .into_iter()
         .find(|&item| item as usize == value)
+    }
+
+    /// The page of the notch it opens.
+    pub fn page(self) -> Option<NotchView> {
+        Some(match self {
+            Self::Clipboard => NotchView::Secondary,
+            Self::Playlists => NotchView::Playlists,
+            Self::Media => NotchView::Media,
+            Self::Timer => NotchView::Timer,
+            Self::Mixer => NotchView::AudioMixer,
+            Self::Camera => NotchView::Camera,
+            Self::AiUsage => NotchView::AiUsage,
+            Self::Halo => NotchView::Halo,
+            Self::Changed | Self::Search | Self::Invisible => return None,
+        })
     }
 }
 
@@ -84,12 +114,19 @@ const fn tool(place: usize, default: &'static str) -> Key {
 }
 
 /// How many of `KEYS`, from the first, belong to the notch and the search.
-pub const NOTCH_KEYS: usize = 4;
+pub const NOTCH_KEYS: usize = 11;
 pub const SEARCH: usize = 0;
 pub const CLIPBOARD: usize = 1;
 const INVISIBLE: usize = 2;
 
-pub const KEYS: [Key; 23] = [
+/// The page `Notch` opens, by a digit: the letters are for the tools.
+const fn page(id: &'static str, name: &'static str, what: Notch, default: &'static str) -> Key {
+    key(id, name, Run::Notch(what), default)
+}
+
+/// Everything has a shortcut at first. Those with Shift and a letter or a digit were added in
+/// 1.0.4: other apps seldom use them, and `FIRST` moves those the user's keyboard types with.
+pub const KEYS: [Key; 30] = [
     key(
         "Search",
         "keys.search",
@@ -114,31 +151,80 @@ pub const KEYS: [Key; 23] = [
         Run::Halo(Command::Tools(None)),
         "Ctrl+Alt+H",
     ),
-    tool(0, ""),
-    tool(1, "Ctrl+Alt+S"),
-    tool(2, ""),
-    tool(3, "Ctrl+Alt+R"),
-    tool(4, ""),
-    tool(5, ""),
-    tool(6, "Ctrl+Alt+C"),
-    tool(7, ""),
-    key("Focus", "keys.focus", Run::Halo(Command::ToggleFocus), ""),
-    tool(8, ""),
-    tool(9, ""),
-    tool(10, ""),
-    tool(11, ""),
-    tool(12, ""),
-    tool(13, ""),
-    tool(14, ""),
-    tool(15, ""),
-    tool(16, ""),
-    key(
+    page("Media", "keys.media", Notch::Media, "Ctrl+Alt+Shift+D1"),
+    page("Timer", "keys.timer", Notch::Timer, "Ctrl+Alt+Shift+D2"),
+    page(
+        "AudioMixer",
+        "keys.mixer",
+        Notch::Mixer,
+        "Ctrl+Alt+Shift+D3",
+    ),
+    page("Camera", "keys.camera", Notch::Camera, "Ctrl+Alt+Shift+D4"),
+    page(
+        "AiUsage",
+        "keys.ai_usage",
+        Notch::AiUsage,
+        "Ctrl+Alt+Shift+D5",
+    ),
+    page("HaloPage", "keys.halo", Notch::Halo, "Ctrl+Alt+Shift+D6"),
+    page(
         "Playlists",
         "keys.playlists",
-        Run::Notch(Notch::Playlists),
-        "",
+        Notch::Playlists,
+        "Ctrl+Alt+Shift+D7",
+    ),
+    tool(0, "Ctrl+Alt+Shift+N"),
+    tool(1, "Ctrl+Alt+S"),
+    tool(2, "Ctrl+Alt+Shift+S"),
+    tool(3, "Ctrl+Alt+R"),
+    tool(4, "Ctrl+Alt+Shift+R"),
+    tool(5, "Ctrl+Alt+Shift+A"),
+    tool(6, "Ctrl+Alt+C"),
+    tool(7, "Ctrl+Alt+Shift+M"),
+    key(
+        "Focus",
+        "keys.focus",
+        Run::Halo(Command::ToggleFocus),
+        "Ctrl+Alt+Shift+F",
+    ),
+    tool(8, "Ctrl+Alt+Shift+B"),
+    tool(9, "Ctrl+Alt+Shift+P"),
+    tool(10, "Ctrl+Alt+Shift+G"),
+    tool(11, "Ctrl+Alt+Shift+T"),
+    tool(12, "Ctrl+Alt+Shift+D"),
+    tool(13, "Ctrl+Alt+Shift+L"),
+    tool(14, "Ctrl+Alt+Shift+U"),
+    tool(15, "Ctrl+Alt+Shift+W"),
+    tool(16, "Ctrl+Alt+Shift+E"),
+    key(
+        "Mop",
+        "keys.mop",
+        Run::Halo(Command::Mop),
+        "Ctrl+Alt+Shift+K",
     ),
 ];
+
+/// The first shortcuts on this keyboard. AltGr is Ctrl+Alt to Windows: where AltGr+Shift types a
+/// character with the key of a shortcut nobody chose, Win is added so that typing still works.
+static FIRST: LazyLock<[Option<Chord>; KEYS.len()]> = LazyLock::new(|| {
+    KEYS.map(|key| {
+        let chord = Chord::parse(key.default)?;
+        let added = chord.modifiers == MOD_CONTROL | MOD_ALT | MOD_SHIFT && key.id != "Invisible";
+        Some(if added {
+            spare(chord, typed(chord))
+        } else {
+            chord
+        })
+    })
+});
+
+fn spare(chord: Chord, typed: Option<char>) -> Chord {
+    let win = if typed.is_some() { MOD_WIN } else { 0 };
+    Chord {
+        modifiers: chord.modifiers | win,
+        ..chord
+    }
+}
 
 /// A key and what is held with it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -459,6 +545,29 @@ pub struct Keys {
     pub taken: Vec<usize>,
     pub recording: Option<Recording>,
     pub answer: Option<(usize, Answer)>,
+    /// The Settings window, while the choice is made in its list of icons.
+    row: Option<isize>,
+}
+
+/// What the user does with a shortcut in the list of icons of Settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowInput {
+    /// Listens to the keys for what an icon opens; the window is that of Settings.
+    Record(Run, isize),
+    /// The keys go to this shortcut and leave the other one.
+    Take,
+    Leave,
+}
+
+/// How far the choice of a shortcut is, in the list of icons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asking {
+    pub run: Run,
+    /// On the button, instead of the shortcut.
+    pub label: Option<String>,
+    pub note: Option<String>,
+    /// The button takes the keys from the other shortcut.
+    pub take: bool,
 }
 
 /// Stands for the space bar in `Status`: the notch speaks more languages than Halo's pages.
@@ -473,6 +582,9 @@ pub struct Status {
     pub invisible: Option<String>,
     /// What each registered shortcut opens, and its keys.
     pub active: Vec<(Run, String)>,
+    /// Everything that can have a shortcut, with the keys chosen, even when they do not work.
+    pub chosen: Vec<(Run, Option<String>)>,
+    pub asking: Option<Asking>,
 }
 
 static STATUS: Mutex<Status> = Mutex::new(Status {
@@ -480,6 +592,8 @@ static STATUS: Mutex<Status> = Mutex::new(Status {
     search_taken: false,
     invisible: None,
     active: Vec::new(),
+    chosen: Vec::new(),
+    asking: None,
 });
 
 /// `text`, one of the shortcuts of `Status`, in the language of the notch.
@@ -487,14 +601,20 @@ pub fn localized(text: &str, locale: &vnotch_core::i18n::LocaleService) -> Strin
     text.replace(SPACE, &locale.get("settings.spaceKey"))
 }
 
+/// What the shortcut of an icon of the notch runs.
+pub fn run_of(tab: Tab) -> Option<Run> {
+    match tab {
+        Tab::Page(page) => KEYS
+            .iter()
+            .map(|key| key.run)
+            .find(|run| matches!(run, Run::Notch(what) if what.page() == Some(page))),
+        Tab::Tool(tool) => Some(Run::Halo(TOOLS.get(tool)?.command)),
+    }
+}
+
 /// The keys that open an icon of the notch, if it has some that work.
 pub fn of_tab(tab: Tab, status: &Status) -> Option<&str> {
-    let run = match tab {
-        Tab::Page(NotchView::Secondary) => Run::Notch(Notch::Clipboard),
-        Tab::Page(NotchView::Playlists) => Run::Notch(Notch::Playlists),
-        Tab::Page(_) => return None,
-        Tab::Tool(tool) => Run::Halo(TOOLS.get(tool)?.command),
-    };
+    let run = run_of(tab)?;
     let found = status.active.iter().find(|(what, _)| *what == run)?;
     Some(&found.1)
 }
@@ -503,12 +623,24 @@ pub fn of_tab(tab: Tab, status: &Status) -> Option<&str> {
 #[cfg(test)]
 pub fn first() -> Status {
     let config = Config::default();
+    let chosen = chosen(&config);
     Status {
-        active: (0..KEYS.len())
-            .filter_map(|place| Some((KEYS[place].run, chord(&config, place)?.label(SPACE))))
+        active: chosen
+            .iter()
+            .filter_map(|(run, keys)| Some((*run, keys.clone()?)))
             .collect(),
+        chosen,
         ..Status::default()
     }
+}
+
+fn chosen(config: &Config) -> Vec<(Run, Option<String>)> {
+    (0..KEYS.len())
+        .map(|place| {
+            let keys = chord(config, place).map(|chord| chord.label(SPACE));
+            (KEYS[place].run, keys)
+        })
+        .collect()
 }
 
 pub fn status() -> Status {
@@ -521,13 +653,18 @@ pub fn search_needs_hook() -> bool {
 }
 
 pub fn chord(config: &Config, place: usize) -> Option<Chord> {
-    let key = KEYS[place];
-    let text = config
-        .hotkeys
-        .keys
-        .get(key.id)
-        .map_or(key.default, String::as_str);
-    Chord::parse(text).filter(|&chord| refusal(chord).is_none())
+    let keys = &config.hotkeys.keys;
+    let read = |text: &str| Chord::parse(text).filter(|&chord| refusal(chord).is_none());
+    match keys.get(KEYS[place].id) {
+        Some(text) => read(text),
+        // Keys the user gave to something else stay there.
+        None => FIRST[place].filter(|&first| {
+            !KEYS
+                .iter()
+                .filter_map(|key| keys.get(key.id))
+                .any(|text| read(text) == Some(first))
+        }),
+    }
 }
 
 /// The other shortcut of Halo with the same keys.
@@ -598,11 +735,22 @@ impl Keys {
                     Some((KEYS[place].run, chord.label(SPACE)))
                 })
                 .collect(),
+            chosen: chosen(config),
+            asking: STATUS.lock().asking.clone(),
         };
+        Self::publish(owner, next);
+    }
+
+    fn publish(owner: isize, next: Status) {
         let changed = std::mem::replace(&mut *STATUS.lock(), next.clone()) != next;
         if changed {
             Self::post(owner, Notch::Changed);
         }
+    }
+
+    /// Whether a shortcut is being chosen in the list of icons.
+    pub fn in_row(&self) -> bool {
+        self.row.is_some()
     }
 
     pub fn stop(&mut self) {
@@ -656,6 +804,102 @@ impl Keys {
     pub fn leave(&mut self) {
         self.recording = None;
         self.answer = None;
+        self.row = None;
+    }
+}
+
+/// A click on a shortcut in the list of icons, or beside it.
+pub fn row(core: &mut Core, input: RowInput) {
+    match input {
+        RowInput::Record(run, window) => {
+            let Some(place) = KEYS.iter().position(|key| key.run == run) else {
+                return;
+            };
+            // Another app may have closed and left its keys free.
+            core.keys.register(&core.config);
+            core.keys.record(place);
+            core.keys.row = Some(window);
+        }
+        RowInput::Take => {
+            let Some((place, Answer::Used(other, wanted))) = core.keys.answer else {
+                return;
+            };
+            take(core, (place, other), wanted);
+        }
+        RowInput::Leave => core.keys.leave(),
+    }
+    show_row(core);
+}
+
+/// Follows the keys pressed for a shortcut of the list. Another window ends the choice.
+pub fn follow_row(core: &mut Core, active: isize) {
+    let Some(window) = core.keys.row else {
+        return;
+    };
+    let changed = if window == active {
+        follow(core, true)
+    } else {
+        core.keys.leave();
+        true
+    };
+    if changed {
+        show_row(core);
+    }
+}
+
+fn show_row(core: &Core) {
+    let Some(owner) = core.keys.owner else {
+        return;
+    };
+    let next = Status {
+        asking: core.keys.row.and_then(|_| asking(core)),
+        ..status()
+    };
+    Keys::publish(owner, next);
+}
+
+fn asking(core: &Core) -> Option<Asking> {
+    let space = core.text("accent.space");
+    let keys = &core.keys;
+    if let Some(recording) = &keys.recording {
+        let note = keys.answer.map(|(_, answer)| explain(core, answer, &space));
+        return Some(Asking {
+            run: KEYS[recording.place].run,
+            label: Some(if recording.held == 0 {
+                core.text("keys.press")
+            } else {
+                held_label(recording.held) + "…"
+            }),
+            note,
+            take: false,
+        });
+    }
+    let (place, answer) = keys.answer?;
+    let take = matches!(answer, Answer::Used(..));
+    Some(Asking {
+        run: KEYS[place].run,
+        label: take.then(|| core.text("keys.take")),
+        note: Some(explain(core, answer, &space)),
+        take,
+    })
+}
+
+/// In the few words a row has room for.
+fn explain(core: &Core, answer: Answer, space: &str) -> String {
+    match answer {
+        Answer::Refused(refusal, wanted) => {
+            let text = match refusal {
+                Refusal::NoModifier => "keys.row.no_modifier",
+                Refusal::Taken => "keys.row.taken",
+                Refusal::Windows | Refusal::Unknown => refusal.text(),
+            };
+            core.format(text, &[("keys", &wanted.label(space))])
+        }
+        Answer::Used(other, wanted) => {
+            let name = core.text(KEYS[other].name);
+            let values = [("keys", &*wanted.label(space)), ("name", &*name)];
+            core.format("keys.used", &values)
+        }
     }
 }
 
@@ -760,7 +1004,9 @@ fn settle(core: &mut Core, place: usize, step: Step) {
         core.keys.answer = Some((place, Answer::Refused(refusal, wanted)));
         return;
     }
+    let row = core.keys.row;
     core.keys.leave();
+    core.keys.row = row;
     if let Some(other) = user(&core.config, place, wanted) {
         core.keys.answer = Some((place, Answer::Used(other, wanted)));
     } else if chord(&core.config, place) != Some(wanted) || core.keys.taken.contains(&place) {
@@ -838,7 +1084,7 @@ mod tests {
             keys(Tab::Page(NotchView::Secondary)),
             Some("Ctrl + Alt + V")
         );
-        // No shortcut, or one that Windows refused.
+        // One that Windows refused.
         assert_eq!(keys(Tab::Page(NotchView::Timer)), None);
         assert_eq!(keys(Tab::Tool(3)), None);
     }
@@ -851,16 +1097,79 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), KEYS.len());
         for (place, key) in KEYS.iter().enumerate() {
-            let Some(chord) = chord(&config, place) else {
-                assert!(key.default.is_empty(), "{}", key.id);
-                continue;
-            };
+            let chord = chord(&config, place).unwrap_or_else(|| panic!("{} has no keys", key.id));
             assert_eq!(user(&config, place, chord), None, "{}", key.id);
         }
         assert_eq!(chord(&config, CLIPBOARD), Some(read("Ctrl+Alt+V")));
         for tool in TOOLS {
             assert!(KEYS.iter().any(|key| key.id == tool.key), "{}", tool.key);
         }
+    }
+
+    #[test]
+    fn every_icon_of_the_notch_has_a_shortcut() {
+        let status = first();
+        for index in 0..crate::navigation::TABS {
+            let tab = Tab::at(index);
+            assert!(of_tab(tab, &status).is_some(), "{tab:?}");
+        }
+        for (value, page) in (0..11).filter_map(|value| {
+            let what = Notch::from_message(value)?;
+            Some((value, what.page()?))
+        }) {
+            let run = run_of(Tab::Page(page));
+            assert!(matches!(run, Some(Run::Notch(what)) if what as usize == value));
+        }
+    }
+
+    #[test]
+    fn first_keys_give_way_to_typing_and_to_the_users_choice() {
+        let first = read("Ctrl+Alt+Shift+S");
+        assert_eq!(spare(first, None), first);
+        assert_eq!(spare(first, Some('Ś')), read("Win+Ctrl+Alt+Shift+S"));
+
+        let mut config = Config::default();
+        let place = |id| KEYS.iter().position(|key| key.id == id).unwrap();
+        let (notes, vault) = (place("Notes"), place("Vault"));
+        let keys = chord(&config, notes).unwrap();
+        config
+            .hotkeys
+            .keys
+            .insert("Vault".into(), keys.stored().unwrap());
+        assert_eq!(chord(&config, vault), Some(keys));
+        assert_eq!(chord(&config, notes), None);
+        config.hotkeys.keys.insert("Vault".into(), String::new());
+        assert_eq!(chord(&config, vault), None);
+        assert_eq!(chord(&config, notes), Some(keys));
+    }
+
+    #[test]
+    fn a_shortcut_is_chosen_in_the_list_of_icons() {
+        let mut core = Core::open();
+        core.config.hotkeys.keys.clear();
+        let place = |id| KEYS.iter().position(|key| key.id == id).unwrap();
+        let (vault, shot) = (place("Vault"), place("Screenshot"));
+        let used = read("Ctrl+Alt+S");
+
+        row(&mut core, RowInput::Record(KEYS[vault].run, 7));
+        let shown = asking(&core).unwrap();
+        assert_eq!(shown.run, KEYS[vault].run);
+        assert_eq!(shown.label, Some(core.text("keys.press")));
+        settle(&mut core, vault, Step::Chord(used));
+        let shown = asking(&core).unwrap();
+        assert!(shown.take && shown.note.is_some());
+        row(&mut core, RowInput::Take);
+        assert_eq!(chord(&core.config, vault), Some(used));
+        assert_eq!(chord(&core.config, shot), None);
+        assert_eq!(asking(&core), None);
+
+        row(&mut core, RowInput::Record(KEYS[shot].run, 7));
+        follow_row(&mut core, 7);
+        assert!(core.keys.recording.is_some());
+        // Another window came in front.
+        follow_row(&mut core, 8);
+        assert!(core.keys.recording.is_none() && !core.keys.in_row());
+        core.close();
     }
 
     #[test]
@@ -909,7 +1218,8 @@ mod tests {
     fn keys_in_use_wait_for_the_users_answer() {
         let mut core = Core::open();
         core.config.hotkeys.keys.clear();
-        let (video, color) = (7, 10);
+        let place = |id| KEYS.iter().position(|key| key.id == id).unwrap();
+        let (video, color) = (place("Video"), place("Color"));
         let taken = read("Ctrl+Alt+C");
         settle(&mut core, video, Step::Chord(taken));
         assert_eq!(core.keys.answer, Some((video, Answer::Used(color, taken))));

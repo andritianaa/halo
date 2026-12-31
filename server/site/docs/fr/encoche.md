@@ -35,7 +35,9 @@ Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis
 
 ## Choisir les icônes du haut
 
-La barre de l’encoche montre autant d’icônes que vous voulez : elle s’élargit. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre. Passez la souris sur une icône pour lire son nom et son raccourci clavier. La liste d’Apparence montre aussi ces raccourcis.
+La barre de l’encoche montre autant d’icônes que vous voulez : elle s’élargit. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre. Passez la souris sur une icône pour lire son nom et son raccourci clavier. La liste d’Apparence montre aussi ces raccourcis : cliquez sur l’un d’eux et appuyez sur d’autres touches pour le changer.
+
+![La liste des icônes, avec le raccourci de chacune](/static/img/app-n-icons.webp)
 
 La musique reste toujours.
 

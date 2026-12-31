@@ -8081,10 +8081,7 @@ impl Preview {
 
     /// A shortcut that Halo's own thread received for the notch, or a change in them.
     fn shortcut(&mut self, value: usize, now: f64, ms: i64) -> Result<bool> {
-        use crate::halo::{
-            keys::{self, Notch},
-            tools::Section,
-        };
+        use crate::halo::keys::{self, Notch};
         match Notch::from_message(value) {
             Some(Notch::Changed) => {
                 if let Some(host) = &mut self.panels.spotlight {
@@ -8101,18 +8098,16 @@ impl Preview {
                 }
                 self.spotlight_events(now)
             }
-            Some(Notch::Clipboard) => {
-                self.page_shortcut((NotchView::Secondary, Section::Clipboard), (now, ms))
-            }
-            Some(Notch::Playlists) => {
-                self.page_shortcut((NotchView::Playlists, Section::Playlists), (now, ms))
-            }
             Some(Notch::Invisible) => {
                 if self.system_menu_open() {
                     self.dismiss_system_menu(now);
                 }
                 self.toggle_invisible(now)
             }
+            Some(what) => match what.page() {
+                Some(page) => self.page_shortcut(page, (now, ms)),
+                None => Ok(false),
+            },
             None => Ok(false),
         }
     }

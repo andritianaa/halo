@@ -14,6 +14,39 @@ lead: Ces raccourcis marchent partout dans Windows, même quand Halo est caché.
 | [[Ctrl+Alt+Shift+I]] | Rendre l’encoche invisible sur les captures |
 | [[Shift]] deux fois | Traduire le texte choisi |
 
+### Ouvrir une page de l’encoche
+
+| Raccourci | Effet |
+| [[Ctrl+Alt+Shift+1]] | Lecteur de musique |
+| [[Ctrl+Alt+Shift+2]] | Minuteur |
+| [[Ctrl+Alt+Shift+3]] | Volume des applications |
+| [[Ctrl+Alt+Shift+4]] | Caméra |
+| [[Ctrl+Alt+Shift+5]] | Usage de l’IA |
+| [[Ctrl+Alt+Shift+6]] | Page Halo |
+| [[Ctrl+Alt+Shift+7]] | Playlists |
+
+### Ouvrir un outil
+
+| Raccourci | Effet |
+| [[Ctrl+Alt+Shift+N]] | Halo notes |
+| [[Ctrl+Alt+Shift+S]] | Capturer tout l’écran |
+| [[Ctrl+Alt+Shift+R]] | Filmer tout l’écran |
+| [[Ctrl+Alt+Shift+A]] | Commencer ou arrêter un enregistrement audio |
+| [[Ctrl+Alt+Shift+M]] | Spotlight souris |
+| [[Ctrl+Alt+Shift+F]] | Lancer ou arrêter la concentration |
+| [[Ctrl+Alt+Shift+B]] | Historique du presse-papiers |
+| [[Ctrl+Alt+Shift+P]] | Productivité |
+| [[Ctrl+Alt+Shift+G]] | Ressources |
+| [[Ctrl+Alt+Shift+T]] | Activité |
+| [[Ctrl+Alt+Shift+D]] | Images |
+| [[Ctrl+Alt+Shift+L]] | Coffre-fort |
+| [[Ctrl+Alt+Shift+U]] | Réseau |
+| [[Ctrl+Alt+Shift+W]] | Mots de passe Wi-Fi |
+| [[Ctrl+Alt+Shift+E]] | Quick Accent |
+| [[Ctrl+Alt+Shift+K]] | Bloquer le clavier et la souris pour les nettoyer |
+
+Sur certains claviers, ces touches écrivent un caractère. Halo ajoute alors [[Win]] au raccourci : la liste d’Apparence montre toujours le bon.
+
 Vous avez oublié un raccourci ? Passez la souris sur son icône dans l’encoche, ou regardez la liste « Onglets de navigation » dans Encoche, puis Apparence.
 
 ## Dans l’encoche
@@ -27,7 +60,9 @@ Vous avez oublié un raccourci ? Passez la souris sur son icône dans l’encoch
 
 ## Changer un raccourci
 
-Dans les réglages, ouvrez Application, puis Raccourcis clavier. Cliquez sur un raccourci et appuyez sur les touches voulues : rien à écrire. Retour arrière l’enlève, Échap annule. Tous les outils de Halo peuvent avoir le leur, même ceux qui n’en ont pas au départ.
+Dans les réglages, ouvrez Application, puis Raccourcis clavier. Cliquez sur un raccourci et appuyez sur les touches voulues : rien à écrire. Retour arrière l’enlève, Échap annule. Tout a un raccourci au départ.
+
+Vous pouvez aussi le faire dans Encoche, puis Apparence : dans la liste « Onglets de navigation », cliquez sur le raccourci d’une ligne et appuyez sur les touches.
 
 Halo vérifie chaque choix et vous prévient quand :
 

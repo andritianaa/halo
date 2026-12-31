@@ -452,6 +452,23 @@ fn originals(folder: &Path) -> Result<()> {
     editor.scroll = 130.0;
     window.draw(&editor)?;
     window.image.save(folder.join("n-screens.png"))?;
+    // The list of icons, while a shortcut is chosen.
+    let mut editor =
+        crate::settings_editor::Editor::new(&settings, crate::settings_editor::Section::Appearance);
+    editor.notices.hotkeys = super::keys::first();
+    editor.notices.hotkeys.asking = super::keys::run_of(crate::navigation::Tab::Page(
+        vnotch_core::platform::NotchView::Timer,
+    ))
+    .map(|run| super::keys::Asking {
+        run,
+        label: Some(say("Appuyez sur les touches…", "Press the keys…").into()),
+        note: None,
+        take: false,
+    });
+    window.draw(&editor)?;
+    editor.scroll = 1530.0;
+    window.draw(&editor)?;
+    window.image.save(folder.join("n-icons.png"))?;
     let mut editor =
         crate::settings_editor::Editor::new(&settings, crate::settings_editor::Section::Privacy);
     let mut window = SettingsView::new(dpi())?;
@@ -584,8 +601,12 @@ fn pictures() -> Result<()> {
             use super::keys::{Answer, Chord};
             // One shortcut waits for its keys, another one asks for those of a third.
             let used = Chord::parse("Ctrl+Alt+S").ok_or("shortcut")?;
+            let place = |id| super::keys::KEYS.iter().position(|key| key.id == id);
+            let (video, shot) = (place("Video"), place("Screenshot"));
             core.keys.record(4);
-            core.keys.answer = Some((1, Answer::Used(5, used)));
+            core.keys.answer = video
+                .zip(shot)
+                .map(|(video, shot)| (video, Answer::Used(shot, used)));
             tools.refresh();
         }
         window.tool = tools.tick(&mut core)?;

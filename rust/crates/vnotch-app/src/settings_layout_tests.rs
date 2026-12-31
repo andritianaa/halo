@@ -10,6 +10,25 @@ fn data() -> NotchSettings {
     }
 }
 
+/// The shortcut of an icon while it is chosen, for the pictures.
+fn asking(state: &str) -> Option<crate::halo::keys::Asking> {
+    let used = state == "used";
+    let run = crate::halo::keys::run_of(crate::navigation::Tab::Tool(5))?;
+    Some(crate::halo::keys::Asking {
+        run,
+        label: Some(
+            if used {
+                "Use it here"
+            } else {
+                "Press the keys…"
+            }
+            .into(),
+        ),
+        note: used.then(|| "“Capture an area” already uses Ctrl + Alt + S.".into()),
+        take: used,
+    })
+}
+
 fn view(dpi: u32, layout: Layout) -> Result<SettingsView> {
     let mut view = SettingsView::sized(dpi, layout)?;
     view.reduced_motion = true;
@@ -107,6 +126,9 @@ fn pictures() -> Result<()> {
             let name = name.rsplit('.').next().unwrap_or(name);
             let mut editor = Editor::new(&data(), page);
             editor.notices.hotkeys = crate::halo::keys::first();
+            if let Ok(state) = std::env::var("HALO_PREVIEW_KEYS") {
+                editor.notices.hotkeys.asking = asking(&state);
+            }
             let mut window = view(dpi, layout)?;
             for part in 0..4 {
                 if let Err(error) = window.draw(&editor) {

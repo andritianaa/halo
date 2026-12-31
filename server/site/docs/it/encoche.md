@@ -35,7 +35,9 @@ Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’ar
 
 ## Scegliere le icone in alto
 
-La barra del notch mostra tutte le icone che vuoi: si allarga. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine. Passa il mouse su un’icona per leggere il suo nome e la sua scorciatoia da tastiera. Anche l’elenco in Aspetto mostra queste scorciatoie.
+La barra del notch mostra tutte le icone che vuoi: si allarga. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine. Passa il mouse su un’icona per leggere il suo nome e la sua scorciatoia da tastiera. Anche l’elenco in Aspetto mostra queste scorciatoie: fai clic su una e premi altri tasti per cambiarla.
+
+![L’elenco delle icone, con la scorciatoia di ciascuna](/static/img/app-n-icons.webp)
 
 La musica resta sempre.
 

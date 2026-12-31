@@ -3,6 +3,16 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.4
+
+### Die Tastenkürzel
+
+- Alles hat jetzt ein Tastenkürzel: jede Seite der Notch und jedes Werkzeug. Die neuen bestehen aus Strg, Alt, Umschalt und einem Buchstaben oder einer Ziffer.
+- Klicken Sie unter „Aussehen“ auf das Kürzel eines Symbols und drücken Sie die gewünschten Tasten: Es ist sofort geändert.
+- Ein Kürzel, das schon eine andere App verwendet, erscheint in Rot.
+- Auch das Sperren von Tastatur und Maus zum Reinigen hat eines: Strg+Alt+Umschalt+K.
+- Kürzel, die Sie schon gewählt oder entfernt haben, ändern sich nicht.
+
 ## 1.0.3
 
 ### Ihre Dateien

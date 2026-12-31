@@ -14,6 +14,39 @@ lead: Estos atajos funcionan en todo Windows, incluso cuando Halo está oculto.
 | [[Ctrl+Alt+Shift+I]] | Hacer invisible el notch en las capturas |
 | [[Shift]] dos veces | Traducir el texto seleccionado |
 
+### Abrir una página del notch
+
+| Atajo | Efecto |
+| [[Ctrl+Alt+Shift+1]] | Reproductor de música |
+| [[Ctrl+Alt+Shift+2]] | Temporizador |
+| [[Ctrl+Alt+Shift+3]] | Volumen de cada aplicación |
+| [[Ctrl+Alt+Shift+4]] | Cámara |
+| [[Ctrl+Alt+Shift+5]] | Uso de la IA |
+| [[Ctrl+Alt+Shift+6]] | Página Halo |
+| [[Ctrl+Alt+Shift+7]] | Listas de reproducción |
+
+### Abrir una herramienta
+
+| Atajo | Efecto |
+| [[Ctrl+Alt+Shift+N]] | Halo notes |
+| [[Ctrl+Alt+Shift+S]] | Capturar toda la pantalla |
+| [[Ctrl+Alt+Shift+R]] | Grabar toda la pantalla |
+| [[Ctrl+Alt+Shift+A]] | Empezar o detener una grabación de audio |
+| [[Ctrl+Alt+Shift+M]] | Foco del ratón |
+| [[Ctrl+Alt+Shift+F]] | Iniciar o pausar la concentración |
+| [[Ctrl+Alt+Shift+B]] | Historial del portapapeles |
+| [[Ctrl+Alt+Shift+P]] | Productividad |
+| [[Ctrl+Alt+Shift+G]] | Recursos |
+| [[Ctrl+Alt+Shift+T]] | Actividad |
+| [[Ctrl+Alt+Shift+D]] | Imágenes |
+| [[Ctrl+Alt+Shift+L]] | Caja fuerte |
+| [[Ctrl+Alt+Shift+U]] | Red |
+| [[Ctrl+Alt+Shift+W]] | Contraseñas Wi-Fi |
+| [[Ctrl+Alt+Shift+E]] | Quick Accent |
+| [[Ctrl+Alt+Shift+K]] | Bloquear el teclado y el ratón para limpiarlos |
+
+En algunos teclados, estas teclas escriben un carácter. Halo añade entonces [[Win]] al atajo: la lista de Apariencia muestra siempre el correcto.
+
 ¿Has olvidado un atajo? Pasa el ratón por su icono en el notch, o mira la lista de iconos en Muesca y después Apariencia.
 
 ## En el notch
@@ -27,7 +60,9 @@ lead: Estos atajos funcionan en todo Windows, incluso cuando Halo está oculto.
 
 ## Cambiar un atajo
 
-En los ajustes, abre Aplicación y después Atajos de teclado. Haz clic en un atajo y pulsa las teclas que quieras: no hay nada que escribir. Retroceso lo quita, Esc cancela. Todas las herramientas de Halo pueden tener el suyo, incluso las que empiezan sin él.
+En los ajustes, abre Aplicación y después Atajos de teclado. Haz clic en un atajo y pulsa las teclas que quieras: no hay nada que escribir. Retroceso lo quita, Esc cancela. Todo tiene un atajo desde el principio.
+
+También puedes hacerlo en Muesca y después Apariencia: en la lista de iconos, haz clic en el atajo de una fila y pulsa las teclas.
 
 Halo comprueba cada elección y te avisa cuando:
 

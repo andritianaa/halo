@@ -3,6 +3,16 @@ title: Todas las versiones de Halo
 lead: Lo que cambia en Halo, versión tras versión.
 download: Descargar esta versión
 
+## 1.0.4
+
+### Los atajos de teclado
+
+- Todo tiene ahora un atajo de teclado: cada página del notch y cada herramienta. Los nuevos usan Ctrl, Alt, Shift y una letra o una cifra.
+- En Apariencia, haz clic en el atajo de un icono y pulsa las teclas que quieras: cambia al momento.
+- Un atajo que ya usa otra aplicación aparece en rojo.
+- Bloquear el teclado y el ratón para limpiarlos también tiene el suyo: Ctrl+Alt+Shift+K.
+- Los atajos que ya elegiste o quitaste no cambian.
+
 ## 1.0.3
 
 ### Tus archivos

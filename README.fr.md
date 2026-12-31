@@ -47,7 +47,7 @@ Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo
 | `Maj` deux fois | Traduire le texte sélectionné |
 | `Ctrl+Alt+Maj+I` | Cacher l'encoche des captures et du partage d'écran |
 
-Tous les raccourcis se changent, et chaque outil peut avoir le sien.
+Toutes les autres pages et tous les autres outils ont aussi le leur, avec `Ctrl+Alt+Maj` et une lettre ou un chiffre : voyez [la liste complète](https://halo.araylab.com/docs/raccourcis). Pour en changer un, cliquez dessus et appuyez sur d'autres touches.
 
 ## Installer
 

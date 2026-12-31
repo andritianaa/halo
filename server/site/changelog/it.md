@@ -3,6 +3,16 @@ title: Tutte le versioni di Halo
 lead: Cosa cambia in Halo, versione dopo versione.
 download: Scarica questa versione
 
+## 1.0.4
+
+### Le scorciatoie da tastiera
+
+- Ora tutto ha una scorciatoia da tastiera: ogni pagina del notch e ogni strumento. Le nuove usano Ctrl, Alt, Shift e una lettera o una cifra.
+- In Aspetto, fai clic sulla scorciatoia di un’icona e premi i tasti che vuoi: cambia subito.
+- Una scorciatoia già usata da un’altra app appare in rosso.
+- Anche il blocco di tastiera e mouse per pulirli ha la sua: Ctrl+Alt+Shift+K.
+- Le scorciatoie che hai già scelto o tolto non cambiano.
+
 ## 1.0.3
 
 ### I tuoi file

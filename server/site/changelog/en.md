@@ -3,6 +3,16 @@ title: Every version of Halo
 lead: What changes in Halo, version after version.
 download: Download this version
 
+## 1.0.4
+
+### Keyboard shortcuts
+
+- Everything now has a keyboard shortcut: each page of the notch and each tool. The new ones use Ctrl, Alt, Shift and a letter or a digit.
+- In Appearance, click the shortcut of an icon and press the keys you want: it is changed at once.
+- A shortcut already taken by another app is shown in red.
+- Locking the keyboard and mouse to clean them has its own too: Ctrl+Alt+Shift+K.
+- The shortcuts you already chose or removed do not change.
+
 ## 1.0.3
 
 ### Your files

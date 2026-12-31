@@ -13,8 +13,21 @@ use crate::{
 use vnotch_core::platform::nav_tabs::SUPPORTED_NAV_TAB_KEYS;
 
 /// The rows of the list of the top bar's icons.
-pub(super) const TAB_ROWS: f64 = 44.0 * 24.0;
+pub(super) const TAB_ROWS: f64 = 44.0 * 25.0;
+const _: () = assert!(TABS == 25);
+/// A shortcut that does not work.
+const REFUSED: Color = [240, 110, 110];
 use vnotch_core::settings::NotchSettings;
+
+/// The shortcut in a row of the list of icons.
+struct Pill {
+    keys: String,
+    /// The keys are being pressed, or a question waits for its answer.
+    strong: bool,
+    works: bool,
+    note: Option<String>,
+    take: bool,
+}
 
 pub(super) const CARD_RADIUS: f64 = 18.0;
 
@@ -3303,6 +3316,38 @@ impl Ui<'_> {
         Ok(y - page)
     }
 
+    /// The shortcut of an icon, as its row shows it. `None` before Halo has read them.
+    fn shortcut_pill(&self, tab: crate::navigation::Tab) -> Option<Pill> {
+        use crate::halo::keys;
+        let status = &self.editor.notices.hotkeys;
+        let run = keys::run_of(tab)?;
+        let chosen = &status.chosen.iter().find(|(what, _)| *what == run)?.1;
+        let asking = status.asking.as_ref().filter(|asking| asking.run == run);
+        let words = |key| {
+            halo_core::i18n::t(crate::settings_editor::halo_lang(self.locale), key).to_owned()
+        };
+        let label = asking.and_then(|asking| asking.label.clone());
+        Some(Pill {
+            strong: label.is_some(),
+            works: chosen.is_none() || keys::of_tab(tab, status).is_some(),
+            keys: label.unwrap_or_else(|| {
+                chosen.as_ref().map_or_else(
+                    || words("keys.add"),
+                    |keys| keys::localized(keys, self.locale),
+                )
+            }),
+            note: asking.and_then(|asking| asking.note.clone()),
+            take: asking.is_some_and(|asking| asking.take),
+        })
+    }
+
+    /// How a shortcut of the list is changed. Returns the height.
+    pub(super) fn keys_hint(&mut self, y: f64) -> Result<f64> {
+        let lang = crate::settings_editor::halo_lang(self.locale);
+        let text = halo_core::i18n::t(lang, "keys.intro");
+        self.wrap_value(text, 254.0, y, self.wide(551.0), 12.0, 18.0)
+    }
+
     fn draw_tab_slot(
         &mut self,
         slot: usize,
@@ -3325,8 +3370,7 @@ impl Ui<'_> {
             .and_then(|tool| TOOLS.get(tool).map(|shortcut| (tool, shortcut)));
         let tab = crate::navigation::Tab::at(i);
         let name = tab.name(self.locale);
-        let keys = crate::halo::keys::of_tab(tab, &self.editor.notices.hotkeys)
-            .map(|keys| crate::halo::keys::localized(keys, self.locale));
+        let pill = self.shortcut_pill(tab);
         let switch = tool.map_or(labels[i.min(labels.len() - 1)], |(_, shortcut)| {
             shortcut.name
         });
@@ -3366,19 +3410,45 @@ impl Ui<'_> {
                     (0.89, 0.0, WHITE),
                 );
             }
-            let mut room = width - 172.0;
-            if let Some(keys) = &keys {
+            let mut end = ui.control_right - 58.0;
+            if let Some(pill) = &pill {
                 let scale = ui.canvas.target.scale;
-                let long = ui.canvas.font.label(keys, 12.0)?.advance / scale;
+                let long = ui.canvas.font.label(&pill.keys, 12.0)?.advance / scale;
                 let left = ui.control_right - 66.0 - long;
-                let pill = [left - 8.0, ry - 11.0, long + 16.0, 22.0];
-                ui.canvas.fill(pill, 6.0, tint(bg, WHITE, 0.08));
+                let rect = [left - 8.0, ry - 11.0, long + 16.0, 22.0];
+                let (fill, ink) = if pill.strong {
+                    (ui.accent, INK)
+                } else {
+                    (
+                        tint(bg, WHITE, 0.08),
+                        if pill.works { MUTED } else { REFUSED },
+                    )
+                };
+                ui.canvas.fill(rect, 6.0, fill);
                 ui.canvas
-                    .label(keys, (left + long * 0.5, ry), (12.0, MUTED))?;
-                room = left - 16.0 - 359.0;
+                    .label(&pill.keys, (left + long * 0.5, ry), (12.0, ink))?;
+                end = left - 12.0;
+                let action = if pill.take {
+                    Action::TakeKeys
+                } else {
+                    Action::Keys(i)
+                };
+                ui.hits
+                    .push(([rect[0] - 3.0, ry - 18.0, rect[2] + 6.0, 36.0], action));
             }
-            ui.canvas
-                .menu_text(&name, (359.0, ry, room), (14.0, TEXT))?;
+            let room = end - 4.0 - 359.0;
+            if let Some(note) = pill.as_ref().and_then(|pill| pill.note.as_ref()) {
+                let lines = ui.wrap_lines(note, room, 11.5)?;
+                let count = lines.len().min(2);
+                let first = if count > 1 { ry - 7.0 } else { ry };
+                for (line, dy) in lines.iter().take(count).zip([0.0, 14.0]) {
+                    ui.canvas
+                        .menu_text(line, (359.0, first + dy, room), (11.5, REFUSED))?;
+                }
+            } else {
+                ui.canvas
+                    .menu_text(&name, (359.0, ry, room), (14.0, TEXT))?;
+            }
             let opacity = ui.canvas.target.opacity;
             if fixed {
                 ui.canvas.target.opacity *= 0.45;
@@ -3386,7 +3456,7 @@ impl Ui<'_> {
             ui.switch(switch, 301.0, ry, checked);
             ui.canvas.target.opacity = opacity;
             if !fixed {
-                let toggle_w = (ui.control_right - 58.0 - 270.0).max(62.0);
+                let toggle_w = (end - 270.0).max(62.0);
                 ui.hits
                     .push(([270.0, ry - 18.0, toggle_w, 36.0], Action::Tab(i)));
             }
@@ -3403,14 +3473,9 @@ impl Ui<'_> {
 
     fn tabs(&mut self, mut y: f64) -> Result<f64> {
         self.text("settings.navTabs", 254.0, y + 13.0, 500.0, 14.0, TEXT)?;
-        self.text(
-            "settings.navTabs.hint",
-            254.0,
-            y + 36.0,
-            self.wide(551.0),
-            12.0,
-            MUTED,
-        )?;
+        let hint = self.locale.get("settings.navTabs.hint");
+        y += self.wrap_value(&hint, 254.0, y + 36.0, self.wide(551.0), 12.0, 18.0)? - 18.0;
+        y += self.keys_hint(y + 54.0)?;
         let shown = shown(&self.editor.data);
         let keys = order(&self.editor.data, List::Tabs);
         let width = self.control_right - 254.0;

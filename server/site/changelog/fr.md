@@ -3,6 +3,16 @@ title: Toutes les versions de Halo
 lead: Ce qui change dans Halo, version après version.
 download: Télécharger cette version
 
+## 1.0.4
+
+### Les raccourcis clavier
+
+- Tout a maintenant un raccourci clavier : chaque page de l’encoche et chaque outil. Les nouveaux se font avec Ctrl, Alt, Shift et une lettre ou un chiffre.
+- Dans Apparence, cliquez sur le raccourci d’une icône et appuyez sur les touches voulues : il est changé tout de suite.
+- Un raccourci déjà pris par une autre application s’affiche en rouge.
+- Le blocage du clavier et de la souris pour les nettoyer a aussi le sien : Ctrl+Alt+Shift+K.
+- Les raccourcis que vous avez déjà choisis ou enlevés ne changent pas.
+
 ## 1.0.3
 
 ### Vos fichiers

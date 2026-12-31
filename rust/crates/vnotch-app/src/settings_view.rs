@@ -1556,6 +1556,53 @@ mod tests {
     }
 
     #[test]
+    fn a_shortcut_of_the_list_is_a_button() -> Result<()> {
+        use crate::halo::keys::{Asking, KEYS, first, run_of};
+        let data = NotchSettings {
+            has_seen_cpp26_notice: true,
+            language: "en".into(),
+            ..Default::default()
+        };
+        let mut editor = Editor::new(&data, Section::Appearance);
+        editor.notices.hotkeys = first();
+        let mut view = SettingsView::new(96)?;
+        view.draw(&editor)?;
+        let is_keys = |action| matches!(action, Action::Keys(_) | Action::TakeKeys);
+        while view.find_hit(is_keys).is_none() && editor.scroll < view.max_scroll {
+            editor.scroll = (editor.scroll + 200.0).min(view.max_scroll);
+            view.draw(&editor)?;
+        }
+        editor.scroll = (editor.scroll + 200.0).min(view.max_scroll);
+        view.draw(&editor)?;
+        let (rect, action) = view.find_hit(is_keys).ok_or("no shortcut")?;
+        let Action::Keys(tab) = action else {
+            return Err("not a shortcut".into());
+        };
+        let point = (rect[0] + rect[2] * 0.5, rect[1] + rect[3] * 0.5);
+        assert!(matches!(view.hit(point), Some((_, Action::Keys(at))) if at == tab));
+        // The switch beside it still answers.
+        let beside = (300.0, point.1);
+        assert!(matches!(view.hit(beside), Some((_, Action::Tab(_)))) || tab == 0);
+
+        let run = run_of(crate::navigation::Tab::at(tab)).ok_or("no run")?;
+        assert!(KEYS.iter().any(|key| key.run == run));
+        editor.notices.hotkeys.asking = Some(Asking {
+            run,
+            label: Some("Use it here".into()),
+            note: Some("Another one has these keys.".into()),
+            take: true,
+        });
+        let before = view.image.clone();
+        view.draw(&editor)?;
+        assert!(view.image != before);
+        assert!(
+            view.find_hit(|action| matches!(action, Action::TakeKeys))
+                .is_some()
+        );
+        Ok(())
+    }
+
+    #[test]
     fn spotlight_hotkey_conflict_warning_shifts_layout_only_when_active() -> Result<()> {
         let data = NotchSettings {
             has_seen_cpp26_notice: true,

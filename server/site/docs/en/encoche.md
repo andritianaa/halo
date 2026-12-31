@@ -35,7 +35,9 @@ Turn on “Drag to move the notch” in Behavior, then drag an empty area of the
 
 ## Choosing the icons at the top
 
-The notch bar shows as many icons as you want: it gets wider. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order. Hover over an icon to read its name and its keyboard shortcut. The list in Appearance shows these shortcuts too.
+The notch bar shows as many icons as you want: it gets wider. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order. Hover over an icon to read its name and its keyboard shortcut. The list in Appearance shows these shortcuts too: click one and press other keys to change it.
+
+![The list of icons, with the shortcut of each one](/static/img/app-n-icons.webp)
 
 Music always stays.
 

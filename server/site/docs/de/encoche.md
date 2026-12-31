@@ -35,7 +35,9 @@ Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und zi
 
 ## Die Symbole oben auswählen
 
-Die Leiste der Notch zeigt so viele Symbole, wie Sie möchten: Sie wird breiter. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern. Fahren Sie mit der Maus über ein Symbol, um seinen Namen und sein Tastenkürzel zu lesen. Die Liste unter „Aussehen“ zeigt diese Tastenkürzel ebenfalls.
+Die Leiste der Notch zeigt so viele Symbole, wie Sie möchten: Sie wird breiter. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern. Fahren Sie mit der Maus über ein Symbol, um seinen Namen und sein Tastenkürzel zu lesen. Die Liste unter „Aussehen“ zeigt diese Tastenkürzel ebenfalls: Klicken Sie auf eines und drücken Sie andere Tasten, um es zu ändern.
+
+![Die Liste der Symbole mit dem Tastenkürzel jedes Symbols](/static/img/app-n-icons.webp)
 
 Die Musik bleibt immer da.
 

@@ -2290,14 +2290,24 @@ impl Preview {
     /// Opens a page of the notch. Without the notch, Settings has a page like it.
     pub(super) fn page_shortcut(
         &mut self,
-        (page, settings): (NotchView, crate::halo::tools::Section),
+        page: NotchView,
         (now, ms): (f64, i64),
     ) -> crate::Result<bool> {
         if self.panels.spotlight_owns_notch {
             return Ok(false);
         }
         if self.visibility.manually_hidden() {
-            self.open_settings(crate::settings_editor::Section::from_tool(settings), now)?;
+            use crate::{halo::tools::Section as Tool, settings_editor::Section};
+            let section = match page {
+                NotchView::Secondary => Section::from_tool(Tool::Clipboard),
+                NotchView::Playlists | NotchView::Media => Section::from_tool(Tool::Playlists),
+                NotchView::Halo => Section::from_tool(Tool::Productivity),
+                NotchView::AiUsage => Section::AiUsage,
+                NotchView::Camera | NotchView::AudioMixer => Section::Devices,
+                // The page that turns the notch back on.
+                NotchView::Timer | NotchView::Compact => Section::Behavior,
+            };
+            self.open_settings(section, now)?;
             return Ok(true);
         }
         if !self.view.toggle_page(page, now) {

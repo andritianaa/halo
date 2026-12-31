@@ -136,6 +136,8 @@ enum Message {
     Reminder(bool),
     /// The shortcut chosen for the clipboard in 1.0.0.
     Clipboard(String),
+    /// A shortcut is chosen in the list of icons of Settings.
+    Key(keys::RowInput),
     Quit,
 }
 
@@ -150,6 +152,10 @@ pub struct Pages {
 impl Pages {
     pub fn send(&self, input: Input) {
         self.post(Message::Page(input));
+    }
+
+    pub fn key(&self, input: keys::RowInput) {
+        self.post(Message::Key(input));
     }
 
     /// The latest picture, once.
@@ -430,6 +436,7 @@ impl Engine {
                 self.publish();
             }
             self.float();
+            keys::follow_row(&mut self.core, halo_platform::proc::foreground_window());
             self.run_tools();
             self.wait();
         }
@@ -449,6 +456,7 @@ impl Engine {
                 Ok(Message::Language(lang)) => self.speak(lang),
                 Ok(Message::Notch(shown)) => self.notch = shown,
                 Ok(Message::Say(text)) => self.say(text),
+                Ok(Message::Key(input)) => keys::row(&mut self.core, input),
                 Ok(Message::Search(on)) => self.core.keys.search(on, &self.core.config),
                 Ok(Message::Reminder(on)) => {
                     self.watch_reminder = on;
@@ -549,7 +557,7 @@ impl Engine {
 
     fn wait(&mut self) {
         let tools = self.hidden.is_none() && self.tools.as_ref().is_some_and(Tools::moving);
-        let pause = if tools || self.overlays.active() {
+        let pause = if tools || self.overlays.active() || self.core.keys.recording.is_some() {
             FRAME
         } else {
             POLL
@@ -628,7 +636,7 @@ impl Engine {
             return;
         };
         let front = tools.window() == Some(halo_platform::proc::foreground_window());
-        if keys::follow(&mut self.core, front) {
+        if !self.core.keys.in_row() && keys::follow(&mut self.core, front) {
             tools.refresh();
         }
         let drawn = tools.tick(&mut self.core);

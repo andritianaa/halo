@@ -35,7 +35,9 @@ Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra 
 
 ## Elegir los iconos de arriba
 
-La barra del notch muestra tantos iconos como quieras: se ensancha. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden. Pasa el ratón por un icono para leer su nombre y su atajo de teclado. La lista de Apariencia también muestra estos atajos.
+La barra del notch muestra tantos iconos como quieras: se ensancha. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden. Pasa el ratón por un icono para leer su nombre y su atajo de teclado. La lista de Apariencia también muestra estos atajos: haz clic en uno y pulsa otras teclas para cambiarlo.
+
+![La lista de iconos, con el atajo de cada uno](/static/img/app-n-icons.webp)
 
 La música siempre se queda.
 

@@ -14,6 +14,39 @@ lead: Queste scorciatoie funzionano ovunque in Windows, anche quando Halo è nas
 | [[Ctrl+Alt+Shift+I]] | Rendere il notch invisibile negli screenshot |
 | [[Shift]] due volte | Tradurre il testo selezionato |
 
+### Aprire una pagina del notch
+
+| Scorciatoia | Effetto |
+| [[Ctrl+Alt+Shift+1]] | Lettore musicale |
+| [[Ctrl+Alt+Shift+2]] | Timer |
+| [[Ctrl+Alt+Shift+3]] | Volume di ogni app |
+| [[Ctrl+Alt+Shift+4]] | Fotocamera |
+| [[Ctrl+Alt+Shift+5]] | Uso dell’IA |
+| [[Ctrl+Alt+Shift+6]] | Pagina Halo |
+| [[Ctrl+Alt+Shift+7]] | Playlist |
+
+### Aprire uno strumento
+
+| Scorciatoia | Effetto |
+| [[Ctrl+Alt+Shift+N]] | Halo notes |
+| [[Ctrl+Alt+Shift+S]] | Catturare tutto lo schermo |
+| [[Ctrl+Alt+Shift+R]] | Filmare tutto lo schermo |
+| [[Ctrl+Alt+Shift+A]] | Avviare o fermare una registrazione audio |
+| [[Ctrl+Alt+Shift+M]] | Faro del mouse |
+| [[Ctrl+Alt+Shift+F]] | Avviare o fermare la concentrazione |
+| [[Ctrl+Alt+Shift+B]] | Cronologia degli appunti |
+| [[Ctrl+Alt+Shift+P]] | Produttività |
+| [[Ctrl+Alt+Shift+G]] | Risorse |
+| [[Ctrl+Alt+Shift+T]] | Attività |
+| [[Ctrl+Alt+Shift+D]] | Immagini |
+| [[Ctrl+Alt+Shift+L]] | Cassaforte |
+| [[Ctrl+Alt+Shift+U]] | Rete |
+| [[Ctrl+Alt+Shift+W]] | Password Wi-Fi |
+| [[Ctrl+Alt+Shift+E]] | Quick Accent |
+| [[Ctrl+Alt+Shift+K]] | Bloccare tastiera e mouse per pulirli |
+
+Su alcune tastiere questi tasti scrivono un carattere. Halo aggiunge allora [[Win]] alla scorciatoia: l’elenco in Aspetto mostra sempre quella giusta.
+
 Hai dimenticato una scorciatoia? Passa il mouse sulla sua icona nel notch, oppure guarda l’elenco delle icone in Notch, poi Aspetto.
 
 ## Nel notch
@@ -27,7 +60,9 @@ Hai dimenticato una scorciatoia? Passa il mouse sulla sua icona nel notch, oppur
 
 ## Cambiare una scorciatoia
 
-Nelle impostazioni, apri Applicazione e poi Scorciatoie da tastiera. Fai clic su una scorciatoia e premi i tasti che vuoi: non c’è niente da scrivere. Backspace la rimuove, Esc annulla. Ogni strumento di Halo può averne una, anche quelli che all’inizio non l’hanno.
+Nelle impostazioni, apri Applicazione e poi Scorciatoie da tastiera. Fai clic su una scorciatoia e premi i tasti che vuoi: non c’è niente da scrivere. Backspace la rimuove, Esc annulla. Tutto ha una scorciatoia fin dall’inizio.
+
+Puoi farlo anche in Notch, poi Aspetto: nell’elenco delle icone, fai clic sulla scorciatoia di una riga e premi i tasti.
 
 Halo controlla ogni scelta e ti avvisa quando:
 

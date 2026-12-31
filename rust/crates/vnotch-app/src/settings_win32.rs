@@ -2598,6 +2598,8 @@ struct ToolPage {
     inside: bool,
     pressed: bool,
     pointer: Option<(f64, f64)>,
+    /// A shortcut of the list of icons was clicked: the next click elsewhere ends its choice.
+    keys: bool,
 }
 
 pub(super) struct Dialog {
@@ -3436,7 +3438,12 @@ impl Dialog {
     /// Shown by the pages of the search and of privacy.
     pub(super) fn shortcuts_changed(&mut self, status: crate::halo::keys::Status) -> Result<()> {
         self.editor.notices.hotkeys = status;
-        if matches!(self.editor.section, Section::Spotlight | Section::Privacy) {
+        if self.editor.searching()
+            || matches!(
+                self.editor.section,
+                Section::Appearance | Section::Spotlight | Section::Privacy
+            )
+        {
             self.paint(false)?;
         }
         Ok(())
@@ -4880,6 +4887,7 @@ impl Dialog {
         use vnotch_core::audio::InteractionCue as Cue;
 
         let hit = self.surface.renderer.hit(point);
+        self.choose_keys(hit.map(|(_, action)| action));
         if self.editor.input.dropdown.take().is_some()
             && !matches!(hit, Some((_, Action::Select(..))))
         {
@@ -5768,6 +5776,24 @@ impl Dialog {
     }
 
     /// Tells the Halo thread which page to draw, and how. Nothing is sent while it is right.
+    /// Tells Halo's thread, which listens to the keys, what was clicked in the list of icons.
+    fn choose_keys(&mut self, action: Option<Action>) {
+        use crate::halo::keys::{RowInput, run_of};
+        let Some(pages) = &self.tool.pages else {
+            return;
+        };
+        let input = match action {
+            Some(Action::Keys(tab)) => run_of(crate::navigation::Tab::at(tab))
+                .map(|run| RowInput::Record(run, self.hwnd as isize)),
+            Some(Action::TakeKeys) => Some(RowInput::Take),
+            _ => self.tool.keys.then_some(RowInput::Leave),
+        };
+        if let Some(input) = input {
+            self.tool.keys = input != RowInput::Leave;
+            pages.key(input);
+        }
+    }
+
     fn sync_tool(&mut self) {
         let Some(pages) = &self.tool.pages else {
             return;

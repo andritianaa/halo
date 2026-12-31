@@ -425,7 +425,7 @@ pub(in crate::settings_view) fn badge_for_action(action: Action) -> Option<&'sta
             (Control::Color(a), Action::Swatch(b, _)) => a == b,
             (Control::Canvas, Action::Canvas)
             | (Control::UltimateGpu, Action::UltimateGpu)
-            | (Control::Tabs, Action::Tab(_))
+            | (Control::Tabs, Action::Tab(_) | Action::Keys(_) | Action::TakeKeys)
             | (Control::Dock, Action::Dock(_))
             | (Control::Skin, Action::Dropdown(Choice::Skin))
             | (Control::Presets, Action::Preset(_)) => true,
@@ -1276,7 +1276,12 @@ impl Ui<'_> {
                 Control::Select(_) | Control::Input(_) => 114.0 + hint,
                 Control::Languages => 115.0,
                 Control::Subtitles => 202.0 + hint,
-                Control::Tabs => super::TAB_ROWS + 150.0 + hint,
+                Control::Tabs => {
+                    super::TAB_ROWS
+                        + 150.0
+                        + hint
+                        + self.measure_group(width, |ui| ui.keys_hint(0.0))?
+                }
                 Control::Dock => super::DOCK_PICKER + hint,
                 Control::Tray => self.measure_group(width, |ui| ui.tray(0.0))?,
                 Control::Skin => {

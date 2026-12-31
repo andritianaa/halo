@@ -2390,6 +2390,10 @@ pub enum Action {
     Slider(Slider),
     Toggle(fn(&mut NotchSettings) -> &mut bool),
     Tab(usize),
+    /// Chooses the shortcut of an icon by pressing its keys.
+    Keys(usize),
+    /// Takes the keys just pressed from the shortcut that has them.
+    TakeKeys,
     Priority(List, usize),
     Move {
         list: List,
