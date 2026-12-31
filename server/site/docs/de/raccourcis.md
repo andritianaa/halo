@@ -14,6 +14,8 @@ lead: Diese Tastenkürzel funktionieren überall in Windows, auch wenn Halo ausg
 | [[Strg+Alt+Umschalt+I]] | Die Notch auf Screenshots unsichtbar machen |
 | Zweimal [[Umschalt]] | Den markierten Text übersetzen |
 
+Ein Tastenkürzel vergessen? Fahren Sie in der Notch mit der Maus über sein Symbol, oder sehen Sie in der Liste „Navigations-Tabs“ unter „Notch“ und dann „Aussehen“ nach.
+
 ## In der Notch
 
 | Geste | Wirkung |
@@ -33,6 +35,8 @@ Halo prüft jede Wahl und meldet, wenn:
 - Windows oder eine andere App sie verwendet;
 - sie auf Ihrer Tastatur mit AltGr ein Zeichen schreiben;
 - Halo notes sie ebenfalls verwendet.
+
+![Die Seite „Tastenkürzel“](/static/img/app-shortcuts.webp)
 
 ## Ein Tastenkürzel reagiert nicht
 

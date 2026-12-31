@@ -11,7 +11,7 @@ lead: I casi più frequenti, e che cosa provare per prima cosa.
 
 ## È sullo schermo sbagliato
 
-Nelle impostazioni, cerca «Monitor attivo» e scegli quello in cui deve stare il notch.
+Nelle impostazioni, apri Notch, poi Aspetto. Sotto la posizione, un menu sceglie lo schermo in cui deve stare il notch.
 
 ## La musica non compare
 
@@ -24,6 +24,14 @@ Non esistono per tutti i brani. Controlla anche che la «Modalità rigorosamente
 ## Un modulo è in grigio
 
 Gli appunti, l’attività, la cassaforte, la rete e le password Wi-Fi sono spenti all’inizio. Attivali in cima alla loro pagina.
+
+## Non trovo una cattura
+
+Tutto è in **Documenti**, poi **Halo**. Il pulsante **Apri cartella** della pagina Acquisizione porta lì. [Vedi le cartelle](/docs/captures#retrouver-vos-fichiers).
+
+## Halo si è chiuso da solo
+
+Riavvialo dal menu Start. Parte allora un piccolo rapporto tecnico, senza nulla di personale, che ci aiuta a correggere il problema. Puoi spegnerlo in Sicurezza, poi Privacy. [Che cosa contiene](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Segnalare un problema
 

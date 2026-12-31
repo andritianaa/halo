@@ -298,7 +298,13 @@ fn timer_button_count(running: bool) -> usize {
 }
 
 fn collapse_due(now: f64, grace_until: f64, delay_ms: i32) -> f64 {
-    (now + f64::from(delay_ms)).max(grace_until + 50.0)
+    let due = now + f64::from(delay_ms);
+    // The grace is for a menu that has just closed; without one, no delay means now.
+    if grace_until > now {
+        due.max(grace_until + 50.0)
+    } else {
+        due
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -2155,6 +2161,26 @@ mod tests {
                 let win_y = top + notch_pt.1;
                 let local = media_local_point(&frame, &view, (notch_pt.0, win_y - top));
                 assert_eq!(crate::media::hit(local), Some(expected));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_tooltip_holds_the_longest_name_and_its_keys() -> Result<()> {
+        let locale = vnotch_core::i18n::LocaleService::new(&[]);
+        for language in ["fr", "de", "en"] {
+            locale.set_language(language);
+            for index in 0..crate::halo::shortcuts::TOOLS.len() {
+                let mut tip = Tooltip::default();
+                let text = format!("{}  ·  Ctrl + Alt + Shift + F12", Tab::Tool(index).name(&locale));
+                tip.hover(Some((TAB_TOOLTIP, text.clone(), POINT::default())), 0.0);
+                let (image, _) = tip.render_pill(96, 1.0)?;
+                assert!(image.width() < 420, "{text}");
+                if let Some(folder) = std::env::var_os("HALO_PREVIEW") {
+                    let name = format!("tip-{language}-{index}.png");
+                    image.save(std::path::Path::new(&folder).join(name))?;
+                }
             }
         }
         Ok(())
@@ -4018,6 +4044,8 @@ impl Drop for VolumeCapture {
     }
 }
 
+/// The tooltips of the icons of the top bar start here; the others have smaller numbers.
+const TAB_TOOLTIP: u32 = 1000;
 const TOOLTIP_DELAY_MS: f64 = 400.0;
 const TOOLTIP_FADE_IN_MS: f64 = 120.0;
 const TOOLTIP_FADE_OUT_MS: f64 = 150.0;
@@ -4306,7 +4334,7 @@ impl Tooltip {
         let text = self.text.clone();
         let font = self.font_mut(dpi)?;
         let advance = font.label(&text, 11.5)?.advance / scale;
-        let (w_dip, h_dip) = ((advance + 18.0).ceil().clamp(40.0, 260.0), 26.0);
+        let (w_dip, h_dip) = ((advance + 18.0).ceil().clamp(40.0, 420.0), 26.0);
         let w = u32::try_from(round_to_i32_ties_even(w_dip * scale).max(8))?;
         let h = u32::try_from(round_to_i32_ties_even(h_dip * scale).max(8))?;
         let mut image = image::RgbaImage::new(w, h);
@@ -4352,6 +4380,8 @@ struct Panels {
     keyboard_focus: Option<FocusItem>,
     pressed_button: Option<PageButton>,
     double_click: bool,
+    /// The last press took an empty area of the notch and did not drag it.
+    plain_press: bool,
     timer_high_surrogate: Option<u16>,
     settings_window: Option<settings_win32::Dialog>,
     inspector: Option<inspector::Inspector>,
@@ -6569,6 +6599,7 @@ impl Preview {
             )?
         {
             self.begin_drag(msg.pt);
+            self.panels.plain_press = true;
             self.thumb_hover.cancel(&mut self.view, now);
             return Ok(());
         }
@@ -8298,6 +8329,14 @@ impl Preview {
             return Ok(false);
         }
         self.pre_pointer_cleanup(msg.message, now);
+        if msg.message == WM_LBUTTONDOWN {
+            // The first click may still be opening the notch, and put an icon under the pointer:
+            // where the second one lands says nothing.
+            let again = std::mem::take(&mut self.panels.plain_press) && self.panels.double_click;
+            if again && !self.inspector_locked() && self.snap_to_edge(now)? {
+                return Ok(true);
+            }
+        }
         self.glass_input(msg, now);
         if let Some(changed) = self.captured_pointer(msg, now, ticks)? {
             return Ok(changed);
@@ -8505,6 +8544,7 @@ impl Preview {
         let nav_pt = point
             .filter(|_| frame.page != NotchView::Compact)
             .map(|(x, y)| (x, y - frame.nav_y));
+        self.sync_tab_tooltip(nav_pt, msg.pt, now);
         let mut changed = self.view.navigation.hover(nav_pt, now, reduced);
         let flags = self.thumb_hover_flags(if over { msg.wParam } else { 0 });
         changed |= self
@@ -8525,6 +8565,34 @@ impl Preview {
             .hover((&self.view.settings, &frame), point, (now, reduced));
         changed |= self.page_hover(msg, &frame, (point, now));
         changed
+    }
+
+    /// Under the pointer, the name of an icon of the top bar and the keys that open it.
+    fn sync_tab_tooltip(&mut self, point: Option<(f64, f64)>, pointer: POINT, now: f64) {
+        let tab = point
+            .filter(|_| !self.view.navigation.pressed() && !self.probe)
+            .and_then(|point| self.view.navigation.hit(point));
+        let Some((tab, index)) = tab.and_then(|tab| Some((tab, tab.index()?))) else {
+            if self.panels.tooltip.target_id >= TAB_TOOLTIP {
+                self.panels.tooltip.hide();
+            }
+            return;
+        };
+        let locale = &self.surface.renderer.locale;
+        let mut text = tab.name(locale);
+        if let Some(keys) = crate::halo::keys::of_tab(tab, &crate::halo::keys::status()) {
+            text += "  ·  ";
+            text += &crate::halo::keys::localized(keys, locale);
+        }
+        let below = POINT {
+            x: pointer.x,
+            y: pointer.y + round_to_i32_ties_even(10.0 * self.surface.scale),
+        };
+        let id = TAB_TOOLTIP + u32::try_from(index).unwrap_or_default();
+        self.panels.tooltip.hover(Some((id, text, below)), now);
+        if self.panels.tooltip.deadline().is_some() {
+            self.schedule(now);
+        }
     }
 
     fn sync_cursor(&self, frame: &Frame, point: Option<(f64, f64)>) {

@@ -15,6 +15,10 @@ lead: Die Notch bleibt klein, solange Sie sie nicht brauchen. Fahren Sie mit der
 
 Die Gesten und das Öffnen beim Darüberfahren stellen Sie unter „Notch“ und dann „Verhalten“ ein.
 
+Damit sich die Notch von selbst schließt, schalten Sie dort „Klicken zum Schließen (kein Autoclose)“ aus und wählen Sie direkt darunter die Zeit: bis zu 2 Sekunden, oder „Sofort“, um sie zu schließen, sobald die Maus weg ist.
+
+![Die Seite „Verhalten“](/static/img/app-n-behavior.webp)
+
 ## Position wählen
 
 Öffnen Sie „Notch“ und dann „Aussehen“. Oben auf der Seite zeigt ein kleiner Bildschirm die zwölf Plätze: drei oben, drei unten und drei auf jeder Seite. Klicken Sie auf den gewünschten Platz und dann auf „Speichern“. Bei mehreren Bildschirmen wählt ein Menü direkt darunter, welcher die Notch zeigt.
@@ -27,11 +31,11 @@ Die Gesten und das Öffnen beim Darüberfahren stellen Sie unter „Notch“ und
 
 ### An eine beliebige Stelle setzen
 
-Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und ziehen Sie dann an einer leeren Stelle der Notch. Wenn Sie einen der zwölf Plätze wählen, wird diese Verschiebung aufgehoben.
+Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und ziehen Sie dann an einer leeren Stelle der Notch. Wenn Sie einen der zwölf Plätze wählen, wird diese Verschiebung aufgehoben. Ein Doppelklick auf die Notch bringt sie an den nächsten der zwölf Plätze.
 
 ## Die Symbole oben auswählen
 
-Die Leiste der Notch zeigt so viele Symbole, wie Sie möchten: Sie wird breiter. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern.
+Die Leiste der Notch zeigt so viele Symbole, wie Sie möchten: Sie wird breiter. Scrollen Sie unter „Aussehen“ bis zu „Navigations-Tabs“. Aktivieren Sie die gewünschten Symbole und ziehen Sie am Griff rechts in einer Zeile, um die Reihenfolge zu ändern. Fahren Sie mit der Maus über ein Symbol, um seinen Namen und sein Tastenkürzel zu lesen. Die Liste unter „Aussehen“ zeigt diese Tastenkürzel ebenfalls.
 
 Die Musik bleibt immer da.
 

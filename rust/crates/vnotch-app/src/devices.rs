@@ -325,6 +325,11 @@ impl Display {
         })
     }
 
+    /// The place on an edge closest to a notch dragged to `anchor`.
+    pub fn nearest_dock(&self, anchor: POINT, size: (f64, f64), scale: f64) -> &'static str {
+        crate::halo::dock::nearest((self.bounds, self.work), anchor, size, scale)
+    }
+
     /// Where the notch goes on the edge it holds to.
     pub fn dock(&self, shape: &crate::halo::dock::Shape, scale: f64) -> POINT {
         shape.place(self.bounds, self.work, scale)

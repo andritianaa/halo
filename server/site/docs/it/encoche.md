@@ -15,6 +15,10 @@ lead: Il notch resta piccolo finché non ti serve. Passaci sopra con il mouse e 
 
 I gesti e l’apertura al passaggio del mouse si regolano in Notch, poi Comportamento.
 
+Perché il notch si chiuda da solo, spegni «Chiudi con un clic (nessuna chiusura automatica)» nello stesso punto, poi scegli il tempo subito sotto: fino a 2 secondi, o «Subito» per chiuderlo appena il mouse esce.
+
+![La pagina Comportamento](/static/img/app-n-behavior.webp)
+
 ## Scegliere la posizione
 
 Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodici posizioni: tre in alto, tre in basso, tre per ogni lato. Fai clic su quella che vuoi, poi su Salva. Con più schermi, un menu subito sotto sceglie quale mostra il notch.
@@ -27,11 +31,11 @@ Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodic
 
 ### Metterlo dove vuoi
 
-Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’area vuota del notch. Se scegli una delle dodici posizioni, questo spostamento viene annullato.
+Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’area vuota del notch. Se scegli una delle dodici posizioni, questo spostamento viene annullato. Fai doppio clic sul notch per portarlo alla più vicina delle dodici posizioni.
 
 ## Scegliere le icone in alto
 
-La barra del notch mostra tutte le icone che vuoi: si allarga. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine.
+La barra del notch mostra tutte le icone che vuoi: si allarga. In Aspetto, scendi fino a «Schede di navigazione». Attiva quelle che vuoi e trascina la maniglia a destra di una riga per cambiare l’ordine. Passa il mouse su un’icona per leggere il suo nome e la sua scorciatoia da tastiera. Anche l’elenco in Aspetto mostra queste scorciatoie.
 
 La musica resta sempre.
 

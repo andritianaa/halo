@@ -11,7 +11,7 @@ lead: The most common cases, and what to try first.
 
 ## It is on the wrong screen
 
-In the settings, search for “Active Monitor” and choose the screen where the notch should be.
+In the settings, open Notch, then Appearance. Under the position, a menu chooses the screen where the notch should be.
 
 ## The music does not show
 
@@ -24,6 +24,14 @@ They do not exist for every song. Also check that “Strict Local-Only Mode” i
 ## A module is grayed out
 
 The clipboard, activity, the vault, network and Wi-Fi passwords are off at first. Turn them on at the top of their page.
+
+## I can’t find a screenshot
+
+Everything is in **Documents**, then **Halo**. The **Open folder** button on the Capture page takes you there. [See the folders](/docs/captures#retrouver-vos-fichiers).
+
+## Halo stopped by itself
+
+Start it again from the Start menu. A small technical report is then sent, with nothing personal in it, and helps us fix the problem. You can turn it off in Security, then Privacy. [What it holds](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Reporting a problem
 

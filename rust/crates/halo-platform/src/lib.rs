@@ -30,6 +30,8 @@ pub mod dialogs;
 #[cfg(windows)]
 pub mod drophelper;
 #[cfg(windows)]
+pub mod folders;
+#[cfg(windows)]
 pub mod http;
 #[cfg(windows)]
 pub mod netstats;

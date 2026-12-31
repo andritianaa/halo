@@ -3,6 +3,24 @@ title: Todas las versiones de Halo
 lead: Lo que cambia en Halo, versión tras versión.
 download: Descargar esta versión
 
+## 1.0.3
+
+### Tus archivos
+
+- Las capturas, los vídeos, las grabaciones de audio y las imágenes convertidas están ahora en un solo lugar: Documentos, y luego Halo.
+- Tres carpetas: Capturas (imágenes y vídeos), Grabaciones de audio e Imágenes.
+- Un botón «Abrir carpeta» en cada página, y el nombre de la carpeta en el mensaje que sale tras una captura. Un clic en ese mensaje muestra el archivo en el Explorador.
+- Los archivos anteriores siguen donde estaban: Imágenes, Vídeos y Música, en la carpeta Halo. Las imágenes ya convertidas están junto al original.
+
+### El notch
+
+- Al pasar el ratón por un icono se ven su nombre y su atajo de teclado.
+- En Apariencia, la lista de iconos muestra el atajo de teclado de cada uno, aunque no esté en el notch.
+- Los interruptores de Captura y de las demás páginas de herramientas son verdes, como los otros.
+- Eliges cuánto espera el notch antes de cerrarse solo, incluso cerrarse en cuanto sale el ratón.
+- Después de mover el notch, un doble clic lo lleva al más cercano de los doce lugares.
+- Con /mop, el recordatorio de las teclas que desbloquean el PC queda bien visible, delante de la pantalla oscurecida.
+
 ## 1.0.2
 
 ### El notch

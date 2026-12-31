@@ -275,7 +275,7 @@ impl Default for VideoHandle {
     fn default() -> Self {
         Self(Arc::new(Mutex::new(Inner {
             enabled: false,
-            folder: crate::user_folder("Videos"),
+            folder: crate::Folders::new(Default::default()).captures,
             active: None,
             clock: None,
             path: None,

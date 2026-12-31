@@ -24,6 +24,7 @@ Le coffre se referme seul après 10 minutes sans activité. Il utilise Argon2id 
 | Paroles et pochettes | Le titre et l’artiste | Des services de musique |
 | Recherche par IA | Votre question | L’IA que vous avez choisie |
 | Mises à jour | Rien sur vous | halo.araylab.com |
+| Rapports de plantage | La version, l’endroit dans le code et la version de Windows | halo.araylab.com |
 
 Halo ne mesure pas ce que vous faites et n’envoie aucune statistique.
 

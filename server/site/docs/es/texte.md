@@ -14,6 +14,8 @@ lead: Una barra para encontrarlo todo, y ayudas allí donde escribas.
 
 La IA necesita tu propia clave. Ponla una sola vez en Texto y búsqueda y después IA: Halo notes también la usa. Ahí eliges el proveedor y el modelo, y un botón prueba la clave. Sin clave, lo demás funciona con normalidad.
 
+![La página IA, con la elección del proveedor](/static/img/app-ai.webp)
+
 ![Los ajustes de la búsqueda](/static/img/app-n-spotlight.webp)
 
 ### Limpiar el teclado
@@ -24,7 +26,7 @@ Para desbloquear, pulsa [[Ctrl]], luego [[Mayús]], luego [[Esc]], una tras otra
 
 ## El portapapeles
 
-Desactivado al principio. Actívalo en Texto y búsqueda y después Portapapeles. A partir de entonces, Halo guarda lo que copias, incluso después de reiniciar.
+Desactivado al principio. Actívalo en Texto y búsqueda y después Portapapeles. A partir de entonces, Halo guarda lo que copias, incluso después de reiniciar. [[Ctrl+Alt+V]] lo abre en el notch.
 
 - Busca en el historial y haz clic para volver a copiar.
 - Fija lo que usas a menudo.

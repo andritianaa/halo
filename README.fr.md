@@ -12,9 +12,9 @@ Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo
 
 ## Ce que fait Halo
 
-**L'encoche.** Elle reste petite tant que vous ne passez pas la souris dessus. Elle peut occuper douze places, le long de tous les bords de l'écran, et montre autant d'icônes que vous voulez. Vous pouvez aussi la désactiver et garder seulement les outils et leurs raccourcis.
+**L'encoche.** Elle reste petite tant que vous ne passez pas la souris dessus. Elle peut occuper douze places, le long de tous les bords de l'écran, et montre autant d'icônes que vous voulez ; passez la souris dessus pour voir leur nom et leur raccourci. Elle se ferme dès que la souris part, ou d'un clic. Vous pouvez aussi la désactiver et garder seulement les outils et leurs raccourcis.
 
-**Musique.** La pochette, les commandes, les paroles et un volume pour chaque application. Halo suit Spotify, les navigateurs et tous les lecteurs que Windows reconnaît.
+**Musique.** La pochette, les commandes, les paroles et un volume pour chaque application. Halo suit Spotify, les navigateurs et tous les lecteurs que Windows reconnaît. Les playlists jouent la musique rangée sur votre PC.
 
 **Tâches et concentration.** Une liste de tâches, des sessions de concentration, un minuteur et, si vous l'activez, un résumé du temps passé dans chaque application.
 
@@ -22,15 +22,15 @@ Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo
 
 **Fichiers et presse-papiers.** Déposez des fichiers sur l'encoche et reprenez-les dans une autre fenêtre. Un historique du presse-papiers peut être activé, chiffré si vous le voulez.
 
-**Captures et images.** Capturez une zone, enregistrez une vidéo ou du son, prélevez une couleur, convertissez des images en WebP, JPEG, PNG ou AVIF, et secouez la souris pour retrouver le pointeur.
+**Captures et images.** Capturez une zone, enregistrez une vidéo ou du son, prélevez une couleur, convertissez des images en WebP, JPEG, PNG ou AVIF, et secouez la souris pour retrouver le pointeur. Tout est rangé dans `Documents\Halo`.
 
-**Recherche et texte.** Trouvez applications, fichiers et calculs depuis une seule barre. Tapez les accents en gardant une lettre enfoncée. Traduisez le texte sélectionné sur votre PC, sans l'envoyer. La barre peut aussi interroger une IA, avec votre propre clé.
+**Recherche et texte.** Trouvez applications, fichiers et calculs depuis une seule barre. Tapez les accents en gardant une lettre enfoncée. Traduisez le texte sélectionné sur votre PC, sans l'envoyer. La barre peut aussi interroger une IA, avec votre propre clé. Tapez `/mop` pour bloquer le clavier et la souris le temps de les nettoyer.
 
 **Coffre.** Des fichiers chiffrés, noms compris. Sans le mot de passe ou la clé de récupération, personne ne peut les ouvrir.
 
 **Réseau et PC.** Les données utilisées par chaque application, les mots de passe Wi-Fi enregistrés, le processeur, la mémoire, la batterie et les appareils Bluetooth. Limiter le débit d'une application demande les droits d'administrateur et [WinDivert](https://github.com/basil00/WinDivert), que Halo ne fournit pas.
 
-**Notes.** Halo notes s'installe avec Halo et s'ouvre dans sa propre fenêtre. Vos notes sont des fichiers, dans un dossier de votre PC.
+**Notes.** Halo notes s'installe avec Halo et s'ouvre dans sa propre fenêtre. Vos notes sont des fichiers, dans un dossier de votre PC. La même IA peut les corriger, les résumer ou les traduire quand vous le demandez.
 
 ![L'onglet Halo de l'encoche, avec les tâches du jour et l'état du PC](server/site/static/img/fr/notch-halo.webp)
 
@@ -42,9 +42,12 @@ Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo
 | `Ctrl+Alt+S` | Capturer une zone |
 | `Ctrl+Alt+R` | Démarrer ou arrêter une vidéo |
 | `Ctrl+Alt+C` | Prélever une couleur |
+| `Ctrl+Alt+V` | Ouvrir le presse-papiers dans l'encoche |
 | `Ctrl+Alt+H` | Ouvrir les outils |
 | `Maj` deux fois | Traduire le texte sélectionné |
 | `Ctrl+Alt+Maj+I` | Cacher l'encoche des captures et du partage d'écran |
+
+Tous les raccourcis se changent, et chaque outil peut avoir le sien.
 
 ## Installer
 

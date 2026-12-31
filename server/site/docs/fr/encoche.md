@@ -15,6 +15,10 @@ lead: L’encoche reste petite tant que vous n’en avez pas besoin. Passez la s
 
 Les gestes et l’ouverture au survol se règlent dans Encoche, puis Comportement.
 
+Pour que l’encoche se ferme seule, éteignez « Cliquer pour fermer (pas d'autoclose) » au même endroit, puis choisissez le délai juste en dessous : jusqu’à 2 secondes, ou « Tout de suite » pour la fermer dès que la souris part.
+
+![La page Comportement](/static/img/app-n-behavior.webp)
+
 ## Choisir sa position
 
 Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les douze places : trois en haut, trois en bas, trois de chaque côté. Cliquez sur celle que vous voulez, puis sur Enregistrer. Avec plusieurs écrans, un menu juste en dessous choisit celui qui montre l’encoche.
@@ -27,11 +31,11 @@ Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les d
 
 ### La poser n’importe où
 
-Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis tirez une zone vide de l’encoche. Choisir une des douze places annule ce déplacement.
+Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis tirez une zone vide de l’encoche. Choisir une des douze places annule ce déplacement. Double-cliquez sur l’encoche pour la ranger à la plus proche des douze places.
 
 ## Choisir les icônes du haut
 
-La barre de l’encoche montre autant d’icônes que vous voulez : elle s’élargit. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre.
+La barre de l’encoche montre autant d’icônes que vous voulez : elle s’élargit. Dans Apparence, descendez jusqu’à « Onglets de navigation ». Activez celles que vous voulez, et tirez la poignée à droite d’une ligne pour changer l’ordre. Passez la souris sur une icône pour lire son nom et son raccourci clavier. La liste d’Apparence montre aussi ces raccourcis.
 
 La musique reste toujours.
 

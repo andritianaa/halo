@@ -14,6 +14,8 @@ lead: One bar to find everything, and help wherever you write.
 
 The AI needs your own key. Enter it once in Text & search, then AI: Halo notes uses it too. You choose the provider and the model there, and a button tests the key. Without a key, everything else works normally.
 
+![The AI page, with the choice of provider](/static/img/app-ai.webp)
+
 ![The search settings](/static/img/app-n-spotlight.webp)
 
 ### Cleaning the keyboard
@@ -24,7 +26,7 @@ To unlock, press [[Ctrl]], then [[Shift]], then [[Esc]], one after the other and
 
 ## The clipboard
 
-Off at first. Turn it on in Text & search, then Clipboard. Halo then keeps what you copy, even after a restart.
+Off at first. Turn it on in Text & search, then Clipboard. Halo then keeps what you copy, even after a restart. [[Ctrl+Alt+V]] opens it in the notch.
 
 - Search the history and click to copy again.
 - Pin what you use often.

@@ -9,7 +9,7 @@ lead: Drei Tastenkürzel zum Merken. Den Rest stellen Sie einmal ein.
 | [[Strg+Alt+R]] | Ein Video starten oder beenden |
 | [[Strg+Alt+C]] | Eine Farbe aufnehmen |
 
-Für einen Bereich ziehen Sie mit der Maus einen Rahmen. [[Esc]] bricht ab. Das Bild landet in der Zwischenablage und im gewählten Ordner.
+Für einen Bereich ziehen Sie mit der Maus einen Rahmen. [[Esc]] bricht ab. Das Bild landet in der Zwischenablage und im Ordner „Aufnahmen“.
 
 Eine kleine Leiste oben auf dem Bildschirm bietet die Auswahl: **Bild** oder **Video**, danach der Bereich. **Vollbild** nimmt mit einem Klick den ganzen Bildschirm auf.
 
@@ -30,6 +30,19 @@ Während der Aufnahme zeigt die geschlossene Notch einen roten Punkt, die Dauer 
 ## Bilder umwandeln und verkleinern
 
 Die Seite „Bilder“ wandelt Ihre Dateien in WebP, JPEG, PNG oder AVIF um und kann ihre Größe verringern. Die Originale bleiben unverändert. Versteckte Angaben im Foto, etwa der Ort, werden aus den Kopien entfernt.
+
+## Ihre Dateien finden
+
+Alles liegt unter **Dokumente**, dann **Halo**:
+
+| Ordner | Inhalt |
+| Aufnahmen | Bildschirmfotos und Videos |
+| Audioaufnahmen | Ton ohne Bild |
+| Bilder | Verkleinerte oder umgewandelte Bilder |
+
+Klicken Sie auf die Meldung am Ende einer Aufnahme, um die Datei im Explorer zu sehen.
+
+Die Schaltfläche **Ordner öffnen** auf den Seiten Aufnahme und Bilder führt dorthin. Vor Version 1.0.3 kamen die Dateien in den Ordner Halo unter Bilder, Videos und Musik, umgewandelte Bilder lagen neben dem Original.
 
 ## Die Maus finden
 

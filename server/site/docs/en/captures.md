@@ -9,7 +9,7 @@ lead: Three shortcuts to remember. You set up the rest once.
 | [[Ctrl+Alt+R]] | Start or stop a video |
 | [[Ctrl+Alt+C]] | Pick a color |
 
-For an area, drag a frame with the mouse. [[Esc]] cancels. The image goes to the clipboard and to the folder you chose.
+For an area, drag a frame with the mouse. [[Esc]] cancels. The image goes to the clipboard and to the Captures folder.
 
 A small bar at the top of the screen gives the choice: **Image** or **Video**, then the area to drag. **Full screen** takes the whole screen in one click.
 
@@ -30,6 +30,19 @@ While it records, the closed notch shows a red dot, the time and a red button. C
 ## Converting and shrinking images
 
 The Images page turns your files into WebP, JPEG, PNG or AVIF, and can reduce their size. The originals do not change. The information hidden in a photo, such as the place, is removed from the copies.
+
+## Find your files
+
+Everything is in **Documents**, then **Halo**:
+
+| Folder | What it holds |
+| Captures | Screenshots and videos |
+| Audio recordings | Sound recorded without a picture |
+| Images | Resized or converted images |
+
+Click the message shown at the end of a capture or recording to see the file in Explorer.
+
+The **Open folder** button on the Capture and Images pages takes you there. Before version 1.0.3, files went to the Halo folder of Pictures, Videos and Music, and converted images were saved beside the original.
 
 ## Showing the mouse
 

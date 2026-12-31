@@ -15,6 +15,10 @@ lead: El notch se queda pequeño mientras no lo necesitas. Pasa el ratón por en
 
 Los gestos y la apertura al pasar el ratón se ajustan en Muesca y después Comportamiento.
 
+Para que el notch se cierre solo, desactiva «Clic para cerrar (sin autocierre)» en el mismo sitio y elige el tiempo justo debajo: hasta 2 segundos, o «Al instante» para cerrarlo en cuanto sale el ratón.
+
+![La página Comportamiento](/static/img/app-n-behavior.webp)
+
 ## Elegir su posición
 
 Abre Muesca y después Apariencia. En la parte superior de la página, una pequeña pantalla muestra los doce lugares: tres arriba, tres abajo y tres a cada lado. Haz clic en el que quieras y después en Guardar. Con varias pantallas, un menú justo debajo elige cuál muestra el notch.
@@ -27,11 +31,11 @@ Abre Muesca y después Apariencia. En la parte superior de la página, una peque
 
 ### Ponerlo en cualquier sitio
 
-Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra una zona vacía del notch. Si eliges uno de los doce lugares, se anula ese desplazamiento.
+Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra una zona vacía del notch. Si eliges uno de los doce lugares, se anula ese desplazamiento. Haz doble clic en el notch para llevarlo al más cercano de los doce lugares.
 
 ## Elegir los iconos de arriba
 
-La barra del notch muestra tantos iconos como quieras: se ensancha. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden.
+La barra del notch muestra tantos iconos como quieras: se ensancha. En Apariencia, baja hasta «Pestañas de navegación». Activa los que quieras y arrastra el asa a la derecha de una fila para cambiar el orden. Pasa el ratón por un icono para leer su nombre y su atajo de teclado. La lista de Apariencia también muestra estos atajos.
 
 La música siempre se queda.
 

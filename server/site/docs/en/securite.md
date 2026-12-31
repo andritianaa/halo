@@ -24,6 +24,7 @@ The vault locks by itself after 10 minutes without activity. It uses Argon2id an
 | Lyrics and covers | The title and the artist | Music services |
 | AI search | Your question | The AI you chose |
 | Updates | Nothing about you | halo.araylab.com |
+| Crash reports | The version, the place in the code and the version of Windows | halo.araylab.com |
 
 Halo does not measure what you do and sends no statistics.
 

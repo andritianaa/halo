@@ -3,6 +3,24 @@ title: Todas as versões do Halo
 lead: O que muda no Halo, versão após versão.
 download: Baixar esta versão
 
+## 1.0.3
+
+### Seus arquivos
+
+- As capturas, os vídeos, as gravações de áudio e as imagens convertidas agora ficam em um só lugar: Documentos, depois Halo.
+- Três pastas: Capturas (imagens e vídeos), Gravações de áudio e Imagens.
+- Um botão “Abrir pasta” em cada página, e o nome da pasta na mensagem depois de uma captura. Um clique nessa mensagem mostra o arquivo no Explorador.
+- Os arquivos antigos ficam onde estão: Imagens, Vídeos e Música, na pasta Halo. As imagens já convertidas estão ao lado do original.
+
+### O notch
+
+- Passar o mouse sobre um ícone mostra o nome e o atalho de teclado dele.
+- Em Aparência, a lista de ícones mostra o atalho de teclado de cada um, mesmo que não esteja no notch.
+- Os botões de ligar de Captura e das outras páginas de ferramentas são verdes, como os demais.
+- Você escolhe quanto o notch espera antes de fechar sozinho, até fechar assim que o mouse sai.
+- Depois de mover o notch, um clique duplo o leva ao mais próximo dos doze lugares.
+- Com /mop, o lembrete das teclas que desbloqueiam o PC fica bem visível, na frente da tela escurecida.
+
 ## 1.0.2
 
 ### O notch

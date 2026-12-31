@@ -15,6 +15,10 @@ lead: The notch stays small as long as you do not need it. Move the mouse over i
 
 Gestures and opening on hover are set in Notch, then Behavior.
 
+To make the notch close by itself, turn off “Click to close (no auto-close)” in the same place, then choose the time under it: up to 2 seconds, or “Immediately” to close it as soon as the mouse leaves.
+
+![The Behavior page](/static/img/app-n-behavior.webp)
+
 ## Choosing its position
 
 Open Notch, then Appearance. At the top of the page, a small screen shows the twelve places: three at the top, three at the bottom, three on each side. Click the one you want, then Save. With several screens, a menu just below chooses which one shows the notch.
@@ -27,11 +31,11 @@ Open Notch, then Appearance. At the top of the page, a small screen shows the tw
 
 ### Putting it anywhere
 
-Turn on “Drag to move the notch” in Behavior, then drag an empty area of the notch. Choosing one of the twelve places cancels this move.
+Turn on “Drag to move the notch” in Behavior, then drag an empty area of the notch. Choosing one of the twelve places cancels this move. Double-click the notch to send it to the closest of the twelve places.
 
 ## Choosing the icons at the top
 
-The notch bar shows as many icons as you want: it gets wider. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order.
+The notch bar shows as many icons as you want: it gets wider. In Appearance, scroll down to “Navigation Tabs”. Turn on the ones you want, and drag the handle on the right of a row to change the order. Hover over an icon to read its name and its keyboard shortcut. The list in Appearance shows these shortcuts too.
 
 Music always stays.
 

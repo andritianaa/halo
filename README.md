@@ -14,9 +14,9 @@ There is no account, no advertising and no usage statistics. If it crashes, Halo
 
 ## What it does
 
-**The notch.** It stays small until you move the mouse over it. It can sit in twelve places, along any edge of the screen, and shows as many icons as you choose. You can also turn it off and keep only the tools and their shortcuts.
+**The notch.** It stays small until you move the mouse over it. It can sit in twelve places, along any edge of the screen, and shows as many icons as you choose; hover over one to see its name and its shortcut. It closes as soon as the mouse leaves, or when you click. You can also turn it off and keep only the tools and their shortcuts.
 
-**Music.** Cover, controls, lyrics and a volume slider for each app. It works with Spotify, browsers and any player that Windows recognises.
+**Music.** Cover, controls, lyrics and a volume slider for each app. It works with Spotify, browsers and any player that Windows recognises. Playlists play the music stored on your PC.
 
 **Tasks and focus.** A task list, focus sessions, a timer and, if you turn it on, a summary of the time spent in each app.
 
@@ -24,15 +24,15 @@ There is no account, no advertising and no usage statistics. If it crashes, Halo
 
 **Files and clipboard.** Drop files on the notch and take them back in another window. A clipboard history can be turned on, with optional encryption.
 
-**Screenshots and images.** Capture an area, record a video or sound, pick a colour, convert images to WebP, JPEG, PNG or AVIF, and shake the mouse to find the pointer.
+**Screenshots and images.** Capture an area, record a video or sound, pick a colour, convert images to WebP, JPEG, PNG or AVIF, and shake the mouse to find the pointer. Everything is saved in `Documents\Halo`.
 
-**Search and text.** Find apps, files and calculations from one bar. Type accents by holding a letter. Translate the selected text on your PC, without sending it. The search bar can also ask an AI, with your own key.
+**Search and text.** Find apps, files and calculations from one bar. Type accents by holding a letter. Translate the selected text on your PC, without sending it. The search bar can also ask an AI, with your own key. Type `/mop` to lock the keyboard and the mouse while you clean them.
 
 **Vault.** Encrypted files, names included. Without the password or the recovery key, nobody can open them.
 
 **Network and PC.** Data used by each app, saved Wi-Fi passwords, processor, memory, battery and Bluetooth devices. Limiting the speed of an app needs administrator rights and [WinDivert](https://github.com/basil00/WinDivert), which Halo does not include.
 
-**Notes.** Halo notes is installed with Halo and opens in its own window. Your notes are files in a folder on your PC. See [its page](https://halo.araylab.com/en/halo-notes).
+**Notes.** Halo notes is installed with Halo and opens in its own window. Your notes are files in a folder on your PC. The same AI can correct, summarise or translate them when you ask. See [its page](https://halo.araylab.com/en/halo-notes).
 
 ![The Halo tab of the notch, with today's tasks and the state of the PC](server/site/static/img/en/notch-halo.webp)
 
@@ -44,9 +44,12 @@ There is no account, no advertising and no usage statistics. If it crashes, Halo
 | `Ctrl+Alt+S` | Capture an area |
 | `Ctrl+Alt+R` | Start or stop a video |
 | `Ctrl+Alt+C` | Pick a colour |
+| `Ctrl+Alt+V` | Open the clipboard in the notch |
 | `Ctrl+Alt+H` | Open the tools |
 | `Shift` twice | Translate the selected text |
 | `Ctrl+Alt+Shift+I` | Hide the notch from screenshots and screen sharing |
+
+You can change every shortcut and give one to each tool.
 
 ## Install
 

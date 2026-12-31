@@ -240,7 +240,6 @@ pub struct Tools {
     shaped: Option<(f64, Layout)>,
     feedback: Feedback,
     accent: (Color, Color),
-    green: Color,
     pressed: bool,
     font: Font,
     pub state: State,
@@ -269,7 +268,6 @@ impl Tools {
             shaped: None,
             feedback: Feedback::default(),
             accent: (WHITE, WHITE),
-            green: WHITE,
             pressed: false,
             font: Font::new(96)?,
             state: State {
@@ -671,7 +669,6 @@ impl Tools {
             feedback: &mut self.feedback,
             accent: self.accent.0,
             strong: self.accent.1,
-            green: self.green,
             left: LEFT + layout.shift(),
             width: layout.wide(CONTENT),
             y: top - self.scroll,
@@ -814,8 +811,6 @@ pub struct Ui<'a> {
     feedback: &'a mut Feedback,
     pub accent: Color,
     strong: Color,
-    /// A switch that is on.
-    green: Color,
     pub left: f64,
     pub width: f64,
     pub y: f64,
@@ -1026,7 +1021,7 @@ impl Ui<'_> {
         self.canvas.fill(
             [x - 26.0, middle - 13.0, 52.0, 26.0],
             13.0,
-            tint(track, self.green, amount),
+            tint(track, crate::settings_view::SWITCH_ON, amount),
         );
         let thumb = x - 13.0 + offset;
         self.canvas.fill(

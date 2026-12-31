@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư của Halo
 
-**Áp dụng cho:** Halo 1.0.2 và Halo notes, ứng dụng ghi chú được cài cùng
+**Áp dụng cho:** Halo 1.0.3 và Halo notes, ứng dụng ghi chú được cài cùng
 **Liên hệ:** [github.com/andritianaa/halo/issues](https://github.com/andritianaa/halo/issues) (công khai: đừng bao giờ đăng mật khẩu hay tệp riêng tư ở đó)
 
 [English](PRIVACY_POLICY.md)

@@ -435,7 +435,7 @@ pub struct NotchSettings {
     pub animation_speed: f64,
     /// Hover expand delay in ms `[0, 500]`.
     pub hover_expand_delay: i32,
-    /// Hover collapse delay in ms `[100, 2000]`.
+    /// Hover collapse delay in ms `[0, 2000]`; 0 closes as soon as the pointer leaves.
     pub hover_collapse_delay: i32,
     /// Hover trigger margin in px `[10, 100]`.
     pub hover_zone_margin: i32,

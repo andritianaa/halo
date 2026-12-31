@@ -163,7 +163,7 @@ fn normalize_core_ranges(s: &mut NotchSettings, changed: &mut bool) {
 fn normalize_extended_ranges(s: &mut NotchSettings, changed: &mut bool) {
     clamp_f64(&mut s.animation_speed, (0.5, 2.0, 2.0), changed);
     clamp_i32(&mut s.hover_expand_delay, 0, 500, changed);
-    clamp_i32(&mut s.hover_collapse_delay, 100, 2000, changed);
+    clamp_i32(&mut s.hover_collapse_delay, 0, 2000, changed);
     clamp_i32(&mut s.hover_zone_margin, 10, 100, changed);
     clamp_i32(&mut s.idle_auto_hide_delay, 1, 60000, changed);
     clamp_f64(&mut s.idle_opacity, (0.0, 100.0, 100.0), changed);

@@ -1,6 +1,10 @@
 //! Top-center screen anchor and pointer capture from `MainWindow.Gestures`.
 use super::{Frame, Preview, RELEASE, Result, WM_MOUSELEAVE};
-use crate::devices::{Placement, displays};
+use crate::{
+    devices::{Placement, displays},
+    halo::dock,
+};
+use vnotch_core::platform::NotchView;
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetCapture, ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::{MSG, WM_CANCELMODE, WM_LBUTTONUP, WM_MOUSEMOVE};
@@ -26,7 +30,6 @@ mod tests {
 
     #[test]
     fn dragging_intercepts_background_clicks_but_leaves_the_clock_interactive() -> Result<()> {
-        use vnotch_core::platform::NotchView;
         let mut view = crate::motion::MainView::new(crate::Layout {
             island: true,
             widget: true,
@@ -129,6 +132,9 @@ impl Preview {
         let Some(drag) = self.notch_drag.take() else {
             return Ok(None);
         };
+        if drag.moved || msg.message != WM_LBUTTONUP {
+            self.panels.plain_press = false;
+        }
         if msg.message == WM_LBUTTONUP {
             if !drag.moved {
                 self.view
@@ -157,8 +163,43 @@ impl Preview {
         } else {
             self.preferences.save_placement(position.cloned())?;
         }
-        Placement::apply(position, &mut self.view.settings);
-        self.select_display(&self.view.settings.clone_clean());
+        let mut data = self.view.settings.clone_clean();
+        Placement::apply(position, &mut data);
+        if dock::of(&data) == dock::of(&self.view.settings) {
+            Placement::apply(position, &mut self.view.settings);
+            self.select_display(&data);
+        } else {
+            // Away from its edge the notch takes another shape.
+            self.apply_settings(&data, self.panels.last_now);
+        }
         Ok(())
+    }
+
+    /// A double click brings a dragged notch to the closest of its twelve places, closed.
+    /// `false` when it was not dragged anywhere.
+    pub(super) fn snap_to_edge(&mut self, now: f64) -> Result<bool> {
+        let mut data = self.view.settings.clone_clean();
+        if data.custom_notch_position.is_none() || !data.allow_notch_dragging {
+            return Ok(false);
+        }
+        let Some(screen) = &self.display_bounds else {
+            return Ok(false);
+        };
+        let (width, height, _) = Frame::initial_bounds(self.view.island, &data);
+        let name = screen.nearest_dock(self.monitor_center, (width, height), self.surface.scale);
+        if let Some(dialog) = &mut self.panels.settings_window {
+            if !dialog.preview_dock(name)? {
+                return Ok(true);
+            }
+        } else {
+            self.preferences.save_dock(name)?;
+        }
+        dock::settle(&mut data, name);
+        self.view.timer.cancel();
+        if self.view.target() != NotchView::Compact {
+            self.view.navigate(NotchView::Compact, now);
+        }
+        self.apply_settings(&data, now);
+        Ok(true)
     }
 }

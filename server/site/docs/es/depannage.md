@@ -11,7 +11,7 @@ lead: Los casos más frecuentes, y qué probar primero.
 
 ## Está en la pantalla equivocada
 
-En la configuración, busca «Monitor Activo» y elige la pantalla donde debe estar el notch.
+En la configuración, abre Muesca y después Apariencia. Debajo de la posición, un menú elige la pantalla donde debe estar el notch.
 
 ## La música no aparece
 
@@ -24,6 +24,14 @@ No existen para todas las canciones. Comprueba también que el «Modo estricto s
 ## Un módulo está en gris
 
 El portapapeles, la actividad, la caja fuerte, la red y las contraseñas Wi-Fi están desactivados al principio. Actívalos en la parte superior de su página.
+
+## No encuentro una captura
+
+Todo está en **Documentos** y después **Halo**. El botón **Abrir carpeta** de la página Captura te lleva allí. [Ver las carpetas](/docs/captures#retrouver-vos-fichiers).
+
+## Halo se ha cerrado solo
+
+Ábrelo de nuevo desde el menú Inicio. Entonces se envía un pequeño informe técnico, sin nada personal, que nos ayuda a corregir el fallo. Puedes desactivarlo en Seguridad y después Privacidad. [Qué contiene](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Informar de un problema
 

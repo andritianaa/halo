@@ -461,6 +461,7 @@ impl Item {
             }
             "settings.interactionSoundVolume" => data.enable_interaction_sounds,
             "settings.expandDelay" => data.enable_hover_expand,
+            "settings.collapseDelay" => !data.disable_mouse_leave_auto_close,
             "settings.idleAutoHideDelay" => data.enable_idle_auto_hide,
             "settings.autoDismissNotify" => data.show_system_notifications,
             "settings.notificationDuration" => {
@@ -1031,6 +1032,7 @@ fn controls(section: Section) -> Vec<(&'static str, Control)> {
         Section::Behavior => items.extend([
             ("settings.interactionSoundVolume", Range(Slider::Volume)),
             ("settings.expandDelay", Range(Slider::Hover)),
+            ("settings.collapseDelay", Range(Slider::Collapse)),
             ("settings.idleAutoHideDelay", Range(Slider::IdleDelay)),
             ("settings.autoDismissNotify", Toggle(flag!(auto_dismiss_notifications))),
             ("settings.notificationDuration", Range(Slider::NotificationDuration)),

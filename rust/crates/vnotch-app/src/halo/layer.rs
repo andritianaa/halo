@@ -22,9 +22,9 @@ use windows_sys::{
         UI::{
             Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, VK_ESCAPE},
             WindowsAndMessaging::{
-                CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA,
-                GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS, LWA_ALPHA,
-                LoadCursorW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetCursor,
+                CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_HWNDPARENT, GWLP_USERDATA,
+                GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS, IDC_HAND, LWA_ALPHA,
+                LoadCursorW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetCursor,
                 SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
                 ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WM_ERASEBKGND, WM_KEYDOWN,
                 WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_RBUTTONDOWN,
@@ -52,6 +52,18 @@ pub fn take_input() -> Option<Input> {
     INPUT.with_borrow_mut(VecDeque::pop_front)
 }
 
+thread_local! {
+    static CLICKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a picture from [`Layer::button`] was clicked since the last call.
+pub fn take_click() -> bool {
+    CLICKED.take()
+}
+
+/// Marks the window of a [`Layer::button`], where a [`Solid`] keeps its colour.
+const BUTTON: u32 = 1 << 24;
+
 pub fn clear_input() {
     INPUT.with_borrow_mut(VecDeque::clear);
 }
@@ -63,6 +75,22 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let push = |input| INPUT.with_borrow_mut(|queue| queue.push_back(input));
+    // SAFETY: Reads what `create` stored in this window.
+    if unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } == BUTTON as isize {
+        match message {
+            WM_LBUTTONUP => {
+                CLICKED.set(true);
+                return 0;
+            }
+            WM_SETCURSOR => {
+                // SAFETY: A cursor that comes with Windows.
+                unsafe { SetCursor(LoadCursorW(null_mut(), IDC_HAND)) };
+                return 1;
+            }
+            WM_LBUTTONDOWN | WM_MOUSEMOVE | WM_RBUTTONDOWN => return 0,
+            _ => {}
+        }
+    }
     // SAFETY: Runs on the thread that owns `hwnd`. WM_NCCREATE carries a valid CREATESTRUCTW,
     // WM_ERASEBKGND a valid device context.
     unsafe {
@@ -153,7 +181,8 @@ fn create(interactive: bool, color: u32) -> Result<HWND> {
     Ok(hwnd)
 }
 
-/// A window showing one picture. Those from [`Layer::new`] let clicks through.
+/// A window showing one picture. Those from [`Layer::new`] let clicks through, those from
+/// [`Layer::button`] take them.
 pub struct Layer {
     hwnd: HWND,
     dc: HDC,
@@ -166,6 +195,12 @@ pub struct Layer {
 impl Layer {
     pub fn new() -> Result<Self> {
         create(false, 0).and_then(Self::adopt)
+    }
+
+    /// A picture that can be clicked: see [`take_click`].
+    pub fn button() -> Result<Self> {
+        CLICKED.set(false);
+        create(true, BUTTON).and_then(Self::adopt)
     }
 
     /// Takes over a layered window made elsewhere on this thread, and destroys it in the end.
@@ -284,6 +319,29 @@ impl Layer {
 
     pub fn hide_from_captures(&self, hidden: bool) {
         crate::window::apply_visibility(self.hwnd, hidden);
+    }
+
+    /// Ties this picture to a cover: Windows then never puts the cover in front of it, even when
+    /// the cover becomes the active window.
+    pub fn keep_above(&self, cover: &Solid) {
+        // SAFETY: Both windows belong to this thread.
+        unsafe { SetWindowLongPtrW(self.hwnd, GWLP_HWNDPARENT, cover.hwnd as isize) };
+    }
+
+    /// In front of every other window, without taking the keyboard.
+    pub fn raise(&self) {
+        // SAFETY: Only changes the order of a window owned by this thread.
+        unsafe {
+            SetWindowPos(
+                self.hwnd,
+                HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+            )
+        };
     }
 
     pub fn hide(&self) {
@@ -449,6 +507,51 @@ mod tests {
         assert_eq!(image.get_pixel(39, 19).0, [0; 4]);
         assert_eq!(image.get_pixel(20, 10).0, [200, 100, 50, 255]);
         assert_eq!(image.get_pixel(20, 0).0[3], 255);
+    }
+
+    #[test]
+    fn a_button_reports_its_click_once_and_other_pictures_none() -> Result<()> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::SendMessageW;
+        let (button, plain) = (Layer::button()?, Layer::new()?);
+        // SAFETY: Both windows belong to this thread.
+        let click = |layer: &Layer| unsafe {
+            SendMessageW(layer.hwnd, WM_LBUTTONDOWN, 0, 0);
+            SendMessageW(layer.hwnd, WM_LBUTTONUP, 0, 0);
+        };
+        clear_input();
+        click(&button);
+        assert!(take_click() && !take_click());
+        // The area selector must not take it for its own.
+        assert_eq!(take_input(), None);
+        click(&plain);
+        assert!(!take_click());
+        clear_input();
+        Ok(())
+    }
+
+    #[test]
+    fn a_card_stays_in_front_of_its_cover() -> Result<()> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GW_HWNDNEXT, GetWindow};
+        let (cover, mut card) = (Solid::new(true, [0; 3])?, Layer::new()?);
+        card.keep_above(&cover);
+        let image = RgbaImage::from_pixel(20, 20, image::Rgba([10, 20, 30, 255]));
+        let in_front = |card: &Layer| {
+            // SAFETY: Walks down the windows of the desktop.
+            let mut below = unsafe { GetWindow(card.hwnd, GW_HWNDNEXT) };
+            while !below.is_null() && below != cover.hwnd {
+                below = unsafe { GetWindow(below, GW_HWNDNEXT) };
+            }
+            !below.is_null()
+        };
+        for _ in 0..2 {
+            cover.show(Rect::new(0, 0, 200, 200), Hole::None, 0.86);
+            card.present(&image, (90, 90), 1.0)?;
+            card.raise();
+            assert!(in_front(&card));
+            cover.activate();
+            assert!(in_front(&card));
+        }
+        Ok(())
     }
 
     #[test]

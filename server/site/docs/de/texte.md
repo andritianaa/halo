@@ -14,6 +14,8 @@ lead: Eine Leiste, die alles findet, und Hilfen überall dort, wo Sie schreiben.
 
 Für die KI brauchen Sie einen eigenen Schlüssel. Tragen Sie ihn einmal unter „Text & Suche“ und dann „KI“ ein: Halo notes nutzt ihn auch. Dort wählen Sie Anbieter und Modell, und eine Schaltfläche testet den Schlüssel. Ohne Schlüssel funktioniert alles andere ganz normal.
 
+![Die Seite „KI“ mit der Wahl des Anbieters](/static/img/app-ai.webp)
+
 ![Die Einstellungen der Suche](/static/img/app-n-spotlight.webp)
 
 ### Die Tastatur reinigen
@@ -24,7 +26,7 @@ Zum Entsperren drücken Sie [[Strg]], dann [[Umschalt]], dann [[Esc]], nacheinan
 
 ## Die Zwischenablage
 
-Anfangs ausgeschaltet. Aktivieren Sie sie unter „Text & Suche“ und dann „Zwischenablage“. Halo hebt dann auf, was Sie kopieren, auch über einen Neustart hinweg.
+Anfangs ausgeschaltet. Aktivieren Sie sie unter „Text & Suche“ und dann „Zwischenablage“. Halo hebt dann auf, was Sie kopieren, auch über einen Neustart hinweg. [[Strg+Alt+V]] öffnet sie in der Notch.
 
 - Durchsuchen Sie den Verlauf und klicken Sie, um etwas erneut zu kopieren.
 - Heften Sie an, was Sie oft brauchen.

@@ -3,6 +3,24 @@ title: Toutes les versions de Halo
 lead: Ce qui change dans Halo, version après version.
 download: Télécharger cette version
 
+## 1.0.3
+
+### Vos fichiers
+
+- Les captures, les vidéos, les enregistrements audio et les images converties sont maintenant au même endroit : Documents, puis Halo.
+- Trois dossiers : Captures (images et vidéos), Enregistrements audio et Images.
+- Un bouton « Ouvrir le dossier » sur chaque page, et le nom du dossier dans le message après une capture. Un clic sur ce message montre le fichier dans l’Explorateur.
+- Les anciens fichiers restent où ils sont : Images, Vidéos et Musique, dans le dossier Halo. Les images déjà converties sont à côté de l’original.
+
+### L’encoche
+
+- Passer la souris sur une icône montre son nom et son raccourci clavier.
+- Dans Apparence, la liste des icônes montre le raccourci clavier de chacune, même si elle n’est pas sur l’encoche.
+- Les interrupteurs des pages Capture, Productivité et autres outils sont verts, comme les autres.
+- Vous choisissez le délai avant que l’encoche se ferme seule, jusqu’à la fermer dès que la souris part.
+- Après avoir déplacé l’encoche, un double-clic la range à la plus proche des douze places.
+- Avec /mop, le rappel des touches qui débloquent le PC reste bien visible, devant l’écran assombri.
+
 ## 1.0.2
 
 ### L’encoche

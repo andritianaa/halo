@@ -14,6 +14,8 @@ Ouvrez Encoche, puis Playlists. Ajoutez un dossier de musique, créez une playli
 
 Pour lancer vos playlists depuis l’encoche, activez l’icône Playlists dans Apparence, « Onglets de navigation ».
 
+![La page Playlists](/static/img/app-playlists.webp)
+
 ## Afficher les paroles
 
 Ouvrez Application, puis « Paroles et sous-titres », et activez les paroles. Elles défilent avec la musique quand elles existent pour ce titre.

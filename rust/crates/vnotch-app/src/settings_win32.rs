@@ -3550,6 +3550,15 @@ impl Dialog {
         Ok(true)
     }
 
+    pub(super) fn preview_dock(&mut self, name: &str) -> Result<bool> {
+        if self.closing || self.editor.input.pending.is_some() || self.jobs.transfer.is_some() {
+            return Ok(false);
+        }
+        self.editor.preview_dock(name);
+        self.paint(false)?;
+        Ok(true)
+    }
+
     pub(super) fn close_finished(&self) -> bool {
         self.closing && self.surface.renderer.close_finished()
     }

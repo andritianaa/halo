@@ -11,7 +11,7 @@ lead: Les cas les plus fréquents, et quoi essayer d’abord.
 
 ## Elle est sur le mauvais écran
 
-Dans les réglages, cherchez « Écran actif » et choisissez celui où l’encoche doit être.
+Dans les réglages, ouvrez Encoche, puis Apparence. Sous la position, « Écran de l’encoche » choisit celui où elle doit être.
 
 ## La musique ne s’affiche pas
 
@@ -24,6 +24,14 @@ Elles n’existent pas pour tous les titres. Vérifiez aussi que le « Mode stri
 ## Un module est grisé
 
 Le presse-papiers, l’activité, le coffre, le réseau et les mots de passe Wi-Fi sont éteints au départ. Activez-les en haut de leur page.
+
+## Je ne retrouve pas une capture
+
+Tout est dans **Documents**, puis **Halo**. Le bouton **Ouvrir le dossier** de la page Capture y mène. [Voir les dossiers](/docs/captures#retrouver-vos-fichiers).
+
+## Halo s’est arrêté tout seul
+
+Relancez-le depuis le menu Démarrer. Un petit rapport technique part alors, sans rien de personnel, et nous aide à corriger. Vous pouvez l’éteindre dans Sécurité, puis Confidentialité. [Ce qu’il contient](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Signaler un problème
 

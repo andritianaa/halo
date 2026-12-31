@@ -328,6 +328,11 @@ impl Core {
         }
     }
 
+    /// Where screenshots, recordings and converted images are saved.
+    pub fn folders(&self) -> halo_capture::Folders {
+        halo_capture::Folders::new(self.config.lang)
+    }
+
     fn apply(&mut self) {
         // Applied to a copy: the user's saved choices stay untouched.
         let mut active = self.config.clone();
@@ -335,6 +340,7 @@ impl Core {
             active.modules.insert(id.into(), false);
         }
         self.registry.apply(&active);
+        self.capture.set_folders(&self.folders());
     }
 
     pub fn toggle_focus(&self) {
@@ -504,6 +510,9 @@ impl Engine {
     }
 
     fn float(&mut self) {
+        if let Some(file) = self.overlays.clicked() {
+            super::sections::reveal(&file);
+        }
         let settings = &self.core.config.settings;
         let look = (
             f64::from(settings.spotlight_radius),
@@ -524,7 +533,7 @@ impl Engine {
             }
             Ok(Some(Outcome::Selected(Purpose::Screenshot, area))) => {
                 match self.core.capture.screenshot.capture_region(area) {
-                    Ok(_) => self.say(self.core.text("capture.saved")),
+                    Ok(path) => self.say_saved("capture.saved", path.as_deref()),
                     Err(error) => self.say(format!("{error:#}")),
                 }
             }
@@ -651,6 +660,23 @@ impl Engine {
         }
     }
 
+    /// Says that a file is saved, and in which folder.
+    fn say_saved(&mut self, key: &str, path: Option<&std::path::Path>) {
+        let text = self.core.text(key);
+        let Some((path, folder)) = path.and_then(|path| Some((path, path.parent()?))) else {
+            return self.say(text);
+        };
+        let text = format!("{text} · {}", super::sections::place(folder));
+        let open = self.core.text("capture.open_folder");
+        let recording = self.core.capture.video.state().recording;
+        let said = self
+            .overlays
+            .say_saved((&text, &open), path.to_path_buf(), recording);
+        if let Err(error) = said {
+            crate::media::report(format_args!("Halo message \"{text}\": {error}"));
+        }
+    }
+
     fn handle(&mut self, command: Command) {
         let now = Instant::now();
         match command {
@@ -666,7 +692,7 @@ impl Engine {
                 self.hide_tools();
                 std::thread::sleep(HIDE);
                 match self.core.capture.screenshot.capture_screen(None) {
-                    Ok(_) => self.say(self.core.text("capture.saved")),
+                    Ok(path) => self.say_saved("capture.saved", path.as_deref()),
                     Err(error) => self.say(format!("{error:#}")),
                 }
             }
@@ -751,7 +777,7 @@ impl Engine {
             return self.select(Purpose::Video);
         }
         match self.core.capture.video.stop() {
-            Ok(_) => self.say(self.core.text("capture.video_saved")),
+            Ok(path) => self.say_saved("capture.video_saved", Some(&path)),
             Err(error) => self.say(format!("{error:#}")),
         }
     }
@@ -786,7 +812,7 @@ impl Engine {
         let result = if audio.state().recording {
             audio
                 .stop()
-                .map(|_| self.say(self.core.text("capture.audio_saved")))
+                .map(|path| self.say_saved("capture.audio_saved", Some(&path)))
         } else {
             let source = halo_capture::Source {
                 mic: settings.audio_mic,

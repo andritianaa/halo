@@ -14,6 +14,8 @@ lead: These shortcuts work everywhere in Windows, even when Halo is hidden.
 | [[Ctrl+Alt+Shift+I]] | Make the notch invisible in screenshots |
 | [[Shift]] twice | Translate the selected text |
 
+Forgot a shortcut? Hover over its icon in the notch, or look at the “Navigation Tabs” list in Notch, then Appearance.
+
 ## In the notch
 
 | Gesture | Effect |
@@ -33,6 +35,8 @@ Halo checks each choice and tells you when:
 - Windows or another app uses them;
 - they type a character with AltGr on your keyboard;
 - Halo notes uses them too.
+
+![The Keyboard shortcuts page](/static/img/app-shortcuts.webp)
 
 ## A shortcut does not respond
 

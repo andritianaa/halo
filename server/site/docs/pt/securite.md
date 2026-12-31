@@ -24,6 +24,7 @@ O cofre se fecha sozinho após 10 minutos sem atividade. Ele usa Argon2id e XCha
 | Letras e capas | O título e o artista | Serviços de música |
 | Pesquisa com IA | Sua pergunta | A IA que você escolheu |
 | Atualizações | Nada sobre você | halo.araylab.com |
+| Relatórios de falhas | A versão, o lugar no código e a versão do Windows | halo.araylab.com |
 
 O Halo não mede o que você faz e não envia nenhuma estatística.
 

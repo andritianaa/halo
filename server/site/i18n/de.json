@@ -61,8 +61,8 @@
   "look_text": "Farbe, Größe, Flüssigglas, schwebende Insel und so viele Symbole, wie Sie möchten, in der oberen Leiste.",
   "field_title": "PC und Tag auf einen Blick",
   "field_alt": "Der Tab „Halo“ in der Notch: Prozessor, Arbeitsspeicher, WLAN, Akku, Fokus-Sitzung und die Aufgaben für heute",
-  "n1": "8 Symbole",
-  "n1_text": "höchstens in der Notch, und Sie wählen aus, welche",
+  "n1": "12 Plätze",
+  "n1_text": "an den Rändern des Bildschirms, Sie wählen",
   "n2": "17 Sprachen",
   "n2_text": "für die Notch und ihre Einstellungen",
   "n3": "0 Tracking",
@@ -119,8 +119,8 @@
      "Oben, unten oder an einer Seite des Bildschirms."
     ],
     [
-     "Zehn Symbole Ihrer Wahl",
-     "Die obere Leiste zeigt die Werkzeuge, die Sie am häufigsten öffnen."
+     "Ihre Symbole",
+     "So viele Werkzeuge in der oberen Leiste, wie Sie möchten. Name und Tastenkürzel erscheinen beim Darüberfahren."
     ],
     [
      "Nach Ihrem Geschmack",
@@ -132,11 +132,23 @@
     ],
     [
      "Unauffällig",
-     "Sie kann sich selbst ausblenden, in Aufnahmen fehlen oder ganz aus bleiben."
+     "Sie schließt sich, sobald die Maus weg ist, oder später. Sie kann sich auch selbst ausblenden oder ganz aus bleiben."
     ],
     [
      "Wetter, Datum und Kamera",
      "Das Wetter, der Tag und Ihr Bild vor einem Anruf."
+    ],
+    [
+     "Ihre Startseite",
+     "Geöffnet zwei Elemente Ihrer Wahl, geschlossen drei Angaben."
+    ],
+    [
+     "Tastenkürzel",
+     "Jedes Werkzeug kann ein eigenes haben. Halo meldet, wenn sich zwei stören."
+    ],
+    [
+     "Mehrere Bildschirme",
+     "Wählen Sie den, der die Notch zeigt."
     ]
    ]
   ],
@@ -155,6 +167,10 @@
     [
      "Lautstärke je App",
      "Ein Regler für jede, dazu die Wahl von Kopfhörer oder Lautsprecher."
+    ],
+    [
+     "Playlists",
+     "Die Musik auf Ihrem PC, der Reihe nach oder zufällig."
     ]
    ]
   ],
@@ -194,11 +210,11 @@
     ],
     [
      "Bildschirmfotos",
-     "Ein Bereich oder der ganze Bildschirm, kopiert und gespeichert."
+     "Ein Bereich oder der ganze Bildschirm, kopiert und in Ihren Dokumenten gespeichert."
     ],
     [
      "Video und Ton",
-     "Der Bildschirm als MP4, mit PC-Ton und Mikrofon."
+     "Der Bildschirm als MP4, mit PC-Ton und Mikrofon. Die Notch zeigt die Dauer, ein Klick beendet die Aufnahme."
     ],
     [
      "Farbpipette",
@@ -224,7 +240,7 @@
     ],
     [
      "KI",
-     "Stellen Sie eine Frage aus derselben Leiste, mit Ihrem eigenen Schlüssel."
+     "Stellen Sie eine Frage aus derselben Leiste, mit Ihrem Schlüssel und dem Modell Ihrer Wahl."
     ],
     [
      "Zwischenablage",
@@ -237,6 +253,10 @@
     [
      "Übersetzung",
      "Drücken Sie zweimal Umschalt. Der gewählte Text wird auf Ihrem PC übersetzt."
+    ],
+    [
+     "Tastatur reinigen",
+     "Tippen Sie /mop: Tastatur und Maus sind gesperrt, solange Sie sie abwischen."
     ]
    ]
   ],
@@ -313,6 +333,18 @@
     [
      "Ihre Dateien",
      "Ihre Notizen bleiben in einem Ordner auf Ihrem PC."
+    ],
+    [
+     "KI",
+     "Einen Text korrigieren, zusammenfassen oder übersetzen, nur wenn Sie es verlangen."
+    ],
+    [
+     "Datenbanken und Whiteboards",
+     "Listen zum Filtern und Sortieren und Seiten zum Zeichnen."
+    ],
+    [
+     "Hell oder dunkel",
+     "Mit acht Pastellfarben oder der Farbe von Halo."
     ]
    ]
   ]
@@ -513,6 +545,8 @@
   "d7_text": "Bild einfügen, zuschneiden, ein PDF dazulegen. Eine Kopie bleibt bei der Notiz.",
   "d8": "PDF und Markdown",
   "d8_text": "Exportieren Sie eine Notiz als PDF oder kopieren Sie sie als Markdown.",
+  "d9": "Eine KI, wenn Sie möchten",
+  "d9_text": "Sie korrigiert, fasst zusammen oder übersetzt den gewählten Text, mit Ihrem eigenen Schlüssel. Ohne Ihren Klick wird nichts gesendet.",
   "day_title": "Hell am Tag, dunkel am Abend",
   "day_text": "Ziehen Sie die Linie zum Vergleichen. In der App wechselt [[Strg+Umschalt+D]], oder sie richtet sich nach Windows.",
   "day_label": "Helle und dunkle Ansicht vergleichen",

@@ -1715,6 +1715,14 @@ impl Ui<'_> {
                     y += 42.0
                         + self.child_slider(Slider::Hover, y - 12.0, data.enable_hover_expand)?;
                 }
+                "settings.disableAutoClose" => {
+                    y += 42.0
+                        + self.child_slider(
+                            Slider::Collapse,
+                            y - 12.0,
+                            !data.disable_mouse_leave_auto_close,
+                        )?;
+                }
                 "settings.idleAutoHide" => {
                     y += 42.0
                         + self.child_slider(
@@ -1750,6 +1758,7 @@ impl Ui<'_> {
         let (key, x) = match slider {
             Slider::Volume => ("settings.interactionSoundVolume", 282.0),
             Slider::Hover => ("settings.expandDelay", 282.0),
+            Slider::Collapse => ("settings.collapseDelay", 282.0),
             Slider::IdleDelay => ("settings.idleAutoHideDelay", 282.0),
             Slider::NotificationDuration => ("settings.notificationDuration", 310.0),
             _ => return Err("Unknown behavior slider".into()),
@@ -3301,16 +3310,7 @@ impl Ui<'_> {
         (y, width): (f64, f64),
         (shown, lifted): (&[bool; TABS], bool),
     ) -> Result<()> {
-        let labels = [
-            "nav.media",
-            "nav.clipboard",
-            "nav.timer",
-            "nav.audio",
-            "nav.camera",
-            "nav.aiUsage",
-            "nav.halo",
-            "nav.playlists",
-        ];
+        let labels = crate::navigation::PAGE_NAMES;
         let Some(i) = SUPPORTED_NAV_TAB_KEYS
             .iter()
             .position(|k| k.eq_ignore_ascii_case(key))
@@ -3323,13 +3323,10 @@ impl Ui<'_> {
         let tool = i
             .checked_sub(labels.len())
             .and_then(|tool| TOOLS.get(tool).map(|shortcut| (tool, shortcut)));
-        let name = tool.map_or_else(
-            || self.locale.get(labels[i.min(labels.len() - 1)]),
-            |(_, shortcut)| {
-                let lang = crate::settings_editor::halo_lang(self.locale);
-                halo_core::i18n::t(lang, shortcut.name).to_owned()
-            },
-        );
+        let tab = crate::navigation::Tab::at(i);
+        let name = tab.name(self.locale);
+        let keys = crate::halo::keys::of_tab(tab, &self.editor.notices.hotkeys)
+            .map(|keys| crate::halo::keys::localized(keys, self.locale));
         let switch = tool.map_or(labels[i.min(labels.len() - 1)], |(_, shortcut)| {
             shortcut.name
         });
@@ -3369,8 +3366,19 @@ impl Ui<'_> {
                     (0.89, 0.0, WHITE),
                 );
             }
+            let mut room = width - 172.0;
+            if let Some(keys) = &keys {
+                let scale = ui.canvas.target.scale;
+                let long = ui.canvas.font.label(keys, 12.0)?.advance / scale;
+                let left = ui.control_right - 66.0 - long;
+                let pill = [left - 8.0, ry - 11.0, long + 16.0, 22.0];
+                ui.canvas.fill(pill, 6.0, tint(bg, WHITE, 0.08));
+                ui.canvas
+                    .label(keys, (left + long * 0.5, ry), (12.0, MUTED))?;
+                room = left - 16.0 - 359.0;
+            }
             ui.canvas
-                .menu_text(&name, (359.0, ry, width - 172.0), (14.0, TEXT))?;
+                .menu_text(&name, (359.0, ry, room), (14.0, TEXT))?;
             let opacity = ui.canvas.target.opacity;
             if fixed {
                 ui.canvas.target.opacity *= 0.45;
@@ -3734,7 +3742,7 @@ impl Ui<'_> {
             | Slider::BlurBrightness
             | Slider::Brightness
             | Slider::DarkOverlay => "%",
-            Slider::IdleDelay | Slider::NotificationDuration => " s",
+            Slider::IdleDelay | Slider::NotificationDuration | Slider::Collapse => " s",
             Slider::Delay | Slider::Hover => " ms",
             Slider::Fps | Slider::AiSpeed | Slider::RetentionDays => "",
             _ => " px",
@@ -3742,7 +3750,12 @@ impl Ui<'_> {
         self.text(key, x + 2.0, y + 11.0, self.wide(722.0) - x, 14.0, TEXT)?;
         let label = if slider == Slider::Glass(GlassField::TargetFps) && value == 0 {
             self.locale.get("settings.fps.auto")
-        } else if matches!(slider, Slider::IdleDelay | Slider::NotificationDuration) {
+        } else if slider == Slider::Collapse && value == 0 {
+            self.locale.get("settings.collapseDelay.now")
+        } else if matches!(
+            slider,
+            Slider::IdleDelay | Slider::NotificationDuration | Slider::Collapse
+        ) {
             format!("{}{unit}", f64::from(value) / 1000.0)
         } else if slider == Slider::AiSpeed {
             format!(

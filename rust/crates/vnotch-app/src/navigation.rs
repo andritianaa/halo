@@ -26,6 +26,17 @@ pub const PAGES: [NotchView; 8] = [
     NotchView::Halo,
     NotchView::Playlists,
 ];
+/// Their names, in `Locales`.
+pub const PAGE_NAMES: [&str; PAGES.len()] = [
+    "nav.media",
+    "nav.clipboard",
+    "nav.timer",
+    "nav.audio",
+    "nav.camera",
+    "nav.aiUsage",
+    "nav.halo",
+    "nav.playlists",
+];
 
 #[cfg(test)]
 mod tests {
@@ -317,7 +328,7 @@ pub enum Tab {
 }
 
 impl Tab {
-    fn at(index: usize) -> Self {
+    pub fn at(index: usize) -> Self {
         PAGES
             .get(index)
             .map_or(Self::Tool(index.saturating_sub(PAGES.len())), |&page| {
@@ -325,7 +336,24 @@ impl Tab {
             })
     }
 
-    fn index(self) -> Option<usize> {
+    /// Its name, in the language of the notch.
+    pub fn name(self, locale: &vnotch_core::i18n::LocaleService) -> String {
+        match self {
+            Self::Page(page) => PAGES
+                .iter()
+                .position(|&item| item == page)
+                .map_or_else(String::new, |index| locale.get(PAGE_NAMES[index])),
+            Self::Tool(tool) => {
+                let lang = crate::settings_editor::halo_lang(locale);
+                crate::halo::shortcuts::TOOLS
+                    .get(tool)
+                    .map_or("", |shortcut| halo_core::i18n::t(lang, shortcut.name))
+                    .to_owned()
+            }
+        }
+    }
+
+    pub fn index(self) -> Option<usize> {
         match self {
             Self::Page(page) => PAGES.iter().position(|&item| item == page),
             Self::Tool(tool) => Some(PAGES.len() + tool).filter(|&index| index < TABS),

@@ -9,7 +9,7 @@ lead: Três atalhos para lembrar. O resto você ajusta uma vez só.
 | [[Ctrl+Alt+R]] | Começar ou parar um vídeo |
 | [[Ctrl+Alt+C]] | Capturar uma cor |
 
-Para uma área, desenhe um retângulo com o mouse. [[Esc]] cancela. A imagem vai para a área de transferência e para a pasta escolhida.
+Para uma área, desenhe um retângulo com o mouse. [[Esc]] cancela. A imagem vai para a área de transferência e para a pasta Capturas.
 
 Uma pequena barra no topo da tela oferece a escolha: **Imagem** ou **Vídeo**, depois a área. **Tela inteira** pega a tela inteira com um clique.
 
@@ -30,6 +30,19 @@ Durante a gravação, o notch fechado mostra um ponto vermelho, a duração e um
 ## Converter e reduzir imagens
 
 A página Imagens transforma seus arquivos em WebP, JPEG, PNG ou AVIF, e pode reduzir o tamanho deles. Os originais não mudam. As informações ocultas da foto, como o local, são removidas das cópias.
+
+## Encontrar seus arquivos
+
+Tudo fica em **Documentos**, depois **Halo**:
+
+| Pasta | O que contém |
+| Capturas | As capturas de tela e os vídeos |
+| Gravações de áudio | O som gravado sem imagem |
+| Imagens | As imagens redimensionadas ou convertidas |
+
+Clique na mensagem que aparece no fim de uma captura ou gravação para ver o arquivo no Explorador.
+
+O botão **Abrir pasta** das páginas Captura e Imagens leva até lá. Antes da versão 1.0.3, os arquivos iam para a pasta Halo de Imagens, Vídeos e Música, e as imagens convertidas ficavam ao lado do original.
 
 ## Encontrar o mouse
 

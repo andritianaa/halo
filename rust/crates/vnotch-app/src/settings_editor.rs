@@ -506,7 +506,18 @@ mod tests {
         };
         let mut editor = Editor::new(&NotchSettings::default(), Section::Behavior);
         let mut view = crate::settings_view::SettingsView::new(96)?;
-        editor.scroll = 1272.0;
+        // The delay before closing goes with the switch above it, off at first.
+        editor.scroll = 1000.0;
+        view.draw(&editor)?;
+        assert!(slider_for(&view, Slider::Collapse).is_none());
+        editor.data.disable_mouse_leave_auto_close = false;
+        view.draw(&editor)?;
+        let (_, delay) = slider_for(&view, Slider::Collapse).unwrap();
+        for (position, ms) in [(0.0, 0), (0.25, 500), (1.0, 2000)] {
+            editor.edit(delay, position);
+            assert_eq!(editor.data.hover_collapse_delay, ms);
+        }
+        editor.scroll = 1360.0;
         view.draw(&editor)?;
         assert!(slider_for(&view, Slider::IdleDelay).is_none());
         let (rect, idle_toggle) = toggle_for(&view, |s| s.enable_idle_auto_hide).unwrap();
@@ -1680,6 +1691,7 @@ pub enum Slider {
     Opacity,
     IdleOpacity,
     Hover,
+    Collapse,
     IdleDelay,
     NotificationDuration,
     Delay,
@@ -1705,6 +1717,7 @@ impl Slider {
             Self::Radius => (0, 30, 2),
             Self::Opacity => (50, 100, 5),
             Self::Hover => (0, 500, 50),
+            Self::Collapse => (0, 2000, 50),
             Self::NotificationDuration => (1500, 15_000, 500),
             Self::IdleDelay => (100, 30_000, 100),
             Self::Delay => (100, 2000, 50),
@@ -1730,6 +1743,7 @@ impl Slider {
             Self::IdleOpacity => round_to_i32_ties_even(d.idle_opacity),
             Self::Opacity => round_to_i32_ties_even(d.opacity * 100.0),
             Self::Hover => d.hover_expand_delay,
+            Self::Collapse => d.hover_collapse_delay,
             Self::NotificationDuration => d.notification_duration,
             Self::IdleDelay => d.idle_auto_hide_delay,
             Self::Delay => d.clipboard_capture_delay,
@@ -1759,6 +1773,7 @@ impl Slider {
             Self::IdleOpacity => d.idle_opacity = f64::from(value),
             Self::Opacity => d.opacity = f64::from(value) / 100.0,
             Self::Hover => d.hover_expand_delay = value,
+            Self::Collapse => d.hover_collapse_delay = value,
             Self::NotificationDuration => d.notification_duration = value,
             Self::IdleDelay => d.idle_auto_hide_delay = value,
             Self::Delay => d.clipboard_capture_delay = value,
@@ -3719,6 +3734,11 @@ impl Editor {
         self.session.preview(&self.data);
     }
 
+    pub fn preview_dock(&mut self, name: &str) {
+        crate::halo::dock::settle(&mut self.data, name);
+        self.session.preview(&self.data);
+    }
+
     pub fn set_codex_executable(&mut self, path: String) -> bool {
         let input_changed = self.finish_input();
         self.data.codex_usage_executable = path;
@@ -4546,9 +4566,7 @@ impl Editor {
             }
             Action::Dock(index) => {
                 if let Some((name, _)) = crate::halo::dock::SPOTS.get(index) {
-                    (*name).clone_into(&mut data.notch_dock);
-                    // A place on an edge replaces wherever the notch was dragged.
-                    data.custom_notch_position = None;
+                    crate::halo::dock::settle(data, name);
                 }
             }
             Action::Tab(4) => data.hide_camera = !data.hide_camera,

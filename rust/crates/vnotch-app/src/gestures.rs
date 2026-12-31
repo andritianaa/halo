@@ -119,6 +119,46 @@ mod tests {
     }
 
     #[test]
+    fn a_double_click_docks_a_dragged_notch_and_leaves_it_closed() -> crate::Result<()> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, WM_LBUTTONDOWN};
+        let mut host = gesture_test_host("DragDoubleClick")?;
+        let hwnd = host.hwnd;
+        let dragged = Some(vnotch_core::settings::NotchPosition {
+            x_fraction: 0.02,
+            y_fraction: 0.5,
+        });
+        let mut data = host.view.settings.clone_clean();
+        data.allow_notch_dragging = true;
+        data.custom_notch_position.clone_from(&dragged);
+        host.apply_settings(&data, 0.0);
+        let frame = host.view.frame(10.0);
+        host.fit_anchor(&frame)?;
+        let click = |host: &mut Preview, now: f64, second: bool| -> crate::Result<()> {
+            host.panels.double_click = second;
+            host.pointer_input(&pointer_msg(host, WM_LBUTTONDOWN, 15.0), now, 0)?;
+            host.pointer_input(&pointer_msg(host, WM_LBUTTONUP, 15.0), now + 40.0, 0)?;
+            Ok(())
+        };
+        // One click only opens; the second comes while the notch still grows.
+        click(&mut host, 100.0, false)?;
+        assert_eq!(host.view.target(), NotchView::Media);
+        assert_eq!(host.view.settings.custom_notch_position, dragged);
+        click(&mut host, 260.0, true)?;
+        assert_eq!(host.view.target(), NotchView::Compact);
+        assert!(host.view.settings.custom_notch_position.is_none());
+        assert_eq!(host.view.settings.notch_dock, "left");
+        // On its edge, a double click is two clicks again.
+        host.view.frame(3000.0);
+        click(&mut host, 3100.0, false)?;
+        click(&mut host, 3260.0, true)?;
+        assert_eq!(host.view.settings.notch_dock, "left");
+        drop(host);
+        // SAFETY: This hidden test window belongs to the calling thread.
+        unsafe { DestroyWindow(hwnd) };
+        Ok(())
+    }
+
+    #[test]
     fn compact_swipe_down_opens_file_tray_directly_without_media() -> crate::Result<()> {
         use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, WM_LBUTTONDOWN};
         let mut host = gesture_test_host("GesturesIdleSwipeDown")?;

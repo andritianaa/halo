@@ -3,6 +3,24 @@ title: Every version of Halo
 lead: What changes in Halo, version after version.
 download: Download this version
 
+## 1.0.3
+
+### Your files
+
+- Screenshots, videos, audio recordings and converted images are now in one place: Documents, then Halo.
+- Three folders: Captures (images and videos), Audio recordings and Images.
+- An “Open folder” button on each page, and the name of the folder in the message shown after a capture. Click that message to see the file in Explorer.
+- Files made before stay where they are: Pictures, Videos and Music, in the Halo folder. Images converted before are beside the original.
+
+### The notch
+
+- Hovering over an icon shows its name and its keyboard shortcut.
+- The list of icons in Appearance shows the keyboard shortcut of each one, even of those that are not on the notch.
+- The switches of the Capture, Productivity and other tool pages are green like the others.
+- You choose how long the notch waits before closing by itself, down to closing as soon as the mouse leaves.
+- After dragging the notch somewhere, a double click sends it to the closest of the twelve places.
+- In /mop, the reminder of the keys that unlock the PC stays bright, in front of the darkened screen.
+
 ## 1.0.2
 
 ### The notch

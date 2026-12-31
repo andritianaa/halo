@@ -24,6 +24,7 @@ La caja fuerte se cierra sola tras 10 minutos sin actividad. Usa Argon2id y XCha
 | Letras y carátulas | El título y el artista | Servicios de música |
 | Búsqueda con IA | Tu pregunta | La IA que hayas elegido |
 | Actualizaciones | Nada sobre ti | halo.araylab.com |
+| Informes de fallos | La versión, el lugar del código y la versión de Windows | halo.araylab.com |
 
 Halo no mide lo que haces y no envía ninguna estadística.
 

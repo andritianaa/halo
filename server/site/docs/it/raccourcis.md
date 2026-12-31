@@ -14,6 +14,8 @@ lead: Queste scorciatoie funzionano ovunque in Windows, anche quando Halo è nas
 | [[Ctrl+Alt+Shift+I]] | Rendere il notch invisibile negli screenshot |
 | [[Shift]] due volte | Tradurre il testo selezionato |
 
+Hai dimenticato una scorciatoia? Passa il mouse sulla sua icona nel notch, oppure guarda l’elenco delle icone in Notch, poi Aspetto.
+
 ## Nel notch
 
 | Gesto | Effetto |
@@ -33,6 +35,8 @@ Halo controlla ogni scelta e ti avvisa quando:
 - Windows o un’altra app li usa;
 - servono a scrivere un carattere con AltGr sulla tua tastiera;
 - anche Halo notes li usa.
+
+![La pagina Scorciatoie da tastiera](/static/img/app-shortcuts.webp)
 
 ## Una scorciatoia non risponde
 

@@ -11,7 +11,7 @@ lead: Die häufigsten Fälle, und was Sie zuerst versuchen sollten.
 
 ## Sie ist auf dem falschen Bildschirm
 
-Suchen Sie in den Einstellungen nach „Aktiver Monitor“ und wählen Sie den Bildschirm, auf dem die Notch sein soll.
+Öffnen Sie in den Einstellungen „Notch“ und dann „Aussehen“. Unter der Position wählt ein Menü den Bildschirm, auf dem die Notch sein soll.
 
 ## Die Musik wird nicht angezeigt
 
@@ -24,6 +24,14 @@ Es gibt sie nicht für alle Titel. Prüfen Sie auch, ob „Strikter Nur-Lokal-Mo
 ## Ein Modul ist ausgegraut
 
 Zwischenablage, Aktivität, Tresor, Netzwerk und WLAN-Passwörter sind anfangs ausgeschaltet. Aktivieren Sie sie oben auf der jeweiligen Seite.
+
+## Ich finde eine Aufnahme nicht
+
+Alles liegt unter **Dokumente** und dann **Halo**. Die Schaltfläche **Ordner öffnen** auf der Seite „Aufnahme“ führt dorthin. [Die Ordner ansehen](/docs/captures#retrouver-vos-fichiers).
+
+## Halo hat sich von selbst beendet
+
+Starten Sie es über das Startmenü neu. Dann wird ein kleiner technischer Bericht ohne persönliche Angaben gesendet, der uns beim Beheben hilft. Sie können ihn unter „Sicherheit“ und dann „Datenschutz“ ausschalten. [Was er enthält](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Ein Problem melden
 

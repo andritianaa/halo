@@ -14,6 +14,8 @@ Open Notch, then Playlists. Add a music folder, create a playlist and add tracks
 
 To start your playlists from the notch, turn on the Playlists icon in Appearance, “Navigation Tabs”.
 
+![The Playlists page](/static/img/app-playlists.webp)
+
 ## Showing the lyrics
 
 Open Application, then “Lyrics & subtitles”, and turn on the lyrics. They scroll with the music when they exist for that song.

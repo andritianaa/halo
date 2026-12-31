@@ -14,6 +14,8 @@ Apri Notch, poi Playlist. Aggiungi una cartella di musica, crea una playlist e a
 
 Per avviare le playlist dal notch, attiva la loro icona in Aspetto, «Schede di navigazione».
 
+![La pagina Playlist](/static/img/app-playlists.webp)
+
 ## Mostrare i testi
 
 Apri Applicazione, poi «Testi e sottotitoli», e attiva i testi. Scorrono insieme alla musica, quando esistono per quel brano.

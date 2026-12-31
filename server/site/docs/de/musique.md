@@ -14,6 +14,8 @@ Sie müssen nichts verbinden: Wenn Windows den Titel in seinem eigenen Lautstär
 
 Um Playlists aus der Notch zu starten, aktivieren Sie das Playlist-Symbol unter „Aussehen“, „Navigations-Tabs“.
 
+![Die Seite „Playlists“](/static/img/app-playlists.webp)
+
 ## Liedtexte anzeigen
 
 Öffnen Sie „Anwendung“ und dann „Liedtexte & Untertitel“ und schalten Sie die Liedtexte ein. Sie laufen mit der Musik mit, sofern es sie für diesen Titel gibt.

@@ -9,7 +9,7 @@ lead: Tres atajos que recordar. Lo demás se ajusta una sola vez.
 | [[Ctrl+Alt+R]] | Empezar o detener un vídeo |
 | [[Ctrl+Alt+C]] | Tomar un color |
 
-Para capturar una zona, dibuja un recuadro con el ratón. [[Esc]] cancela. La imagen va al portapapeles y a la carpeta que hayas elegido.
+Para capturar una zona, dibuja un recuadro con el ratón. [[Esc]] cancela. La imagen va al portapapeles y a la carpeta Capturas.
 
 Una pequeña barra en la parte de arriba de la pantalla da a elegir: **Imagen** o **Vídeo**, y luego la zona. **Pantalla completa** toma toda la pantalla con un clic.
 
@@ -30,6 +30,19 @@ Durante la grabación, el notch cerrado muestra un punto rojo, la duración y un
 ## Convertir y aligerar imágenes
 
 La página Imágenes convierte tus archivos a WebP, JPEG, PNG o AVIF, y puede reducir su tamaño. Los originales no cambian. La información oculta de la foto, como el lugar, se elimina de las copias.
+
+## Encontrar tus archivos
+
+Todo está en **Documentos**, y luego **Halo**:
+
+| Carpeta | Qué contiene |
+| Capturas | Las capturas de pantalla y los vídeos |
+| Grabaciones de audio | El sonido grabado sin imagen |
+| Imágenes | Las imágenes redimensionadas o convertidas |
+
+Haz clic en el mensaje que sale al final de una captura o grabación para ver el archivo en el Explorador.
+
+El botón **Abrir carpeta** de las páginas Captura e Imágenes te lleva allí. Antes de la versión 1.0.3, los archivos iban a la carpeta Halo de Imágenes, Vídeos y Música, y las imágenes convertidas se guardaban junto al original.
 
 ## Encontrar el ratón
 

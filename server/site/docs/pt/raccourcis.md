@@ -14,6 +14,8 @@ lead: Estes atalhos funcionam em qualquer lugar do Windows, mesmo com o Halo esc
 | [[Ctrl+Alt+Shift+I]] | Deixar o notch invisível nas capturas |
 | [[Shift]] duas vezes | Traduzir o texto selecionado |
 
+Esqueceu um atalho? Passe o mouse sobre o ícone dele no notch, ou veja a lista “Abas de navegação” em Notch, depois Aparência.
+
 ## No notch
 
 | Gesto | Efeito |
@@ -33,6 +35,8 @@ O Halo verifica cada escolha e avisa quando:
 - o Windows ou outro aplicativo as usa;
 - elas servem para escrever um caractere com AltGr no seu teclado;
 - o Halo notes também as usa.
+
+![A página Atalhos de teclado](/static/img/app-shortcuts.webp)
 
 ## Um atalho não responde
 

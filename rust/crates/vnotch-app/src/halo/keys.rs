@@ -4,6 +4,7 @@ use super::{
     runtime::{Command, Core},
     shortcuts::TOOLS,
 };
+use crate::navigation::Tab;
 use halo_core::config::Config;
 use halo_platform::hooks::{self, HookThread};
 use parking_lot::Mutex;
@@ -12,7 +13,7 @@ use std::{
     sync::mpsc::{Receiver, channel},
     time::{Duration, Instant},
 };
-use vnotch_core::platform::{is_os_reserved_hotkey, parse_hotkey_modifiers_utf8};
+use vnotch_core::platform::{NotchView, is_os_reserved_hotkey, parse_hotkey_modifiers_utf8};
 use windows_sys::Win32::UI::{
     Input::KeyboardAndMouse::{
         GetKeyboardLayout, MAPVK_VK_TO_CHAR, MAPVK_VK_TO_VSC, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
@@ -470,17 +471,44 @@ pub struct Status {
     /// Another app has the keys of the search, which then needs the keyboard hook.
     pub search_taken: bool,
     pub invisible: Option<String>,
+    /// What each registered shortcut opens, and its keys.
+    pub active: Vec<(Run, String)>,
 }
 
 static STATUS: Mutex<Status> = Mutex::new(Status {
     search: None,
     search_taken: false,
     invisible: None,
+    active: Vec::new(),
 });
 
 /// `text`, one of the shortcuts of `Status`, in the language of the notch.
 pub fn localized(text: &str, locale: &vnotch_core::i18n::LocaleService) -> String {
     text.replace(SPACE, &locale.get("settings.spaceKey"))
+}
+
+/// The keys that open an icon of the notch, if it has some that work.
+pub fn of_tab(tab: Tab, status: &Status) -> Option<&str> {
+    let run = match tab {
+        Tab::Page(NotchView::Secondary) => Run::Notch(Notch::Clipboard),
+        Tab::Page(NotchView::Playlists) => Run::Notch(Notch::Playlists),
+        Tab::Page(_) => return None,
+        Tab::Tool(tool) => Run::Halo(TOOLS.get(tool)?.command),
+    };
+    let found = status.active.iter().find(|(what, _)| *what == run)?;
+    Some(&found.1)
+}
+
+/// Every shortcut as it is at first, for pictures of the settings.
+#[cfg(test)]
+pub fn first() -> Status {
+    let config = Config::default();
+    Status {
+        active: (0..KEYS.len())
+            .filter_map(|place| Some((KEYS[place].run, chord(&config, place)?.label(SPACE))))
+            .collect(),
+        ..Status::default()
+    }
 }
 
 pub fn status() -> Status {
@@ -564,6 +592,12 @@ impl Keys {
             search_taken: self.taken.contains(&SEARCH)
                 && chord(config, SEARCH) == Chord::parse(KEYS[SEARCH].default),
             invisible: (!self.taken.contains(&INVISIBLE)).then(|| shown(INVISIBLE)),
+            active: (0..KEYS.len())
+                .filter_map(|place| {
+                    let (_, chord) = self.active.iter().find(|item| item.0 == place)?;
+                    Some((KEYS[place].run, chord.label(SPACE)))
+                })
+                .collect(),
         };
         let changed = std::mem::replace(&mut *STATUS.lock(), next.clone()) != next;
         if changed {
@@ -786,6 +820,27 @@ mod tests {
             "Ctrl + Alt + Espace"
         );
         assert_eq!(read("Shift+Win+D2").label(""), "Win + Shift + 2");
+    }
+
+    #[test]
+    fn an_icon_tells_the_keys_that_open_it() {
+        let label = |text: &str| read(text).label(SPACE);
+        let status = Status {
+            active: vec![
+                (Run::Notch(Notch::Clipboard), label("Ctrl+Alt+V")),
+                (Run::Halo(Command::Screenshot), label("Ctrl+Alt+S")),
+            ],
+            ..Status::default()
+        };
+        let keys = |tab| of_tab(tab, &status);
+        assert_eq!(keys(Tab::Tool(1)), Some("Ctrl + Alt + S"));
+        assert_eq!(
+            keys(Tab::Page(NotchView::Secondary)),
+            Some("Ctrl + Alt + V")
+        );
+        // No shortcut, or one that Windows refused.
+        assert_eq!(keys(Tab::Page(NotchView::Timer)), None);
+        assert_eq!(keys(Tab::Tool(3)), None);
     }
 
     #[test]

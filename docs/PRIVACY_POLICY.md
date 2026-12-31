@@ -1,6 +1,6 @@
 # Halo privacy policy
 
-**Applies to:** Halo 1.0.2 and Halo notes, the notes app installed with it
+**Applies to:** Halo 1.0.3 and Halo notes, the notes app installed with it
 **Contact:** [github.com/andritianaa/halo/issues](https://github.com/andritianaa/halo/issues) (public: never post a password or a private file there)
 
 [Tiếng Việt](PRIVACY_POLICY_VI.md)

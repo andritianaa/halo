@@ -1,5 +1,5 @@
 //! M14 — Audio recorder: microphone and/or system audio (WASAPI loopback via cpal), mixed to
-//! one 48 kHz stereo stream, saved as 16-bit WAV or FLAC in `%USERPROFILE%\Music\Halo`.
+//! one 48 kHz stereo stream, saved as 16-bit WAV or FLAC in `Documents\Halo\Audio recordings`.
 //!
 //! Capture runs on cpal's WASAPI threads; a writer thread owned by the recording pulls from
 //! the mixer every 20 ms, driven by a pausable clock. FLAC is produced at `stop()` by
@@ -472,7 +472,7 @@ impl Default for AudioHandle {
     fn default() -> Self {
         Self(Arc::new(Mutex::new(Inner {
             enabled: false,
-            folder: crate::user_folder("Music"),
+            folder: crate::Folders::new(Default::default()).audio,
             active: None,
             level: Level::default(),
             path: None,

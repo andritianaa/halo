@@ -24,6 +24,7 @@ La cassaforte si richiude da sola dopo 10 minuti di inattività. Usa Argon2id e 
 | Testi e copertine | Il titolo e l’artista | Servizi musicali |
 | Ricerca con l’IA | La tua domanda | L’IA che hai scelto |
 | Aggiornamenti | Niente su di te | halo.araylab.com |
+| Rapporti di arresto | La versione, il punto nel codice e la versione di Windows | halo.araylab.com |
 
 Halo non misura ciò che fai e non invia nessuna statistica.
 

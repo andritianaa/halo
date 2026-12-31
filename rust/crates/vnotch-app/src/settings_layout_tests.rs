@@ -106,6 +106,7 @@ fn pictures() -> Result<()> {
             }
             let name = name.rsplit('.').next().unwrap_or(name);
             let mut editor = Editor::new(&data(), page);
+            editor.notices.hotkeys = crate::halo::keys::first();
             let mut window = view(dpi, layout)?;
             for part in 0..4 {
                 if let Err(error) = window.draw(&editor) {

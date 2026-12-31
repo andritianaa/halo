@@ -1,5 +1,5 @@
 //! M12 — Screenshots: full virtual screen, one monitor, a region or a window; PNG to a folder
-//! (`%USERPROFILE%\Pictures\Halo`) and/or the clipboard, with optional annotations.
+//! (`Documents\Halo\Captures`) and/or the clipboard, with optional annotations.
 //!
 //! All calls are synchronous (GDI blit + PNG encode, typically < 100 ms for a 4K screen) and
 //! can run on any thread. Coordinates are physical pixels (the app must be per-monitor DPI aware).
@@ -34,7 +34,7 @@ pub struct ScreenshotSettings {
 
 impl Default for ScreenshotSettings {
     fn default() -> Self {
-        Self { folder: crate::user_folder("Pictures"), copy_to_clipboard: true, save_to_file: true }
+        Self { folder: crate::Folders::new(Default::default()).captures, copy_to_clipboard: true, save_to_file: true }
     }
 }
 

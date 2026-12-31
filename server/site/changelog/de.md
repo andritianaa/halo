@@ -3,6 +3,24 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.3
+
+### Ihre Dateien
+
+- Bildschirmfotos, Videos, Audioaufnahmen und umgewandelte Bilder liegen jetzt an einem Ort: Dokumente, dann Halo.
+- Drei Ordner: Aufnahmen (Bilder und Videos), Audioaufnahmen und Bilder.
+- Eine Schaltfläche „Ordner öffnen“ auf jeder Seite, und der Name des Ordners in der Meldung nach einer Aufnahme. Ein Klick auf diese Meldung zeigt die Datei im Explorer.
+- Ältere Dateien bleiben, wo sie sind: Bilder, Videos und Musik, im Ordner Halo. Bereits umgewandelte Bilder liegen neben dem Original.
+
+### Die Notch
+
+- Beim Darüberfahren zeigt ein Symbol seinen Namen und sein Tastenkürzel.
+- Unter „Aussehen“ zeigt die Liste der Symbole das Tastenkürzel jedes Symbols, auch wenn es nicht auf der Notch liegt.
+- Die Schalter auf der Seite „Aufnahme“ und den anderen Werkzeugseiten sind grün wie die übrigen.
+- Sie wählen, wie lange die Notch wartet, bevor sie sich von selbst schließt, bis hin zu sofort.
+- Nach dem Verschieben bringt ein Doppelklick die Notch an den nächsten der zwölf Plätze.
+- Mit /mop bleibt der Hinweis auf die Tasten zum Entsperren gut sichtbar, vor dem abgedunkelten Bildschirm.
+
 ## 1.0.2
 
 ### Die Notch

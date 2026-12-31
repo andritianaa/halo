@@ -61,8 +61,8 @@
   "look_text": "Color, size, liquid glass, floating island, and as many icons as you want in the top bar.",
   "field_title": "Your PC and your day at a glance",
   "field_alt": "The Halo tab of the notch: processor, memory, Wi-Fi, battery, focus session and today’s tasks",
-  "n1": "8 icons",
-  "n1_text": "at most in the notch, the ones you choose",
+  "n1": "12 places",
+  "n1_text": "along the edges of the screen, you choose",
   "n2": "17 languages",
   "n2_text": "for the notch and its settings",
   "n3": "0 tracking",
@@ -119,8 +119,8 @@
      "Put it at the top, at the bottom or on a side of the screen."
     ],
     [
-     "Ten icons of your choice",
-     "The top bar shows the tools you open most."
+     "Your icons",
+     "As many tools as you want in the top bar. Hover over one to see its name and its shortcut."
     ],
     [
      "To your taste",
@@ -132,11 +132,23 @@
     ],
     [
      "Discreet",
-     "It can hide by itself, stay out of screenshots, or be turned off."
+     "It closes as soon as the mouse leaves, or later. It can also hide by itself, or be turned off."
     ],
     [
      "Weather, date and camera",
      "The weather, the day, and your picture before a call."
+    ],
+    [
+     "Your home page",
+     "Two elements of your choice when it is open, three pieces of information when it is closed."
+    ],
+    [
+     "Keyboard shortcuts",
+     "Each tool can have its own. Halo tells you when two get in each other’s way."
+    ],
+    [
+     "Several screens",
+     "Choose the one that shows the notch."
     ]
    ]
   ],
@@ -155,6 +167,10 @@
     [
      "Volume for each app",
      "A slider for each one, and a choice of headphones or speakers."
+    ],
+    [
+     "Playlists",
+     "The music stored on your PC, in order or shuffled."
     ]
    ]
   ],
@@ -194,11 +210,11 @@
     ],
     [
      "Screenshots",
-     "An area or the whole screen, copied and saved."
+     "An area or the whole screen, copied and saved in your Documents."
     ],
     [
      "Video and sound",
-     "The screen as MP4, with the PC’s sound and the microphone."
+     "The screen as MP4, with the PC’s sound and the microphone. The notch shows the time and stops it in one click."
     ],
     [
      "Color picker",
@@ -224,7 +240,7 @@
     ],
     [
      "AI",
-     "Ask a question from the same bar, with your own key."
+     "Ask a question from the same bar, with your own key and the model you choose."
     ],
     [
      "Clipboard",
@@ -237,6 +253,10 @@
     [
      "Translation",
      "Press Shift twice. The selected text is translated on your PC."
+    ],
+    [
+     "Clean the keyboard",
+     "Type /mop: the keyboard and the mouse are locked while you wipe them."
     ]
    ]
   ],
@@ -313,6 +333,18 @@
     [
      "Your files",
      "Your notes stay in a folder on your PC."
+    ],
+    [
+     "AI",
+     "Correct, summarise or translate a text, only when you ask."
+    ],
+    [
+     "Databases and whiteboards",
+     "Lists to filter and sort, and pages to draw on."
+    ],
+    [
+     "Light or dark",
+     "With eight pastel colors, or the one of Halo."
     ]
    ]
   ]
@@ -513,6 +545,8 @@
   "d7_text": "Paste a picture, crop it, add a PDF. A copy stays with the note.",
   "d8": "PDF and Markdown",
   "d8_text": "Export a note as a PDF, or copy it as Markdown.",
+  "d9": "An AI, if you want one",
+  "d9_text": "It corrects, summarises or translates the selected text, with your own key. Nothing is sent until you click.",
   "day_title": "Light by day, dark by night",
   "day_text": "Drag the line to compare. In the app, [[Ctrl+Shift+D]] goes from one to the other, or let it follow Windows.",
   "day_label": "Compare the light and the dark look",

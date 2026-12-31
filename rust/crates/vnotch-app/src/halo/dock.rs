@@ -69,6 +69,48 @@ pub fn of(settings: &NotchSettings) -> Dock {
         .map_or_else(Dock::default, |&(_, dock)| dock)
 }
 
+/// Puts the notch at one of the places, instead of wherever it was dragged.
+pub fn settle(settings: &mut NotchSettings, name: &str) {
+    name.clone_into(&mut settings.notch_dock);
+    settings.custom_notch_position = None;
+}
+
+/// The place closest to a closed notch of this size, dragged so that the middle of its top is
+/// at `anchor`.
+pub fn nearest(
+    (bounds, work): (RECT, RECT),
+    anchor: POINT,
+    (width, height): (f64, f64),
+    scale: f64,
+) -> &'static str {
+    let middle = |at: POINT, height: f64| {
+        let down = height * 0.5 * scale;
+        (f64::from(at.x), f64::from(at.y) + down)
+    };
+    let from = middle(anchor, height);
+    let distance = |dock: Dock| {
+        let (width, height) = if dock.side() {
+            (height, width)
+        } else {
+            (width, height)
+        };
+        let shape = Shape {
+            dock,
+            turn: f64::from(u8::from(dock.side())),
+            width,
+            height,
+            top: 0.0,
+            flat: (width, height),
+        };
+        let to = middle(shape.place(bounds, work, scale), height);
+        (to.0 - from.0).hypot(to.1 - from.1)
+    };
+    SPOTS
+        .iter()
+        .min_by(|a, b| distance(a.1).total_cmp(&distance(b.1)))
+        .map_or("top", |(name, _)| name)
+}
+
 /// Glass bends what is behind it at its own outline, so away from the top it floats as a pill.
 pub fn floats(settings: &NotchSettings) -> bool {
     settings.enable_dynamic_island_mode
@@ -262,6 +304,46 @@ mod tests {
             }
         }
         Ok(())
+    }
+
+    #[test]
+    fn a_dragged_notch_goes_to_the_closest_place() {
+        let near = |x, y| nearest((SCREEN, WORK), POINT { x, y }, (200.0, 32.0), 1.0);
+        assert_eq!(near(980, 40), "top");
+        assert_eq!(near(150, 5), "top-left");
+        assert_eq!(near(1800, 5), "top-right");
+        assert_eq!(near(960, 900), "bottom");
+        assert_eq!(near(200, 1000), "bottom-left");
+        assert_eq!(near(60, 540), "left");
+        assert_eq!(near(1890, 540), "right");
+        assert_eq!(near(1890, 200), "right-top");
+        assert_eq!(near(20, 860), "left-bottom");
+        // Each place is the closest to itself, on a second screen and at another scale too.
+        let screen = RECT {
+            left: -2560,
+            top: 200,
+            right: 0,
+            bottom: 1640,
+        };
+        for (name, dock) in SPOTS {
+            let (width, height) = if dock.side() {
+                (32.0, 200.0)
+            } else {
+                (200.0, 32.0)
+            };
+            let shape = Shape {
+                dock,
+                turn: 0.0,
+                width,
+                height,
+                top: 0.0,
+                flat: (width, height),
+            };
+            let mut at = shape.place(screen, screen, 1.5);
+            // The dragged notch lies flat around the same middle.
+            at.y += round_to_i32_ties_even((height - 32.0) * 0.75);
+            assert_eq!(nearest((screen, screen), at, (200.0, 32.0), 1.5), name);
+        }
     }
 
     #[test]

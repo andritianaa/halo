@@ -24,6 +24,7 @@ Der Tresor schließt sich nach 10 Minuten ohne Aktivität von selbst. Er verwend
 | Liedtexte und Albumcover | Titel und Interpret | Musikdienste |
 | KI-Suche | Ihre Frage | Die KI, die Sie gewählt haben |
 | Updates | Nichts über Sie | halo.araylab.com |
+| Absturzberichte | Die Version, die Stelle im Code und die Windows-Version | halo.araylab.com |
 
 Halo misst nicht, was Sie tun, und sendet keine Statistiken.
 

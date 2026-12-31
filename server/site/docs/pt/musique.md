@@ -14,6 +14,8 @@ Abra Notch, depois Playlists. Adicione uma pasta de música, crie uma playlist e
 
 Para iniciar suas playlists pelo notch, ative o ícone Playlists em Aparência, “Abas de navegação”.
 
+![A página Playlists](/static/img/app-playlists.webp)
+
 ## Mostrar as letras
 
 Abra Aplicativo, depois “Letras e legendas”, e ative as letras. Elas acompanham a música quando existem para aquela faixa.

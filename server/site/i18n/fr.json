@@ -61,8 +61,8 @@
   "look_text": "Couleur, taille, verre liquide, îlot flottant, et autant d’icônes que vous voulez dans la barre du haut.",
   "field_title": "Le PC et la journée d’un seul regard",
   "field_alt": "L’onglet Halo de l’encoche : processeur, mémoire, Wi-Fi, batterie, session de concentration et tâches du jour",
-  "n1": "8 icônes",
-  "n1_text": "au plus dans l’encoche, celles que vous choisissez",
+  "n1": "12 places",
+  "n1_text": "le long des bords de l’écran, au choix",
   "n2": "17 langues",
   "n2_text": "pour l’encoche et ses réglages",
   "n3": "0 suivi",
@@ -119,8 +119,8 @@
      "Posez-la en haut, en bas ou sur un côté de l’écran."
     ],
     [
-     "Dix icônes au choix",
-     "La barre du haut montre les outils que vous ouvrez le plus."
+     "Vos icônes",
+     "Autant d’outils que vous voulez dans la barre du haut. Le nom et le raccourci s’affichent au survol."
     ],
     [
      "À votre goût",
@@ -132,11 +132,23 @@
     ],
     [
      "Discrète",
-     "Elle peut se cacher seule, disparaître des captures, ou rester éteinte."
+     "Elle se ferme dès que la souris part, ou plus tard. Elle peut aussi se cacher seule ou rester éteinte."
     ],
     [
      "Météo, date et caméra",
      "Le temps qu’il fait, le jour, et votre image avant un appel."
+    ],
+    [
+     "Votre accueil",
+     "Deux éléments au choix quand elle est ouverte, trois informations quand elle est fermée."
+    ],
+    [
+     "Raccourcis clavier",
+     "Chaque outil peut avoir le sien. Halo prévient quand deux se gênent."
+    ],
+    [
+     "Plusieurs écrans",
+     "Choisissez celui qui montre l’encoche."
     ]
    ]
   ],
@@ -155,6 +167,10 @@
     [
      "Volume par application",
      "Un curseur pour chacune, et le choix du casque ou des enceintes."
+    ],
+    [
+     "Playlists",
+     "La musique rangée sur votre PC, dans l’ordre ou au hasard."
     ]
    ]
   ],
@@ -194,11 +210,11 @@
     ],
     [
      "Captures",
-     "Une zone ou tout l’écran, copiée et enregistrée."
+     "Une zone ou tout l’écran, copiée et rangée dans vos Documents."
     ],
     [
      "Vidéo et son",
-     "L’écran en MP4, avec le son du PC et le micro."
+     "L’écran en MP4, avec le son du PC et le micro. L’encoche montre la durée et arrête d’un clic."
     ],
     [
      "Pipette",
@@ -224,7 +240,7 @@
     ],
     [
      "IA",
-     "Posez une question depuis la même barre, avec votre propre clé."
+     "Posez une question depuis la même barre, avec votre clé et le modèle de votre choix."
     ],
     [
      "Presse-papiers",
@@ -237,6 +253,10 @@
     [
      "Traduction",
      "Appuyez deux fois sur Shift. Le texte choisi est traduit sur votre PC."
+    ],
+    [
+     "Nettoyer le clavier",
+     "Tapez /mop : le clavier et la souris se bloquent, le temps de les essuyer."
     ]
    ]
   ],
@@ -313,6 +333,18 @@
     [
      "Vos fichiers",
      "Vos notes restent dans un dossier de votre PC."
+    ],
+    [
+     "IA",
+     "Corriger, résumer ou traduire un texte, seulement quand vous le demandez."
+    ],
+    [
+     "Bases et tableaux blancs",
+     "Des listes à filtrer et à trier, et des pages pour dessiner."
+    ],
+    [
+     "Claire ou sombre",
+     "Avec huit couleurs pastel, ou celle de Halo."
     ]
    ]
   ]
@@ -513,6 +545,8 @@
   "d7_text": "Collez une image, recadrez-la, ajoutez un PDF. Une copie reste avec la note.",
   "d8": "PDF et Markdown",
   "d8_text": "Exportez une note en PDF, ou copiez-la en Markdown.",
+  "d9": "Une IA, si vous voulez",
+  "d9_text": "Elle corrige, résume ou traduit le texte choisi, avec votre propre clé. Rien ne part sans votre clic.",
   "day_title": "Claire le jour, sombre le soir",
   "day_text": "Tirez la ligne pour comparer. Dans l’application, [[Ctrl+Shift+D]] passe de l’une à l’autre, ou laissez-la suivre Windows.",
   "day_label": "Comparer la version claire et la version sombre",

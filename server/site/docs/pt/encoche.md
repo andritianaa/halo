@@ -15,6 +15,10 @@ lead: O notch fica pequeno enquanto você não precisa dele. Passe o mouse por c
 
 Os gestos e a abertura ao passar o mouse são ajustados em Notch, depois Comportamento.
 
+Para o notch fechar sozinho, desative “Clique para fechar (sem fechamento automático)” no mesmo lugar e escolha o tempo logo abaixo: até 2 segundos, ou “Imediatamente” para fechá-lo assim que o mouse sair.
+
+![A página Comportamento](/static/img/app-n-behavior.webp)
+
 ## Escolher a posição
 
 Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os doze lugares: três em cima, três embaixo, três de cada lado. Clique no que você quiser e depois em Salvar. Com várias telas, um menu logo abaixo escolhe qual mostra o notch.
@@ -27,11 +31,11 @@ Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os do
 
 ### Colocar em qualquer lugar
 
-Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vazia do notch. Escolher um dos doze lugares desfaz esse deslocamento.
+Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vazia do notch. Escolher um dos doze lugares desfaz esse deslocamento. Clique duas vezes no notch para levá-lo ao mais próximo dos doze lugares.
 
 ## Escolher os ícones do topo
 
-A barra do notch mostra quantos ícones você quiser: ela fica mais larga. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem.
+A barra do notch mostra quantos ícones você quiser: ela fica mais larga. Em Aparência, desça até “Abas de navegação”. Ative os que você quiser e arraste a alça à direita de uma linha para mudar a ordem. Passe o mouse sobre um ícone para ler o nome e o atalho de teclado dele. A lista em Aparência também mostra esses atalhos.
 
 A música fica sempre.
 

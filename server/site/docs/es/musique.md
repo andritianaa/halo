@@ -14,6 +14,8 @@ Abre Muesca y después la página de listas. Añade una carpeta de música, crea
 
 Para iniciar tus listas desde el notch, activa su icono en Apariencia, «Pestañas de navegación».
 
+![La página Playlists](/static/img/app-playlists.webp)
+
 ## Mostrar las letras
 
 Abre Aplicación, después «Letras y subtítulos», y activa las letras. Avanzan con la música cuando existen para esa canción.

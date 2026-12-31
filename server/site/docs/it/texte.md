@@ -14,6 +14,8 @@ lead: Una barra per trovare tutto, e un aiuto ovunque tu scriva.
 
 Per l’IA serve una tua chiave. Inseriscila una sola volta in Testo e ricerca, poi IA: la usa anche Halo notes. Lì scegli il fornitore e il modello, e un pulsante prova la chiave. Senza chiave, il resto funziona normalmente.
 
+![La pagina IA, con la scelta del fornitore](/static/img/app-ai.webp)
+
 ![Le impostazioni della ricerca](/static/img/app-n-spotlight.webp)
 
 ### Pulire la tastiera
@@ -24,7 +26,7 @@ Per sbloccare, premi [[Ctrl]], poi [[Maiusc]], poi [[Esc]], uno dopo l’altro e
 
 ## Gli appunti
 
-Spenti all’inizio. Attivali in Testo e ricerca, poi Appunti. Da quel momento Halo conserva ciò che copi, anche dopo un riavvio.
+Spenti all’inizio. Attivali in Testo e ricerca, poi Appunti. Da quel momento Halo conserva ciò che copi, anche dopo un riavvio. [[Ctrl+Alt+V]] li apre nel notch.
 
 - Cerca nella cronologia e fai clic per copiare di nuovo.
 - Fissa ciò che usi spesso.

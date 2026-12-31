@@ -582,7 +582,7 @@ mod tests {
         assert!(preview.data.custom_notch_position.is_none());
         assert_eq!(
             preview.cancel().custom_notch_position,
-            Some(placement.position)
+            Some(placement.position.clone())
         );
         writer.save_placement(None)?;
         drop(writer);
@@ -591,6 +591,13 @@ mod tests {
         assert_eq!(reset.monitor_device_id, "dock");
         assert_eq!(reset.monitor_index, 1);
         assert_eq!(reset.language, "vi");
+        writer.save_placement(Some(placement))?;
+        writer.save_dock("left-bottom")?;
+        drop(writer);
+        let (writer, docked) = Preferences::open_at(&path)?;
+        assert!(docked.custom_notch_position.is_none());
+        assert_eq!(docked.notch_dock, "left-bottom");
+        assert_eq!(docked.monitor_device_id, "dock");
         drop(writer);
         std::fs::remove_dir_all(root)?;
         Ok(())
@@ -929,6 +936,8 @@ enum Change {
     Order(ChromeOrder),
     Languages(TranslationLanguages),
     Placement(Option<crate::devices::Placement>),
+    /// One of the places of `halo::dock::SPOTS`.
+    Dock(&'static str),
     Invisible(bool),
     Notch(bool),
     /// The keys of 1.0.1 are in the AI setup now.
@@ -946,6 +955,7 @@ impl Change {
             Self::Placement(position) => {
                 crate::devices::Placement::apply(position.as_ref(), &mut data);
             }
+            Self::Dock(name) => crate::halo::dock::settle(&mut data, name),
             Self::Invisible(enabled) => data.invisible_mode = enabled,
             Self::Notch(enabled) => data.notch_enabled = enabled,
             Self::Inspector(position, close) => apply_inspector(&mut data, position, close),
@@ -1509,6 +1519,10 @@ impl Preferences {
 
     pub fn save_placement(&self, position: Option<crate::devices::Placement>) -> Result<()> {
         self.change(Change::Placement(position))
+    }
+
+    pub fn save_dock(&self, name: &'static str) -> Result<()> {
+        self.change(Change::Dock(name))
     }
 
     pub fn save_widget(&self, slot: usize, widget: &'static str) -> Result<()> {

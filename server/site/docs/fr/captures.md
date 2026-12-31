@@ -9,7 +9,7 @@ lead: Trois raccourcis à retenir. Le reste se règle une fois.
 | [[Ctrl+Alt+R]] | Commencer ou arrêter une vidéo |
 | [[Ctrl+Alt+C]] | Prélever une couleur |
 
-Pour une zone, tirez un cadre avec la souris. [[Échap]] annule. L’image part dans le presse-papiers et dans le dossier choisi.
+Pour une zone, tirez un cadre avec la souris. [[Échap]] annule. L’image part dans le presse-papiers et dans le dossier Captures.
 
 Une petite barre en haut de l’écran propose le choix : **Image** ou **Vidéo**, puis la zone à tirer. **Plein écran** prend tout l’écran d’un seul clic.
 
@@ -30,6 +30,19 @@ Pendant l’enregistrement, l’encoche fermée montre un point rouge, la durée
 ## Convertir et alléger des images
 
 La page Images transforme vos fichiers en WebP, JPEG, PNG ou AVIF, et peut réduire leur taille. Les originaux ne changent pas. Les informations cachées de la photo, comme le lieu, sont retirées des copies.
+
+## Retrouver vos fichiers
+
+Tout est dans **Documents**, puis **Halo** :
+
+| Dossier | Ce qu’il contient |
+| Captures | Les captures d’écran et les vidéos |
+| Enregistrements audio | Le son enregistré sans image |
+| Images | Les images redimensionnées ou converties |
+
+Cliquez sur le message affiché à la fin d’une capture ou d’un enregistrement pour voir le fichier dans l’Explorateur.
+
+Le bouton **Ouvrir le dossier** des pages Capture et Images y mène. Avant la version 1.0.3, les fichiers allaient dans le dossier Halo de Images, Vidéos et Musique, et les images converties à côté de l’original.
 
 ## Montrer la souris
 

@@ -14,6 +14,8 @@ lead: Uma barra para encontrar tudo, e ajuda em qualquer lugar onde você escrev
 
 A IA precisa da sua própria chave. Informe-a uma só vez em Texto e pesquisa, depois IA: o Halo notes também a usa. Ali você escolhe o provedor e o modelo, e um botão testa a chave. Sem a chave, o resto funciona normalmente.
 
+![A página IA, com a escolha do provedor](/static/img/app-ai.webp)
+
 ![As configurações da pesquisa](/static/img/app-n-spotlight.webp)
 
 ### Limpar o teclado
@@ -24,7 +26,7 @@ Para desbloquear, pressione [[Ctrl]], depois [[Shift]], depois [[Esc]], uma apó
 
 ## A área de transferência
 
-Vem desativada. Ative-a em Texto e pesquisa, depois Área de transferência. O Halo passa a guardar o que você copia, mesmo depois de reiniciar.
+Vem desativada. Ative-a em Texto e pesquisa, depois Área de transferência. O Halo passa a guardar o que você copia, mesmo depois de reiniciar. [[Ctrl+Alt+V]] a abre no notch.
 
 - Pesquise no histórico e clique para copiar de novo.
 - Fixe o que você usa com frequência.

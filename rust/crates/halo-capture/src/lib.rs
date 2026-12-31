@@ -10,6 +10,7 @@ pub mod annotate;
 pub mod audio;
 pub mod clock;
 pub mod effects;
+pub mod folders;
 pub mod screenshot;
 pub mod video;
 
@@ -20,6 +21,7 @@ use halo_core::module::Registry;
 
 pub use audio::{AudioHandle, AudioRecorder, AudioState, Format, MicTest, Source, microphones, set_microphone};
 pub use effects::{ClickStyle, Effects};
+pub use folders::Folders;
 pub use halo_core::overlay::Rect;
 pub use screenshot::{Screenshot, ScreenshotHandle, ScreenshotSettings};
 pub use video::{AudioOpts, ScreenRecorder, VideoHandle, VideoState};
@@ -32,22 +34,28 @@ pub struct Handles {
     pub video: VideoHandle,
 }
 
+impl Handles {
+    /// Where the next files go; a recording under way keeps its own.
+    pub fn set_folders(&self, folders: &Folders) {
+        let mut shot = self.screenshot.settings();
+        shot.folder.clone_from(&folders.captures);
+        self.screenshot.set_settings(shot);
+        self.video.set_folder(folders.captures.clone());
+        self.audio.set_folder(folders.audio.clone());
+    }
+}
+
 /// Register M12, M13 and M14 and return their handles.
-pub fn register(registry: &mut Registry, _config: &Config) -> Handles {
+pub fn register(registry: &mut Registry, config: &Config) -> Handles {
     let shot = Screenshot::new();
     let audio = AudioRecorder::new();
     let video = ScreenRecorder::new();
     let handles = Handles { screenshot: shot.handle(), audio: audio.handle(), video: video.handle() };
+    handles.set_folders(&Folders::new(config.lang));
     registry.register(Box::new(shot));
     registry.register(Box::new(audio));
     registry.register(Box::new(video));
     handles
-}
-
-/// `%USERPROFILE%\<sub>\Halo`.
-pub(crate) fn user_folder(sub: &str) -> PathBuf {
-    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    home.join(sub).join("Halo")
 }
 
 /// `"<prefix> YYYY-MM-DD HHhMMmSS.<ext>"`.

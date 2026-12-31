@@ -61,8 +61,8 @@
   "look_text": "Colore, dimensioni, vetro liquido, isola fluttuante e tutte le icone che vuoi nella barra in alto.",
   "field_title": "PC e giornata a colpo d’occhio",
   "field_alt": "La scheda Halo del notch: processore, memoria, Wi-Fi, batteria, sessione di concentrazione e attività di oggi",
-  "n1": "8 icone",
-  "n1_text": "al massimo nel notch, quelle che scegli tu",
+  "n1": "12 posizioni",
+  "n1_text": "lungo i bordi dello schermo, a scelta",
   "n2": "17 lingue",
   "n2_text": "per il notch e le sue impostazioni",
   "n3": "0 tracciamenti",
@@ -119,8 +119,8 @@
      "Mettilo in alto, in basso o su un lato dello schermo."
     ],
     [
-     "Dieci icone a scelta",
-     "La barra in alto mostra gli strumenti che apri di più."
+     "Le tue icone",
+     "Tutti gli strumenti che vuoi nella barra in alto. Passa il mouse per vedere nome e scorciatoia."
     ],
     [
      "A modo tuo",
@@ -132,11 +132,23 @@
     ],
     [
      "Discreto",
-     "Può nascondersi da solo, non apparire nelle catture o restare spento."
+     "Si chiude appena il mouse esce, o più tardi. Può anche nascondersi da solo o restare spento."
     ],
     [
      "Meteo, data e fotocamera",
      "Il tempo che fa, il giorno e la tua immagine prima di una chiamata."
+    ],
+    [
+     "La tua home",
+     "Due elementi a scelta quando è aperto, tre informazioni quando è chiuso."
+    ],
+    [
+     "Scorciatoie da tastiera",
+     "Ogni strumento può avere la sua. Halo avvisa quando due si intralciano."
+    ],
+    [
+     "Più schermi",
+     "Scegli quello che mostra il notch."
     ]
    ]
   ],
@@ -155,6 +167,10 @@
     [
      "Volume per applicazione",
      "Un cursore per ognuna, e la scelta di cuffie o altoparlanti."
+    ],
+    [
+     "Playlist",
+     "La musica salvata sul tuo PC, in ordine o casuale."
     ]
    ]
   ],
@@ -194,11 +210,11 @@
     ],
     [
      "Catture",
-     "Un’area o tutto lo schermo, copiata e salvata."
+     "Un’area o tutto lo schermo, copiata e salvata nei tuoi Documenti."
     ],
     [
      "Video e audio",
-     "Lo schermo in MP4, con l’audio del PC e il microfono."
+     "Lo schermo in MP4, con l’audio del PC e il microfono. Il notch mostra la durata e la ferma con un clic."
     ],
     [
      "Contagocce",
@@ -224,7 +240,7 @@
     ],
     [
      "IA",
-     "Fai una domanda dalla stessa barra, con la tua chiave."
+     "Fai una domanda dalla stessa barra, con la tua chiave e il modello che scegli."
     ],
     [
      "Appunti",
@@ -237,6 +253,10 @@
     [
      "Traduzione",
      "Premi due volte Maiusc. Il testo scelto viene tradotto sul tuo PC."
+    ],
+    [
+     "Pulire la tastiera",
+     "Scrivi /mop: tastiera e mouse si bloccano mentre li pulisci."
     ]
    ]
   ],
@@ -313,6 +333,18 @@
     [
      "I tuoi file",
      "Le tue note restano in una cartella del tuo PC."
+    ],
+    [
+     "IA",
+     "Correggere, riassumere o tradurre un testo, solo quando lo chiedi."
+    ],
+    [
+     "Database e lavagne",
+     "Elenchi da filtrare e ordinare, e pagine per disegnare."
+    ],
+    [
+     "Chiaro o scuro",
+     "Con otto colori pastello, o quello di Halo."
     ]
    ]
   ]
@@ -513,6 +545,8 @@
   "d7_text": "Incolla un’immagine, ritagliala, aggiungi un PDF. Una copia resta con la nota.",
   "d8": "PDF e Markdown",
   "d8_text": "Esporta una nota in PDF o copiala in Markdown.",
+  "d9": "Un’IA, se vuoi",
+  "d9_text": "Corregge, riassume o traduce il testo scelto, con la tua chiave. Non parte nulla senza il tuo clic.",
   "day_title": "Chiara di giorno, scura di sera",
   "day_text": "Trascina la linea per confrontare. Nell’app, [[Ctrl+Shift+D]] passa dall’una all’altra, oppure lascia che segua Windows.",
   "day_label": "Confrontare l’aspetto chiaro e quello scuro",

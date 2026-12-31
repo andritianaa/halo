@@ -14,6 +14,8 @@ lead: Ces raccourcis marchent partout dans Windows, même quand Halo est caché.
 | [[Ctrl+Alt+Shift+I]] | Rendre l’encoche invisible sur les captures |
 | [[Shift]] deux fois | Traduire le texte choisi |
 
+Vous avez oublié un raccourci ? Passez la souris sur son icône dans l’encoche, ou regardez la liste « Onglets de navigation » dans Encoche, puis Apparence.
+
 ## Dans l’encoche
 
 | Geste | Effet |
@@ -33,6 +35,8 @@ Halo vérifie chaque choix et vous prévient quand :
 - Windows ou une autre application les utilise ;
 - elles servent à écrire un caractère avec AltGr sur votre clavier ;
 - Halo notes s’en sert aussi.
+
+![La page Raccourcis clavier](/static/img/app-shortcuts.webp)
 
 ## Un raccourci ne répond pas
 

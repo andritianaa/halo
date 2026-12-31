@@ -11,7 +11,7 @@ lead: Os casos mais frequentes, e o que tentar primeiro.
 
 ## Ele está na tela errada
 
-Nas configurações, procure “Monitor ativo” e escolha a tela onde o notch deve ficar.
+Nas configurações, abra Notch, depois Aparência. Abaixo da posição, um menu escolhe a tela onde o notch deve ficar.
 
 ## A música não aparece
 
@@ -24,6 +24,14 @@ Elas não existem para todas as músicas. Verifique também se o “Modo estrita
 ## Um módulo está cinza
 
 A área de transferência, a atividade, o cofre, a rede e as senhas de Wi-Fi vêm desativados. Ative cada um no topo da página dele.
+
+## Não encontro uma captura
+
+Tudo está em **Documentos**, depois **Halo**. O botão **Abrir pasta** da página Captura leva até lá. [Ver as pastas](/docs/captures#retrouver-vos-fichiers).
+
+## O Halo fechou sozinho
+
+Abra-o de novo pelo menu Iniciar. Um pequeno relatório técnico é enviado, sem nada pessoal, e nos ajuda a corrigir a falha. Você pode desativá-lo em Segurança, depois Privacidade. [O que ele contém](/docs/confidentialite#les-rapports-de-plantage).
 
 ## Relatar um problema
 

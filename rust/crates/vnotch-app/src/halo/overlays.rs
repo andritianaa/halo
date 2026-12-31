@@ -19,6 +19,7 @@ use halo_platform::{
 };
 use std::{
     collections::HashMap,
+    path::PathBuf,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -41,6 +42,8 @@ const BELOW_BAR: f64 = BELOW_NOTCH + BAR + 10.0;
 /// Distance from the top of the screen that clears the notch.
 const BELOW_NOTCH: f64 = 56.0;
 const MESSAGE_TIME: Duration = Duration::from_secs(5);
+/// Longer: there is something to click.
+const SAVED_TIME: Duration = Duration::from_secs(8);
 const FADE: Duration = Duration::from_millis(180);
 /// Lets Windows remove the selector from the screen before the capture starts.
 const SETTLE: Duration = Duration::from_millis(180);
@@ -86,6 +89,8 @@ pub enum Outcome {
 pub struct Overlays {
     fonts: HashMap<u32, Font>,
     message: Option<(Layer, Instant)>,
+    /// The file the message is about; a click on the message shows it.
+    saved: Option<PathBuf>,
     chooser: Option<(Layer, Chooser)>,
     spotlight: Option<Spotlight>,
     picker: Option<Picker>,
@@ -104,8 +109,9 @@ struct Spotlight {
 /// The keyboard and the mouse are locked while the user cleans them.
 struct Mop {
     lock: InputLock,
-    cover: Solid,
+    /// Belongs to the cover, so it goes first.
     card: Layer,
+    cover: Solid,
     /// The number of lit keys on the card.
     drawn: Option<u8>,
     started: Instant,
@@ -206,6 +212,23 @@ fn font(fonts: &mut HashMap<u32, Font>, scale: f64) -> Result<&mut Font> {
 }
 
 /// A black pill with one line of text, as wide as the text needs.
+/// The message about a saved file, with what a click on it does.
+fn saved_pill(
+    font: &mut Font,
+    scale: f64,
+    (text, open): (&str, &str),
+) -> Result<image::RgbaImage> {
+    let long = (font.label(text, 13.5)?.advance / scale).min(560.0) + 4.0;
+    let button = font.label(open, 12.5)?.advance / scale + 26.0;
+    let width = 20.0 + long + 14.0 + button + 7.0;
+    layer::card((width, 42.0), (21.0, INK), (font, scale), |canvas| {
+        canvas.left(text, (20.0, 21.0, long), (13.5, WHITE))?;
+        let left = width - 7.0 - button;
+        canvas.fill([left, 7.0, button, 28.0], 14.0, CHOSEN);
+        canvas.left(open, (left + 13.0, 21.0, button), (12.5, ON_CHOSEN))
+    })
+}
+
 fn pill(font: &mut Font, scale: f64, text: &str) -> Result<image::RgbaImage> {
     let width = (font.label(text, 13.5)?.advance / scale).min(520.0) + 40.0;
     layer::card((width, 38.0), (19.0, INK), (font, scale), |canvas| {
@@ -348,10 +371,12 @@ impl Overlays {
     pub fn say(&mut self, text: &str, recording: bool) -> Result<()> {
         let (screen, scale) = screen_at(cursor());
         let image = pill(font(&mut self.fonts, scale)?, scale, text)?;
-        let mut layer = match self.message.take() {
-            Some((layer, _)) => layer,
-            None => Layer::new()?,
+        let before = self.message.take();
+        let mut layer = match before {
+            Some((layer, _)) if self.saved.is_none() => layer,
+            _ => Layer::new()?,
         };
+        self.saved = None;
         layer.hide_from_captures(recording);
         layer.present(
             &image,
@@ -360,6 +385,38 @@ impl Overlays {
         )?;
         self.message = Some((layer, Instant::now() + MESSAGE_TIME));
         Ok(())
+    }
+
+    /// Says that `file` is saved; `open` is what the message offers to do.
+    pub fn say_saved(
+        &mut self,
+        (text, open): (&str, &str),
+        file: PathBuf,
+        recording: bool,
+    ) -> Result<()> {
+        let (screen, scale) = screen_at(cursor());
+        let image = saved_pill(font(&mut self.fonts, scale)?, scale, (text, open))?;
+        (self.message, self.saved) = (None, None);
+        let mut layer = Layer::button()?;
+        layer.hide_from_captures(recording);
+        layer.present(
+            &image,
+            centered(screen, image.width(), BELOW_NOTCH * scale),
+            1.0,
+        )?;
+        self.message = Some((layer, Instant::now() + SAVED_TIME));
+        self.saved = Some(file);
+        Ok(())
+    }
+
+    /// The file whose message was just clicked. The message goes away.
+    pub fn clicked(&mut self) -> Option<PathBuf> {
+        if !layer::take_click() {
+            return None;
+        }
+        let file = self.saved.take()?;
+        self.message = None;
+        Some(file)
     }
 
     pub fn choose(&mut self, chooser: &Chooser) -> Result<()> {
@@ -448,6 +505,7 @@ impl Overlays {
         }
         // The windows first: nothing may fail once the lock is on.
         let (cover, card) = (Solid::new(true, [0; 3])?, Layer::new()?);
+        card.keep_above(&cover);
         let Some(lock) = InputLock::new() else {
             return Ok(false);
         };
@@ -482,6 +540,7 @@ impl Overlays {
         }
         if mop.before.is_none() && mop.started.elapsed() > SEARCH_LEAVES {
             mop.before = mop.cover.activate();
+            mop.card.raise();
         }
         if mop.drawn != Some(step) {
             let (screen, scale) = screen_at(cursor());
@@ -493,6 +552,7 @@ impl Overlays {
             let (x, _) = centered(screen, image.width(), 0.0);
             mop.card
                 .present(&image, (x, screen.y + (screen.h - height) / 2), 1.0)?;
+            mop.card.raise();
             mop.drawn = Some(step);
         }
         Ok(())
@@ -530,7 +590,7 @@ impl Overlays {
             .as_ref()
             .is_some_and(|(_, until)| Instant::now() >= *until)
         {
-            self.message = None;
+            (self.message, self.saved) = (None, None);
         }
         Ok(())
     }
@@ -810,6 +870,15 @@ mod tests {
 
     #[test]
     fn the_card_of_the_lock_lights_the_keys_pressed() -> Result<()> {
+        for scale in [1.0, 1.5] {
+            let mut font = Font::new(if scale > 1.0 { 144 } else { 96 })?;
+            let text = r"Enregistrement audio sauvegardé · Documents\Halo\Enregistrements audio";
+            let image = saved_pill(&mut font, scale, (text, "Ouvrir le dossier"))?;
+            assert!(f64::from(image.width()) < 760.0 * scale);
+            if let Some(folder) = std::env::var_os("HALO_MOP_PICTURE") {
+                image.save(std::path::Path::new(&folder).join(format!("saved-{scale}.png")))?;
+            }
+        }
         let words = MopWords {
             title: "Clavier et souris bloqués".into(),
             hint: "Pour débloquer, appuyez sur ces touches l’une après l’autre".into(),

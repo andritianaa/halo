@@ -94,14 +94,45 @@ pub fn draw(ui: &mut Ui<'_>, state: &mut State, core: &mut Core) -> Out {
     }
 }
 
-fn reveal(path: &Path) {
-    let mut argument = std::ffi::OsString::from("/select,");
+/// Shows a file in Explorer, selected.
+pub fn reveal(path: &Path) {
+    use std::os::windows::process::CommandExt;
+    // Explorer wants the quotes around the path alone, which `arg` would not do.
+    let mut argument = std::ffi::OsString::from("/select,\"");
     argument.push(path);
-    start(Process::new("explorer.exe").arg(argument));
+    argument.push("\"");
+    start(Process::new("explorer.exe").raw_arg(argument));
 }
 
 fn open(path: &Path) {
     start(Process::new("explorer.exe").arg(path));
+}
+
+/// The end of a folder's path, enough to find it: `Documents\\Halo\\Captures`.
+pub fn place(folder: &Path) -> String {
+    let names: Vec<_> = folder
+        .iter()
+        .map(std::ffi::OsStr::to_string_lossy)
+        .collect();
+    names[names.len().saturating_sub(3)..].join("\\")
+}
+
+/// Opens one of Halo's folders, made on the way if nothing was saved in it yet.
+fn folder_button(core: &Core, folder: fn(halo_capture::Folders) -> PathBuf) -> Button {
+    Button::new(core.text("capture.open_folder"), move |state, core| {
+        let folder = folder(core.folders());
+        match std::fs::create_dir_all(&folder) {
+            Ok(()) => open(&folder),
+            Err(error) => state
+                .messages
+                .push(format!("{}: {error}", folder.display())),
+        }
+    })
+    .icon(icon::FOLDER)
+}
+
+fn saved_in(ui: &mut Ui<'_>, core: &Core, folder: &Path) -> Out {
+    ui.paragraph(&core.format("folder.saved_in", &[("folder", &place(folder))]))
 }
 
 fn start(process: &mut Process) {
@@ -861,6 +892,7 @@ fn images(ui: &mut Ui<'_>, state: &State, core: &Core) -> Out {
             state.image_files.len()
         ))?;
         ui.paragraph(&core.text("images.drop"))?;
+        saved_in(ui, core, &core.folders().images)?;
         ui.space(8.0);
         for file in state.image_files.iter().take(8) {
             let name = file.file_name().unwrap_or_default().to_string_lossy();
@@ -877,12 +909,15 @@ fn images(ui: &mut Ui<'_>, state: &State, core: &Core) -> Out {
             buttons.push(
                 Button::new(core.text("images.run"), |state, core| {
                     let files = std::mem::take(&mut state.image_files);
-                    core.modules.images.run(files, state.image_job.clone());
+                    let mut job = state.image_job.clone();
+                    job.out_dir = Some(core.folders().images);
+                    core.modules.images.run(files, job);
                 })
                 .icon(icon::PLAY)
                 .strong(),
             );
         }
+        buttons.push(folder_button(core, |folders| folders.images));
         ui.buttons(buttons)
     })?;
     ui.card(|ui| {
@@ -971,6 +1006,7 @@ fn capture(ui: &mut Ui<'_>, state: &mut State, core: &Core) -> Out {
     ui.card(|ui| {
         ui.heading(&core.text("capture.screenshot"))?;
         ui.paragraph(&core.text("capture.screenshot.hint"))?;
+        saved_in(ui, core, &core.folders().captures)?;
         ui.space(8.0);
         ui.buttons(vec![
             Button::new(
@@ -983,15 +1019,13 @@ fn capture(ui: &mut Ui<'_>, state: &mut State, core: &Core) -> Out {
                 state.requests.push(Command::FullScreenshot);
             })
             .icon(icon::MONITOR),
-            Button::new(core.text("capture.open_folder"), |_, core| {
-                open(&core.capture.screenshot.settings().folder);
-            })
-            .icon(icon::FOLDER),
+            folder_button(core, |folders| folders.captures),
         ])
     })?;
     ui.card(|ui| {
         ui.heading(&core.text("capture.video"))?;
         ui.paragraph(&core.text("capture.video.hint"))?;
+        saved_in(ui, core, &core.folders().captures)?;
         ui.space(8.0);
         let buttons = if video.recording {
             let elapsed = super::page::clock(video.elapsed.as_secs());
@@ -1028,6 +1062,7 @@ fn capture(ui: &mut Ui<'_>, state: &mut State, core: &Core) -> Out {
                     state.requests.push(Command::FullVideo);
                 })
                 .icon(icon::MONITOR),
+                folder_button(core, |folders| folders.captures),
             ]
         };
         ui.buttons(buttons)?;
@@ -1075,6 +1110,8 @@ fn capture(ui: &mut Ui<'_>, state: &mut State, core: &Core) -> Out {
     })?;
     ui.card(|ui| {
         ui.heading(&core.text("capture.audio"))?;
+        saved_in(ui, core, &core.folders().audio)?;
+        ui.space(8.0);
         let record = if audio.recording {
             let elapsed = super::page::clock(audio.elapsed.as_secs());
             Button::new(
@@ -1088,7 +1125,10 @@ fn capture(ui: &mut Ui<'_>, state: &mut State, core: &Core) -> Out {
             })
             .icon(icon::MIC)
         };
-        ui.buttons(vec![record.strong()])?;
+        ui.buttons(vec![
+            record.strong(),
+            folder_button(core, |folders| folders.audio),
+        ])?;
         if audio.recording {
             let level = f64::from(audio.level.peak);
             ui.meter([ui.left, ui.y, ui.width, 5.0], level, GOOD);
