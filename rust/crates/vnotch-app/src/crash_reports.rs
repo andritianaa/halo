@@ -1,5 +1,9 @@
 //! Sends the crash records of earlier runs to Halo's server, unless the user turned that off.
-use std::{path::PathBuf, sync::Mutex, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::Duration,
+};
 use vnotch_core::settings::NotchSettings;
 
 const APP: &str = "Halo";
@@ -50,16 +54,15 @@ pub fn start() {
     let thread = std::thread::Builder::new().name("Halo crash reports".into());
     let started = thread.spawn(|| {
         std::thread::sleep(AFTER);
-        send(halo_crash::ADDRESS);
+        send(halo_crash::ADDRESS, &folder());
     });
     if let Err(error) = started {
         crate::media::report(format_args!("Crash reports: {error}"));
     }
 }
 
-fn send(address: &str) {
-    let folder = folder();
-    halo_crash::import(&folder, (APP, "Halo.exe"));
+fn send(address: &str, folder: &Path) {
+    halo_crash::import(folder, (APP, "Halo.exe"));
     let Ok(client) = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(TIMEOUT)
@@ -70,7 +73,7 @@ fn send(address: &str) {
     let Ok(runtime) = vnotch_rust::sys::m09::shared_tokio_runtime() else {
         return;
     };
-    for (path, text) in halo_crash::pending(&folder) {
+    for (path, text) in halo_crash::pending(folder) {
         // Asked each time: the user may turn it off meanwhile.
         if !halo_crash::allowed() {
             return;
@@ -81,11 +84,44 @@ fn send(address: &str) {
             .body(text);
         // Offline or refused: the record waits for the next start.
         if !runtime
-            .block_on(post.send())
+            // Inside the runtime: the time limit is set as soon as the request is made.
+            .block_on(async { post.send().await })
             .is_ok_and(|answer| answer.status().is_success())
         {
             return;
         }
         halo_crash::sent(&path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    #[test]
+    fn a_record_is_sent_once_and_stays_on_the_pc() -> std::io::Result<()> {
+        let folder = std::env::temp_dir().join(format!("halo-send-{}", std::process::id()));
+        std::fs::create_dir_all(&folder)?;
+        std::fs::write(folder.join("1-1-0-panic.json"), r#"{"app":"Halo"}"#)?;
+        let server = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let address = format!("http://{}/crash", server.local_addr()?);
+        let received = std::thread::spawn(move || -> std::io::Result<String> {
+            let (mut stream, _) = server.accept()?;
+            let mut text = Vec::new();
+            while !text.ends_with(b"}") {
+                let mut part = [0; 1024];
+                let length = stream.read(&mut part)?;
+                text.extend_from_slice(&part[..length]);
+            }
+            stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")?;
+            Ok(String::from_utf8_lossy(&text).into_owned())
+        });
+        send(&address, &folder);
+        let received = received.join().map_err(|_| std::io::ErrorKind::Other)??;
+        assert!(received.starts_with("POST /crash") && received.ends_with(r#"{"app":"Halo"}"#));
+        assert!(folder.join("1-1-0-panic.sent.json").exists());
+        assert!(halo_crash::pending(&folder).is_empty());
+        std::fs::remove_dir_all(folder)
     }
 }
