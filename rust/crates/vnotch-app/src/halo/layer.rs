@@ -1,5 +1,6 @@
 //! The two kinds of window Halo floats over the desktop, both owned by the Halo thread:
 //! [`Layer`] shows a drawn picture with per-pixel alpha, [`Solid`] one flat colour cut to a shape.
+use super::stack;
 use crate::{
     Result,
     canvas::{Canvas, Color, Target},
@@ -11,25 +12,26 @@ use image::RgbaImage;
 use std::{cell::RefCell, collections::VecDeque, io, ptr::null_mut, sync::OnceLock};
 use windows_sys::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM},
         Graphics::Gdi::{
             AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
             CombineRgn, CreateCompatibleDC, CreateDIBSection, CreateEllipticRgn, CreateRectRgn,
-            CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, FillRect, GetClipBox,
-            HBITMAP, HDC, HGDIOBJ, RGN_DIFF, SelectObject, SetWindowRgn,
+            CreateRoundRectRgn, CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, FillRect,
+            GetClipBox, HBITMAP, HDC, HGDIOBJ, HRGN, RGN_DIFF, SelectObject, SetWindowRgn,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, VK_ESCAPE},
             WindowsAndMessaging::{
-                CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_HWNDPARENT, GWLP_USERDATA,
-                GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS, IDC_HAND, LWA_ALPHA,
-                LoadCursorW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetCursor,
-                SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
-                ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WM_ERASEBKGND, WM_KEYDOWN,
-                WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_RBUTTONDOWN,
-                WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-                WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+                CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_HWNDPARENT,
+                GWLP_USERDATA, GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, IDC_CROSS,
+                IDC_HAND, LWA_ALPHA, LoadCursorW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE,
+                SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER,
+                SWP_SHOWWINDOW, SetCursor, SetForegroundWindow, SetLayeredWindowAttributes,
+                SetWindowLongPtrW, SetWindowPos, ShowWindow, ULW_ALPHA, UpdateLayeredWindow,
+                WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE,
+                WM_RBUTTONDOWN, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
             },
         },
     },
@@ -181,6 +183,37 @@ fn create(interactive: bool, color: u32) -> Result<HWND> {
     Ok(hwnd)
 }
 
+fn raise(hwnd: HWND) {
+    // SAFETY: Only changes the order of a window owned by this thread.
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            HWND_TOPMOST,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+        )
+    };
+}
+
+/// Keeps these in front of everything else, the last one first. Without a need, nothing moves.
+pub fn keep_in_front(catch: &Solid, pictures: &[&Layer]) {
+    let mut mine = vec![catch.hwnd];
+    mine.extend(pictures.iter().map(|layer| layer.hwnd));
+    if stack::overtaken(&stack::desktop(), &mine) {
+        mine.into_iter().for_each(raise);
+    }
+}
+
+/// The same for one picture.
+pub fn keep_picture_in_front(picture: &Layer) {
+    if stack::overtaken(&stack::desktop(), &[picture.hwnd]) {
+        picture.raise();
+    }
+}
+
 /// A window showing one picture. Those from [`Layer::new`] let clicks through, those from
 /// [`Layer::button`] take them.
 pub struct Layer {
@@ -330,18 +363,7 @@ impl Layer {
 
     /// In front of every other window, without taking the keyboard.
     pub fn raise(&self) {
-        // SAFETY: Only changes the order of a window owned by this thread.
-        unsafe {
-            SetWindowPos(
-                self.hwnd,
-                HWND_TOPMOST,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
-            )
-        };
+        raise(self.hwnd);
     }
 
     pub fn hide(&self) {
@@ -361,7 +383,7 @@ impl Drop for Layer {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Hole {
     None,
     Circle { x: i32, y: i32, radius: i32 },
@@ -372,12 +394,48 @@ pub enum Hole {
 /// Windows composes it, so covering a 4K screen costs no drawing at all.
 pub struct Solid {
     hwnd: HWND,
+    shaded: RefCell<Option<Shade>>,
+}
+
+/// What a cover shows: its place, its hole, its strength and the windows it spares.
+type Shade = (Rect, Hole, u8, Vec<Place>);
+
+/// A window that is spared, and what hides a part of it: left, top, right and bottom.
+type Place = ([i32; 4], Vec<[i32; 4]>);
+
+/// A rectangle of the screen with its hole, from its own corner.
+fn area_without(area: Rect, hole: Hole) -> HRGN {
+    // SAFETY: The caller takes the region; the one of the hole is deleted here.
+    unsafe {
+        let cut = match hole {
+            Hole::None => null_mut(),
+            Hole::Circle { x, y, radius } => {
+                let (x, y) = (x - area.x, y - area.y);
+                CreateEllipticRgn(x - radius, y - radius, x + radius, y + radius)
+            }
+            Hole::Box(inner) => {
+                let (x, y) = (inner.x - area.x, inner.y - area.y);
+                CreateRectRgn(x, y, x + inner.w, y + inner.h)
+            }
+        };
+        let shape = CreateRectRgn(0, 0, area.w, area.h);
+        if !cut.is_null() {
+            CombineRgn(shape, shape, cut, RGN_DIFF);
+            DeleteObject(cut);
+        }
+        shape
+    }
 }
 
 impl Solid {
     pub fn new(interactive: bool, [r, g, b]: Color) -> Result<Self> {
         let color = u32::from(r) | u32::from(g) << 8 | u32::from(b) << 16;
-        create(interactive, color).map(|hwnd| Self { hwnd })
+        let hwnd = create(interactive, color)?;
+        stack::add_cover(hwnd);
+        Ok(Self {
+            hwnd,
+            shaded: RefCell::new(None),
+        })
     }
 
     /// Makes this window the active one, and gives the one that was. `None` when it already is.
@@ -392,27 +450,72 @@ impl Solid {
         }
     }
 
+    /// Darkens a part of the screen, but nothing of Halo: this goes behind the notch and all
+    /// that floats with it, and leaves out the windows that other apps may cover. To be called
+    /// again while it shows, since windows move.
+    pub fn shade(&self, area: Rect, hole: Hole, opacity: f64) {
+        let list = stack::desktop();
+        let sides = |r: RECT| [r.left, r.top, r.right, r.bottom];
+        let spared: Vec<_> = stack::spared(&list)
+            .into_iter()
+            .map(|(window, hidden)| (sides(window), hidden.into_iter().map(sides).collect()))
+            .collect();
+        let alpha = crate::render::byte(opacity.clamp(0.0, 1.0) * 255.0);
+        let wanted = (area, hole, alpha, spared);
+        let behind = stack::behind(&list, self.hwnd);
+        if behind.is_none() && self.shaded.borrow().as_ref() == Some(&wanted) {
+            return;
+        }
+        // SAFETY: The window belongs to this thread. SetWindowRgn takes ownership of `shape`.
+        unsafe {
+            let shape = area_without(area, hole);
+            for ([left, top, right, bottom], hidden) in &wanted.3 {
+                const ROUND: i32 = 18;
+                let (x, y) = (area.x, area.y);
+                let window = CreateRoundRectRgn(
+                    left - x,
+                    top - y,
+                    right - x + 1,
+                    bottom - y + 1,
+                    ROUND,
+                    ROUND,
+                );
+                for [left, top, right, bottom] in hidden {
+                    let other = CreateRectRgn(left - x, top - y, right - x, bottom - y);
+                    CombineRgn(window, window, other, RGN_DIFF);
+                    DeleteObject(other);
+                }
+                CombineRgn(shape, shape, window, RGN_DIFF);
+                DeleteObject(window);
+            }
+            SetLayeredWindowAttributes(self.hwnd, 0, alpha, LWA_ALPHA);
+            SetWindowRgn(self.hwnd, shape, 1);
+            let keep = if behind.is_none() { SWP_NOZORDER } else { 0 };
+            SetWindowPos(
+                self.hwnd,
+                behind
+                    .filter(|hwnd| !hwnd.is_null())
+                    .unwrap_or(HWND_TOPMOST),
+                area.x,
+                area.y,
+                area.w,
+                area.h,
+                SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | keep,
+            );
+        }
+        *self.shaded.borrow_mut() = Some(wanted);
+    }
+
+    /// In front of every other window, without taking the keyboard.
+    pub fn raise(&self) {
+        raise(self.hwnd);
+    }
+
     pub fn show(&self, area: Rect, hole: Hole, opacity: f64) {
         let alpha = crate::render::byte(opacity.clamp(0.0, 1.0) * 255.0);
-        // SAFETY: The window belongs to this thread. SetWindowRgn takes ownership of `shape`;
-        // the cut-out region is deleted here.
+        // SAFETY: The window belongs to this thread. SetWindowRgn takes ownership of `shape`.
         unsafe {
-            let cut = match hole {
-                Hole::None => null_mut(),
-                Hole::Circle { x, y, radius } => {
-                    let (x, y) = (x - area.x, y - area.y);
-                    CreateEllipticRgn(x - radius, y - radius, x + radius, y + radius)
-                }
-                Hole::Box(inner) => {
-                    let (x, y) = (inner.x - area.x, inner.y - area.y);
-                    CreateRectRgn(x, y, x + inner.w, y + inner.h)
-                }
-            };
-            let shape = CreateRectRgn(0, 0, area.w, area.h);
-            if !cut.is_null() {
-                CombineRgn(shape, shape, cut, RGN_DIFF);
-                DeleteObject(cut);
-            }
+            let shape = area_without(area, hole);
             SetLayeredWindowAttributes(self.hwnd, 0, alpha, LWA_ALPHA);
             SetWindowPos(
                 self.hwnd,
@@ -431,6 +534,7 @@ impl Solid {
 
 impl Drop for Solid {
     fn drop(&mut self) {
+        stack::remove_cover(self.hwnd);
         // SAFETY: Destroyed on the thread that created it.
         unsafe { DestroyWindow(self.hwnd) };
     }
@@ -507,6 +611,39 @@ mod tests {
         assert_eq!(image.get_pixel(39, 19).0, [0; 4]);
         assert_eq!(image.get_pixel(20, 10).0, [200, 100, 50, 255]);
         assert_eq!(image.get_pixel(20, 0).0[3], 255);
+    }
+
+    #[test]
+    fn a_veil_shows_behind_the_windows_of_halo() -> Result<()> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GW_HWNDNEXT, GetWindow};
+        let below = |mut at: HWND, wanted: HWND| {
+            while !at.is_null() {
+                // SAFETY: Only walks the order of the windows.
+                at = unsafe { GetWindow(at, GW_HWNDNEXT) };
+                if at == wanted {
+                    return true;
+                }
+            }
+            false
+        };
+        let picture = RgbaImage::from_pixel(40, 20, image::Rgba([255; 4]));
+        let (mut notch, mut label) = (Layer::new()?, Layer::new()?);
+        notch.present(&picture, (10, 10), 1.0)?;
+        let (veil, catch) = (Solid::new(false, [0; 3])?, Solid::new(true, [0; 3])?);
+        let screen = Rect::new(0, 0, 300, 200);
+        for _ in 0..3 {
+            veil.shade(screen, Hole::None, 0.45);
+            assert!(below(notch.hwnd, veil.hwnd));
+        }
+        catch.show(screen, Hole::None, 1.0 / 255.0);
+        label.present(&picture, (20, 10), 1.0)?;
+        // The notch often puts itself back in front.
+        notch.raise();
+        veil.shade(screen, Hole::Box(Rect::new(50, 50, 20, 20)), 0.45);
+        keep_in_front(&catch, &[&label]);
+        assert!(below(label.hwnd, catch.hwnd) && below(catch.hwnd, notch.hwnd));
+        assert!(below(notch.hwnd, veil.hwnd));
+        Ok(())
     }
 
     #[test]

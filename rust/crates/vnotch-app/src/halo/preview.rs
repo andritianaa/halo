@@ -206,7 +206,7 @@ fn playing() -> Result<crate::motion::MainView> {
     });
     view.music.update(&view.playback.snapshot, 500.0);
     view.playback.artwork.load_with_backdrop(cover(), 500.0)?;
-    view.halo.update(notch_content());
+    view.update_halo(notch_content());
     Ok(view)
 }
 
@@ -516,7 +516,7 @@ fn originals(folder: &Path) -> Result<()> {
     view.toggle(11100.0);
     view.frame(11200.0);
     // Nothing plays: the greeting and its tools.
-    view.halo.update(notch_content());
+    view.update_halo(notch_content());
     let frame = view.frame(14000.0);
     notch.draw(&frame, &TIME, &view)?;
     notch.surface.save(folder.join("94-rest.png"))?;
@@ -871,7 +871,7 @@ fn homes(folder: &Path) -> Result<()> {
             ..site_settings()
         };
         view.load_settings(&settings);
-        view.halo.update(notch_content());
+        view.update_halo(notch_content());
         let mut notch = Renderer::new(dpi(), floats(&settings))?;
         notch.configure(&settings);
         view.navigate(page, 2000.0);
@@ -1039,7 +1039,7 @@ fn playlist_pictures() -> Result<()> {
     save(&mut tools, &mut core, "playlists-6-add.png")?;
     tools.handle(Input::Close, &mut core)?;
 
-    let mut data = super::playlists::Music::read(&music);
+    let mut data = super::playlists::Music::read(&music, &mut super::playlists::Cover::default());
     data.track = Some((tracks[0].title.clone(), tracks[0].artist.clone()));
     (data.list, data.playing, data.no_sound) = (Some(first), true, false);
     data.shuffle = true;
@@ -1084,4 +1084,66 @@ fn playlist_pictures() -> Result<()> {
     }
     core.close();
     Ok(())
+}
+
+/// The open notch while Halo records, and the playlists with the picture of the track.
+#[test]
+#[ignore = "Writes pictures for people to look at"]
+fn recording_pictures() -> Result<()> {
+    let Some(folder) = std::env::var_os("HALO_PREVIEW").map(std::path::PathBuf::from) else {
+        return Ok(());
+    };
+    let save = |name: &str, view: &mut crate::motion::MainView, now: f64| -> Result<()> {
+        let mut notch = crate::render::Renderer::new(192, false)?;
+        let mut frame = view.frame(now);
+        for step in 1..30 {
+            frame = view.frame(100.0f64.mul_add(f64::from(step), now));
+        }
+        notch.draw(&frame, &TIME, view)?;
+        Ok(notch.surface.save(folder.join(format!("{name}.png")))?)
+    };
+    let data = |video, audio| Snapshot {
+        video,
+        audio,
+        ..notch_content()
+    };
+    for (name, second, video, audio) in [
+        ("rec-1-video", "clock", Some(76), None),
+        ("rec-2-alone", "none", Some(76), None),
+        ("rec-3-both", "calendar", Some(76), Some(9)),
+        ("rec-4-audio", "calendar", None, Some(9)),
+    ] {
+        let mut view = playing()?;
+        view.load_settings(&vnotch_core::settings::NotchSettings {
+            expanded_widget: second.into(),
+            nav_tab_order: "Media,Timer,Notes".into(),
+            visible_nav_tabs: "Media,Timer,Notes".into(),
+            ..site_settings()
+        });
+        view.toggle(1000.0);
+        view.frame(1100.0);
+        view.frame(3000.0);
+        view.update_halo(data(video, audio));
+        save(name, &mut view, 4000.0)?;
+        view.update_halo(data(None, None));
+        save(&format!("{name}-after"), &mut view, 9000.0)?;
+    }
+    let mut view = playing()?;
+    view.navigate(vnotch_core::platform::NotchView::Playlists, 1000.0);
+    let list = |id, name: &str| halo_modules::music::Playlist {
+        id,
+        name: name.into(),
+        count: 13,
+    };
+    view.halo.data.music = super::playlists::Music {
+        lists: std::sync::Arc::new(vec![list(1, say("Soirée", "Evening")), list(2, "Jazz")]),
+        list: Some(1),
+        track: Some((
+            view.playback.snapshot.track.clone(),
+            view.playback.snapshot.artist.clone(),
+        )),
+        playing: true,
+        ..Default::default()
+    };
+    save("list-cover", &mut view, 2000.0)
 }

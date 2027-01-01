@@ -5,7 +5,7 @@ use std::{
     process::Command,
 };
 
-const EXECUTABLE: &str = "halo-note.exe";
+pub const EXECUTABLE: &str = "halo-note.exe";
 
 fn beside(app: &Path) -> Option<PathBuf> {
     let folder = app.parent()?;

@@ -24,6 +24,7 @@ lead: Diese Tastenkürzel funktionieren überall in Windows, auch wenn Halo ausg
 | [[Strg+Alt+Umschalt+5]] | KI-Nutzung |
 | [[Strg+Alt+Umschalt+6]] | Halo-Seite |
 | [[Strg+Alt+Umschalt+7]] | Playlists |
+| [[Strg+Alt+Umschalt+X]] | Musik stoppen |
 
 ### Ein Werkzeug öffnen
 

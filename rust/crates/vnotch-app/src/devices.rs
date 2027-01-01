@@ -1,6 +1,6 @@
 //! Device identities and fallback behavior follow UI/MonitorSelection.cs and SettingsWindow.Camera.cs.
+use crate::halo::dock;
 use vnotch_core::i18n::LocaleService;
-use vnotch_core::platform::{NotchPosition as Anchor, PointI32, RectI32, round_to_i32_ties_even};
 use vnotch_core::power::BluetoothBatteryDevice;
 use vnotch_core::settings::{
     AUTO_BLUETOOTH_BATTERY_DEVICE_ID, NotchPosition, NotchSettings, SYSTEM_BATTERY_DEVICE_ID,
@@ -52,12 +52,17 @@ mod tests {
     }
 
     #[test]
-    fn custom_anchor_refits_on_every_resize_at_negative_origins_and_mixed_dpi() -> crate::Result<()>
-    {
+    fn a_dragged_notch_goes_to_the_screen_of_the_pointer_and_holds_to_it() {
         let displays = [
             Display {
                 id: "primary".into(),
                 bounds: RECT {
+                    left: 0,
+                    top: 0,
+                    right: 2560,
+                    bottom: 1440,
+                },
+                work: RECT {
                     left: 0,
                     top: 0,
                     right: 2560,
@@ -73,37 +78,38 @@ mod tests {
                     right: 0,
                     bottom: 840,
                 },
+                work: RECT {
+                    left: -1920,
+                    top: -240,
+                    right: 0,
+                    bottom: 840,
+                },
                 ..Default::default()
             },
         ];
-        let placement = Placement::capture(&displays, POINT { x: -4, y: 837 }).unwrap();
+        let drop = |x, y| {
+            let mut grip = dock::Grip {
+                edge: dock::Edge::Top,
+                offset: 0.0,
+                depth: 0.0,
+            };
+            Placement::pull(&displays, POINT { x, y }, &mut grip, 1.0).unwrap()
+        };
+        let placement = drop(-4, 300);
         let mut data = NotchSettings::default();
         Placement::apply(Some(&placement), &mut data);
         assert_eq!(selected(&displays, &data), Some(1));
-        let screen = resolve(&displays, &data).unwrap();
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
-            for (width, height) in [(230.0, 34.0), (488.0, 164.0), (920.0, 276.0), (230.0, 34.0)] {
-                let point = screen.place(&data, (width, height), scale)?;
-                let x = (width * scale).ceil();
-                let y = (height * scale).ceil();
-                assert_eq!(f64::from(point.x), -(x / 2.0).ceil());
-                assert_eq!(f64::from(point.y), 840.0 - y);
-            }
-        }
-        assert_eq!(
-            Placement::capture(&displays, POINT { x: 1, y: 10 })
-                .unwrap()
-                .index,
-            0
-        );
-        assert_eq!(
-            Placement::capture(&displays, POINT { x: -1500, y: 1100 })
-                .unwrap()
-                .index,
-            1
-        );
-        assert!(Placement::capture(&[], POINT::default()).is_none());
-        Ok(())
+        assert_eq!(dock::of(&data).edge, dock::Edge::Right);
+        assert_eq!(placement.position.x_fraction, 1.0);
+        assert_eq!(drop(1, 10).index, 0);
+        let below = drop(-1500, 1100);
+        assert_eq!((below.index, below.position.y_fraction), (1, 1.0));
+        let mut grip = dock::Grip {
+            edge: dock::Edge::Top,
+            offset: 0.0,
+            depth: 0.0,
+        };
+        assert!(Placement::pull(&[], POINT::default(), &mut grip, 1.0).is_none());
     }
 
     #[test]
@@ -247,7 +253,13 @@ impl Display {
 }
 
 impl Placement {
-    pub fn capture(displays: &[Display], point: POINT) -> Option<Self> {
+    /// Where the pointer takes the notch: along an edge of the screen it is on.
+    pub fn pull(
+        displays: &[Display],
+        point: POINT,
+        grip: &mut dock::Grip,
+        scale: f64,
+    ) -> Option<Self> {
         let (index, screen) = displays
             .iter()
             .enumerate()
@@ -255,19 +267,13 @@ impl Placement {
                 screen.bounds.right > screen.bounds.left && screen.bounds.bottom > screen.bounds.top
             })
             .min_by_key(|(_, screen)| screen.distance_squared(point))?;
-        let position = Anchor::from_anchor(
-            screen.rect(),
-            PointI32 {
-                x: point.x,
-                y: point.y,
-            },
-        );
+        let (x_fraction, y_fraction) = grip.pull((screen.bounds, screen.work), point, scale);
         Some(Self {
             index: i32::try_from(index).ok()?,
             device_id: screen.id.clone(),
             position: NotchPosition {
-                x_fraction: position.x_fraction,
-                y_fraction: position.y_fraction,
+                x_fraction,
+                y_fraction,
             },
         })
     }
@@ -283,15 +289,6 @@ impl Placement {
 }
 
 impl Display {
-    fn rect(&self) -> RectI32 {
-        RectI32 {
-            left: self.bounds.left,
-            top: self.bounds.top,
-            width: self.bounds.right - self.bounds.left,
-            height: self.bounds.bottom - self.bounds.top,
-        }
-    }
-
     fn distance_squared(&self, point: POINT) -> u64 {
         let bounds = self.bounds;
         let x = point.x.clamp(bounds.left, bounds.right - 1);
@@ -301,37 +298,18 @@ impl Display {
         (dx * dx).saturating_add(dy * dy)
     }
 
-    pub fn place(
-        &self,
-        data: &NotchSettings,
-        (width, height): (f64, f64),
-        scale: f64,
-    ) -> crate::Result<POINT> {
-        let Some(position) = &data.custom_notch_position else {
-            return Ok(self.anchor());
-        };
-        let anchor = Anchor {
-            x_fraction: position.x_fraction,
-            y_fraction: position.y_fraction,
-        };
-        let point = anchor.resolve(
-            self.rect(),
-            round_to_i32_ties_even((width * scale).ceil()),
-            round_to_i32_ties_even((height * scale).ceil()),
-        )?;
-        Ok(POINT {
-            x: point.x,
-            y: point.y,
-        })
+    /// How the pointer holds the notch, which is at `notch`.
+    pub fn grip(&self, edge: dock::Edge, notch: RECT, point: POINT) -> dock::Grip {
+        dock::Grip::new(edge, (self.bounds, self.work), notch, point)
     }
 
-    /// The place on an edge closest to a notch dragged to `anchor`.
-    pub fn nearest_dock(&self, anchor: POINT, size: (f64, f64), scale: f64) -> &'static str {
-        crate::halo::dock::nearest((self.bounds, self.work), anchor, size, scale)
+    /// The place closest to a notch dragged to `from`.
+    pub fn nearest_dock(&self, from: dock::Dock, size: (f64, f64), scale: f64) -> &'static str {
+        dock::nearest((self.bounds, self.work), from, size, scale)
     }
 
     /// Where the notch goes on the edge it holds to.
-    pub fn dock(&self, shape: &crate::halo::dock::Shape, scale: f64) -> POINT {
+    pub fn dock(&self, shape: &dock::Shape, scale: f64) -> POINT {
         shape.place(self.bounds, self.work, scale)
     }
 

@@ -19,6 +19,11 @@ use std::{io, path::PathBuf};
 /// Where reports go: Halo's own server.
 pub const ADDRESS: &str = "https://halo.araylab.com/crash";
 
+/// Where a new copy says once that it was installed, with no more than that word.
+pub const INSTALLED: &str = "https://halo.araylab.com/installed";
+
+/// Present once the server counted this copy.
+const COUNTED: &str = "counted";
 /// Present when the user turned the reports off, in either app.
 const REFUSED: &str = "no-crash-reports";
 /// Present while Halo is in Strict Local-Only Mode.
@@ -63,6 +68,18 @@ pub fn want(reports: bool) -> io::Result<()> {
 /// When it could not be saved.
 pub fn local_only(on: bool) -> io::Result<()> {
     mark(LOCAL_ONLY, on)
+}
+
+/// Whether the server already counted this copy.
+#[must_use]
+pub fn counted() -> bool {
+    folder().join(COUNTED).exists()
+}
+
+/// # Errors
+/// When it could not be saved.
+pub fn set_counted() -> io::Result<()> {
+    mark(COUNTED, true)
 }
 
 /// Whether a report may leave this PC now.

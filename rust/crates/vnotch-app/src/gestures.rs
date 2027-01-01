@@ -119,6 +119,71 @@ mod tests {
     }
 
     #[test]
+    fn a_pulled_notch_follows_the_edges_and_an_interrupted_pull_puts_it_back() -> crate::Result<()>
+    {
+        use crate::halo::dock::{Edge, of};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            DestroyWindow, WM_CANCELMODE, WM_LBUTTONDOWN,
+        };
+        let mut host = gesture_test_host("DragEdges")?;
+        let hwnd = host.hwnd;
+        let mut data = host.view.settings.clone_clean();
+        data.allow_notch_dragging = true;
+        host.apply_settings(&data, 0.0);
+        host.select_display(&data);
+        let frame = host.view.frame(10.0);
+        host.fit_anchor(&frame)?;
+        let start = host.monitor_center;
+        let (wide, tall) = (start.x * 2, start.x);
+        let mut now = 100.0;
+        let mut send = |host: &mut Preview, message: u32, x: i32, y: i32| -> crate::Result<()> {
+            let mut msg = pointer_msg(host, message, 15.0);
+            msg.pt = windows_sys::Win32::Foundation::POINT { x, y };
+            now += 20.0;
+            host.pointer_input(&msg, now, 0)?;
+            let frame = host.view.frame(now);
+            host.fit_anchor(&frame)
+        };
+        send(&mut host, WM_LBUTTONDOWN, start.x, 15)?;
+        // Down the middle of the screen: it only slides along the top.
+        send(&mut host, WM_MOUSEMOVE, start.x + 200, tall / 4)?;
+        assert_eq!(of(&host.view.settings).edge, Edge::Top);
+        assert_eq!(host.monitor_center.y, start.y);
+        let (x, held) = (host.monitor_center.x, host.notch_drag.is_some());
+        assert!(
+            x.abs_diff(start.x + 200) <= 1,
+            "{x} from {} {held} {:?}",
+            start.x,
+            host.view.settings.custom_notch_position
+        );
+        // Near the right side it stands there.
+        send(&mut host, WM_MOUSEMOVE, wide - 30, tall / 4)?;
+        assert_eq!(of(&host.view.settings).edge, Edge::Right);
+        assert!(host.surface.renderer.docked.dock.side());
+        send(&mut host, WM_CANCELMODE, 0, 0)?;
+        assert!(host.view.settings.custom_notch_position.is_none());
+        let back = host.monitor_center;
+        assert_eq!((back.x, back.y), (start.x, start.y));
+        // The same, this time to the end.
+        send(&mut host, WM_LBUTTONDOWN, start.x, 15)?;
+        send(&mut host, WM_MOUSEMOVE, 20, tall / 4)?;
+        send(&mut host, WM_LBUTTONUP, 20, tall / 4)?;
+        assert!(host.notch_drag.is_none());
+        assert_eq!(of(&host.view.settings).edge, Edge::Left);
+        // The last changes are written before it ends.
+        drop(host);
+        let (_, saved) = crate::settings::Preferences::open_at(
+            &std::env::temp_dir()
+                .join(format!("VNotch-DragEdges-{}", std::process::id()))
+                .join("settings.json"),
+        )?;
+        assert_eq!(of(&saved).edge, Edge::Left);
+        // SAFETY: This hidden test window belongs to the calling thread.
+        unsafe { DestroyWindow(hwnd) };
+        Ok(())
+    }
+
+    #[test]
     fn a_double_click_docks_a_dragged_notch_and_leaves_it_closed() -> crate::Result<()> {
         use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, WM_LBUTTONDOWN};
         let mut host = gesture_test_host("DragDoubleClick")?;
@@ -854,7 +919,8 @@ impl Preview {
 
     fn cycle_widget(&mut self, forward: bool, now: f64) -> crate::Result<()> {
         let slot = self.gestures.slot;
-        if self.settings_write_pending() {
+        // The second element gave its place: nothing to swap until the recording ends.
+        if self.view.home.recording || self.settings_write_pending() {
             self.view.widget_motion(slot).snap(now);
             return Ok(());
         }

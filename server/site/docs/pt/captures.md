@@ -23,6 +23,10 @@ Inicie a gravação com o atalho ou pela página Captura. O mesmo atalho encerra
 
 Durante a gravação, o notch fechado mostra um ponto vermelho, a duração e um botão vermelho. Clique nele para parar.
 
+Com o notch aberto, a página inicial mostra o que está sendo gravado e há quanto tempo. O ícone de gravação fica vermelho na barra de cima: clique nele para parar. Se ele não estiver na sua barra, o Halo o adiciona enquanto durar a gravação.
+
+![O notch aberto durante uma gravação de vídeo](/static/img/notch-recording.webp)
+
 ## O conta-gotas
 
 [[Ctrl+Alt+C]] amplia o que está sob o mouse. Clique para copiar a cor. A página Conta-gotas guarda as últimas cores e mostra cada uma em vários formatos.

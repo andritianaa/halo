@@ -26,3 +26,21 @@ if (!still && 'IntersectionObserver' in window) {
     seen.observe(part);
   }
 }
+
+// Installations and downloads, at the foot of every page (server/stats). Without them, nothing shows.
+{
+  const places = document.querySelectorAll("[data-count]");
+  if (places.length) {
+    fetch("/stats/downloads.json")
+      .then((answer) => (answer.ok ? answer.json() : Promise.reject()))
+      .then((numbers) => {
+        for (const place of places) {
+          const number = numbers[place.dataset.count];
+          if (!(number > 1)) continue;
+          place.querySelector("b").textContent = number.toLocaleString(document.documentElement.lang);
+          place.hidden = false;
+        }
+      })
+      .catch(() => {});
+  }
+}

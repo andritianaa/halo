@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "Downloads",
+  "installs": "Installationen",
   "skip": "Zum Inhalt springen",
   "nav_features": "Funktionen",
   "nav_docs": "Dokumentation",
@@ -158,7 +160,7 @@
    [
     [
      "Wiedergabe",
-     "Cover, Titel und Tasten, mit Spotify, einem Browser oder einem Player."
+     "Cover, Titel und Tasten samt Stopp, mit Spotify, einem Browser oder einem Player."
     ],
     [
      "Liedtexte",
@@ -214,7 +216,7 @@
     ],
     [
      "Video und Ton",
-     "Der Bildschirm als MP4, mit PC-Ton und Mikrofon. Die Notch zeigt die Dauer, ein Klick beendet die Aufnahme."
+     "Der Bildschirm als MP4, mit PC-Ton und Mikrofon. Die Notch zeigt, was aufgenommen wird, und die Dauer. Ein Klick beendet die Aufnahme."
     ],
     [
      "Farbpipette",

@@ -381,6 +381,7 @@ struct Engine {
     section: Section,
     distraction: Option<(String, Instant)>,
     playing: NowPlaying,
+    cover: playlists::Cover,
     reminder: Option<Reminder>,
     watch_reminder: bool,
 }
@@ -402,6 +403,7 @@ impl Engine {
             section: Section::Productivity,
             distraction: None,
             playing: NowPlaying::default(),
+            cover: playlists::Cover::default(),
             reminder: None,
             watch_reminder: false,
         }
@@ -914,7 +916,7 @@ impl Engine {
         ));
     }
 
-    fn publish(&self) {
+    fn publish(&mut self) {
         let system = self.core.modules.system.get();
         let now = Instant::now();
         let day = halo_modules::activity::day_start(0);
@@ -971,7 +973,7 @@ impl Engine {
                 .collect(),
             video: video.recording.then_some(video.elapsed.as_secs()),
             audio: audio.recording.then_some(audio.elapsed.as_secs()),
-            music: Music::read(&self.core.modules.music),
+            music: Music::read(&self.core.modules.music, &mut self.cover),
             volume: system.volume.map(|volume| {
                 if volume.muted {
                     0

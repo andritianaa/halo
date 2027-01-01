@@ -6,6 +6,8 @@ lead: Halo segue ciò che riproduce il tuo PC: Spotify, un browser, un lettore m
 
 Apri il notch per vedere la copertina, il titolo e la barra di riproduzione. Fai clic sulla barra per andare avanti. Con il notch chiuso, un clic centrale mette in pausa e un trascinamento a sinistra o a destra cambia brano.
 
+Il pulsante quadrato ferma del tutto la musica: quella di una playlist o di un’altra app. Alcune app, come Spotify, sanno solo mettere in pausa. In quel caso il notch non le mostra più finché non riprendono.
+
 Non c’è niente da collegare: se Windows mostra il brano nel suo pannello del volume, lo vede anche Halo.
 
 ## Ascoltare i tuoi file
@@ -15,6 +17,8 @@ Apri Notch, poi Playlist. Aggiungi una cartella di musica, crea una playlist e a
 Per avviare le playlist dal notch, attiva la loro icona in Aspetto, «Schede di navigazione».
 
 ![La pagina Playlist](/static/img/app-playlists.webp)
+
+![Una playlist in riproduzione nel notch](/static/img/notch-playlists.webp)
 
 ## Mostrare i testi
 

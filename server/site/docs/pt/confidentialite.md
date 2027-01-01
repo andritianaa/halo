@@ -21,6 +21,7 @@ Como em qualquer página da web, o serviço consultado vê o seu endereço IP.
 | Recurso | No início | O que é enviado | Para quem |
 | Atualizações | Ativado | Nada sobre você | halo.araylab.com ou GitHub |
 | Relatórios de falhas | Ligado | A versão, o lugar no código e a versão do Windows, depois de uma falha | halo.araylab.com |
+| Nova instalação | Ativado | A palavra “installed”, uma única vez | halo.araylab.com |
 | Capas | Ativado | O título e o artista, ou o link da música | YouTube, SoundCloud, Spotify |
 | Letras | Ativado | O título, o artista, o álbum e a duração | Serviços de letras como LRCLIB, Musixmatch ou Genius |
 | Legendas | Ativado | O identificador do vídeo | YouTube |
@@ -47,7 +48,7 @@ O Halo notes funciona sem conexão e sem conta. Ele se conecta se uma nota mostr
 
 - **Nenhuma medição de audiência,** nenhum anúncio, nada carregado de outro site.
 - **Um único cookie,** gravado quando você escolhe um idioma. Ele contém só esse idioma e dura um ano.
-- **O registro do servidor** anota o endereço IP, a data, a página e o navegador, por segurança e para resolver falhas. Ele é apagado depois de cerca de duas semanas.
+- **O registro do servidor** anota o endereço IP, a data, a página e o navegador, por segurança e para resolver falhas. Ele é apagado depois de cerca de duas semanas. O pequeno contador no rodapé do site soma os downloads do instalador, lidos neste registro e no GitHub. Ele guarda só o número de cada dia, nunca um endereço. Ele também mostra o número de instalações: na primeira vez que abre, cada cópia do Halo envia uma única vez a palavra “installed”, sem nada que identifique seu PC, e o servidor só soma 1 ao total. Desativar os relatórios de falhas ou ativar o modo estritamente local nos 15 segundos após a primeira abertura impede isso.
 - **A Cloudflare** transmite e protege o site. Por isso ela vê as visitas passarem, segundo [suas próprias regras](https://www.cloudflare.com/privacypolicy/).
 - **A pequena área de trabalho da página inicial** funciona no seu navegador. O que você escreve ou solta nela não é enviado.
 

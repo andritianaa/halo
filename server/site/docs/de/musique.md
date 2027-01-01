@@ -6,6 +6,8 @@ lead: Halo zeigt, was auf Ihrem PC läuft: Spotify, ein Browser, ein Musik- oder
 
 Öffnen Sie die Notch, um das Albumcover, den Titel und die Wiedergabeleiste zu sehen. Klicken Sie in die Leiste, um vorzuspringen. Bei geschlossener Notch pausiert ein Mittelklick die Wiedergabe, und Ziehen nach links oder rechts wechselt den Titel.
 
+Die Taste mit dem Quadrat stoppt die Musik ganz: eine Playlist oder eine andere App. Manche Apps, etwa Spotify, können nur pausieren. Die Notch zeigt sie dann erst wieder, wenn sie weiterspielen.
+
 Sie müssen nichts verbinden: Wenn Windows den Titel in seinem eigenen Lautstärkebereich anzeigt, sieht Halo ihn auch.
 
 ## Eigene Dateien abspielen
@@ -15,6 +17,8 @@ Sie müssen nichts verbinden: Wenn Windows den Titel in seinem eigenen Lautstär
 Um Playlists aus der Notch zu starten, aktivieren Sie das Playlist-Symbol unter „Aussehen“, „Navigations-Tabs“.
 
 ![Die Seite „Playlists“](/static/img/app-playlists.webp)
+
+![Eine laufende Playlist in der Notch](/static/img/notch-playlists.webp)
 
 ## Liedtexte anzeigen
 

@@ -23,6 +23,10 @@ Lancez l’enregistrement avec le raccourci ou depuis la page Capture. Le même 
 
 Pendant l’enregistrement, l’encoche fermée montre un point rouge, la durée et un bouton rouge. Cliquez dessus pour arrêter.
 
+Encoche ouverte, la page d’accueil montre ce qui est enregistré et depuis combien de temps. L’icône d’enregistrement devient rouge dans la barre du haut : cliquez dessus pour arrêter. Si elle n’est pas dans votre barre, Halo l’ajoute le temps de l’enregistrement.
+
+![L’encoche ouverte pendant un enregistrement vidéo](/static/img/notch-recording.webp)
+
 ## La pipette
 
 [[Ctrl+Alt+C]] agrandit ce qu’il y a sous la souris. Cliquez pour copier la couleur. La page Pipette garde les dernières couleurs et les donne en plusieurs formats.

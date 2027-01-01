@@ -4296,7 +4296,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vnotch-app"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "chrono",
  "crossbeam-channel",
@@ -4325,7 +4325,7 @@ dependencies = [
 
 [[package]]
 name = "vnotch-bench"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "criterion",
  "image",
@@ -4339,7 +4339,7 @@ dependencies = [
 
 [[package]]
 name = "vnotch-core"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "aes-gcm",
  "aho-corasick",
@@ -4372,7 +4372,7 @@ dependencies = [
 
 [[package]]
 name = "vnotch-ffi"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "base64",
  "crossbeam-channel",
@@ -4397,7 +4397,7 @@ dependencies = [
 
 [[package]]
 name = "vnotch-uninstall"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "serde_json",
  "vnotch-core",

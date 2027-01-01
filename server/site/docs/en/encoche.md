@@ -29,9 +29,9 @@ Open Notch, then Appearance. At the top of the page, a small screen shows the tw
 
 ![The Appearance page, with the choice of position at the very top](/static/img/app-n-appearance.webp)
 
-### Putting it anywhere
+### Sliding it along an edge
 
-Turn on “Drag to move the notch” in Behavior, then drag an empty area of the notch. Choosing one of the twelve places cancels this move. Double-click the notch to send it to the closest of the twelve places.
+Turn on “Drag to move the notch” in Behavior, then drag an empty area of the notch. It follows the mouse along the edges and never leaves them. Close to another edge, it moves there. Choosing one of the twelve places cancels this move. Double-click the notch to send it to the closest of the twelve places.
 
 ## Choosing the icons at the top
 

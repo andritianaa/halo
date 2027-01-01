@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "descargas",
+  "installs": "instalaciones",
   "skip": "Ir al contenido",
   "nav_features": "Funciones",
   "nav_docs": "Documentación",
@@ -158,7 +160,7 @@
    [
     [
      "Reproducción",
-     "Carátula, título y controles, con Spotify, un navegador o un reproductor."
+     "Carátula, título y controles, con un botón para detener, en Spotify, un navegador o un reproductor."
     ],
     [
      "Letras",
@@ -214,7 +216,7 @@
     ],
     [
      "Vídeo y sonido",
-     "La pantalla en MP4, con el sonido del PC y el micrófono. El notch muestra la duración y la detiene con un clic."
+     "La pantalla en MP4, con el sonido del PC y el micrófono. El notch muestra qué se graba y la duración, y lo detiene con un clic."
     ],
     [
      "Cuentagotas",

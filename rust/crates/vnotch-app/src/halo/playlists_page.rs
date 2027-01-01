@@ -106,6 +106,7 @@ fn player(ui: &mut Ui<'_>, core: &Core) -> Out {
             buttons.extend([
                 Button::new("", pressed(Press::Previous)).icon(icon::PREVIOUS),
                 Button::new("", pressed(Press::PlayPause)).icon(cell),
+                Button::new("", pressed(Press::Stop)).icon(icon::STOP),
                 Button::new("", pressed(Press::Next)).icon(icon::NEXT),
             ]);
         } else if now.no_sound {

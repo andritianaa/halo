@@ -29,9 +29,9 @@ Abre Muesca y después Apariencia. En la parte superior de la página, una peque
 
 ![La página Apariencia, con la elección de la posición arriba del todo](/static/img/app-n-appearance.webp)
 
-### Ponerlo en cualquier sitio
+### Deslizarlo por un borde
 
-Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra una zona vacía del notch. Si eliges uno de los doce lugares, se anula ese desplazamiento. Haz doble clic en el notch para llevarlo al más cercano de los doce lugares.
+Activa «Arrastrar para mover la muesca» en Comportamiento y después arrastra una zona vacía del notch. Sigue al ratón por los bordes sin separarse nunca de ellos. Cerca de otro borde, pasa a él. Si eliges uno de los doce lugares, se anula ese desplazamiento. Haz doble clic en el notch para llevarlo al más cercano de los doce lugares.
 
 ## Elegir los iconos de arriba
 

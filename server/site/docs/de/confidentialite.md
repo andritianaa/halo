@@ -21,6 +21,7 @@ Wie bei jeder Webseite sieht der abgefragte Dienst Ihre IP-Adresse.
 | Funktion | Anfangs | Was gesendet wird | An wen |
 | Updates | Ein | Nichts über Sie | halo.araylab.com oder GitHub |
 | Absturzberichte | An | Nach einem Absturz: die Version, die Stelle im Code und die Windows-Version | halo.araylab.com |
+| Neue Installation | Ein | Das Wort „installed“, nur einmal | halo.araylab.com |
 | Cover | Ein | Titel und Interpret oder der Link des Lieds | YouTube, SoundCloud, Spotify |
 | Liedtexte | Ein | Titel, Interpret, Album und Länge | Liedtextdienste wie LRCLIB, Musixmatch oder Genius |
 | Untertitel | Ein | Die Kennung des Videos | YouTube |
@@ -47,7 +48,7 @@ Halo notes funktioniert ohne Verbindung und ohne Konto. Es geht online, wenn ein
 
 - **Keine Besuchermessung,** keine Werbung, nichts wird von einer anderen Website geladen.
 - **Ein einziges Cookie,** gesetzt, wenn Sie eine Sprache wählen. Es enthält nur diese Sprache und gilt ein Jahr.
-- **Das Serverprotokoll** hält IP-Adresse, Datum, Seite und Browser fest, für die Sicherheit und bei Störungen. Es wird nach etwa zwei Wochen gelöscht.
+- **Das Serverprotokoll** hält IP-Adresse, Datum, Seite und Browser fest, für die Sicherheit und bei Störungen. Es wird nach etwa zwei Wochen gelöscht. Der kleine Zähler unten auf der Website zählt die Downloads des Installers, aus diesem Protokoll und von GitHub. Er behält nur die Zahl jedes Tages, nie eine Adresse. Er nennt auch die Zahl der Installationen: Beim ersten Start sendet jede Kopie von Halo ein einziges Mal das Wort „installed“, ohne etwas, das Ihren PC erkennbar macht, und der Server erhöht nur die Summe um 1. Wer in den ersten 15 Sekunden nach dem ersten Start die Absturzberichte ausschaltet oder den streng lokalen Modus einschaltet, verhindert das.
 - **Cloudflare** überträgt und schützt die Website. Es sieht daher die Besuche, nach [eigenen Regeln](https://www.cloudflare.com/privacypolicy/).
 - **Der kleine Desktop auf der Startseite** läuft in Ihrem Browser. Was Sie dort schreiben oder ablegen, wird nicht gesendet.
 

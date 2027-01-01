@@ -29,9 +29,9 @@ Abra Notch, depois Aparência. No topo da página, uma pequena tela mostra os do
 
 ![A página Aparência, com a escolha da posição bem no topo](/static/img/app-n-appearance.webp)
 
-### Colocar em qualquer lugar
+### Deslizar ao longo de uma borda
 
-Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vazia do notch. Escolher um dos doze lugares desfaz esse deslocamento. Clique duas vezes no notch para levá-lo ao mais próximo dos doze lugares.
+Ative “Arrastar para mover o notch” em Comportamento e arraste uma área vazia do notch. Ele segue o mouse pelas bordas e nunca se solta delas. Perto de outra borda, passa para ela. Escolher um dos doze lugares desfaz esse deslocamento. Clique duas vezes no notch para levá-lo ao mais próximo dos doze lugares.
 
 ## Escolher os ícones do topo
 

@@ -24,6 +24,7 @@ lead: Ces raccourcis marchent partout dans Windows, même quand Halo est caché.
 | [[Ctrl+Alt+Shift+5]] | Usage de l’IA |
 | [[Ctrl+Alt+Shift+6]] | Page Halo |
 | [[Ctrl+Alt+Shift+7]] | Playlists |
+| [[Ctrl+Alt+Shift+X]] | Arrêter la musique |
 
 ### Ouvrir un outil
 

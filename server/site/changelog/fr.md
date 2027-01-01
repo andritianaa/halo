@@ -3,6 +3,24 @@ title: Toutes les versions de Halo
 lead: Ce qui change dans Halo, version après version.
 download: Télécharger cette version
 
+## 1.0.5
+
+### La musique
+
+- Un bouton stop sur la page d’accueil et sur la page Playlists, pour vos playlists et pour les autres applications. Son raccourci : Ctrl+Alt+Shift+X.
+- La page Playlists montre la pochette du morceau.
+
+### Les enregistrements
+
+- La page d’accueil montre ce qui est enregistré et la durée.
+- L’icône d’enregistrement est rouge, et un clic dessus arrête. Si elle n’est pas dans votre barre, elle y vient le temps de l’enregistrement.
+
+### L’affichage
+
+- Le nom et le raccourci d’une icône s’affichent devant l’encoche, et non plus derrière.
+- L’encoche, les réglages, Halo notes et les indications ne sont plus assombris quand Halo assombrit l’écran.
+- En la déplaçant, l’encoche glisse le long des bords de l’écran et ne s’en détache plus. Une encoche posée au milieu de l’écran revient au bord le plus proche.
+
 ## 1.0.4
 
 ### Les raccourcis clavier

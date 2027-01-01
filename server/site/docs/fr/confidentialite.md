@@ -21,6 +21,7 @@ Comme pour toute page web, le service interrogé voit votre adresse IP.
 | Fonction | Au départ | Ce qui est envoyé | À qui |
 | Mises à jour | Allumé | Rien sur vous | halo.araylab.com, ou GitHub |
 | Rapports de plantage | Allumé | La version, l’endroit dans le code et la version de Windows, après un plantage | halo.araylab.com |
+| Nouvelle installation | Allumé | Le mot « installed », une seule fois | halo.araylab.com |
 | Pochettes | Allumé | Le titre et l’artiste, ou le lien du morceau | YouTube, SoundCloud, Spotify |
 | Paroles | Allumé | Le titre, l’artiste, l’album et la durée | Des services de paroles, comme LRCLIB, Musixmatch ou Genius |
 | Sous-titres | Allumé | L’identifiant de la vidéo | YouTube |
@@ -47,7 +48,7 @@ Halo notes marche sans connexion et sans compte. Il va en ligne si une note mont
 
 - **Aucune mesure d’audience,** aucune publicité, rien de chargé depuis un autre site.
 - **Un seul cookie,** posé quand vous choisissez une langue. Il ne contient que cette langue et dure un an.
-- **Le journal du serveur** note l’adresse IP, la date, la page et le navigateur, pour la sécurité et les pannes. Il est effacé après environ deux semaines.
+- **Le journal du serveur** note l’adresse IP, la date, la page et le navigateur, pour la sécurité et les pannes. Il est effacé après environ deux semaines. Le petit compteur en bas du site additionne les téléchargements de l’installeur, lus dans ce journal et sur GitHub. Il ne garde que le nombre de chaque jour, jamais une adresse. Il indique aussi le nombre d’installations : au premier démarrage, chaque copie de Halo envoie une seule fois le mot « installed », sans rien qui identifie votre PC, et le serveur n’ajoute que 1 au total. Éteindre les rapports de plantage ou allumer le « Mode strictement local » dans les 15 secondes qui suivent le premier démarrage l’empêche.
 - **Cloudflare** transmet et protège le site. Il voit donc passer les visites, selon [ses propres règles](https://www.cloudflare.com/privacypolicy/).
 - **Le petit bureau de la page d’accueil** marche dans votre navigateur. Ce que vous y écrivez ou déposez n’est pas envoyé.
 

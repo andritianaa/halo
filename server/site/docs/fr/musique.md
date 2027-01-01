@@ -6,6 +6,8 @@ lead: Halo suit ce que joue votre PC : Spotify, un navigateur, un lecteur de mus
 
 Ouvrez l’encoche pour voir la pochette, le titre et la barre de lecture. Cliquez dans la barre pour avancer. Encoche fermée, un clic du milieu met en pause, et un glissement à gauche ou à droite change de morceau.
 
+Le bouton carré arrête la musique pour de bon : celle d’une playlist ou celle d’une autre application. Certaines applications, comme Spotify, savent seulement se mettre en pause. L’encoche ne les affiche alors plus, jusqu’à la prochaine lecture.
+
 Rien à connecter : si Windows affiche le morceau dans son propre panneau de volume, Halo le voit aussi.
 
 ## Écouter vos fichiers
@@ -15,6 +17,8 @@ Ouvrez Encoche, puis Playlists. Ajoutez un dossier de musique, créez une playli
 Pour lancer vos playlists depuis l’encoche, activez l’icône Playlists dans Apparence, « Onglets de navigation ».
 
 ![La page Playlists](/static/img/app-playlists.webp)
+
+![Une playlist en cours dans l’encoche](/static/img/notch-playlists.webp)
 
 ## Afficher les paroles
 

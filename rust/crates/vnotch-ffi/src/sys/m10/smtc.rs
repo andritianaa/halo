@@ -106,6 +106,8 @@ pub enum TransportAction {
     Previous = 2,
     /// Seek to `position_ticks` (`3`).
     Seek = 3,
+    /// Stop, or pause at the start for the apps that cannot stop (`4`).
+    Stop = 4,
 }
 
 impl TransportAction {
@@ -117,6 +119,7 @@ impl TransportAction {
             1 => Some(Self::Next),
             2 => Some(Self::Previous),
             3 => Some(Self::Seek),
+            4 => Some(Self::Stop),
             _ => None,
         }
     }
@@ -155,6 +158,9 @@ const VK_MEDIA_NEXT_TRACK: u8 = 0xB0;
 /// Virtual key code for `VK_MEDIA_PREV_TRACK`.
 #[cfg(all(windows, not(miri)))]
 const VK_MEDIA_PREV_TRACK: u8 = 0xB1;
+/// Virtual key code for `VK_MEDIA_STOP`.
+#[cfg(all(windows, not(miri)))]
+const VK_MEDIA_STOP: u8 = 0xB2;
 /// Virtual key code for `VK_MEDIA_PLAY_PAUSE`.
 #[cfg(all(windows, not(miri)))]
 const VK_MEDIA_PLAY_PAUSE: u8 = 0xB3;
@@ -313,7 +319,7 @@ mod winrt_impl {
         DIRTY_CURRENT, DIRTY_MEDIA_PROPS, DIRTY_PLAYBACK, DIRTY_SESSIONS, DIRTY_TIMELINE,
         FILETIME_TO_DOTNET_TICKS, RewindTracker, SessionCandidate, SessionHint, SmtcDirtyFlags,
         SmtcRawSession, TransportAction, TransportOutcome, VK_MEDIA_NEXT_TRACK,
-        VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, compute_end_edge_seek_target,
+        VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, VK_MEDIA_STOP, compute_end_edge_seek_target,
         compute_seek_target, current_utc_dotnet_ticks, extrapolate_live_position,
         select_session_candidate, should_try_skip, stable_session_key,
     };
@@ -576,6 +582,10 @@ mod winrt_impl {
                     self.dispatch_previous(session, hint.session_key).await
                 }
                 TransportAction::Seek => return Self::dispatch_seek(session, position_ticks).await,
+                TransportAction::Stop => TransportOutcome::Handled(match session {
+                    Some(sess) => try_stop(sess).await,
+                    None => false,
+                }),
             };
             if !matches!(
                 outcome,
@@ -600,6 +610,7 @@ mod winrt_impl {
                 TransportAction::TogglePlayPause => VK_MEDIA_PLAY_PAUSE,
                 TransportAction::Next => VK_MEDIA_NEXT_TRACK,
                 TransportAction::Previous => VK_MEDIA_PREV_TRACK,
+                TransportAction::Stop => VK_MEDIA_STOP,
                 TransportAction::Seek => return TransportOutcome::Handled(false),
             });
             TransportOutcome::Handled(true)
@@ -858,6 +869,27 @@ mod winrt_impl {
             return false;
         };
         op.await.is_ok_and(|ok| ok)
+    }
+
+    /// Most web players really stop; many others, like Spotify, only know how to pause.
+    async fn try_stop(session: &SmtcSession) -> bool {
+        let can_stop = session
+            .GetPlaybackInfo()
+            .and_then(|info| info.Controls())
+            .and_then(|controls| controls.IsStopEnabled())
+            .unwrap_or(false);
+        if can_stop
+            && let Ok(op) = session.TryStopAsync()
+            && op.await.is_ok_and(|ok| ok)
+        {
+            return true;
+        }
+        let (playing, _, _) = read_playback_info(session);
+        let silent = !playing || try_pause(session).await;
+        if silent {
+            let _ = try_seek_timeline_edge(session, false).await;
+        }
+        silent
     }
 
     async fn try_toggle_session(session: &SmtcSession) -> bool {

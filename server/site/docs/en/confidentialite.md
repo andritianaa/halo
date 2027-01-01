@@ -21,6 +21,7 @@ As with any web page, the service that is asked sees your IP address.
 | Feature | At first | What is sent | To whom |
 | Updates | On | Nothing about you | halo.araylab.com, or GitHub |
 | Crash reports | On | The version, the place in the code and the version of Windows, after a crash | halo.araylab.com |
+| New installation | On | The word “installed”, only once | halo.araylab.com |
 | Covers | On | Title and artist, or the song’s link | YouTube, SoundCloud, Spotify |
 | Lyrics | On | Title, artist, album and length | Lyrics services such as LRCLIB, Musixmatch or Genius |
 | Subtitles | On | The video’s ID | YouTube |
@@ -47,7 +48,7 @@ Halo notes works without a connection and without an account. It goes online if 
 
 - **No audience measurement,** no ads, nothing loaded from another site.
 - **A single cookie,** set when you choose a language. It holds only that language and lasts one year.
-- **The server’s log** notes the IP address, the date, the page and the browser, for security and failures. It is deleted after about two weeks.
+- **The server’s log** notes the IP address, the date, the page and the browser, for security and failures. It is deleted after about two weeks. The small counter at the foot of the site adds up the downloads of the installer, read in this log and on GitHub. It keeps only the number of each day, never an address. It also gives the number of installations: at its first start, each copy of Halo sends the word “installed” a single time, with nothing that identifies your PC, and the server only adds 1 to the total. Turning off crash reports or turning on “Strict Local-Only Mode” within 15 seconds of the first start prevents it.
 - **Cloudflare** delivers and protects the site. It therefore sees visits go by, under [its own rules](https://www.cloudflare.com/privacypolicy/).
 - **The small desktop on the home page** runs in your browser. What you type or drop there is not sent.
 

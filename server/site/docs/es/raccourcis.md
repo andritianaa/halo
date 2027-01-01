@@ -24,6 +24,7 @@ lead: Estos atajos funcionan en todo Windows, incluso cuando Halo está oculto.
 | [[Ctrl+Alt+Shift+5]] | Uso de la IA |
 | [[Ctrl+Alt+Shift+6]] | Página Halo |
 | [[Ctrl+Alt+Shift+7]] | Listas de reproducción |
+| [[Ctrl+Alt+Shift+X]] | Detener la música |
 
 ### Abrir una herramienta
 

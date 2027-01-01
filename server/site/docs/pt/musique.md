@@ -6,6 +6,8 @@ lead: O Halo acompanha o que toca no seu PC: Spotify, um navegador, um player de
 
 Abra o notch para ver a capa, o título e a barra de reprodução. Clique na barra para avançar. Com o notch fechado, um clique do meio pausa, e deslizar para a esquerda ou para a direita muda de faixa.
 
+O botão quadrado para a música de vez: a de uma playlist ou a de outro aplicativo. Alguns aplicativos, como o Spotify, só sabem pausar. O notch então deixa de mostrá-los até voltarem a tocar.
+
 Não é preciso conectar nada: se o Windows mostra a faixa no painel de volume dele, o Halo também a vê.
 
 ## Ouvir seus arquivos
@@ -15,6 +17,8 @@ Abra Notch, depois Playlists. Adicione uma pasta de música, crie uma playlist e
 Para iniciar suas playlists pelo notch, ative o ícone Playlists em Aparência, “Abas de navegação”.
 
 ![A página Playlists](/static/img/app-playlists.webp)
+
+![Uma playlist tocando no notch](/static/img/notch-playlists.webp)
 
 ## Mostrar as letras
 

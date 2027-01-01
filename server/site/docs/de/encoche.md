@@ -29,9 +29,9 @@ Damit sich die Notch von selbst schließt, schalten Sie dort „Klicken zum Schl
 
 ![Die Seite „Aussehen“ mit der Auswahl der Position ganz oben](/static/img/app-n-appearance.webp)
 
-### An eine beliebige Stelle setzen
+### An einem Rand entlang verschieben
 
-Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und ziehen Sie dann an einer leeren Stelle der Notch. Wenn Sie einen der zwölf Plätze wählen, wird diese Verschiebung aufgehoben. Ein Doppelklick auf die Notch bringt sie an den nächsten der zwölf Plätze.
+Aktivieren Sie „Notch durch Ziehen verschieben“ unter „Verhalten“ und ziehen Sie dann an einer leeren Stelle der Notch. Sie folgt der Maus an den Rändern entlang und löst sich nie davon. Nahe an einem anderen Rand wechselt sie dorthin. Wenn Sie einen der zwölf Plätze wählen, wird diese Verschiebung aufgehoben. Ein Doppelklick auf die Notch bringt sie an den nächsten der zwölf Plätze.
 
 ## Die Symbole oben auswählen
 

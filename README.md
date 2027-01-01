@@ -6,7 +6,7 @@
 
 Halo is a free and open-source app for Windows. It adds a notch to your screen, with your music, your tasks and your files in it. It also brings screenshots, search, translation, an encrypted vault and a notes app.
 
-There is no account, no advertising and no usage statistics. If it crashes, Halo sends a small technical report, which you can turn off.
+There is no account, no advertising and no usage statistics. A new copy only says once that it was installed, with nothing that identifies your PC. If it crashes, Halo sends a small technical report, which you can turn off.
 
 [Website](https://halo.araylab.com) · [Documentation](https://halo.araylab.com/en/docs/) · [Changelog](CHANGELOG.md)
 
@@ -16,7 +16,7 @@ There is no account, no advertising and no usage statistics. If it crashes, Halo
 
 **The notch.** It stays small until you move the mouse over it. It can sit in twelve places, along any edge of the screen, and shows as many icons as you choose; hover over one to see its name and its shortcut. It closes as soon as the mouse leaves, or when you click. You can also turn it off and keep only the tools and their shortcuts.
 
-**Music.** Cover, controls, lyrics and a volume slider for each app. It works with Spotify, browsers and any player that Windows recognises. Playlists play the music stored on your PC.
+**Music.** Cover, controls, a stop button, lyrics and a volume slider for each app. It works with Spotify, browsers and any player that Windows recognises. Playlists play the music stored on your PC.
 
 **Tasks and focus.** A task list, focus sessions, a timer and, if you turn it on, a summary of the time spent in each app.
 

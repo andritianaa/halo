@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "download",
+  "installs": "installazioni",
   "skip": "Vai al contenuto",
   "nav_features": "Funzioni",
   "nav_docs": "Documentazione",
@@ -158,7 +160,7 @@
    [
     [
      "Riproduzione",
-     "Copertina, titolo e comandi, con Spotify, un browser o un lettore."
+     "Copertina, titolo e comandi, con un pulsante stop, per Spotify, un browser o un lettore."
     ],
     [
      "Testi",
@@ -214,7 +216,7 @@
     ],
     [
      "Video e audio",
-     "Lo schermo in MP4, con l’audio del PC e il microfono. Il notch mostra la durata e la ferma con un clic."
+     "Lo schermo in MP4, con l’audio del PC e il microfono. Il notch mostra che cosa si registra e la durata, e ferma tutto con un clic."
     ],
     [
      "Contagocce",

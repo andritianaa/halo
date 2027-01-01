@@ -3,6 +3,24 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.5
+
+### Musik
+
+- Eine Stopptaste auf der Startseite und auf der Seite „Playlists“, für Ihre Playlists und für andere Apps. Ihr Kürzel: Strg+Alt+Umschalt+X.
+- Die Seite „Playlists“ zeigt das Cover des Titels.
+
+### Aufnahmen
+
+- Die Startseite zeigt, was aufgenommen wird, und die Dauer.
+- Das Aufnahmesymbol ist rot, ein Klick darauf beendet die Aufnahme. Fehlt es in Ihrer Leiste, erscheint es dort für die Dauer der Aufnahme.
+
+### Anzeige
+
+- Name und Kürzel eines Symbols erscheinen vor der Notch und nicht mehr dahinter.
+- Die Notch, die Einstellungen, Halo notes und die Hinweise werden nicht mehr abgedunkelt, wenn Halo den Bildschirm abdunkelt.
+- Beim Verschieben gleitet die Notch an den Bildschirmrändern entlang und löst sich nicht mehr davon. Eine Notch mitten auf dem Bildschirm kehrt an den nächsten Rand zurück.
+
 ## 1.0.4
 
 ### Die Tastenkürzel

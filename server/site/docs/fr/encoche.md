@@ -29,9 +29,9 @@ Ouvrez Encoche, puis Apparence. En haut de la page, un petit écran montre les d
 
 ![La page Apparence, avec le choix de la position tout en haut](/static/img/app-n-appearance.webp)
 
-### La poser n’importe où
+### La faire glisser le long d’un bord
 
-Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis tirez une zone vide de l’encoche. Choisir une des douze places annule ce déplacement. Double-cliquez sur l’encoche pour la ranger à la plus proche des douze places.
+Activez « Déplacer l’encoche par glisser-déposer » dans Comportement, puis tirez une zone vide de l’encoche. Elle suit la souris le long des bords, sans jamais s’en détacher. Près d’un autre bord, elle y passe. Choisir une des douze places annule ce déplacement. Double-cliquez sur l’encoche pour la ranger à la plus proche des douze places.
 
 ## Choisir les icônes du haut
 

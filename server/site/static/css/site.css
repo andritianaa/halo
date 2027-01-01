@@ -190,6 +190,8 @@ footer { padding: clamp(56px, 7vw, 104px) var(--margin) 40px; }
 .foot .legal { columns: 1; }
 .foot li a { display: inline-block; padding: 6px 0; text-decoration: none; }
 .foot li a:hover { text-decoration: underline; }
+.count { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 40px 0 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+.count [hidden] { display: none; }
 
 .rises { transition: opacity .7s var(--out), transform .7s var(--out); }
 .waiting { opacity: 0; transform: translateY(24px); }

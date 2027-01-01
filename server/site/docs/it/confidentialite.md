@@ -21,6 +21,7 @@ Come per ogni pagina web, il servizio interrogato vede il tuo indirizzo IP.
 | Funzione | All’inizio | Cosa viene inviato | A chi |
 | Aggiornamenti | Acceso | Niente su di te | halo.araylab.com o GitHub |
 | Rapporti di arresto | Acceso | La versione, il punto nel codice e la versione di Windows, dopo un arresto | halo.araylab.com |
+| Nuova installazione | Acceso | La parola «installed», una sola volta | halo.araylab.com |
 | Copertine | Acceso | Titolo e artista, o il link del brano | YouTube, SoundCloud, Spotify |
 | Testi | Acceso | Titolo, artista, album e durata | Servizi di testi come LRCLIB, Musixmatch o Genius |
 | Sottotitoli | Acceso | L’identificativo del video | YouTube |
@@ -47,7 +48,7 @@ Halo notes funziona senza connessione e senza account. Va online se una nota mos
 
 - **Nessuna misura del pubblico,** nessuna pubblicità, niente caricato da un altro sito.
 - **Un solo cookie,** salvato quando scegli una lingua. Contiene solo quella lingua e dura un anno.
-- **Il registro del server** annota indirizzo IP, data, pagina e browser, per la sicurezza e i guasti. Viene cancellato dopo circa due settimane.
+- **Il registro del server** annota indirizzo IP, data, pagina e browser, per la sicurezza e i guasti. Viene cancellato dopo circa due settimane. Il piccolo contatore in fondo al sito somma i download del programma di installazione, letti in questo registro e su GitHub. Conserva solo il numero di ogni giorno, mai un indirizzo. Indica anche il numero di installazioni: al primo avvio, ogni copia di Halo invia una sola volta la parola «installed», senza nulla che identifichi il tuo PC, e il server aggiunge solo 1 al totale. Lo si evita disattivando i rapporti di arresto o attivando la modalità strettamente locale entro 15 secondi dal primo avvio.
 - **Cloudflare** trasmette e protegge il sito. Vede quindi passare le visite, secondo [le proprie regole](https://www.cloudflare.com/privacypolicy/).
 - **Il piccolo desktop della pagina iniziale** funziona nel tuo browser. Ciò che ci scrivi o trascini non viene inviato.
 

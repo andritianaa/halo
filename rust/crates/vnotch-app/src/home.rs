@@ -3,7 +3,10 @@
 use crate::{
     Result,
     canvas::{Canvas, Color, WHITE, layout_count},
-    halo::{page::icons, runtime::Snapshot},
+    halo::{
+        page::{clock, icons},
+        runtime::Snapshot,
+    },
     motion::{ValueTween, mix},
 };
 use halo_core::i18n;
@@ -22,6 +25,8 @@ pub const FIRST: [&str; 9] = [
     "tasks",
 ];
 pub const PLAYER: &str = "player";
+/// Takes the second place while Halo records; it cannot be picked.
+pub const RECORDING: &str = "recording";
 /// What the player does when it is not one of the two elements.
 pub const WHEN_PLAYING: [&str; 2] = ["replace", "add"];
 
@@ -71,6 +76,8 @@ pub struct Pose {
 
 #[derive(Default)]
 pub struct Home {
+    /// Halo records the screen or the sound.
+    pub recording: bool,
     hidden: ValueTween,
     last_playing: Option<f64>,
 }
@@ -125,7 +132,7 @@ impl Home {
 
     pub fn pose(&self, data: &NotchSettings, now: f64) -> Pose {
         let hidden = self.hidden.value(now);
-        let (first, second) = (first(data).is_some(), has_second(data));
+        let (first, second) = (first(data).is_some(), self.recording || has_second(data));
         let adds = adds(data);
         // Without the player, the elements share the page evenly.
         let alone = if second {
@@ -175,6 +182,36 @@ pub fn tasks(canvas: &mut Canvas<'_>, data: &Snapshot) -> Result<()> {
         let y = 21.0f64.mul_add(layout_count(row), -11.0);
         canvas.icon((icons, CIRCLE), (6.0, y), (0.6, 0.0, MUTED));
         canvas.left(&task.text, (17.0, y, 117.0), (11.5, WHITE))?;
+    }
+    Ok(())
+}
+
+const RED: Color = [255, 69, 58];
+
+/// What is being recorded and for how long, in the place of a widget.
+pub fn recording(canvas: &mut Canvas<'_>, data: &Snapshot) -> Result<()> {
+    let text = |key| i18n::t(data.lang, key);
+    let video = data.video.map(|seconds| (seconds, "recording.video"));
+    let audio = data.audio.map(|seconds| (seconds, "recording.audio"));
+    let Some((seconds, name)) = video.or(audio) else {
+        return Ok(());
+    };
+    // The dot is dimmer every other second, as on the closed notch.
+    let dot = if seconds % 2 == 0 { RED } else { [118, 34, 30] };
+    canvas.fill([0.0, -39.0, 8.0, 8.0], 4.0, dot);
+    canvas.left(text(name), (14.0, -35.0, 122.0), (11.5, WHITE))?;
+    canvas.left(&clock(seconds), (0.0, -8.0, 136.0), (27.0, WHITE))?;
+    if let (Some(_), Some((seconds, _))) = (video, audio) {
+        let line = format!("{}  {}", text("page.audio"), clock(seconds));
+        return canvas.left(&line, (0.0, 18.0, 136.0), (11.0, MUTED));
+    }
+    let scale = canvas.target.scale;
+    let lines = canvas
+        .font
+        .wrap_lines(text("recording.hint"), 136.0 * scale, 10.5)?;
+    for (row, line) in lines.iter().take(2).enumerate() {
+        let y = 14.0f64.mul_add(layout_count(row), 16.0);
+        canvas.left(line, (0.0, y, 138.0), (10.5, MUTED))?;
     }
     Ok(())
 }

@@ -1,4 +1,5 @@
-//! Where the notch sits: along any edge of the screen, at one of three places on it.
+//! Where the notch sits: along any edge of the screen, at one of three places on it or wherever
+//! it was dragged. It never leaves the edges.
 //!
 //! The renderer always draws the notch hanging from the top. On another edge its outline is
 //! drawn again for that edge (`render/docked.rs`) around the same content, and on the sides the
@@ -30,6 +31,8 @@ pub enum Along {
     #[default]
     Middle,
     End,
+    /// Dragged there: the middle of the notch, in millionths of the edge.
+    At(u32),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -58,15 +61,120 @@ pub const SPOTS: [(&str, Dock); 12] = [
     ("right-bottom", dock(Edge::Right, Along::End)),
 ];
 
-/// The chosen place; a notch dragged elsewhere keeps the shape it has at the top.
+/// The chosen place, or the closest point of an edge to where the notch was dragged.
 pub fn of(settings: &NotchSettings) -> Dock {
-    if settings.custom_notch_position.is_some() {
-        return Dock::default();
+    if let Some(at) = &settings.custom_notch_position {
+        let (x, y) = (part(at.x_fraction), part(at.y_fraction));
+        let edges = [
+            (y, Edge::Top, x),
+            (1.0 - y, Edge::Bottom, x),
+            (x, Edge::Left, y),
+            (1.0 - x, Edge::Right, y),
+        ];
+        return edges
+            .into_iter()
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map_or_else(Dock::default, |(_, edge, along)| {
+                dock(edge, Along::At(millionths(along)))
+            });
     }
     SPOTS
         .iter()
         .find(|(name, _)| settings.notch_dock.eq_ignore_ascii_case(name))
         .map_or_else(Dock::default, |&(_, dock)| dock)
+}
+
+fn part(fraction: f64) -> f64 {
+    if fraction.is_finite() {
+        fraction.clamp(0.0, 1.0)
+    } else {
+        0.5
+    }
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "Between 0 and a million"
+)]
+fn millionths(part: f64) -> u32 {
+    (part * 1_000_000.0).round() as u32
+}
+
+/// Another edge takes the notch when the pointer is closer to it by this much.
+const SWITCH: f64 = 24.0;
+
+/// How a dragged notch is held: its edge, its middle from the pointer along that edge, and how
+/// deep in the screen it was taken.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grip {
+    pub edge: Edge,
+    pub offset: f64,
+    pub depth: f64,
+}
+
+/// How far a point is from an edge.
+fn depth((bounds, work): (RECT, RECT), edge: Edge, point: POINT) -> f64 {
+    f64::from(match edge {
+        Edge::Top => point.y - bounds.top,
+        Edge::Bottom => work.bottom - point.y,
+        Edge::Left => point.x - work.left,
+        Edge::Right => work.right - point.x,
+    })
+    .max(0.0)
+}
+
+impl Grip {
+    /// `notch` is where the notch is on the screen.
+    pub fn new(edge: Edge, screen: (RECT, RECT), notch: RECT, point: POINT) -> Self {
+        let inside = (notch.left..notch.right).contains(&point.x)
+            && (notch.top..notch.bottom).contains(&point.y);
+        let offset = match edge {
+            _ if !inside => 0.0,
+            Edge::Top | Edge::Bottom => {
+                f64::midpoint(f64::from(notch.left), f64::from(notch.right)) - f64::from(point.x)
+            }
+            Edge::Left | Edge::Right => {
+                f64::midpoint(f64::from(notch.top), f64::from(notch.bottom)) - f64::from(point.y)
+            }
+        };
+        Self {
+            edge,
+            offset,
+            depth: depth(screen, edge, point),
+        }
+    }
+
+    /// Where the pointer takes the notch: always a point of an edge, as parts of the screen.
+    pub fn pull(&mut self, screen: (RECT, RECT), point: POINT, scale: f64) -> (f64, f64) {
+        let held = (depth(screen, self.edge, point) - self.depth).max(0.0);
+        let closest = [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right]
+            .map(|edge| (depth(screen, edge, point), edge))
+            .into_iter()
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((distance, edge)) = closest
+            && edge != self.edge
+            && distance + SWITCH * scale < held
+        {
+            *self = Self {
+                edge,
+                offset: 0.0,
+                depth: 0.0,
+            };
+        }
+        let (bounds, work) = screen;
+        let along = |at: i32, from: i32, to: i32| {
+            let length = f64::from((to - from).max(1));
+            // Never a corner, which would be two edges at once.
+            ((f64::from(at - from) + self.offset) / length).clamp(0.001, 0.999)
+        };
+        match self.edge {
+            Edge::Top => (along(point.x, bounds.left, bounds.right), 0.0),
+            Edge::Bottom => (along(point.x, work.left, work.right), 1.0),
+            Edge::Left => (0.0, along(point.y, work.top, work.bottom)),
+            Edge::Right => (1.0, along(point.y, work.top, work.bottom)),
+        }
+    }
 }
 
 /// Puts the notch at one of the places, instead of wherever it was dragged.
@@ -75,20 +183,14 @@ pub fn settle(settings: &mut NotchSettings, name: &str) {
     settings.custom_notch_position = None;
 }
 
-/// The place closest to a closed notch of this size, dragged so that the middle of its top is
-/// at `anchor`.
+/// The place closest to a closed notch of this size that was dragged to `from`.
 pub fn nearest(
     (bounds, work): (RECT, RECT),
-    anchor: POINT,
+    from: Dock,
     (width, height): (f64, f64),
     scale: f64,
 ) -> &'static str {
-    let middle = |at: POINT, height: f64| {
-        let down = height * 0.5 * scale;
-        (f64::from(at.x), f64::from(at.y) + down)
-    };
-    let from = middle(anchor, height);
-    let distance = |dock: Dock| {
+    let middle = |dock: Dock| {
         let (width, height) = if dock.side() {
             (height, width)
         } else {
@@ -102,7 +204,15 @@ pub fn nearest(
             top: 0.0,
             flat: (width, height),
         };
-        let to = middle(shape.place(bounds, work, scale), height);
+        let at = shape.place(bounds, work, scale);
+        (
+            f64::from(at.x),
+            height.mul_add(0.5 * scale, f64::from(at.y)),
+        )
+    };
+    let from = middle(from);
+    let distance = |dock: Dock| {
+        let to = middle(dock);
         (to.0 - from.0).hypot(to.1 - from.1)
     };
     SPOTS
@@ -193,6 +303,11 @@ impl Shape {
             Along::Start => from + margin,
             Along::Middle => (from + to - length) * 0.5,
             Along::End => to - margin - length,
+            // A notch that grows near a corner stays on the screen.
+            Along::At(part) => (to - from)
+                .mul_add(f64::from(part) / 1_000_000.0, from - length * 0.5)
+                .min(to - margin - length)
+                .max(from + margin),
         };
         let x = match self.dock.edge {
             Edge::Left => left + gap + half,
@@ -306,18 +421,28 @@ mod tests {
         Ok(())
     }
 
+    fn dragged(x: f64, y: f64) -> Dock {
+        of(&NotchSettings {
+            custom_notch_position: Some(vnotch_core::settings::NotchPosition {
+                x_fraction: x,
+                y_fraction: y,
+            }),
+            ..Default::default()
+        })
+    }
+
     #[test]
     fn a_dragged_notch_goes_to_the_closest_place() {
-        let near = |x, y| nearest((SCREEN, WORK), POINT { x, y }, (200.0, 32.0), 1.0);
-        assert_eq!(near(980, 40), "top");
-        assert_eq!(near(150, 5), "top-left");
-        assert_eq!(near(1800, 5), "top-right");
-        assert_eq!(near(960, 900), "bottom");
-        assert_eq!(near(200, 1000), "bottom-left");
-        assert_eq!(near(60, 540), "left");
-        assert_eq!(near(1890, 540), "right");
-        assert_eq!(near(1890, 200), "right-top");
-        assert_eq!(near(20, 860), "left-bottom");
+        let near = |x, y| nearest((SCREEN, WORK), dragged(x, y), (200.0, 32.0), 1.0);
+        assert_eq!(near(0.51, 0.0), "top");
+        assert_eq!(near(0.08, 0.0), "top-left");
+        assert_eq!(near(0.94, 0.0), "top-right");
+        assert_eq!(near(0.5, 1.0), "bottom");
+        assert_eq!(near(0.1, 1.0), "bottom-left");
+        assert_eq!(near(0.0, 0.5), "left");
+        assert_eq!(near(1.0, 0.5), "right");
+        assert_eq!(near(1.0, 0.2), "right-top");
+        assert_eq!(near(0.0, 0.8), "left-bottom");
         // Each place is the closest to itself, on a second screen and at another scale too.
         let screen = RECT {
             left: -2560,
@@ -326,24 +451,76 @@ mod tests {
             bottom: 1640,
         };
         for (name, dock) in SPOTS {
-            let (width, height) = if dock.side() {
-                (32.0, 200.0)
-            } else {
-                (200.0, 32.0)
-            };
-            let shape = Shape {
-                dock,
-                turn: 0.0,
-                width,
-                height,
-                top: 0.0,
-                flat: (width, height),
-            };
-            let mut at = shape.place(screen, screen, 1.5);
-            // The dragged notch lies flat around the same middle.
-            at.y += round_to_i32_ties_even((height - 32.0) * 0.75);
-            assert_eq!(nearest((screen, screen), at, (200.0, 32.0), 1.5), name);
+            assert_eq!(nearest((screen, screen), dock, (200.0, 32.0), 1.5), name);
         }
+    }
+
+    #[test]
+    fn a_dragged_notch_never_leaves_the_edges() -> crate::Result<()> {
+        let (closed, open) = frames()?;
+        let notch = RECT {
+            left: 860,
+            top: 0,
+            right: 1060,
+            bottom: 32,
+        };
+        let taken = POINT { x: 900, y: 20 };
+        let mut seen = Vec::new();
+        for y in (-40..1130).step_by(37) {
+            for x in (-60..1990).step_by(41) {
+                for scale in [1.0, 1.5] {
+                    let mut grip = Grip::new(Edge::Top, (SCREEN, WORK), notch, taken);
+                    let (left, top) = grip.pull((SCREEN, WORK), POINT { x, y }, scale);
+                    let dock = dragged(left, top);
+                    assert_eq!(dock.edge, grip.edge, "{x} {y}");
+                    seen.push(dock.edge);
+                    for frame in [&closed, &open] {
+                        let shape = Shape::new(dock, frame, (closed.height, 0.0), true);
+                        let at = shape.place(SCREEN, WORK, scale);
+                        let half = shape.width * scale * 0.5;
+                        let (x, y) = (f64::from(at.x), f64::from(at.y));
+                        let gap = match dock.edge {
+                            Edge::Top => y,
+                            Edge::Bottom => shape.height.mul_add(-scale, 1032.0 - y),
+                            Edge::Left => x - half,
+                            Edge::Right => 1920.0 - x - half,
+                        };
+                        assert!(gap.abs() <= 0.5, "{dock:?} is {gap} away");
+                        assert!(x - half >= -0.5 && x + half <= 1920.5);
+                        assert!(y >= 0.0 && shape.height.mul_add(scale, y) <= 1080.5);
+                    }
+                }
+            }
+        }
+        for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+            assert!(seen.contains(&edge));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn the_notch_slides_under_the_pointer_and_changes_edge_near_another_one() {
+        let screen = (SCREEN, WORK);
+        let notch = RECT {
+            left: 860,
+            top: 0,
+            right: 1060,
+            bottom: 32,
+        };
+        let mut grip = Grip::new(Edge::Top, screen, notch, POINT { x: 900, y: 20 });
+        // It keeps the point it was taken by, however far down the pointer goes.
+        for y in [20, 200, 480] {
+            let (x, top) = grip.pull(screen, POINT { x: 800, y }, 1.0);
+            assert!((x - 860.0 / 1920.0).abs() < 1e-9 && top == 0.0);
+        }
+        // In a corner the edge does not change back and forth.
+        grip.pull(screen, POINT { x: 15, y: 30 }, 1.0);
+        assert_eq!(grip.edge, Edge::Top);
+        grip.pull(screen, POINT { x: 15, y: 90 }, 1.0);
+        assert_eq!(grip.edge, Edge::Left);
+        grip.pull(screen, POINT { x: 30, y: 15 }, 1.0);
+        assert_eq!(grip.edge, Edge::Left);
+        assert_eq!(grip.pull(screen, POINT { x: 15, y: 516 }, 1.0), (0.0, 0.5));
     }
 
     #[test]
@@ -377,7 +554,7 @@ mod tests {
     }
 
     #[test]
-    fn dragging_or_an_unknown_name_falls_back_to_the_top() {
+    fn an_unknown_name_falls_back_to_the_top() {
         let mut settings = NotchSettings {
             notch_dock: "Left-Bottom".into(),
             ..Default::default()
@@ -386,12 +563,6 @@ mod tests {
         assert!(!floats(&settings));
         settings.notch_style = "liquidglass".into();
         assert!(floats(&settings));
-        settings.custom_notch_position = Some(vnotch_core::settings::NotchPosition {
-            x_fraction: 0.2,
-            y_fraction: 0.5,
-        });
-        assert_eq!(of(&settings), Dock::default());
-        settings.custom_notch_position = None;
         settings.notch_dock = "somewhere".into();
         assert_eq!(of(&settings), Dock::default());
     }

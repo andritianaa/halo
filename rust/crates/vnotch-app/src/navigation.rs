@@ -43,6 +43,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_recording_lends_the_icon_that_stops_it() {
+        let data = |video, audio| crate::halo::runtime::Snapshot {
+            video,
+            audio,
+            ..Default::default()
+        };
+        let mut tabs = Navigation::new(&NotchSettings {
+            visible_nav_tabs: "Media,Timer".into(),
+            ..Default::default()
+        });
+        let usual = tabs.tabs();
+        tabs.lend(&data(Some(3), None));
+        assert_eq!(tabs.tabs().len(), usual.len() + 1);
+        assert!(tabs.tabs().contains(&Tab::Tool(3)));
+        tabs.lend(&data(Some(3), Some(1)));
+        assert!(tabs.tabs().contains(&Tab::Tool(5)));
+        tabs.lend(&data(None, None));
+        assert_eq!(tabs.tabs(), usual);
+        // The capture icon already stops a video.
+        let mut tabs = Navigation::new(&NotchSettings {
+            visible_nav_tabs: "Media,Screenshot".into(),
+            ..Default::default()
+        });
+        let usual = tabs.tabs();
+        tabs.lend(&data(Some(3), None));
+        assert_eq!(tabs.tabs(), usual);
+    }
+
+    #[test]
     fn legacy_settings_filter_tabs_and_preserve_hidden_order() {
         let settings = NotchSettings {
             nav_tab_order: "timer,secondary,Timer,Media,invalid".into(),
@@ -416,6 +445,8 @@ pub struct Navigation {
     pub reduced: bool,
     order: Vec<usize>,
     visible: [bool; TABS],
+    /// Shown only while it stops a recording.
+    lent: [bool; TABS],
     drag: Option<Drag>,
     positions: [Icon; TABS],
     from: [Icon; TABS],
@@ -436,6 +467,7 @@ impl Navigation {
             reduced: false,
             order: order(settings),
             visible: shown(settings),
+            lent: [false; TABS],
             drag: None,
             positions: [Icon::default(); TABS],
             from: [Icon::default(); TABS],
@@ -455,8 +487,36 @@ impl Navigation {
         tabs
     }
 
+    /// A recording that no icon on show could stop brings its own icon for as long as it lasts.
+    pub fn lend(&mut self, data: &crate::halo::runtime::Snapshot) {
+        use crate::halo::{runtime::Command, shortcuts::TOOLS};
+        self.lent = [false; TABS];
+        for (recording, command) in [
+            (data.video.is_some(), Command::ToggleVideo),
+            (data.audio.is_some(), Command::ToggleAudio),
+        ] {
+            let stops = |tool: usize| recording && TOOLS[tool].action(data) == command;
+            let places = (0..TOOLS.len()).filter(|&tool| stops(tool));
+            if places.clone().any(|tool| self.visible[PAGES.len() + tool]) {
+                continue;
+            }
+            let own = places
+                .into_iter()
+                .find(|&tool| TOOLS[tool].command == command);
+            if let Some(tool) = own {
+                self.lent[PAGES.len() + tool] = true;
+            }
+        }
+        self.positions = self.resting();
+        self.from = self.positions;
+    }
+
+    fn shows(&self, index: usize) -> bool {
+        self.visible[index] || self.lent[index]
+    }
+
     fn slots(&self) -> impl Iterator<Item = usize> + '_ {
-        self.order.iter().copied().filter(|&i| self.visible[i])
+        self.order.iter().copied().filter(|&i| self.shows(i))
     }
 
     fn pages(&self) -> impl Iterator<Item = NotchView> + '_ {
@@ -841,7 +901,7 @@ impl Navigation {
             .order
             .iter()
             .enumerate()
-            .filter(|(_, index)| self.visible[**index])
+            .filter(|(_, index)| self.shows(**index))
             .map(|(slot, _)| slot)
             .collect::<Vec<_>>();
         let item = self.order.remove(visible[drag.initial]);

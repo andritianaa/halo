@@ -6,6 +6,8 @@ lead: Halo follows what your PC is playing: Spotify, a browser, a music or video
 
 Open the notch to see the cover, the title and the progress bar. Click in the bar to jump ahead. With the notch closed, a middle click pauses, and a swipe left or right changes the song.
 
+The square button really stops the music: a playlist or another app. Some apps, like Spotify, can only pause. The notch then stops showing them until they play again.
+
 There is nothing to connect: if Windows shows the song in its own volume panel, Halo sees it too.
 
 ## Playing your own files
@@ -15,6 +17,8 @@ Open Notch, then Playlists. Add a music folder, create a playlist and add tracks
 To start your playlists from the notch, turn on the Playlists icon in Appearance, “Navigation Tabs”.
 
 ![The Playlists page](/static/img/app-playlists.webp)
+
+![A playlist playing in the notch](/static/img/notch-playlists.webp)
 
 ## Showing the lyrics
 

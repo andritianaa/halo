@@ -7,7 +7,7 @@
 
 ## In short
 
-- Halo has no account, no advertising, no analytics and no usage statistics. When it crashes, it sends a small report, unless you turn that off: see [Crash reports](#crash-reports).
+- Halo has no account, no advertising, no analytics and no usage statistics. At its first start it says once that it was installed, with nothing that identifies your PC: see [Counting installations](#counting-installations). When it crashes, it sends a small report, unless you turn that off: see [Crash reports](#crash-reports).
 - Your data stays in files on your PC.
 - Some features ask an online service for something. They are all listed below, with what they send. **Strict Local-Only Mode** (Security, then Privacy) stops them all in Halo at once, except the connection test to your own router.
 - The source is public, so you can check all of this: [github.com/andritianaa/halo](https://github.com/andritianaa/halo).
@@ -70,6 +70,10 @@ Any service reached over the Internet sees your IP address, as with any web page
 AI keys and AI conversations are encrypted by Windows for your account (DPAPI). This protects the files, not a session left open or a PC with malware.
 
 **Logs.** Halo writes a diagnostic log on the PC. It can hold the titles of tracks and windows. It is never sent. Turn it off or clear it in the privacy page, and read it before you attach it to an issue.
+
+## Counting installations
+
+Fifteen seconds after its first start, each copy of Halo sends the word `installed` once to `halo.araylab.com`, our own server. Nothing else goes with it: no identifier, no version, no name. The server adds 1 to a total, shown at the foot of the site, and does not write down the IP address. Turning off crash reports, or Strict Local-Only Mode, also stops it. An empty file, `%APPDATA%\Halo\counted`, remembers that it was done.
 
 ## Crash reports
 

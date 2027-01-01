@@ -23,6 +23,10 @@ Starten Sie die Aufnahme mit dem Tastenkürzel oder auf der Seite „Aufnahme“
 
 Während der Aufnahme zeigt die geschlossene Notch einen roten Punkt, die Dauer und einen roten Knopf. Ein Klick darauf beendet sie.
 
+In der geöffneten Notch zeigt die Startseite, was aufgenommen wird und wie lange schon. Das Aufnahmesymbol in der oberen Leiste wird rot: Ein Klick darauf beendet die Aufnahme. Fehlt es in Ihrer Leiste, fügt Halo es für die Dauer der Aufnahme hinzu.
+
+![Die geöffnete Notch während einer Videoaufnahme](/static/img/notch-recording.webp)
+
 ## Die Farbpipette
 
 [[Strg+Alt+C]] vergrößert, was unter der Maus liegt. Klicken Sie, um die Farbe zu kopieren. Die Seite „Farbpipette“ merkt sich die letzten Farben und gibt sie in mehreren Formaten aus.

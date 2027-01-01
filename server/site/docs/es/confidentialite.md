@@ -21,6 +21,7 @@ Como con cualquier página web, el servicio consultado ve tu dirección IP.
 | Función | Al principio | Qué se envía | A quién |
 | Actualizaciones | Activado | Nada sobre ti | halo.araylab.com o GitHub |
 | Informes de fallos | Activado | La versión, el lugar del código y la versión de Windows, después de un fallo | halo.araylab.com |
+| Nueva instalación | Activado | La palabra «installed», una sola vez | halo.araylab.com |
 | Carátulas | Activado | El título y el artista, o el enlace de la canción | YouTube, SoundCloud, Spotify |
 | Letras | Activado | El título, el artista, el álbum y la duración | Servicios de letras como LRCLIB, Musixmatch o Genius |
 | Subtítulos | Activado | El identificador del vídeo | YouTube |
@@ -47,7 +48,7 @@ Halo notes funciona sin conexión y sin cuenta. Se conecta si una nota muestra u
 
 - **Sin medición de audiencia,** sin publicidad, sin nada cargado desde otro sitio.
 - **Una sola cookie,** que se guarda cuando eliges un idioma. Solo contiene ese idioma y dura un año.
-- **El registro del servidor** anota la dirección IP, la fecha, la página y el navegador, por seguridad y para resolver fallos. Se borra al cabo de unas dos semanas.
+- **El registro del servidor** anota la dirección IP, la fecha, la página y el navegador, por seguridad y para resolver fallos. Se borra al cabo de unas dos semanas. El pequeño contador al pie del sitio suma las descargas del instalador, leídas en este registro y en GitHub. Solo guarda el número de cada día, nunca una dirección. También indica el número de instalaciones: en su primer inicio, cada copia de Halo envía una sola vez la palabra «installed», sin nada que identifique tu PC, y el servidor solo suma 1 al total. Se evita desactivando los informes de fallos o activando el modo estrictamente local en los 15 segundos siguientes al primer inicio.
 - **Cloudflare** transmite y protege el sitio. Por eso ve pasar las visitas, según [sus propias reglas](https://www.cloudflare.com/privacypolicy/).
 - **El pequeño escritorio de la página de inicio** funciona en tu navegador. Lo que escribes o sueltas en él no se envía.
 

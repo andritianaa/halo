@@ -3,6 +3,24 @@ title: Todas as versões do Halo
 lead: O que muda no Halo, versão após versão.
 download: Baixar esta versão
 
+## 1.0.5
+
+### A música
+
+- Um botão de parar na página inicial e na página Playlists, para suas playlists e para os outros aplicativos. Seu atalho: Ctrl+Alt+Shift+X.
+- A página Playlists mostra a capa da faixa.
+
+### As gravações
+
+- A página inicial mostra o que está sendo gravado e a duração.
+- O ícone de gravação fica vermelho, e um clique nele encerra. Se ele não estiver na sua barra, aparece enquanto durar a gravação.
+
+### A tela
+
+- O nome e o atalho de um ícone aparecem na frente do notch, e não mais atrás.
+- O notch, as configurações, o Halo notes e as indicações não escurecem mais quando o Halo escurece a tela.
+- Ao ser arrastado, o notch desliza pelas bordas da tela e não se solta mais delas. Um notch deixado no meio da tela volta para a borda mais próxima.
+
 ## 1.0.4
 
 ### Os atalhos de teclado

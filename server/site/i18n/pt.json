@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "downloads",
+  "installs": "instalações",
   "skip": "Ir para o conteúdo",
   "nav_features": "Funções",
   "nav_docs": "Documentação",
@@ -158,7 +160,7 @@
    [
     [
      "Reprodução",
-     "Capa, título e controles, com Spotify, um navegador ou um player."
+     "Capa, título e controles, com um botão de parar, no Spotify, em um navegador ou em um player."
     ],
     [
      "Letras",
@@ -214,7 +216,7 @@
     ],
     [
      "Vídeo e som",
-     "A tela em MP4, com o som do PC e o microfone. O notch mostra a duração e encerra com um clique."
+     "A tela em MP4, com o som do PC e o microfone. O notch mostra o que é gravado e a duração, e encerra com um clique."
     ],
     [
      "Conta-gotas",

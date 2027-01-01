@@ -40,7 +40,7 @@ mod tests {
         assert!(player.buttons[0].sample(450.0) > 0.99);
         player.hover(Some((285.0, 122.0)), 450.0, false);
         assert!(player.buttons[0].sample(650.0).abs() < 1e-9);
-        assert!(player.buttons[2].sample(650.0) > 0.99);
+        assert!(player.buttons[3].sample(650.0) > 0.99);
         player.update(MediaSnapshot::default());
         assert!(!player.snapshot.is_pinned);
     }
@@ -59,13 +59,43 @@ mod tests {
         );
         let mut frame = crate::motion::Frame::default();
         player.sample(&mut frame, 180.0, false);
-        assert!(frame.transport.scales[2] < 0.9 && frame.transport.skip[1] > 0.0);
+        assert!(frame.transport.scales[3] < 0.9 && frame.transport.skip[1] > 0.0);
         assert!(
             player
                 .activate_button(TransportAction::Next, 200.0, false)
                 .is_none()
         );
         assert!(player.held.is_none());
+    }
+
+    #[test]
+    fn a_stopped_track_leaves_until_it_plays_again() {
+        let song = |key: &str, is_playing| MediaSnapshot {
+            session_key: key.into(),
+            track: "Track".into(),
+            is_playing,
+            ..Default::default()
+        };
+        let mut player = Playback::default();
+        let hear = |player: &mut Playback, snapshot, now| {
+            player.set_now(now);
+            let _ = player.replace_snapshot(snapshot, Some((now, false)));
+            player.active()
+        };
+        assert!(hear(&mut player, song("a", true), 0.0));
+        let stop = player.activate_button(TransportAction::Stop, 100.0, false);
+        assert_eq!(stop, Some((TransportAction::Stop, 0)));
+        // The app has not answered yet, then it pauses.
+        assert!(hear(&mut player, song("a", true), 150.0));
+        assert!(!hear(&mut player, song("a", false), 300.0));
+        assert!(!hear(&mut player, song("a", false), 90_000.0));
+        assert!(hear(&mut player, song("a", true), 91_000.0));
+        // A later pause is a pause.
+        assert!(hear(&mut player, song("a", false), 99_000.0));
+        // Stopping what is paused takes it away at once.
+        player.activate_button(TransportAction::Stop, 100_000.0, false);
+        assert!(!player.active());
+        assert!(hear(&mut player, song("b", false), 101_000.0));
     }
 
     #[test]
@@ -99,11 +129,11 @@ mod tests {
             is_seek_enabled: true,
             ..Default::default()
         });
-        assert!(player.press_at((211.0, 122.0), 100.0, false));
+        assert!(player.press_at((187.0, 122.0), 100.0, false));
         let mut frame = crate::motion::Frame::default();
         player.sample(&mut frame, 180.0, false);
         assert!((frame.transport.scales[1] - 0.82).abs() < 0.01);
-        assert!(player.release_at((211.0, 122.0), 190.0, false).is_some());
+        assert!(player.release_at((187.0, 122.0), 190.0, false).is_some());
         player.sample(&mut frame, 280.0, false);
         assert!(frame.transport.play_morph > 0.1 && frame.transport.play_morph < 0.9);
         assert!(player.press_at((285.0, 122.0), 500.0, false));
@@ -216,7 +246,8 @@ mod tests {
         let mut media = Playback::default();
         for (x, action) in [
             (138.0, TransportAction::Previous),
-            (211.5, TransportAction::TogglePlayPause),
+            (187.0, TransportAction::TogglePlayPause),
+            (236.0, TransportAction::Stop),
             (285.0, TransportAction::Next),
         ] {
             let mut player = Playback::default();
@@ -229,7 +260,7 @@ mod tests {
             assert_eq!(player.release((x, 122.265), 350.0), Some((action, 0)));
         }
         assert!(media.press((138.0, 122.0)));
-        assert_eq!(media.release((211.5, 122.0), 0.0), None);
+        assert_eq!(media.release((187.0, 122.0), 0.0), None);
         assert!(!media.press((25.0, 14.0)));
     }
 
@@ -424,9 +455,9 @@ mod tests {
         assert!(!player.press_at((200.0, 85.735), 10.0, false));
         assert!(player.held.is_none() && !player.is_seeking() && !player.is_seek_dragging());
         assert!(player.hover(Some((200.0, 85.735)), 20.0, false));
-        assert!(player.press_at((211.5, 122.0), 30.0, false));
+        assert!(player.press_at((187.0, 122.0), 30.0, false));
         assert_eq!(
-            player.release_at((211.5, 122.0), 40.0, false),
+            player.release_at((187.0, 122.0), 40.0, false),
             Some((TransportAction::TogglePlayPause, 0))
         );
         assert_eq!(
@@ -553,8 +584,8 @@ mod tests {
             ..Default::default()
         };
         player.update(song.clone());
-        assert!(player.press_at((211.5, 114.0), 90.0, false));
-        assert!(player.release_at((211.5, 114.0), 100.0, false).is_some());
+        assert!(player.press_at((187.0, 114.0), 90.0, false));
+        assert!(player.release_at((187.0, 114.0), 100.0, false).is_some());
 
         // Stale SMTC tick carrying old is_playing=true must not reverse the morph.
         player.update_animated(song.clone(), 150.0, false);
@@ -574,8 +605,8 @@ mod tests {
         assert!((player.play_morph.value(410.0) - 0.0).abs() < 1e-6);
 
         // If a toggle is never confirmed, set_now past timeout smoothly animates back.
-        assert!(player.press_at((211.5, 114.0), 690.0, false));
-        assert!(player.release_at((211.5, 114.0), 700.0, false).is_some());
+        assert!(player.press_at((187.0, 114.0), 690.0, false));
+        assert!(player.release_at((187.0, 114.0), 700.0, false).is_some());
         player.set_now(1600.0);
         assert!(player.pending_play.is_none());
         assert!(player.play_morph.animating(1650.0));
@@ -1178,6 +1209,10 @@ mod tests {
 
 pub const TRACK_LEFT: f64 = 122.0;
 pub const TRACK_WIDTH: f64 = 179.0;
+/// The middles of the buttons, from the left of the track: back, play, stop, next.
+pub const BUTTONS: [f64; 4] = [16.0, 65.0, 114.0, 163.0];
+/// An app that could only pause says so within this time.
+const STOP_ANSWER_MS: f64 = 5000.0;
 const MARQUEE_PAUSE_MS: f64 = 900.0;
 const MARQUEE_MIN_TRAVEL_MS: f64 = 900.0;
 const MARQUEE_MAX_TRAVEL_MS: f64 = 14_000.0;
@@ -1282,8 +1317,10 @@ pub(crate) fn hit((x, y): (f64, f64)) -> Option<TransportAction> {
         return None;
     }
     match x {
+        // Around `BUTTONS`.
         122.0..154.0 => Some(TransportAction::Previous),
-        195.5..227.5 => Some(TransportAction::TogglePlayPause),
+        171.0..203.0 => Some(TransportAction::TogglePlayPause),
+        220.0..252.0 => Some(TransportAction::Stop),
         269.0..301.0 => Some(TransportAction::Next),
         _ => None,
     }
@@ -1713,7 +1750,7 @@ impl Default for MediaText {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransportPose {
-    pub scales: [f64; 3],
+    pub scales: [f64; 4],
     pub play_morph: f64,
     pub play_morph_animating: bool,
     pub skip: [f64; 2],
@@ -1730,7 +1767,7 @@ pub struct TransportPose {
 impl Default for TransportPose {
     fn default() -> Self {
         Self {
-            scales: [1.0; 3],
+            scales: [1.0; 4],
             play_morph: 0.0,
             play_morph_animating: false,
             skip: [0.0; 2],
@@ -1887,13 +1924,21 @@ impl SeekSpring {
     }
 }
 
+/// What the user stopped. An app that can only pause keeps its track; the notch no longer shows
+/// it until it plays again.
+struct Stopped {
+    key: String,
+    since: f64,
+    silent: bool,
+}
+
 #[derive(Default)]
 pub struct Playback {
     pub video: crate::canvas_video::Video,
     pub lyrics: crate::lyrics::Lyrics,
     pin: Fade,
-    buttons: [Fade; 3],
-    presses: [PressBounce; 3],
+    buttons: [Fade; 4],
+    presses: [PressBounce; 4],
     play_morph: ValueTween,
     pending_play: Option<(bool, f64)>,
     skip_start: [Option<f64>; 2],
@@ -1916,6 +1961,7 @@ pub struct Playback {
     position: i64,
     revision: u64,
     last_action: Option<f64>,
+    stopped: Option<Stopped>,
     last_now: f64,
     last_prev_rewind: Option<f64>,
     rewind_guard_until: Option<f64>,
@@ -1945,7 +1991,8 @@ fn button_index(action: TransportAction) -> Option<usize> {
     match action {
         TransportAction::Previous => Some(0),
         TransportAction::TogglePlayPause => Some(1),
-        TransportAction::Next => Some(2),
+        TransportAction::Stop => Some(2),
+        TransportAction::Next => Some(3),
         TransportAction::Seek => None,
     }
 }
@@ -2015,6 +2062,7 @@ impl Playback {
         for (button, action) in self.buttons.iter_mut().zip([
             TransportAction::Previous,
             TransportAction::TogglePlayPause,
+            TransportAction::Stop,
             TransportAction::Next,
         ]) {
             let active = hovered == Some(action);
@@ -2167,10 +2215,11 @@ impl Playback {
         );
     }
 
-    fn button_scales(&self, now: f64, hover: [f64; 3]) -> [f64; 3] {
+    fn button_scales(&self, now: f64, hover: [f64; 4]) -> [f64; 4] {
         let actions = [
             TransportAction::Previous,
             TransportAction::TogglePlayPause,
+            TransportAction::Stop,
             TransportAction::Next,
         ];
         std::array::from_fn(|i| {
@@ -2183,7 +2232,7 @@ impl Playback {
         })
     }
 
-    fn transport_pose(&self, now: f64, hover: [f64; 3]) -> TransportPose {
+    fn transport_pose(&self, now: f64, hover: [f64; 4]) -> TransportPose {
         let skip = std::array::from_fn(|i| skip_progress(self.skip_start[i], now));
         let mode = self.text.mode;
         let text = std::array::from_fn(|i| self.text.rows[i].sample(now, mode));
@@ -2347,6 +2396,9 @@ impl Playback {
         mut snapshot: MediaSnapshot,
         timing: Option<(f64, bool)>,
     ) -> Option<crate::artwork::Request> {
+        if self.was_stopped(&snapshot) {
+            snapshot = MediaSnapshot::default();
+        }
         for field in [&mut snapshot.track, &mut snapshot.artist] {
             if let Some((limit, _)) = field.char_indices().nth(256) {
                 field.truncate(limit);
@@ -2362,6 +2414,29 @@ impl Playback {
             self.update(snapshot);
         }
         request
+    }
+
+    /// Whether this is the track the user stopped, still silent.
+    fn was_stopped(&mut self, snapshot: &MediaSnapshot) -> bool {
+        let Some(stopped) = &mut self.stopped else {
+            return false;
+        };
+        let now = self.last_now;
+        if snapshot.session_key.is_empty() {
+            return false;
+        }
+        if stopped.key == snapshot.session_key {
+            if !snapshot.is_playing && (stopped.silent || now - stopped.since < STOP_ANSWER_MS) {
+                stopped.silent = true;
+                return true;
+            }
+            // It still plays: the app has not answered yet.
+            if snapshot.is_playing && !stopped.silent {
+                return false;
+            }
+        }
+        self.stopped = None;
+        false
     }
 
     fn reset_track_state(&mut self) {
@@ -2885,7 +2960,7 @@ impl Playback {
                 self.play_morph
                     .set(f64::from(target), now, if reduced { 0.0 } else { 180.0 });
             }
-            TransportAction::Seek => {}
+            TransportAction::Stop | TransportAction::Seek => {}
         }
     }
 
@@ -2906,7 +2981,20 @@ impl Playback {
                 self.rewind_guard_until = None;
                 self.seek_guard = None;
             }
-            TransportAction::TogglePlayPause | TransportAction::Seek => {}
+            TransportAction::Stop if !self.snapshot.session_key.is_empty() => {
+                let silent = !self.snapshot.is_playing;
+                self.stopped = Some(Stopped {
+                    key: self.snapshot.session_key.clone(),
+                    since: now,
+                    silent,
+                });
+                if silent {
+                    // Already paused: its app may have nothing more to say.
+                    let _ =
+                        self.replace_snapshot(MediaSnapshot::default(), Some((now, self.reduced)));
+                }
+            }
+            TransportAction::Stop | TransportAction::TogglePlayPause | TransportAction::Seek => {}
         }
         Some((action, 0))
     }

@@ -51,6 +51,8 @@ const SETTLE: Duration = Duration::from_millis(180);
 const ARMING: Duration = Duration::from_millis(150);
 /// The search closes and gives the keyboard back to the window before it.
 const SEARCH_LEAVES: Duration = Duration::from_millis(600);
+/// The least Windows still counts as something under the pointer.
+const FAINT: f64 = 1.0 / 255.0;
 const MINIMUM_AREA: i32 = 4;
 const ESCAPE: i32 = 0x1B;
 
@@ -112,6 +114,7 @@ struct Mop {
     /// Belongs to the cover, so it goes first.
     card: Layer,
     cover: Solid,
+    area: Rect,
     /// The number of lit keys on the card.
     drawn: Option<u8>,
     started: Instant,
@@ -140,7 +143,11 @@ struct Region {
     screen: Rect,
     scale: f64,
     dim: Solid,
+    /// Takes the pointer, in front of everything and too faint to be seen: the notch and the
+    /// settings are not darkened, but an area can start over them.
+    catch: Solid,
     frame: Solid,
+    area: Option<Rect>,
     label: Layer,
     bar: Layer,
     /// Where each choice was drawn, on the screen.
@@ -213,11 +220,7 @@ fn font(fonts: &mut HashMap<u32, Font>, scale: f64) -> Result<&mut Font> {
 
 /// A black pill with one line of text, as wide as the text needs.
 /// The message about a saved file, with what a click on it does.
-fn saved_pill(
-    font: &mut Font,
-    scale: f64,
-    (text, open): (&str, &str),
-) -> Result<image::RgbaImage> {
+fn saved_pill(font: &mut Font, scale: f64, (text, open): (&str, &str)) -> Result<image::RgbaImage> {
     let long = (font.label(text, 13.5)?.advance / scale).min(560.0) + 4.0;
     let button = font.label(open, 12.5)?.advance / scale + 26.0;
     let width = 20.0 + long + 14.0 + button + 7.0;
@@ -485,14 +488,17 @@ impl Overlays {
             purpose,
             screen,
             scale,
-            dim: Solid::new(true, [0; 3])?,
+            dim: Solid::new(false, [0; 3])?,
+            catch: Solid::new(true, [0; 3])?,
             frame: Solid::new(false, WHITE)?,
+            area: None,
             label: Layer::new()?,
             bar: Layer::new()?,
             spots: Vec::new(),
             start: None,
             words,
         };
+        region.catch.show(screen, Hole::None, FAINT);
         region.draw(None, &mut self.fonts)?;
         self.region = Some(region);
         Ok(())
@@ -513,6 +519,7 @@ impl Overlays {
         self.mop = Some(Mop {
             lock,
             cover,
+            area: Rect::new(0, 0, 0, 0),
             card,
             drawn: None,
             started: Instant::now(),
@@ -540,21 +547,20 @@ impl Overlays {
         }
         if mop.before.is_none() && mop.started.elapsed() > SEARCH_LEAVES {
             mop.before = mop.cover.activate();
-            mop.card.raise();
         }
         if mop.drawn != Some(step) {
             let (screen, scale) = screen_at(cursor());
             let screens = halo_capture::screenshot::monitor_bounds();
-            mop.cover
-                .show(around(&screens).unwrap_or(screen), Hole::None, 0.86);
+            mop.area = around(&screens).unwrap_or(screen);
             let image = mop_card(font(&mut self.fonts, scale)?, scale, (&mop.words, step))?;
             let height = i32::try_from(image.height())?;
             let (x, _) = centered(screen, image.width(), 0.0);
             mop.card
                 .present(&image, (x, screen.y + (screen.h - height) / 2), 1.0)?;
-            mop.card.raise();
             mop.drawn = Some(step);
         }
+        mop.cover.shade(mop.area, Hole::None, 0.86);
+        layer::keep_picture_in_front(&mop.card);
         Ok(())
     }
 
@@ -634,10 +640,11 @@ impl Overlays {
             y,
             radius: round(radius),
         };
-        view.dim.show(screen, hole, dim * visible);
         let image = ring(radius, 3.0 * scale);
         let half = i32::try_from(image.width() / 2)?;
-        view.ring.present(&image, (x - half, y - half), visible)
+        view.ring.present(&image, (x - half, y - half), visible)?;
+        view.dim.shade(screen, hole, dim * visible);
+        Ok(())
     }
 
     fn tick_picker(&mut self) -> Result<Option<Outcome>> {
@@ -712,6 +719,7 @@ impl Overlays {
             let area = region.start.and_then(|start| dragged(start, cursor()));
             region.draw(area, &mut self.fonts)?;
         }
+        region.order();
         Ok(())
     }
 }
@@ -720,6 +728,13 @@ impl Region {
     fn choice(&self, (x, y): (i32, i32)) -> Option<Choice> {
         let spot = self.spots.iter().position(|spot| spot.contains(x, y))?;
         CHOICES.get(spot).copied()
+    }
+
+    /// The veil behind the windows of Halo, the words and the choices in front of them.
+    fn order(&self) {
+        let hole = self.area.map_or(Hole::None, Hole::Box);
+        self.dim.shade(self.screen, hole, 0.45);
+        layer::keep_in_front(&self.catch, &[&self.label, &self.bar]);
     }
 
     /// The bar leaves while an area is being dragged: it may be in the way.
@@ -741,8 +756,7 @@ impl Region {
 
     fn draw(&mut self, area: Option<Rect>, fonts: &mut HashMap<u32, Font>) -> Result<()> {
         self.draw_bar(area.is_some(), fonts)?;
-        let hole = area.map_or(Hole::None, Hole::Box);
-        self.dim.show(self.screen, hole, 0.45);
+        self.area = area;
         let text = area.map_or_else(
             || self.words.hint.clone(),
             |area| format!("{} × {}", area.w, area.h),

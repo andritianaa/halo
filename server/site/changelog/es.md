@@ -3,6 +3,24 @@ title: Todas las versiones de Halo
 lead: Lo que cambia en Halo, versión tras versión.
 download: Descargar esta versión
 
+## 1.0.5
+
+### La música
+
+- Un botón para detener en la página de inicio y en la de listas, para tus listas y para las demás aplicaciones. Su atajo: Ctrl+Alt+Shift+X.
+- La página de listas muestra la carátula de la canción.
+
+### Las grabaciones
+
+- La página de inicio muestra qué se graba y la duración.
+- El icono de grabación está en rojo, y un clic en él la detiene. Si no está en tu barra, aparece mientras dura la grabación.
+
+### La pantalla
+
+- El nombre y el atajo de un icono aparecen delante del notch, y ya no detrás.
+- El notch, los ajustes, Halo notes y las indicaciones ya no se oscurecen cuando Halo oscurece la pantalla.
+- Al arrastrarlo, el notch se desliza por los bordes de la pantalla y ya no se separa de ellos. Un notch situado en medio de la pantalla vuelve al borde más cercano.
+
 ## 1.0.4
 
 ### Los atajos de teclado

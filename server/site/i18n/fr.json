@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "téléchargements",
+  "installs": "installations",
   "skip": "Aller au contenu",
   "nav_features": "Fonctions",
   "nav_docs": "Documentation",
@@ -158,7 +160,7 @@
    [
     [
      "Lecture",
-     "Pochette, titre et commandes, avec Spotify, un navigateur ou un lecteur."
+     "Pochette, titre et commandes, dont un bouton stop, avec Spotify, un navigateur ou un lecteur."
     ],
     [
      "Paroles",
@@ -214,7 +216,7 @@
     ],
     [
      "Vidéo et son",
-     "L’écran en MP4, avec le son du PC et le micro. L’encoche montre la durée et arrête d’un clic."
+     "L’écran en MP4, avec le son du PC et le micro. L’encoche montre ce qui est enregistré et la durée, et arrête d’un clic."
     ],
     [
      "Pipette",

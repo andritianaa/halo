@@ -1,5 +1,7 @@
 {
  "site": {
+  "downloads": "downloads",
+  "installs": "installations",
   "skip": "Skip to content",
   "nav_features": "Features",
   "nav_docs": "Documentation",
@@ -158,7 +160,7 @@
    [
     [
      "Playback",
-     "Cover, title and controls, with Spotify, a browser or a player."
+     "Cover, title and controls, with a stop button, for Spotify, a browser or a player."
     ],
     [
      "Lyrics",
@@ -214,7 +216,7 @@
     ],
     [
      "Video and sound",
-     "The screen as MP4, with the PC’s sound and the microphone. The notch shows the time and stops it in one click."
+     "The screen as MP4, with the PC’s sound and the microphone. The notch shows what is recorded and the time, and stops it in one click."
     ],
     [
      "Color picker",

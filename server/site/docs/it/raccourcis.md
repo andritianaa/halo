@@ -24,6 +24,7 @@ lead: Queste scorciatoie funzionano ovunque in Windows, anche quando Halo è nas
 | [[Ctrl+Alt+Shift+5]] | Uso dell’IA |
 | [[Ctrl+Alt+Shift+6]] | Pagina Halo |
 | [[Ctrl+Alt+Shift+7]] | Playlist |
+| [[Ctrl+Alt+Shift+X]] | Fermare la musica |
 
 ### Aprire uno strumento
 

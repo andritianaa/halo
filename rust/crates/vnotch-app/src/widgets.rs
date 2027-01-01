@@ -1757,6 +1757,7 @@ impl Widgets {
             ),
             "calendar" => content.calendar(&mut canvas),
             "tasks" => crate::home::tasks(&mut canvas, &view.halo.data),
+            crate::home::RECORDING => crate::home::recording(&mut canvas, &view.halo.data),
             "aiusage" => crate::usage_view::compact(
                 &mut canvas,
                 (view, frame),

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Receives the crash reports of Halo and Halo notes, behind nginx, and appends them to one file a day.
 
+It also counts the new copies of Halo, which say once that they were installed. Only the total is
+kept: a copy sends nothing that tells it from another.
+
 Only the fields below are kept, each cut to its size: a report that says more loses the rest. The
 sender's address is not written anywhere. Files older than 90 days are deleted.
 """
@@ -17,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 4790
 MOST_BYTES = 16 * 1024
 MOST_A_DAY = 5000
+INSTALLED = b"installed"
 DAYS = 90
 APPS = ("Halo", "Halo notes")
 WORDS = {"version": 20, "kind": 12, "os": 10, "os_major": 4, "arch": 12, "commit": 40, "code": 40,
@@ -77,6 +81,16 @@ class Store:
                 file.write(json.dumps({"received": int(time.time()), **report}, ensure_ascii=False) + "\n")
             return True
 
+    def installs(self):
+        path = self.folder / "installs.json"
+        return json.loads(path.read_text())["total"] if path.exists() else 0
+
+    def installed(self):
+        with self.lock:
+            part = self.folder / "installs.part"
+            part.write_text(json.dumps({"total": self.installs() + 1}))
+            part.replace(self.folder / "installs.json")
+
     def forget(self, today):
         for path in self.folder.glob("*.jsonl"):
             try:
@@ -97,6 +111,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def do_GET(self):
+        """For the counter of the site (server/stats). nginx lets only POST in from outside."""
+        known = self.path == "/installs"
+        body = str(self.store.installs()).encode() if known else b""
+        self.send_response(200 if known else 404)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def receive(self):
         try:
             size = int(self.headers.get("Content-Length", ""))
@@ -104,6 +127,11 @@ class Handler(BaseHTTPRequestHandler):
             return 411
         if not 0 < size <= MOST_BYTES:
             return 413
+        if self.path == "/installed":
+            if self.rfile.read(size) != INSTALLED:
+                return 400
+            self.store.installed()
+            return 204
         try:
             report = clean(json.loads(self.rfile.read(size)))
         except (ValueError, RecursionError):

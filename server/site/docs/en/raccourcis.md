@@ -24,6 +24,7 @@ lead: These shortcuts work everywhere in Windows, even when Halo is hidden.
 | [[Ctrl+Alt+Shift+5]] | AI usage |
 | [[Ctrl+Alt+Shift+6]] | Halo page |
 | [[Ctrl+Alt+Shift+7]] | Playlists |
+| [[Ctrl+Alt+Shift+X]] | Stop the music |
 
 ### Open a tool
 

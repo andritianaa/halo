@@ -3,6 +3,24 @@ title: Tutte le versioni di Halo
 lead: Cosa cambia in Halo, versione dopo versione.
 download: Scarica questa versione
 
+## 1.0.5
+
+### La musica
+
+- Un pulsante stop nella pagina iniziale e nella pagina Playlist, per le tue playlist e per le altre app. La sua scorciatoia: Ctrl+Alt+Shift+X.
+- La pagina Playlist mostra la copertina del brano.
+
+### Le registrazioni
+
+- La pagina iniziale mostra che cosa si registra e la durata.
+- L’icona di registrazione è rossa, e un clic la ferma. Se non è nella tua barra, compare per la durata della registrazione.
+
+### Lo schermo
+
+- Il nome e la scorciatoia di un’icona appaiono davanti al notch e non più dietro.
+- Il notch, le impostazioni, Halo notes e le indicazioni non vengono più scuriti quando Halo scurisce lo schermo.
+- Quando lo trascini, il notch scorre lungo i bordi dello schermo e non se ne stacca più. Un notch lasciato al centro dello schermo torna al bordo più vicino.
+
 ## 1.0.4
 
 ### Le scorciatoie da tastiera

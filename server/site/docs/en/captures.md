@@ -23,6 +23,10 @@ Start recording with the shortcut or from the Capture page. The same shortcut st
 
 While it records, the closed notch shows a red dot, the time and a red button. Click it to stop.
 
+With the notch open, the home page shows what is being recorded and for how long. The recording icon turns red in the top bar: click it to stop. If it is not in your bar, Halo adds it for the time of the recording.
+
+![The open notch during a video recording](/static/img/notch-recording.webp)
+
 ## The color picker
 
 [[Ctrl+Alt+C]] magnifies what is under the mouse. Click to copy the color. The Color picker page keeps the latest colors and gives them in several formats.

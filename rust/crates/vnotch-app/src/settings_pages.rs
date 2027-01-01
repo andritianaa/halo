@@ -3066,7 +3066,7 @@ impl Ui<'_> {
         let screen = [254.0 + (width - 272.0) * 0.5, y + 15.0, 272.0, 160.0];
         self.canvas.fill(screen, 10.0, [44; 3]);
         let [left, top, wide, tall] = screen;
-        // Dragged somewhere else, the notch is at none of them.
+        // Dragged somewhere else, the notch is at none of them, and is shown where it is.
         let dragged = self.editor.data.custom_notch_position.is_some();
         let chosen = of(&self.editor.data);
         let accent = match super::accent_swatch(&self.editor.data.accent_color) {
@@ -3084,6 +3084,7 @@ impl Ui<'_> {
                 Along::Start => 20.0,
                 Along::Middle => (length - long) * 0.5,
                 Along::End => length - long - 20.0,
+                Along::At(_) => continue,
             };
             let mark = match dock.edge {
                 Edge::Top => [left + along, top, long, thin],
@@ -3101,6 +3102,21 @@ impl Ui<'_> {
                 [x - 6.0, y - 10.0, w + 12.0, h + 20.0]
             };
             self.hits.push((hit, Action::Dock(index)));
+        }
+        if let (true, Along::At(part)) = (dragged, chosen.along) {
+            let part = f64::from(part) / 1_000_000.0;
+            let at = |length: f64, long: f64| {
+                length
+                    .mul_add(part, -long * 0.5)
+                    .clamp(4.0, length - long - 4.0)
+            };
+            let mark = match chosen.edge {
+                Edge::Top => [left + at(wide, 52.0), top, 52.0, 9.0],
+                Edge::Bottom => [left + at(wide, 52.0), top + tall - 9.0, 52.0, 9.0],
+                Edge::Left => [left, top + at(tall, 34.0), 9.0, 34.0],
+                Edge::Right => [left + wide - 9.0, top + at(tall, 34.0), 9.0, 34.0],
+            };
+            self.canvas.fill(mark, 4.0, accent);
         }
     }
 

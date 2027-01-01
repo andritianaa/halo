@@ -1,0 +1,10 @@
+[Unit]
+Description=Halo: count the downloads every half hour
+
+[Timer]
+OnCalendar=*:0/30
+RandomizedDelaySec=3min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

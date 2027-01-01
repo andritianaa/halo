@@ -4,7 +4,7 @@
 
 Halo est une application Windows gratuite et open source. Elle ajoute une encoche à votre écran, avec votre musique, vos tâches et vos fichiers. Elle apporte aussi les captures d'écran, la recherche, la traduction, un coffre chiffré et une application de notes.
 
-Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo envoie un petit rapport technique, que vous pouvez éteindre.
+Pas de compte, pas de publicité, pas de statistiques d'usage. Une nouvelle copie dit seulement une fois qu'elle a été installée, sans rien qui identifie votre PC. S'il plante, Halo envoie un petit rapport technique, que vous pouvez éteindre.
 
 [Site](https://halo.araylab.com) · [Documentation](https://halo.araylab.com/docs/) · [Nouveautés](CHANGELOG.md) (en anglais)
 
@@ -14,7 +14,7 @@ Pas de compte, pas de publicité, pas de statistiques d'usage. S'il plante, Halo
 
 **L'encoche.** Elle reste petite tant que vous ne passez pas la souris dessus. Elle peut occuper douze places, le long de tous les bords de l'écran, et montre autant d'icônes que vous voulez ; passez la souris dessus pour voir leur nom et leur raccourci. Elle se ferme dès que la souris part, ou d'un clic. Vous pouvez aussi la désactiver et garder seulement les outils et leurs raccourcis.
 
-**Musique.** La pochette, les commandes, les paroles et un volume pour chaque application. Halo suit Spotify, les navigateurs et tous les lecteurs que Windows reconnaît. Les playlists jouent la musique rangée sur votre PC.
+**Musique.** La pochette, les commandes, un bouton stop, les paroles et un volume pour chaque application. Halo suit Spotify, les navigateurs et tous les lecteurs que Windows reconnaît. Les playlists jouent la musique rangée sur votre PC.
 
 **Tâches et concentration.** Une liste de tâches, des sessions de concentration, un minuteur et, si vous l'activez, un résumé du temps passé dans chaque application.
 

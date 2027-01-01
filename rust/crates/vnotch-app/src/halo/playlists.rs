@@ -6,12 +6,12 @@ use super::{
 };
 use crate::{
     Result,
-    canvas::{Canvas, Color, Rect, Target, WHITE, layout_count},
+    canvas::{Canvas, Color, Rect, Target, WHITE, layout_count, pixel_bound, rounded_sdf},
     text::Font,
 };
 use halo_core::i18n::{self, Lang};
 use halo_modules::music::{MusicHandle, Playlist, Repeat};
-use image::GrayImage;
+use image::{GrayImage, RgbaImage};
 use std::sync::Arc;
 
 pub const WIDTH: f64 = 518.0;
@@ -19,6 +19,8 @@ const TOP: f64 = 48.0;
 const HEIGHT: f64 = 260.0;
 const LISTS: Rect = [20.0, TOP, 262.0, HEIGHT];
 const PLAYER: Rect = [292.0, TOP, 206.0, HEIGHT];
+/// The side of the picture of a track, in pixels: sharp on a screen at 300 %.
+const COVER: u32 = 168;
 const ROWS: usize = 6;
 const ROW: f64 = 34.0;
 const FIRST_ROW: f64 = TOP + 44.0;
@@ -36,6 +38,7 @@ pub mod icon {
     pub const CROSS: u32 = 21;
     pub const TRASH: u32 = 23;
     pub const FOLDER: u32 = 32;
+    pub const STOP: u32 = 37;
     pub const DOWN: u32 = 40;
     pub const RIGHT: u32 = 41;
     pub const ARROW_DOWN: u32 = 42;
@@ -63,10 +66,51 @@ pub struct Music {
     pub shuffle: bool,
     pub repeat: Repeat,
     pub no_sound: bool,
+    /// The picture in the file of the track, cut to a small square.
+    pub cover: Option<Arc<RgbaImage>>,
+}
+
+/// The picture of the current track, read only once.
+#[derive(Default)]
+pub struct Cover {
+    file: Option<Arc<Vec<u8>>>,
+    image: Option<Arc<RgbaImage>>,
+}
+
+impl Cover {
+    fn read(&mut self, file: Option<Arc<Vec<u8>>>) -> Option<Arc<RgbaImage>> {
+        let same = match (&self.file, &file) {
+            (Some(old), Some(new)) => Arc::ptr_eq(old, new),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            self.image = file
+                .as_ref()
+                .and_then(|bytes| image::load_from_memory(bytes).ok())
+                .map(|image| Arc::new(square(&image.into_rgba8(), COVER)));
+            self.file = file;
+        }
+        self.image.clone()
+    }
+}
+
+/// The middle of a picture, `side` pixels wide and high.
+fn square(image: &RgbaImage, side: u32) -> RgbaImage {
+    let (width, height) = image.dimensions();
+    let cut = width.min(height).max(1);
+    let middle = image::imageops::crop_imm(
+        image,
+        (width - cut.min(width)) / 2,
+        (height - cut.min(height)) / 2,
+        cut,
+        cut,
+    );
+    image::imageops::thumbnail(&*middle, side, side)
 }
 
 impl Music {
-    pub fn read(music: &MusicHandle) -> Self {
+    pub fn read(music: &MusicHandle, cover: &mut Cover) -> Self {
         let now = music.playing();
         Self {
             lists: music.playlists(),
@@ -76,6 +120,7 @@ impl Music {
             shuffle: now.shuffle,
             repeat: now.repeat,
             no_sound: now.no_sound,
+            cover: cover.read(now.cover),
         }
     }
 }
@@ -86,6 +131,7 @@ pub enum Press {
     /// Starts a playlist, or pauses it.
     List(i64),
     PlayPause,
+    Stop,
     Next,
     Previous,
     Shuffle,
@@ -98,6 +144,7 @@ pub fn press(core: &mut Core, what: Press) {
         Press::List(id) if music.playing().list == Some(id) => music.toggle(),
         Press::List(id) => music.play_playlist(id),
         Press::PlayPause => music.toggle(),
+        Press::Stop => music.stop(),
         Press::Next => music.next(),
         Press::Previous => music.previous(),
         Press::Shuffle => {
@@ -194,9 +241,10 @@ impl Page {
         let middle = x + width / 2.0;
         if music.track.is_some() {
             for (dx, press) in [
-                (-48.0, Press::Previous),
-                (0.0, Press::PlayPause),
-                (48.0, Press::Next),
+                (-66.0, Press::Previous),
+                (-22.0, Press::PlayPause),
+                (22.0, Press::Stop),
+                (66.0, Press::Next),
             ] {
                 let button = [middle + dx - 18.0, y + 132.0, 36.0, 36.0];
                 controls.push((button, run(press)));
@@ -241,7 +289,7 @@ impl PageView {
         &mut self,
         target: Target<'_>,
         page: &Page,
-        (music, lang): (&Music, Lang),
+        (music, lang, cover): (&Music, Lang, Option<&RgbaImage>),
     ) -> Result<()> {
         let mut panel = Panel {
             canvas: Canvas {
@@ -252,6 +300,7 @@ impl PageView {
             page,
             music,
             lang,
+            cover,
         };
         for card in [LISTS, PLAYER] {
             panel.canvas.fill(card, 18.0, CARD);
@@ -267,6 +316,7 @@ struct Panel<'a> {
     page: &'a Page,
     music: &'a Music,
     lang: Lang,
+    cover: Option<&'a RgbaImage>,
 }
 
 impl Panel<'_> {
@@ -405,6 +455,39 @@ impl Panel<'_> {
         Ok(())
     }
 
+    /// A picture with round corners, over a card of the same shape.
+    fn picture(&mut self, image: &RgbaImage, (rect, radius): (Rect, f64)) {
+        let target = &mut self.canvas.target;
+        let scale = target.scale;
+        let left = (target.origin.0 + rect[0]) * scale;
+        let top = (target.origin.1 + rect[1]) * scale;
+        let side = rect[2] * scale;
+        let edges = [left, top, left + side, top + side];
+        let (x0, y0) = (pixel_bound(left.floor()), pixel_bound(top.floor()));
+        let (x1, y1) = (
+            pixel_bound((left + side).ceil()),
+            pixel_bound((top + side).ceil()),
+        );
+        let image = square(image, pixel_bound(side.round()).max(1));
+        let last = image.width() - 1;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let point = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+                let inside = 0.5 - rounded_sdf(point, edges, radius * scale);
+                if inside > 0.0 {
+                    let [r, g, b, a] = image
+                        .get_pixel(
+                            pixel_bound(point.0 - left).min(last),
+                            pixel_bound(point.1 - top).min(last),
+                        )
+                        .0;
+                    let coverage = inside.min(1.0) * f64::from(a) / 255.0;
+                    target.blend((x, y), [r, g, b], coverage);
+                }
+            }
+        }
+    }
+
     fn player(&mut self) -> Result<()> {
         if self.music.lists.is_empty() {
             let hint = self.text("playlists.intro");
@@ -414,7 +497,10 @@ impl Panel<'_> {
         let tile = [middle - 28.0, TOP + 18.0, 56.0, 56.0];
         self.canvas.fill(tile, 14.0, RAISED);
         let ink = if self.music.playing { WHITE } else { MUTED };
-        self.icon(icon::MUSIC, (middle, TOP + 46.0), (1.5, ink));
+        match self.cover.filter(|_| self.music.track.is_some()) {
+            Some(cover) => self.picture(cover, (tile, 14.0)),
+            None => self.icon(icon::MUSIC, (middle, TOP + 46.0), (1.5, ink)),
+        }
         match &self.music.track {
             Some((title, artist)) => {
                 let width = PLAYER[2] - 28.0;
@@ -443,6 +529,7 @@ impl Panel<'_> {
                 Press::List(_) => continue,
                 Press::Previous => (icon::PREVIOUS, WHITE, false),
                 Press::Next => (icon::NEXT, WHITE, false),
+                Press::Stop => (icon::STOP, WHITE, false),
                 Press::PlayPause if self.music.playing => (icon::PAUSE, WHITE, true),
                 Press::PlayPause => (icon::PLAY, WHITE, true),
                 Press::Shuffle => (icon::SHUFFLE, on(self.music.shuffle), self.music.shuffle),

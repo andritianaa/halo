@@ -23,6 +23,10 @@ Empieza la grabación con el atajo o desde la página Captura. El mismo atajo la
 
 Durante la grabación, el notch cerrado muestra un punto rojo, la duración y un botón rojo. Haz clic en él para detenerla.
 
+Con el notch abierto, la página de inicio muestra qué se graba y desde cuándo. El icono de grabación se pone rojo en la barra superior: haz clic en él para detenerla. Si no está en tu barra, Halo lo añade mientras dura la grabación.
+
+![El notch abierto durante una grabación de vídeo](/static/img/notch-recording.webp)
+
 ## El cuentagotas
 
 [[Ctrl+Alt+C]] amplía lo que hay debajo del ratón. Haz clic para copiar el color. La página Cuentagotas guarda los últimos colores y los da en varios formatos.

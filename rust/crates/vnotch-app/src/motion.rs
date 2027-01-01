@@ -1497,7 +1497,7 @@ impl PipFade {
 pub struct Frame {
     pub volume: Option<crate::volume::Pose>,
     pub pin: f64,
-    pub button_hover: [f64; 3],
+    pub button_hover: [f64; 4],
     pub transport: crate::media::TransportPose,
     pub timer: crate::timer::TimerPose,
     pub usage: crate::usage_view::UsagePose,
@@ -2172,6 +2172,9 @@ impl MainView {
     }
 
     pub fn visible_widget(&self) -> &str {
+        if self.home.recording {
+            return crate::home::RECORDING;
+        }
         self.widget_motion.mode(&self.settings.expanded_widget)
     }
 
@@ -2208,6 +2211,22 @@ impl MainView {
             && !self.lyrics_shown()
             && (self.visible_widget().eq_ignore_ascii_case(id)
                 || self.first_shown() && self.widget(0) == id)
+    }
+
+    /// Takes what Halo's thread says. While it records, the home page tells it in the second
+    /// place, and the top bar has an icon that stops it.
+    pub fn update_halo(&mut self, data: crate::halo::runtime::Snapshot) -> bool {
+        let kinds =
+            |data: &crate::halo::runtime::Snapshot| (data.video.is_some(), data.audio.is_some());
+        let before = kinds(&self.halo.data);
+        let changed = self.halo.update(data);
+        if kinds(&self.halo.data) != before {
+            self.home.recording = self.halo.recording();
+            self.widget_motion = crate::widgets::WidgetMotion::default();
+            let settings = self.settings.clone_clean();
+            self.load_settings(&settings);
+        }
+        changed
     }
 
     /// How far the calendar is from its usual place, the right of a page of 480.
@@ -2305,7 +2324,8 @@ impl MainView {
         self.island = crate::halo::dock::floats(settings);
         self.settings = settings.clone_clean();
         self.mixer.configure(&self.settings);
-        self.compact.widget = !settings.expanded_widget.eq_ignore_ascii_case("none");
+        self.compact.widget =
+            self.home.recording || !settings.expanded_widget.eq_ignore_ascii_case("none");
         self.sync_navigation_after_settings(settings);
         self.sync_home(self.last_now.unwrap_or(0.0));
         (self.compact.width, self.compact.height, self.compact.radius) =
@@ -2374,6 +2394,7 @@ impl MainView {
 
     fn sync_navigation_after_settings(&mut self, settings: &NotchSettings) {
         self.navigation = super::navigation::Navigation::new(settings);
+        self.navigation.lend(&self.halo.data);
         self.navigation.reduced = self.reduced();
         let active = self.target();
         self.navigation

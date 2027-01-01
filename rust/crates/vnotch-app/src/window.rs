@@ -113,17 +113,17 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, ChangeWindowMessageFilterEx, CreateWindowExW, DefWindowProcW, DestroyWindow,
     DispatchMessageW, GWL_EXSTYLE, GetCursorPos, GetSystemMetrics, GetWindowLongPtrW,
-    HTTRANSPARENT, IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_SIZEWE, IDC_WAIT, LoadCursorW, MSG,
-    MSGFLT_ALLOW, PM_NOREMOVE, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage,
-    RegisterClassW, SM_CXSCREEN, SPI_SETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOMOVE,
-    SetCursor, SetForegroundWindow, SetWindowLongPtrW, ShowWindow, TranslateMessage, ULW_ALPHA,
-    UpdateLayeredWindow, WINDOWPOS, WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DESTROY,
-    WM_DESTROYCLIPBOARD, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_IME_CHAR, WM_IME_ENDCOMPOSITION,
-    WM_IME_STARTCOMPOSITION, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDBLCLK, WM_MBUTTONDOWN, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOVE,
-    WM_NCHITTEST, WM_RBUTTONDBLCLK, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE,
-    WM_TIMER, WM_WINDOWPOSCHANGING, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    HTTRANSPARENT, HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_SIZEWE, IDC_WAIT, LoadCursorW,
+    MSG, MSGFLT_ALLOW, PM_NOREMOVE, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage,
+    RegisterClassW, SM_CXSCREEN, SPI_SETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetCursor, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow, WINDOWPOS, WM_APP,
+    WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DESTROY, WM_DESTROYCLIPBOARD, WM_DISPLAYCHANGE,
+    WM_DPICHANGED, WM_IME_CHAR, WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION, WM_KEYDOWN,
+    WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDBLCLK, WM_MBUTTONDOWN,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOVE, WM_NCHITTEST, WM_RBUTTONDBLCLK, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SETCURSOR, WM_SETTINGCHANGE, WM_TIMER, WM_WINDOWPOSCHANGING, WNDCLASSW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows_sys::core::w;
 
@@ -1224,7 +1224,7 @@ mod tests {
         // Empty playback: seek bar uses Arrow; transport buttons remain interactive Hand controls.
         assert_eq!(cursor(&view, (200.0, 85.0)), CursorKind::Arrow);
         assert_eq!(cursor(&view, (138.0, 122.0)), CursorKind::Hand);
-        assert_eq!(cursor(&view, (211.5, 122.0)), CursorKind::Hand);
+        assert_eq!(cursor(&view, (187.0, 122.0)), CursorKind::Hand);
         assert_eq!(cursor(&view, (285.0, 122.0)), CursorKind::Hand);
         assert_eq!(cursor(&view, (180.0, 42.0)), CursorKind::Arrow);
         assert_eq!(media_action_for_slot(0), Some(TransportAction::Previous));
@@ -1232,8 +1232,9 @@ mod tests {
             media_action_for_slot(1),
             Some(TransportAction::TogglePlayPause)
         );
-        assert_eq!(media_action_for_slot(2), Some(TransportAction::Next));
-        assert_eq!(media_action_for_slot(3), None);
+        assert_eq!(media_action_for_slot(2), Some(TransportAction::Stop));
+        assert_eq!(media_action_for_slot(3), Some(TransportAction::Next));
+        assert_eq!(media_action_for_slot(4), None);
         // Live stream with duration + seek enabled still rejects seek cursor.
         view.playback.update(vnotch_rust::sys::m10::MediaSnapshot {
             track: "Live Broadcast".into(),
@@ -1244,7 +1245,7 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(cursor(&view, (200.0, 85.0)), CursorKind::Arrow);
-        assert_eq!(cursor(&view, (211.5, 122.0)), CursorKind::Hand);
+        assert_eq!(cursor(&view, (187.0, 122.0)), CursorKind::Hand);
         assert_eq!(cursor(&view, (180.0, 42.0)), CursorKind::Hand);
         // Seekable VOD enables Hand cursor on the progress bar.
         view.playback.update(vnotch_rust::sys::m10::MediaSnapshot {
@@ -2152,9 +2153,10 @@ mod tests {
                 ((start + 78.0, text_y + 57.0), TransportAction::Seek),
                 ((start + 16.0, text_y + 93.53), TransportAction::Previous),
                 (
-                    (start + 89.5, text_y + 93.53),
+                    (start + 65.0, text_y + 93.53),
                     TransportAction::TogglePlayPause,
                 ),
+                ((start + 114.0, text_y + 93.53), TransportAction::Stop),
                 ((start + 163.0, text_y + 93.53), TransportAction::Next),
             ];
             for (notch_pt, expected) in cases {
@@ -2173,7 +2175,10 @@ mod tests {
             locale.set_language(language);
             for index in 0..crate::halo::shortcuts::TOOLS.len() {
                 let mut tip = Tooltip::default();
-                let text = format!("{}  ·  Ctrl + Alt + Shift + F12", Tab::Tool(index).name(&locale));
+                let text = format!(
+                    "{}  ·  Ctrl + Alt + Shift + F12",
+                    Tab::Tool(index).name(&locale)
+                );
                 tip.hover(Some((TAB_TOOLTIP, text.clone(), POINT::default())), 0.0);
                 let (image, _) = tip.render_pill(96, 1.0)?;
                 assert!(image.width() < 420, "{text}");
@@ -2183,6 +2188,52 @@ mod tests {
                 }
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn a_tooltip_stays_in_front_of_the_notch() -> Result<()> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GW_HWNDNEXT, GetWindow};
+        let notch = power_win32::create(
+            null_mut(),
+            POINT::default(),
+            w!("VNotchTooltipOrderTest"),
+            w!(""),
+        )?;
+        let top = || {
+            // SAFETY: Only changes the order of the window of this test.
+            unsafe {
+                SetWindowPos(
+                    notch,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+                );
+            }
+        };
+        top();
+        let mut tip = Tooltip::default();
+        tip.owner = Some(notch);
+        for start in [0.0, 5000.0] {
+            tip.hover(Some((1, "Timer".into(), POINT { x: 200, y: 100 })), start);
+            tip.tick(start + 400.0, (96, 1.0, false));
+            assert!(tip.shown);
+            // The notch puts itself back in front from time to time.
+            top();
+            let mut at = tip.hwnd.ok_or("no tooltip")?;
+            while !at.is_null() && at != notch {
+                // SAFETY: Only walks the order of the windows.
+                at = unsafe { GetWindow(at, GW_HWNDNEXT) };
+            }
+            assert!(at == notch, "the notch comes after its tooltip");
+            tip.hide_now();
+        }
+        drop(tip);
+        // SAFETY: This hidden test window belongs to the calling thread.
+        unsafe { DestroyWindow(notch) };
         Ok(())
     }
 
@@ -2237,7 +2288,7 @@ mod tests {
             / 2.0
             + frame.media_x;
         let play_y = 8.0 + frame.content_y + 3.5 + frame.playback_y + 24.735 + 93.53;
-        let play_win = (left + 211.5, play_y);
+        let play_win = (left + 187.0, play_y);
         host.pointer_input(&test_pointer_msg(&host, WM_LBUTTONDOWN, play_win), 200.0, 0)?;
         assert!(!host.gestures.tracking());
         host.pointer_input(&test_pointer_msg(&host, WM_LBUTTONDOWN, header), 210.0, 0)?;
@@ -2280,8 +2331,9 @@ mod tests {
         let y = top + frame.content_y + extra + frame.playback_y + 24.735 + 93.53;
         for (dx, expected, at) in [
             (16.0, TransportAction::Previous, 1000.0),
-            (89.5, TransportAction::TogglePlayPause, 1400.0),
-            (163.0, TransportAction::Next, 1800.0),
+            (65.0, TransportAction::TogglePlayPause, 1400.0),
+            (114.0, TransportAction::Stop, 1800.0),
+            (163.0, TransportAction::Next, 2200.0),
         ] {
             let pt = (left + crate::media::TRACK_LEFT + dx, y);
             host.pointer_input(&test_pointer_msg(&host, WM_LBUTTONDOWN, pt), at, 0)?;
@@ -4060,6 +4112,8 @@ enum TooltipFade {
 
 #[derive(Default)]
 struct Tooltip {
+    /// The window it must stay in front of.
+    owner: Option<HWND>,
     hwnd: Option<HWND>,
     surface: Option<(Surface<()>, POINT)>,
     font: Option<(u32, crate::text::Font)>,
@@ -4223,6 +4277,7 @@ impl Tooltip {
             return Some(hwnd);
         }
         // SAFETY: Predefined STATIC class popup on this UI thread, transparent to input.
+        // Owned by the notch: Windows then never puts the notch in front of it.
         let hwnd = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED
@@ -4237,7 +4292,7 @@ impl Tooltip {
                 0,
                 1,
                 1,
-                null_mut(),
+                self.owner.unwrap_or(null_mut()),
                 null_mut(),
                 GetModuleHandleW(ptr::null()),
                 ptr::null(),
@@ -4272,8 +4327,19 @@ impl Tooltip {
         };
         let byte_alpha = super::render::byte(start * 255.0);
         if surface.show_at(hwnd, pos, byte_alpha).is_ok() {
-            // SAFETY: UI-thread tooltip popup revealed without activating.
-            unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+            // SAFETY: UI-thread tooltip popup, put in front and revealed without activating.
+            unsafe {
+                SetWindowPos(
+                    hwnd,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+                );
+                ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            }
             self.surface = Some((surface, pos));
             self.last_alpha = byte_alpha;
             self.shown = true;
@@ -6060,7 +6126,7 @@ impl Preview {
             return false;
         }
         if let Some(runtime) = &self.workers.halo {
-            self.view.halo.update(runtime.snapshot());
+            self.view.update_halo(runtime.snapshot());
         }
         if let Some(headset) = self.bluetooth.headset() {
             let locale = &self.surface.renderer.locale;
@@ -6231,6 +6297,7 @@ impl Preview {
             let invisible = self.view.settings.invisible_mode;
             self.panels.tooltip.apply_invisible(invisible);
             self.updates.apply_invisible(invisible);
+            self.panels.tooltip.owner = Some(self.hwnd);
             self.panels.tooltip.tick(
                 now,
                 (
@@ -6627,6 +6694,8 @@ impl Preview {
     fn release_media(&mut self, msg: &MSG, now: f64) {
         if msg.message == WM_LBUTTONUP {
             let point = self.media_point(msg.lParam, now);
+            // Stopping may take the track away at once.
+            let key = self.view.playback.snapshot.session_key.clone();
             if let Some(cmd) = self
                 .view
                 .playback
@@ -6638,7 +6707,7 @@ impl Preview {
                     &self.view.settings,
                     vnotch_core::audio::InteractionCue::Transport,
                 );
-                player.send(cmd, &self.view.playback.snapshot.session_key);
+                player.send(cmd, &key);
             }
         } else {
             self.view.playback.cancel_press(now);
@@ -7068,7 +7137,7 @@ impl Preview {
         self.workers
             .halo
             .as_ref()
-            .is_some_and(|runtime| self.view.halo.update(runtime.snapshot()))
+            .is_some_and(|runtime| self.view.update_halo(runtime.snapshot()))
     }
 
     fn repaint_due(&self) -> bool {
@@ -7320,7 +7389,7 @@ impl Preview {
             return false;
         };
         let before = self.view.halo.recording();
-        let changed = self.view.halo.update(runtime.snapshot());
+        let changed = self.view.update_halo(runtime.snapshot());
         let recording = self.view.halo.recording();
         if recording && !before && self.view.target() == NotchView::Compact {
             self.hover_due = None;
@@ -7714,7 +7783,7 @@ impl Preview {
         }
         let count = match frame.page {
             NotchView::Media if !self.view.player_shown() => 0,
-            NotchView::Media => 3,
+            NotchView::Media => crate::media::BUTTONS.len(),
             NotchView::Camera => 1,
             NotchView::Timer => timer_button_count(self.view.timer.state().is_running),
             NotchView::AiUsage => self.surface.renderer.usage_buttons().len(),
@@ -7802,7 +7871,7 @@ impl Preview {
             NotchView::Media => {
                 let start = (f64::from(super::render::WIDTH) - frame.expanded_width()) * 0.5
                     + crate::media::TRACK_LEFT;
-                let dx = [16.0, 89.5, 163.0].get(slot).copied()?;
+                let dx = crate::media::BUTTONS.get(slot).copied()?;
                 let y = frame.content_y + if self.view.island { 3.5 } else { 0.0 } + 118.265;
                 ([start + dx - 14.0, y - 14.0, 28.0, 28.0], 9.0)
             }
@@ -7881,6 +7950,7 @@ impl Preview {
         let Some(action) = media_action_for_slot(slot) else {
             return false;
         };
+        let key = self.view.playback.snapshot.session_key.clone();
         if !self.probe
             && let Some(player) = &self.workers.player
             && let Some(cmd) = self
@@ -7889,7 +7959,7 @@ impl Preview {
                 .activate_button(action, now, self.reduced_motion)
         {
             self.play_cue(vnotch_core::audio::InteractionCue::Transport);
-            player.send(cmd, &self.view.playback.snapshot.session_key);
+            player.send(cmd, &key);
             return true;
         }
         false
@@ -8098,6 +8168,7 @@ impl Preview {
                 }
                 self.spotlight_events(now)
             }
+            Some(Notch::StopMusic) => Ok(self.activate_media_action(2, now)),
             Some(Notch::Invisible) => {
                 if self.system_menu_open() {
                     self.dismiss_system_menu(now);
@@ -8575,6 +8646,13 @@ impl Preview {
         };
         let locale = &self.surface.renderer.locale;
         let mut text = tab.name(locale);
+        if let Tab::Tool(tool) = tab
+            && let Some(tool) = crate::halo::shortcuts::TOOLS.get(tool)
+            && tool.recording(&self.view.halo.data)
+        {
+            let stop = halo_core::i18n::t(self.view.halo.data.lang, "recording.end");
+            stop.clone_into(&mut text);
+        }
         if let Some(keys) = crate::halo::keys::of_tab(tab, &crate::halo::keys::status()) {
             text += "  ·  ";
             text += &crate::halo::keys::localized(keys, locale);
@@ -8813,7 +8891,8 @@ impl Preview {
     }
 
     fn cancel_notch_drag(&mut self) {
-        if self.notch_drag.take().is_some() {
+        if let Some(drag) = self.notch_drag.take() {
+            self.put_back(&drag, self.panels.last_now);
             // SAFETY: Only release capture owned by this thread's notch HWND.
             unsafe {
                 if GetCapture() == self.hwnd {
@@ -9277,7 +9356,8 @@ fn media_action_for_slot(slot: usize) -> Option<TransportAction> {
     match slot {
         0 => Some(TransportAction::Previous),
         1 => Some(TransportAction::TogglePlayPause),
-        2 => Some(TransportAction::Next),
+        2 => Some(TransportAction::Stop),
+        3 => Some(TransportAction::Next),
         _ => None,
     }
 }

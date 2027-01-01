@@ -3,6 +3,24 @@ title: Every version of Halo
 lead: What changes in Halo, version after version.
 download: Download this version
 
+## 1.0.5
+
+### Music
+
+- A stop button on the home page and on the Playlists page, for your playlists and for other apps. Its shortcut: Ctrl+Alt+Shift+X.
+- The Playlists page shows the cover of the track.
+
+### Recordings
+
+- The home page shows what is being recorded and the time.
+- The recording icon is red, and a click on it stops. If it is not in your bar, it comes there for the time of the recording.
+
+### Display
+
+- The name and the shortcut of an icon appear in front of the notch, no longer behind it.
+- The notch, the settings, Halo notes and the hints are no longer darkened when Halo darkens the screen.
+- When you drag it, the notch slides along the edges of the screen and no longer leaves them. A notch left in the middle of the screen goes back to the closest edge.
+
 ## 1.0.4
 
 ### Keyboard shortcuts

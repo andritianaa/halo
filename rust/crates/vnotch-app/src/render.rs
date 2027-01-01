@@ -23,12 +23,13 @@ pub const WIDTH: u32 = 984;
 pub const HEIGHT: u32 = 416;
 const ATLAS_SCALE: f64 = 4.0;
 const ICON: f64 = 36.0;
-const ICON_COUNT: u32 = 35;
+const ICON_COUNT: u32 = 36;
 const PLAY_ICON: u32 = 15;
 const HALO_ICON: u32 = 16;
-const TOOL_ICONS: u32 = ICON_COUNT - HALO_ICON - 2;
+const TOOL_ICONS: u32 = ICON_COUNT - HALO_ICON - 3;
 /// After the tools, so that they keep their slots. Its cell in `nav_icons.png` is the second.
-const PLAYLISTS_ICON: (u32, u32) = (ICON_COUNT - 1, 27);
+const PLAYLISTS_ICON: (u32, u32) = (ICON_COUNT - 2, 27);
+const STOP_ICON: u32 = ICON_COUNT - 1;
 
 // Atlas slot 6 is the settings gear, so the tabs from the seventh on have their own slots.
 const fn nav_icon(tab: u32) -> u32 {
@@ -58,6 +59,7 @@ impl StaticScene {
         (frame.page == NotchView::Timer && view.settings.clock_page_style != "analog")
             || (frame.page == NotchView::Media
                 && (view.settings.expanded_widget != "clock"
+                    || view.home.recording
                     || crate::home::first(&view.settings).is_some()
                     || frame.home.width > 0.0
                     || view.playback.lyrics.active()
@@ -1027,7 +1029,7 @@ mod shadow_tests {
         let bar = peak_rgb(&ui.surface, 376..410, 84..88);
         let time = peak_rgb(&ui.surface, 374..410, 98..112);
         let title = peak_rgb(&ui.surface, 374..480, 30..46);
-        let play = peak_rgb(&ui.surface, 456..471, 115..129);
+        let play = peak_rgb(&ui.surface, 432..447, 115..129);
         assert!(bar[0] >= 140 && bar[0] > bar[1].saturating_mul(2));
         assert!(time[0] >= 140 && time[0] > time[1].saturating_mul(2));
         assert!(title[0] > title[1] && play[0] > play[1]);
@@ -2136,6 +2138,23 @@ fn rasterize_play_glyph(atlas: &mut GrayImage, icon_alpha: &mut GrayImage, origi
     }
 }
 
+/// A square with soft corners, as tall as the bars of the pause button.
+fn rasterize_stop_glyph(atlas: &mut GrayImage, icon_alpha: &mut GrayImage, left: u32) {
+    let center = ICON * ATLAS_SCALE / 2.0;
+    let half = 5.6 * ATLAS_SCALE;
+    let edges = [center - half, center - half, center + half, center + half];
+    let side = icon_alpha.height();
+    for y in 0..side {
+        for x in 0..side {
+            let point = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+            let inside = 0.5 - crate::canvas::rounded_sdf(point, edges, 2.2 * ATLAS_SCALE);
+            let ink = image::Luma([byte(255.0 * inside.clamp(0.0, 1.0))]);
+            atlas.put_pixel(left + x, y, ink);
+            icon_alpha.put_pixel(left + x, y, ink);
+        }
+    }
+}
+
 fn playback_shadow_region(alpha: &mut GrayImage, origin: u32, width: u32) -> super::Result<()> {
     let side = alpha.height();
     let mut shadow = Vec::with_capacity(usize::try_from(side * width)?);
@@ -2166,7 +2185,8 @@ fn playback_shadow_region(alpha: &mut GrayImage, origin: u32, width: u32) -> sup
 fn playback_shadow(alpha: &mut GrayImage) -> super::Result<()> {
     let side = alpha.height();
     playback_shadow_region(alpha, 8 * side, 3 * side)?;
-    playback_shadow_region(alpha, PLAY_ICON * side, side)
+    playback_shadow_region(alpha, PLAY_ICON * side, side)?;
+    playback_shadow_region(alpha, STOP_ICON * side, side)
 }
 
 /// Halo's mark for the tab bar, a screen with its notch inside a ring of light, at the 45%
@@ -2220,7 +2240,7 @@ impl Renderer {
         let rgba = image::load_from_memory(include_bytes!("icons.png"))?.into_rgba8();
         let height =
             vnotch_core::platform::round_to_i32_ties_even(ICON * ATLAS_SCALE).cast_unsigned();
-        let full_w = rgba.width() + (3 + TOOL_ICONS) * height;
+        let full_w = rgba.width() + (4 + TOOL_ICONS) * height;
         // All atlas resources are monochrome. Store only the premultiplied ink mask,
         // plus WPF's PlayButtonSvgIcon rasterized into slot 15.
         let mut atlas = GrayImage::new(full_w, rgba.height());
@@ -2239,6 +2259,7 @@ impl Renderer {
             }
         }
         rasterize_play_glyph(&mut atlas, &mut icon_alpha, PLAY_ICON * height);
+        rasterize_stop_glyph(&mut atlas, &mut icon_alpha, STOP_ICON * height);
         rasterize_halo_glyph(&mut atlas, &mut icon_alpha, HALO_ICON * height);
         place_tool_glyphs(&mut atlas, &mut icon_alpha, height)?;
         playback_shadow(&mut icon_alpha)?;
@@ -3759,7 +3780,15 @@ impl Renderer {
                 opacity: frame.lists_alpha,
             };
             let data = &view.halo.data;
-            page.draw(target, &view.lists, (&data.music, data.lang))?;
+            // The picture of the home page is of the same track, and it also comes from the web.
+            let found = view.playback.artwork.current.as_ref().filter(|_| {
+                let shown = &view.playback.snapshot;
+                let track = data.music.track.as_ref();
+                track
+                    .is_some_and(|(title, artist)| *title == shown.track && *artist == shown.artist)
+            });
+            let cover = data.music.cover.as_deref().or(found);
+            page.draw(target, &view.lists, (&data.music, data.lang, cover))?;
         }
         Ok(())
     }
@@ -6006,20 +6035,25 @@ impl Renderer {
         } else {
             f64::from(playing)
         };
+        let [back, play, stop, next] = crate::media::BUTTONS.map(|dx| (start + dx, y));
         self.draw_skip_button(
             (8, ink, shadowed),
-            (start + 16.0, y),
+            back,
             (pose.scales[0], alpha, -pose.skip[0]),
         );
-        self.draw_play_pause(
-            (start + 89.5, y),
-            (pose.scales[1], ink, shadowed),
-            (alpha, morph),
+        self.draw_play_pause(play, (pose.scales[1], ink, shadowed), (alpha, morph));
+        self.tile(
+            Tile::icon(STOP_ICON)
+                .tinted(ink)
+                .with_shadow(shadowed)
+                .transform(pose.scales[2], 0.0),
+            stop,
+            alpha,
         );
         self.draw_skip_button(
             (10, ink, shadowed),
-            (start + 163.0, y),
-            (pose.scales[2], alpha, pose.skip[1]),
+            next,
+            (pose.scales[3], alpha, pose.skip[1]),
         );
     }
 

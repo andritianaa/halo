@@ -150,7 +150,7 @@ pub extern "system" fn vn_media_engine_snapshot(engine: i64, out_json: *mut VnOw
     })
 }
 
-/// Sends a transport control command (`0=Toggle, 1=Next, 2=Prev, 3=Seek`) (`vn_media_engine_transport`).
+/// Sends a transport control command (`0=Toggle, 1=Next, 2=Prev, 3=Seek, 4=Stop`) (`vn_media_engine_transport`).
 #[cfg_attr(feature = "cdylib-exports", unsafe(no_mangle))]
 pub extern "system" fn vn_media_engine_transport(
     engine: i64,

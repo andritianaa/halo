@@ -47,6 +47,7 @@ pub enum Notch {
     Camera,
     AiUsage,
     Halo,
+    StopMusic,
 }
 
 impl Notch {
@@ -63,6 +64,7 @@ impl Notch {
             Self::Camera,
             Self::AiUsage,
             Self::Halo,
+            Self::StopMusic,
         ]
         .into_iter()
         .find(|&item| item as usize == value)
@@ -79,7 +81,7 @@ impl Notch {
             Self::Camera => NotchView::Camera,
             Self::AiUsage => NotchView::AiUsage,
             Self::Halo => NotchView::Halo,
-            Self::Changed | Self::Search | Self::Invisible => return None,
+            Self::Changed | Self::Search | Self::Invisible | Self::StopMusic => return None,
         })
     }
 }
@@ -114,7 +116,7 @@ const fn tool(place: usize, default: &'static str) -> Key {
 }
 
 /// How many of `KEYS`, from the first, belong to the notch and the search.
-pub const NOTCH_KEYS: usize = 11;
+pub const NOTCH_KEYS: usize = 12;
 pub const SEARCH: usize = 0;
 pub const CLIPBOARD: usize = 1;
 const INVISIBLE: usize = 2;
@@ -126,7 +128,7 @@ const fn page(id: &'static str, name: &'static str, what: Notch, default: &'stat
 
 /// Everything has a shortcut at first. Those with Shift and a letter or a digit were added in
 /// 1.0.4: other apps seldom use them, and `FIRST` moves those the user's keyboard types with.
-pub const KEYS: [Key; 30] = [
+pub const KEYS: [Key; 31] = [
     key(
         "Search",
         "keys.search",
@@ -172,6 +174,12 @@ pub const KEYS: [Key; 30] = [
         "keys.playlists",
         Notch::Playlists,
         "Ctrl+Alt+Shift+D7",
+    ),
+    key(
+        "StopMusic",
+        "keys.stop_music",
+        Run::Notch(Notch::StopMusic),
+        "Ctrl+Alt+Shift+X",
     ),
     tool(0, "Ctrl+Alt+Shift+N"),
     tool(1, "Ctrl+Alt+S"),
@@ -1113,7 +1121,7 @@ mod tests {
             let tab = Tab::at(index);
             assert!(of_tab(tab, &status).is_some(), "{tab:?}");
         }
-        for (value, page) in (0..11).filter_map(|value| {
+        for (value, page) in (0..12).filter_map(|value| {
             let what = Notch::from_message(value)?;
             Some((value, what.page()?))
         }) {

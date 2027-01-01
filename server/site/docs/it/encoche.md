@@ -29,9 +29,9 @@ Apri Notch, poi Aspetto. In cima alla pagina, un piccolo schermo mostra le dodic
 
 ![La pagina Aspetto, con la scelta della posizione in cima](/static/img/app-n-appearance.webp)
 
-### Metterlo dove vuoi
+### Farlo scorrere lungo un bordo
 
-Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’area vuota del notch. Se scegli una delle dodici posizioni, questo spostamento viene annullato. Fai doppio clic sul notch per portarlo alla più vicina delle dodici posizioni.
+Attiva «Trascina per spostare la tacca» in Comportamento, poi trascina un’area vuota del notch. Segue il mouse lungo i bordi senza mai staccarsi. Vicino a un altro bordo, passa a quello. Se scegli una delle dodici posizioni, questo spostamento viene annullato. Fai doppio clic sul notch per portarlo alla più vicina delle dodici posizioni.
 
 ## Scegliere le icone in alto
 

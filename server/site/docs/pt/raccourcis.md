@@ -24,6 +24,7 @@ lead: Estes atalhos funcionam em qualquer lugar do Windows, mesmo com o Halo esc
 | [[Ctrl+Alt+Shift+5]] | Uso da IA |
 | [[Ctrl+Alt+Shift+6]] | Página Halo |
 | [[Ctrl+Alt+Shift+7]] | Playlists |
+| [[Ctrl+Alt+Shift+X]] | Parar a música |
 
 ### Abrir uma ferramenta
 
