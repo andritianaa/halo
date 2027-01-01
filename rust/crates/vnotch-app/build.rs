@@ -72,6 +72,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let res_path = out_dir.join("vnotch_app.res");
     fs::write(&res_path, res)?;
     println!("cargo:rustc-link-arg-bins={}", res_path.display());
+    // Windows gives 1 MiB by default. The message loop and the drawing surfaces nearly fill it, and
+    // waking the PC up went past the end.
+    println!("cargo:rustc-link-arg-bins=/STACK:8388608");
     Ok(())
 }
 

@@ -3,6 +3,12 @@ title: Every version of Halo
 lead: What changes in Halo, version after version.
 download: Download this version
 
+## 1.0.6
+
+### Fixes
+
+- Halo no longer closes by itself when the PC wakes up.
+
 ## 1.0.5
 
 ### Music

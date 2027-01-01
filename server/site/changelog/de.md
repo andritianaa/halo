@@ -3,6 +3,12 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.6
+
+### Korrekturen
+
+- Halo schließt sich beim Aufwachen des PCs nicht mehr von selbst.
+
 ## 1.0.5
 
 ### Musik

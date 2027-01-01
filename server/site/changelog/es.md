@@ -3,6 +3,12 @@ title: Todas las versiones de Halo
 lead: Lo que cambia en Halo, versión tras versión.
 download: Descargar esta versión
 
+## 1.0.6
+
+### Correcciones
+
+- Halo ya no se cierra solo cuando el PC sale de la suspensión.
+
 ## 1.0.5
 
 ### La música

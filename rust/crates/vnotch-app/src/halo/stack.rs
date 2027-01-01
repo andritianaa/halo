@@ -265,6 +265,22 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Wakes a running Halo up, as after the sleep of the PC"]
+    fn wake_the_notch() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_POWERBROADCAST};
+        for window in desktop() {
+            if window.topmost && window.clear {
+                // PBT_APMSUSPEND, then PBT_APMRESUMEAUTOMATIC and PBT_APMRESUMESUSPEND.
+                for event in [4, 18, 7] {
+                    // SAFETY: Only posts a message that holds no address.
+                    unsafe { PostMessageW(window.hwnd, WM_POWERBROADCAST, event, 0) };
+                }
+                println!("woken {:x}", window.hwnd as usize);
+            }
+        }
+    }
+
+    #[test]
     #[ignore = "Lists the windows of the desktop, to check a running Halo"]
     fn order_of_the_desktop() {
         for window in desktop() {

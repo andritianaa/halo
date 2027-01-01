@@ -90,6 +90,8 @@ END
     let status = std::process::Command::new("rc.exe").arg("/nologo").arg("/fo").arg(&resource).arg(&source).status().expect("Windows SDK rc.exe is required; build from a Visual Studio developer shell");
     assert!(status.success(), "Windows resource compilation failed");
     println!("cargo:rustc-link-arg-bin=halo-note={}", resource.display());
+    // As for Halo: the 1 MiB that Windows gives by default is short for large windows.
+    println!("cargo:rustc-link-arg-bin=halo-note=/STACK:8388608");
 }
 
 /// Files under assets/ the binary never reads: source art, the preview's dev
