@@ -2,7 +2,7 @@
 # disk, import and export. No GPUI, so it builds and tests on its own.
 [package]
 name = "fdl_core"
-version = "0.2.16"
+version = "0.2.21"
 edition = "2024"
 description = "The document engine behind Halo notes: model, DocxXML, editing core, library"
 license = "MIT"
@@ -65,7 +65,7 @@ getrandom = "0.3"
 # Mermaid flowcharts as board elements (`board::mermaid`): the vendored renderer the app draws
 # Mermaid blocks with (vendor/pele-rs/README.md); the types the app draws, as the ones not
 # converted are inserted as their picture.
-pele-rs = { path = "../../vendor/pele-rs", optional = true, default-features = false, features = ["flowchart", "sequence", "class", "state", "er", "gantt", "pie", "mindmap", "journey", "timeline", "git", "quadrantchart", "xychart"] }
+pele-rs = { path = "../../vendor/pele-rs", optional = true, default-features = false, features = ["flowchart", "sequence", "class", "state", "er", "gantt", "pie", "mindmap", "journey", "timeline", "git", "quadrantchart", "xychart", "sankey", "kanban", "packet", "block", "architecture", "requirement", "c4", "radar", "treemap", "railroad"] }
 
 
 # Cloud sync's HTTP (`remote::UreqHttp`): connections kept open between
@@ -99,7 +99,7 @@ sha2 = "0.10.9"
 
 # file_ids: a file's NTFS index (GetFileInformationByHandle), what an inode is elsewhere.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Time"] }
 # Which agent runs the CLI: the processes above it (`provenance::ancestors`); whether an app runs (`control`).
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

@@ -29,6 +29,26 @@ fn excalidraw_com_scene_round_trips() {
     assert_eq!((&doc.elements, &doc.files, &doc.app), (&b.elements, &b.files, &b.app));
 }
 
+#[test]
+fn canvas_edit_keeps_external_ids_and_links() {
+    let file = r#"{"type":"excalidraw","elements":[
+        {"id":"r","type":"rectangle","width":40,"height":20,"groupIds":["g"],
+         "link":"https://example.org/doc?a=%23&b=2#section",
+         "customData":{"plugin":{"ids":[9223372036854775809,18446744073709551615],"weight":1.5}}},
+        {"id":"e","type":"ellipse","width":30,"height":20,"groupIds":["g"]}
+    ]}"#;
+    let mut board = Board::from_file(file).unwrap();
+    board.app.view_background_color = "#fff9db".into();
+    let reopened = Board::from_file(&board.file_json()).unwrap();
+    let shape = reopened.elements.iter().find(|e| e.id == "r").unwrap();
+    let plugin = &shape.custom_data.as_ref().unwrap()["plugin"];
+    assert_eq!(plugin["ids"][0].as_u64(), Some(9_223_372_036_854_775_809));
+    assert_eq!(plugin["ids"][1].as_u64(), Some(u64::MAX));
+    assert_eq!(plugin["weight"].as_f64(), Some(1.5));
+    assert_eq!(shape.link.as_deref(), Some("https://example.org/doc?a=%23&b=2#section"));
+    assert_eq!(shape.group_ids, ["g".to_string()]);
+}
+
 /// A document's board keeps the canvas color, the grid and locked groups (`"appState"`
 /// after the files); a board as new as one writes none of it.
 #[test]

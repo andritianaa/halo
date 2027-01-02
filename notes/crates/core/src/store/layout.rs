@@ -73,6 +73,7 @@ pub(super) fn rebase_link(from: &str, to: &str, href: &str, moved: &dyn Fn(&str)
 /// What a scan found: the folders and documents, relative to the library.
 #[derive(Default)]
 pub(super) struct Scan {
+    pub backups: Option<Vec<String>>,
     /// Folders with something listed in them (at any depth), after their contents.
     pub dirs: Vec<String>,
     pub docs: Vec<String>,
@@ -122,6 +123,14 @@ pub(super) fn scan(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocKind, bool)
 
 /// Observe each input before reading it, so a change during the walk invalidates the next poll.
 pub(super) fn scan_observing(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocKind, bool) -> bool, observe: &mut impl FnMut(&Path)) -> Scan {
+    scan_inner(root, ours, observe, false)
+}
+
+pub(super) fn scan_for_assets(root: &Path) -> Scan {
+    scan_inner(root, &mut |_, _, _, _| true, &mut |_| {}, true)
+}
+
+fn scan_inner(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocKind, bool) -> bool, observe: &mut impl FnMut(&Path), backups: bool) -> Scan {
     /// Whether something under `rel` is listed, and whether a picture is under it.
     fn walk(root: &Path, rel: &str, rules: &mut Vec<crate::shown::Ignore>, ours: &mut dyn FnMut(&str, &Path, DocKind, bool) -> bool, out: &mut Scan, observe: &mut impl FnMut(&Path)) -> (bool, bool) {
         let dir = if rel.is_empty() { root.to_path_buf() } else { root.join(rel) };
@@ -152,11 +161,18 @@ pub(super) fn scan_observing(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocK
                 only_internal = false;
                 // Not downloaded: taken by its name, as reading it would download it.
                 let child = join_rel(rel, real);
+                if out.backups.is_some() && real.strip_suffix(".bak").is_some_and(crate::doc_kind::is_listed_name) {
+                    out.pending.push(child);
+                    continue
+                }
                 if crate::doc_kind::is_pdf_name(real) { if !crate::shown::ignored(rules, &child, false) { out.pdfs.push(child.clone()); pics.push(child); } continue; }
                 if crate::doc_kind::is_listed_name(real) && !crate::shown::ignored(rules, &child, false) { out.pending.push(child); shows = true; }
                 continue;
             }
             if name.starts_with('.') { continue; }
+            if let Some(backups) = &mut out.backups && kind.fs_is_file() && name.strip_suffix(".bak").is_some_and(crate::doc_kind::is_listed_name) {
+                backups.push(join_rel(rel, &name));
+            }
             // A page's own pictures (`周报.assets/`), as `.assets/` is: not a folder of notes.
             if crate::library_paths::is_assets_dir(&name) && kind.fs_is_dir() { continue; }
             only_internal = false;
@@ -190,7 +206,7 @@ pub(super) fn scan_observing(root: &Path, ours: &mut dyn FnMut(&str, &Path, DocK
         // Empty folders show even when made outside Halo notes (#493).
         (shows || (!rel.is_empty() && only_internal), pictured)
     }
-    let mut out = Scan::default();
+    let mut out = Scan { backups: backups.then(Vec::new), ..Default::default() };
     walk(root, "", &mut vec![], ours, &mut out, observe);
     out
 }

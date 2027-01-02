@@ -241,7 +241,11 @@ pub fn keepable(blocks: Vec<Block>) -> Vec<Block> {
 /// Markdown text. Equations stay LaTeX; local images and attachments are
 /// linked by their absolute paths, nothing is copied.
 pub fn clipboard(title: Option<&str>, blocks: &[Block], library_dir: &Path, tables: Option<Tables>) -> String {
-    let opts = Options { in_place: true, absolute: true, library_dir: Some(library_dir), tables, ..Default::default() };
+    clipboard_in(title, blocks, library_dir, tables, None)
+}
+
+pub fn clipboard_in(title: Option<&str>, blocks: &[Block], library_dir: &Path, tables: Option<Tables>, base: Option<&Path>) -> String {
+    let opts = Options { in_place: true, absolute: base.is_none(), base, library_dir: Some(library_dir), tables, ..Default::default() };
     let mut w = Writer { opts: &opts, files: vec![], generated: vec![], missing: 0, nest: None };
     let mut out = title.map(str::trim).filter(|t| !t.is_empty()).map(|t| format!("# {}\n\n", escape(t))).unwrap_or_default();
     out.push_str(&w.blocks(blocks));
@@ -333,7 +337,9 @@ impl Writer<'_> {
         out
     }
 
-    fn pieces(&mut self, bs: &[Block]) -> Vec<Piece> {
+    fn pieces(&mut self, bs: &[Block]) -> Vec<Piece> { self.pieces_in(bs, false) }
+
+    fn pieces_in(&mut self, bs: &[Block], list_head: bool) -> Vec<Piece> {
         let mut out: Vec<Piece> = vec![];
         let mut prev_list = false;
         let mut prev: Option<&BlockKind> = None;
@@ -359,7 +365,7 @@ impl Writer<'_> {
                 _ => 0,
             };
             self.nest = None;
-            let s = self.block(b, n);
+            let s = self.block(b, n, list_head && out.is_empty());
             let nest = self.nest.take();
             // A block written as nothing (a countdown) leaves the list around it as it was.
             if s.is_empty() && !list {
@@ -382,7 +388,7 @@ impl Writer<'_> {
         out
     }
 
-    fn block(&mut self, b: &Block, seq: u32) -> String {
+    fn block(&mut self, b: &Block, seq: u32, inline_picture: bool) -> String {
         // In a file, an equation of several lines among words is written on one: `$$` lines of
         // its own there would split the paragraph (each of a file's lines is one), and the
         // equation read back as words.
@@ -398,7 +404,7 @@ impl Writer<'_> {
         // What is written first under it, as read back: after children written as nothing (a 电子表格 alone),
         // out of a column (a grid is what its columns hold), or it would be read back as the item's.
         let item = self.opts.file && b.text.is_empty() && matches!(b.kind, BlockKind::Bullet | BlockKind::Ordered { .. } | BlockKind::Todo { .. });
-        let mut kids = (item && !b.children.is_empty()).then(|| self.pieces(&b.children));
+        let mut kids = (item && !b.children.is_empty()).then(|| self.pieces_in(&b.children, true));
         let picture = kids.as_mut().filter(|ps| ps.first().is_some_and(|p| p.picture && !p.text.is_empty() && !p.text.contains('\n'))).map(|ps| {
             let p = ps.remove(0);
             // (the next one first under the item now, as written on its own)
@@ -478,6 +484,8 @@ impl Writer<'_> {
             }
             BlockKind::Callout { emoji, .. } => {
                 let body = self.blocks(&b.children);
+                // Omitted children can leave no body. The file reader supplies an empty paragraph.
+                let body = if self.opts.file && body.is_empty() { BLANK } else { body.as_str() };
                 indent(&format!("{emoji} {body}"), "> ")
             }
             BlockKind::Divider => "---".into(),
@@ -485,13 +493,19 @@ impl Writer<'_> {
             // In a file that writes Obsidian's `![alt|300](…)`, that.
             // In an Obsidian vault, a picture without a caption is linked the way the vault links.
             // A picture set to one side: an `<img align>` line, below, whatever else the file writes (#763).
-            BlockKind::Image { src, caption, width, .. } if self.opts.in_place && b.align == Align::Center && self.opts.base.is_none() && caption.as_deref().is_none_or(str::is_empty)
+            // Vault links and |width carry pixels only. A page share takes precedence over its fallback width.
+            BlockKind::Image { src, caption, width, share: None, .. } if self.opts.in_place && b.align == Align::Center && self.opts.base.is_none() && caption.as_deref().is_none_or(str::is_empty)
                 && let (Some(a), Some(dir)) = (self.opts.attach, self.opts.dir)
-                && let rel = self.keep(src, true) && !rel.contains("://") && !Path::new(&rel).fs_is_absolute() && !rel.starts_with("data:") => {
+                // Only standalone paragraphs are resolved by wiki_walk. Inside a list
+                // marker or a mixed cell, keep a picture syntax the reader understands.
+                && (!a.wiki || !inline_picture && wiki_picture_name(src))
+                && let rel = self.keep(src, true) && !rel.contains("://") && !Path::new(&rel).fs_is_absolute() && !rel.starts_with("data:")
+                // wiki_walk trims the name and reserves these characters for embeds.
+                && (!a.wiki || !rel.contains(['#', '^', '|']) && !rel.contains("]]") && !rel.split('/').any(|part| part.starts_with(char::is_whitespace))) => {
                 a.picture(&rel, dir, *width)
             }
-            BlockKind::Image { src, caption, width: Some(w), .. } if self.opts.in_place && b.align == Align::Center && self.opts.original.is_some_and(pipe_widths) => {
-                format!("![{}|{}]({})", escape(caption.as_deref().unwrap_or_default()), w.round(), link_target(&self.keep(src, true)))
+            BlockKind::Image { src, caption, width: Some(w), share: None, .. } if self.opts.in_place && b.align == Align::Center && self.opts.original.is_some_and(pipe_widths) => {
+                format!("![{}|{}]({})", escape(caption.as_deref().unwrap_or_default()), w.round(), link_target(&self.image_url(src)))
             }
             BlockKind::Image { src, caption, width, share, .. } if self.opts.in_place && (width.is_some() || share.is_some() || matches!(b.align, Align::Left | Align::Right)) => {
                 let attr = |s: &str| s.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;");
@@ -500,15 +514,15 @@ impl Writer<'_> {
                 // set to a share of the page (50%): so, as GitHub reads it too
                 let width = match (share, width) { (Some(r), _) => format!(" width=\"{}%\"", (r * 100.).round()), (None, Some(w)) => format!(" width=\"{}\"", w.round()), (None, None) => String::new() };
                 let side = match b.align { Align::Left => " align=\"left\"", Align::Right => " align=\"right\"", _ => "" };
-                format!("<img src=\"{}\"{alt}{width}{side}>", attr(&self.keep(src, true)))
+                format!("<img src=\"{}\"{alt}{width}{side}>", attr(&self.image_url(src)))
             }
             BlockKind::Image { src, caption, .. } if self.opts.in_place => {
-                format!("![{}]({})", escape(caption.as_deref().unwrap_or_default()), link_target(&self.keep(src, true)))
+                format!("![{}]({})", image_alt(caption.as_deref().unwrap_or_default()), link_target(&self.image_url(src)))
             }
             BlockKind::Image { src, caption, .. } => match self.opts.assets {
                 Some(dir) => {
                     let alt = caption.clone().unwrap_or_default();
-                    format!("![{}]({})", escape(&alt), link_target(&self.image(src, dir)))
+                    format!("![{}]({})", image_alt(&alt), link_target(&self.image(src, dir)))
                 }
                 None => String::new(),
             },
@@ -574,11 +588,31 @@ impl Writer<'_> {
 
     fn file_link(&mut self, file: &FileBlock) -> Option<String> {
         if self.opts.in_place {
-            return (!file.src.is_empty()).then(|| link_target(&self.keep(&file.src, false)));
+            if file.src.is_empty() { return None }
+            let mut path = self.keep(&file.src, false);
+            // Clipboard / CLI read: two equally named cards can point at "a b"
+            // and "a%20b". Keep their links distinct when matching a replacement.
+            if self.opts.absolute && file.src_kind == "path" && Path::new(&path).fs_is_absolute() {
+                path = path.replace('%', "%25").replace('#', "%23");
+                if !cfg!(windows) { path = path.replace('?', "%3F"); }
+            }
+            return Some(link_target(&path));
         }
         let dir = self.opts.assets.filter(|_| file.src_kind == "path")?;
         let link = self.image(&file.src, dir);
         (!link.is_empty()).then(|| link.replace(' ', "%20").replace(')', "%29").replace('(', "%28"))
+    }
+
+    // HTML src and Markdown destinations decode escapes. A literal %20 in
+    // a local name must not open a different picture after resizing (#846).
+    fn image_url(&mut self, src: &str) -> String {
+        let path = self.keep(src, true);
+        if self.opts.dir.is_none() && self.opts.base.is_none() { return path }
+        if !path.contains(['%', '#', '?']) || path.contains("://") || path.starts_with("data:") { return path }
+        // Unresolved relative links may still carry their original URL escapes.
+        if !Path::new(src).fs_is_absolute() && !src.starts_with("file://")
+            && !self.opts.library_dir.is_some_and(|root| root.join(src).fs_is_file()) { return path }
+        path.replace('%', "%25").replace('#', "%23").replace('?', "%3F")
     }
 
     /// A source as the file being written should say it: relative to the
@@ -673,7 +707,7 @@ impl Writer<'_> {
         }
         let Some(path) = crate::library_paths::export_path_in(self.opts.library_dir.unwrap_or(&crate::library_paths::active_or_none()), src) else { self.missing += 1; return String::new() };
         if let Some((_, rel)) = self.files.iter().find(|(p, _)| *p == path) {
-            return rel.clone();
+            return exported_asset_path(rel);
         }
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("image").to_string();
         let ext = path.extension().and_then(|s| s.to_str()).map(|e| format!(".{e}")).unwrap_or_default();
@@ -684,7 +718,7 @@ impl Writer<'_> {
             rel = format!("{dir}/{stem} ({n}){ext}");
         }
         self.files.push((path, rel.clone()));
-        rel
+        exported_asset_path(&rel)
     }
 
     /// Whether an export's file `rel` is spoken for: by another of this export's, or in `out_dir` by a
@@ -1012,7 +1046,7 @@ fn callout_title(b: &Block) -> bool {
 /// `text` sizes a picture Obsidian's way somewhere (`![alt|300](…)`).
 fn pipe_widths(text: &str) -> bool {
     static PIPE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"!\[[^\]\n]*\|\d+(?:x\d+)?\]\(").unwrap());
-    PIPE.is_match(text)
+    PIPE.find_iter(text).any(|m| m.as_str().rfind('|').is_some_and(|i| !crate::paste::escaped(m.as_str().as_bytes(), i)))
 }
 
 /// A relative source `src` read from `dir`: percent-decoded, its query off when only that names
@@ -1024,6 +1058,12 @@ fn from_dir(dir: &Path, src: &str) -> PathBuf {
         let path = crate::paths::lexical(&dir.join(&s));
         if s.contains('\\') && !path.fs_exists() { crate::paths::resolve(&s, dir) } else { path }
     })
+}
+
+// Encode only the link. Keep the copy's actual name even when other cells
+// reuse it. The caller handles spaces and parentheses.
+fn exported_asset_path(path: &str) -> String {
+    path.replace('%', "%25").replace('#', "%23").replace('?', "%3F").replace('<', "%3C").replace('>', "%3E").replace(':', "%3A")
 }
 
 fn link_target(s: &str) -> String {
@@ -1058,14 +1098,15 @@ pub fn front_yaml(front: &str) -> &str {
 /// its line breaks and the blank lines after it otherwise. None at all when
 /// `yaml` says nothing.
 pub fn framed_front(yaml: &str, disk: &str) -> String {
-    if front_yaml(disk) == yaml && !disk.is_empty() { return disk.to_string() }
+    let old = front_yaml(disk);
+    if old == yaml && !disk.is_empty() { return disk.to_string() }
     if crate::props::is_empty(yaml) { return String::new() }
-    let nl = if disk.contains("\r\n") || disk.is_empty() && yaml.contains("\r\n") { "\r\n" } else { "\n" };
-    let tail = disk.trim_end_matches(['\n', '\r']);
-    let blank = if disk.is_empty() { "" } else { &disk[tail.len()..] };
-    let blank = blank.strip_prefix(nl).unwrap_or(blank);
+    let nl = if disk.starts_with("---\r\n") || disk.is_empty() && yaml.contains("\r\n") { "\r\n" } else { "\n" };
+    // The closing fence can have a different line ending, trailing spaces or no final newline.
+    let end = disk.strip_prefix("---").and_then(|s| s.strip_prefix(nl)).and_then(|s| s.strip_prefix(old))
+        .filter(|s| s.starts_with("---")).unwrap_or(if nl == "\r\n" { "---\r\n" } else { "---\n" });
     let sep = if yaml.ends_with('\n') { "" } else { nl };
-    format!("---{nl}{yaml}{sep}---{nl}{blank}")
+    format!("---{nl}{yaml}{sep}{end}")
 }
 
 /// When front matter (`front_matter`'s first part) says its page was made
@@ -1155,6 +1196,10 @@ pub fn resolve_images(blocks: &mut [Block], base: &Path) {
 /// The picture formats the editor shows (`src/editor/image.rs`).
 const PICTURES: [&str; 6] = ["jpeg", "jpg", "png", "gif", "webp", "bmp"];
 
+fn wiki_picture_name(name: &str) -> bool {
+    Path::new(name).extension().and_then(|e| e.to_str()).is_some_and(|ext| PICTURES.iter().any(|p| ext.eq_ignore_ascii_case(p)))
+}
+
 /// On import: a paragraph that is just `![[name.png]]` (or `![[name.png|300]]`)
 /// — how Obsidian and its exports embed a picture — as that picture. Looked up
 /// the way Obsidian does: beside the page, in the vault's attachment folder,
@@ -1172,7 +1217,14 @@ pub fn wiki_images(blocks: &mut [Block], page_dir: &Path, root: Option<&Path>) {
     });
     let mut by_name: Option<std::sync::Arc<Names>> = None;
     wiki_walk(blocks, &mut |name| {
-        let p = Path::new(name);
+        // `/folder/a.png` is Obsidian's path from the vault's root, unless such a file is on the disk.
+        let rooted = name.strip_prefix('/').filter(|_| !Path::new(name).fs_is_file());
+        if let Some(f) = rooted.and_then(|r| Some(vault?.join(r))).filter(|f| f.fs_is_file()) { return Some(f) }
+        let p = Path::new(rooted.unwrap_or(name));
+        // Explicit relative paths belong to this page, never to another folder's namesake.
+        if p.components().any(|c| matches!(c, std::path::Component::CurDir | std::path::Component::ParentDir)) || p.fs_is_absolute() {
+            return Some(page_dir.join(p)).filter(|f| f.fs_is_file());
+        }
         let found = [Some(page_dir), attachments.as_deref(), vault].into_iter().flatten().map(|d| d.join(p)).find(|p| p.fs_is_file());
         found.or_else(|| {
             let v = vault?;
@@ -1181,20 +1233,24 @@ pub fn wiki_images(blocks: &mut [Block], page_dir: &Path, root: Option<&Path>) {
             // A name the folders a person sees have nothing for is looked for
             // in the hidden ones (#227); one they do have stays decided by
             // them, so a copy in `.cache` cannot make it ambiguous.
-            match names.get(&key) {
-                Some(all) => shortest(all),
-                None => shortest(hidden_names(v).get(&key)?),
-            }
+            let tail = p.parent().filter(|dir| !dir.as_os_str().is_empty()).map(|dir| PathBuf::from(dir.to_string_lossy().to_lowercase()));
+            let matches = |file: &&PathBuf| tail.as_ref().is_none_or(|tail| {
+                file.strip_prefix(v).ok().and_then(Path::parent).is_some_and(|dir| Path::new(&dir.to_string_lossy().to_lowercase()).ends_with(tail))
+            });
+            let mut visible = names.get(&key).into_iter().flatten().filter(matches).peekable();
+            if visible.peek().is_some() { return shortest(visible) }
+            shortest(hidden_names(v).get(&key)?.iter().filter(matches))
         })
     });
 }
 
-/// Of files with one name, the one with the fewest folders above it; none on a tie.
-fn shortest(all: &[PathBuf]) -> Option<PathBuf> {
+/// Of matching files, the one with the fewest folders above it; none on a tie.
+fn shortest<'a>(all: impl Iterator<Item = &'a PathBuf> + Clone) -> Option<PathBuf> {
     let depth = |p: &PathBuf| p.components().count();
-    let min = all.iter().map(depth).min()?;
-    let mut at = all.iter().filter(|p| depth(p) == min);
-    match (at.next(), at.next()) { (Some(one), None) => Some(one.clone()), _ => None }
+    let min = all.clone().map(depth).min()?;
+    let mut at = all.filter(|p| depth(p) == min);
+    // The minute-old index can outlive a moved picture. Keep its Wiki text in that case.
+    match (at.next(), at.next()) { (Some(one), None) if one.fs_is_file() => Some(one.clone()), _ => None }
 }
 
 fn wiki_walk(blocks: &mut [Block], find: &mut dyn FnMut(&str) -> Option<PathBuf>) {
@@ -1209,8 +1265,7 @@ fn wiki_walk(blocks: &mut [Block], find: &mut dyn FnMut(&str) -> Option<PathBuf>
         // `![[page#heading]]` embeds part of a page, not a file.
         let name = name.trim();
         if name.is_empty() || name.contains(['#', '^']) || name.contains("]]") { continue; }
-        let ext = Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
-        if !PICTURES.contains(&ext.as_str()) { continue; }
+        if !wiki_picture_name(name) { continue }
         let Some(path) = find(name) else { continue };
         // `|300` or `|300x200`: the width.
         let width = size.and_then(|s| s.trim().split('x').next()?.trim().parse::<f32>().ok()).filter(|w| *w > 0.);
@@ -1432,6 +1487,85 @@ pub fn resolve_wiki_page(name: &str, from: &Path, vault: &Path) -> Option<PathBu
         if Path::new(name.trim()).extension().is_some_and(|e| e.eq_ignore_ascii_case("md")) || name.trim().is_empty() { return None }
         ["xml", "excalidraw"].into_iter().find_map(|ext| resolve_wiki(&format!("{}.{ext}", name.trim()), from, vault))
     })
+}
+
+/// `path` without the ending of a file that is a page here; any other (`.pdf`, `v1.2`) stays.
+pub fn page_stem(path: &str) -> &str {
+    path.rsplit_once('.').filter(|(s, e)| !s.is_empty() && !s.ends_with('/') && ["md", "markdown", "mdown", "mdx", "xml", "excalidraw", "sqlite", "base"].iter().any(|x| e.eq_ignore_ascii_case(x))).map_or(path, |(s, _)| s)
+}
+
+/// A page of the library as `[[…]]` names it: its top-level folder, its path in there, its aliases.
+#[derive(Clone, Copy, Debug)]
+pub struct WikiPage<'a> { pub id: &'a str, pub home: &'a str, pub rel: &'a str, pub aliases: &'a [String] }
+
+/// The page `[[raw]]` in `from` means, by the rules of `resolve_wiki` but among the pages listed, of
+/// any kind (a Halo notes document, a board), and by an alias when no file has the name.
+pub fn wiki_page<'a>(raw: &str, from: &WikiPage<'a>, pages: impl IntoIterator<Item = WikiPage<'a>> + Clone) -> Option<&'a str> {
+    let name = wiki_parts(raw).0.trim_start_matches('/');
+    if name.is_empty() { return Some(from.id) }
+    let dir = |rel: &'a str| rel.rsplit_once('/').map_or("", |(d, _)| d);
+    let exact = name.starts_with("./") || name.starts_with("../");
+    let want = if exact { crate::paths::resolve_href(dir(from.rel), name)? } else { name.to_string() }.to_lowercase();
+    // A title a file can't be named by is found by the name its file was given.
+    let safe = if want.contains('/') { want.clone() } else { crate::library_paths::file_name_for(&want).to_lowercase() };
+    let is = |path: &str| [&want, &safe].iter().any(|w| path == w.as_str() || !exact && path.strip_suffix(w.as_str()).is_some_and(|p| p.ends_with('/')));
+    let here = || pages.clone().into_iter().filter(|p| p.home == from.home);
+    here().filter(|p| { let rel = p.rel.to_lowercase(); is(&rel) || is(page_stem(&rel)) })
+        .min_by_key(|p| (dir(p.rel) != dir(from.rel), p.rel.matches('/').count(), !p.rel.to_lowercase().ends_with(".md"), p.rel.len(), p.rel))
+        .or_else(|| here().find(|p| p.aliases.iter().any(|a| a.to_lowercase() == want)))
+        .map(|p| p.id)
+}
+
+/// How `[[…]]` in `from` names `to`: its file's name where no other page has it, else with as many of
+/// its folders as tell them apart, else its whole file name. None when no link can: another top-level
+/// folder's page, a name with a mark of the link's own in it.
+pub fn wiki_name<'a>(to: &WikiPage<'a>, from: &WikiPage<'a>, pages: impl IntoIterator<Item = WikiPage<'a>> + Clone) -> Option<String> {
+    if to.home != from.home || to.rel.is_empty() || to.rel.contains(['[', ']', '|', '#', '^']) { return None }
+    let stem = page_stem(to.rel);
+    let leaf = |p: &str| page_stem(p).rsplit('/').next().unwrap_or_default().to_lowercase();
+    let same: Vec<WikiPage> = pages.into_iter().filter(|p| p.home == to.home && leaf(p.rel) == leaf(to.rel)).collect();
+    let mut cuts: Vec<usize> = stem.match_indices('/').map(|(i, _)| i + 1).collect();
+    cuts.reverse();
+    if same.len() < 2 { return Some(stem[cuts.first().copied().unwrap_or(0)..].to_string()) }
+    cuts.push(0);
+    cuts.into_iter().map(|i| &stem[i..]).skip_while(|n| !n.contains('/') && stem.contains('/'))
+        .chain([to.rel]).find(|n| wiki_page(n, from, same.iter().copied()) == Some(to.id)).map(str::to_string)
+}
+
+/// The `[[…]]` links that mean one page (反向引用).
+pub struct WikiTo<'a> { me: WikiPage<'a>, names: Vec<String>, rivals: Vec<WikiPage<'a>> }
+
+impl<'a> WikiTo<'a> {
+    /// `pages`: the library's, of which only those a link might take for `me` are kept.
+    pub fn new(me: WikiPage<'a>, pages: impl Iterator<Item = WikiPage<'a>>) -> Self {
+        let leaf = |rel: &str| page_stem(rel).rsplit('/').next().unwrap_or_default().to_lowercase();
+        let names: Vec<String> = std::iter::once(leaf(me.rel)).chain(me.aliases.iter().map(|a| a.to_lowercase())).collect();
+        let rivals = pages.filter(|p| p.home == me.home && names.contains(&leaf(p.rel))).chain([me]).collect();
+        WikiTo { me, names, rivals }
+    }
+
+    fn means(&self, raw: &str, from: &WikiPage<'a>) -> bool {
+        let name = wiki_parts(raw).0.to_lowercase();
+        let leaf = page_stem(&name).rsplit('/').next().unwrap_or_default();
+        !leaf.is_empty() && from.home == self.me.home && (self.names.iter().any(|n| n == leaf || *n == name) || self.names[0] == crate::library_paths::file_name_for(&name).to_lowercase())
+            && wiki_page(raw, from, self.rivals.iter().copied()) == Some(self.me.id)
+    }
+
+    /// `links` (`Document::page_links` of the page `from`) that point here, by mention or by `[[…]]`,
+    /// each line's `[[…]]` to this page being told by its id as a mention is.
+    pub fn lines(&self, links: &[DocLink], from: &WikiPage<'a>) -> Vec<DocLink> {
+        let mut out: Vec<DocLink> = vec![];
+        for l in links {
+            let wiki = l.target.strip_prefix("halo-wiki:");
+            if !wiki.map_or(l.target == self.me.id, |raw| self.means(raw, from)) || out.iter().any(|o| o.block == l.block) { continue }
+            let line = l.line.iter().map(|(s, t)| (s.clone(), match t.as_deref().and_then(|t| t.strip_prefix("halo-wiki:")) {
+                Some(raw) => self.means(raw, from).then(|| self.me.id.to_string()),
+                None => t.clone(),
+            })).collect();
+            out.push(DocLink { target: self.me.id.to_string(), block: l.block, line });
+        }
+        out
+    }
 }
 
 type Names = std::collections::HashMap<String, Vec<PathBuf>>;
@@ -1714,7 +1848,12 @@ pub fn write_file_with(doc: &Document, front: &str, opts: &Options) -> Export {
     let body = grouped_lines(&body, &opts).filter(|s| reads_as(s, &joined(&pieces), &opts)).unwrap_or(body);
     let body = if front.is_empty() { not_front_matter(body) } else { body };
     // (front matter whose closing `---` ends the file has no line break after it to start the body on)
-    let text = if body.trim().is_empty() { front.to_string() } else if front.is_empty() || front.ends_with('\n') { format!("{front}{body}") } else { format!("{front}\n{body}") };
+    let text = if body.trim_matches([' ', '\t', '\r', '\n']).is_empty() { front.to_string() } else {
+        let sep = if front.ends_with('\r') && body.starts_with('\n') { "\r" }
+            else if front.is_empty() || front.ends_with(['\r', '\n']) { "" }
+            else if front.starts_with("---\r\n") { "\r\n" } else { "\n" };
+        format!("{front}{sep}{body}")
+    };
     Export { text, files: w.files, generated: vec![], missing: 0 }
 }
 
@@ -1724,8 +1863,10 @@ pub fn write_file_with(doc: &Document, front: &str, opts: &Options) -> Export {
 /// blank lines stay too. Only changed blocks take the written form.
 fn preserve(original: &str, pieces: &[Piece], opts: &Options, strict: bool, least: bool) -> String {
     let (_, body) = front_matter(original.trim_start_matches('\u{feff}'));
-    let crlf = body.contains("\r\n");
+    // Use the same line coordinates as markdown_to_blocks_with_lines, including lone CR.
     let norm = body.replace("\r\n", "\n");
+    let lone_cr = norm.contains('\r');
+    let norm = if lone_cr { norm.replace('\r', "\n") } else { norm };
     let mut out = preserve_body(&norm, pieces, opts, strict, least);
     // Link definitions show nothing, so nothing in the editor removes them: those the
     // blocks around them took away go last, for the kept lines that link to them (#598).
@@ -1742,8 +1883,8 @@ fn preserve(original: &str, pieces: &[Piece], opts: &Options, strict: bool, leas
         // (a file that did not end in a line break still does not)
         if !norm.ends_with('\n') && norm.trim_end().ends_with(lost[lost.len() - 1]) { out.pop(); }
     }
-    if !crlf { return out }
-    if body.len() - norm.len() == norm.bytes().filter(|b| *b == b'\n').count() {
+    if body.len() == norm.len() && !lone_cr { return out }
+    if !lone_cr && body.len() - norm.len() == norm.bytes().filter(|b| *b == b'\n').count() {
         return out.replace('\n', "\r\n");
     }
     mixed_endings(body, &out)
@@ -1753,20 +1894,33 @@ fn preserve(original: &str, pieces: &[Piece], opts: &Options, strict: bool, leas
 // A replacement takes the ending of the line it replaces. Additional lines
 // follow their neighbour without shifting the endings of the untouched tail.
 fn mixed_endings(body: &str, out: &str) -> String {
-    let old: Vec<_> = body.split_inclusive('\n').collect();
-    let matched = match_pieces(&body.lines().collect::<Vec<_>>(), &out.lines().collect::<Vec<_>>());
+    let mut old = vec![];
+    let mut endings = vec![];
+    let mut rest = body;
+    while let Some(i) = rest.find(['\r', '\n']) {
+        let (line, tail) = rest.split_at(i);
+        let n = if tail.starts_with("\r\n") { 2 } else { 1 };
+        old.push(line);
+        endings.push(&tail[..n]);
+        rest = &tail[n..];
+    }
+    if !rest.is_empty() { old.push(rest); }
+    let matched = match_pieces(&old, &out.lines().collect::<Vec<_>>());
     let mut result = String::with_capacity(out.len());
     let mut cursor = 0;
-    let mut crlf = old.first().is_some_and(|l| l.ends_with("\r\n"));
+    let mut ending = endings.first().copied().unwrap_or("\n");
     let mut anchors = matched.iter().flatten().copied().peekable();
     for (line, index) in out.split_inclusive('\n').zip(&matched) {
         let Some(text) = line.strip_suffix('\n') else { result.push_str(line); break };
         if let Some(i) = index { cursor = *i; anchors.next(); }
-        if let Some(source) = old.get(cursor).filter(|s| s.ends_with('\n') && anchors.peek().is_none_or(|i| cursor < *i)) {
-            crlf = source.ends_with("\r\n");
+        if let Some(&source) = endings.get(cursor).filter(|_| anchors.peek().is_none_or(|i| cursor < *i)) {
+            ending = source;
         }
         result.push_str(text);
-        result.push_str(if crlf { "\r\n" } else { "\n" });
+        // Removing a line can put a lone CR next to a blank line's LF.
+        // Keep both breaks instead of accidentally making one CRLF.
+        if ending == "\n" && result.ends_with('\r') { result.push('\r'); }
+        result.push_str(ending);
         cursor += 1;
     }
     result
@@ -1802,7 +1956,7 @@ fn preserve_body(norm: &str, pieces: &[Piece], opts: &Options, strict: bool, lea
                 BlockKind::Ordered { seq: None } => seq = if prev_list && seq > 0 { seq + 1 } else { 1 },
                 _ => seq = 0,
             }
-            let s = w.block(b, seq);
+            let s = w.block(b, seq, false);
             if s.is_empty() && !list { continue; }
             // (as `pieces` writes it: a space first under a list held)
             let s = match s.strip_prefix(' ') { Some(rest) if prev_list && !list && opts.file && b.kind == BlockKind::Text => format!("&#32;{rest}"), _ => s };
@@ -1874,7 +2028,7 @@ fn preserve_body(norm: &str, pieces: &[Piece], opts: &Options, strict: bool, lea
         match m {
             Some(k) if breaks(k) => {
                 let t = text_of(old[k].1);
-                let words = t[..t.len() - 1].trim_end();
+                let words = t[..t.len() - 1].trim_end_matches([' ', '\t']);
                 out.push_str(words);
                 hold_next = t[words.len()..].to_string();
             }
@@ -1889,7 +2043,16 @@ fn preserve_body(norm: &str, pieces: &[Piece], opts: &Options, strict: bool, lea
                     Some(s) => out.push_str(&s),
                     None => out.push_str(&edited(&p.text, &was)),
                 }
-                if p.para && at[j].is_some_and(breaks) { hold_next.push('\\'); }
+                // Keep a Markdown hard break only if the next paragraph still follows on the next line.
+                if p.para && let Some(k) = at[j] && tight_at(k + 1) {
+                    if crate::paste::escaped(was.as_bytes(), was.len()) {
+                        // The reader strips padding before a break. Keep it with the marker, as for unchanged lines.
+                        let words = was[..was.len() - 1].trim_end_matches([' ', '\t']);
+                        hold_next.push_str(&was[words.len()..]);
+                    } else if was.ends_with("  ") {
+                        hold_next.push_str(&was[was.trim_end_matches([' ', '\t']).len()..]);
+                    }
+                }
             }
         }
         if p.para && hold_next.is_empty() && crate::paste::escaped(out.as_bytes(), out.len()) { hold_next.push('\\'); }
@@ -1910,7 +2073,7 @@ fn preserve_body(norm: &str, pieces: &[Piece], opts: &Options, strict: bool, lea
         }
     }
     // A file that did not end in a line break still does not.
-    if !norm.trim().is_empty() && !norm.ends_with('\n') && out.ends_with('\n') && !out.ends_with("\n\n") { out.pop(); }
+    if !norm.trim_matches([' ', '\t', '\n']).is_empty() && !norm.ends_with('\n') && out.ends_with('\n') && !out.ends_with("\n\n") { out.pop(); }
     out
 }
 
@@ -1928,11 +2091,95 @@ fn nested_kept(head: &str, kids: &[Piece], was: &str, was_written: Option<&str>,
     let prefix = &first[..first.len() - first.trim_start().len()];
     if prefix.is_empty() || !rest.lines().all(|l| l.trim().is_empty() || l.starts_with(prefix)) { return None; }
     let inner: String = rest.lines().map(|l| l.strip_prefix(prefix).unwrap_or("")).collect::<Vec<_>>().join("\n");
+    // The item's own line is outside preserve_body's paragraph pairs.
+    // Keep its two-space break before an immediate continuation, too.
+    let hard = was_head.ends_with("  ") && rest.lines().next() == Some(first)
+        && kids.first().is_some_and(|p| p.para || p.picture);
     let kids = preserve_body(&inner, kids, opts, strict, least);
     let kids = kids.trim_end_matches('\n').lines().map(|l| if l.is_empty() { String::new() } else { format!("{prefix}{l}") }).collect::<Vec<_>>().join("\n");
     // The line as it was when only the children changed.
-    let head = if was_written.and_then(|w| w.lines().next()) == Some(head) { was_head.to_string() } else { edited(head, was_head) };
+    let mut head = if was_written.and_then(|w| w.lines().next()) == Some(head) { was_head.to_string() } else { edited(head, was_head) };
+    if hard && !head.ends_with(' ') && !kids.starts_with('\n') {
+        head.push_str(&was_head[was_head.trim_end_matches([' ', '\t']).len()..]);
+    }
     Some(format!("{head}\n{kids}"))
+}
+
+// A quote is one piece even when only one of its paragraphs changed.
+// Pair the nonblank lines at the same depth before restoring hard breaks.
+fn quote_breaks(was: &str, text: &str) -> Option<String> {
+    fn depth(line: &str) -> usize {
+        line.bytes().take_while(|&c| matches!(c, b'>' | b' ' | b'\t')).filter(|&c| c == b'>').count()
+    }
+    let blank = |l: &str| l.trim_matches(['>', ' ', '\t']).is_empty();
+    let marker = |l: &str| crate::paste::escaped(l.as_bytes(), l.len()) || l.ends_with("  ");
+    // Restore only the quote markers and their optional single space. Any
+    // further indentation belongs to the content (e.g. a nested code block).
+    fn prefix(line: &str, level: usize) -> Option<&str> {
+        let mut rest = line;
+        for _ in 0..level {
+            let after = rest.strip_prefix('>')?;
+            rest = after.strip_prefix(' ').unwrap_or(after);
+        }
+        Some(&line[..line.len() - rest.len()])
+    }
+    // An insertion or deletion shifts the following rows. Keep the exact
+    // separators only where the same two neighbours survive (#846).
+    if was.lines().filter(|l| !blank(l)).count() != text.lines().filter(|l| !blank(l)).count() {
+        let old: Vec<_> = was.lines().collect();
+        let new: Vec<_> = text.lines().collect();
+        let rows = |lines: &[&str]| lines.iter().enumerate().filter_map(|(i, l)| (!blank(l)).then_some(i)).collect::<Vec<_>>();
+        let a = rows(&old);
+        let b = rows(&new);
+        fn words(line: &str) -> Option<&str> {
+            let rest = line.strip_prefix('>')?;
+            let body = rest.strip_prefix(' ').unwrap_or(rest);
+            let clean = if crate::paste::escaped(body.as_bytes(), body.len()) {
+                body.strip_suffix('\\')?.trim_end_matches([' ', '\t'])
+            } else if body.ends_with("  ") { body.trim_end_matches([' ', '\t']) } else { body };
+            (!clean.is_empty() && !clean.starts_with('>')).then_some(clean)
+        }
+        let left = a.iter().map(|&i| words(old[i])).collect::<Option<Vec<_>>>()?;
+        let right = b.iter().map(|&i| words(new[i])).collect::<Option<Vec<_>>>()?;
+        let matches = match_pieces(&left, &right);
+        let mut out = Vec::new();
+        let mut start = 0;
+        for (j, &i) in b.iter().enumerate() {
+            out.extend_from_slice(&new[start..i]);
+            start = i + 1;
+            if let Some(k) = matches[j] {
+                if matches.get(j + 1) == Some(&Some(k + 1)) {
+                    out.extend_from_slice(&old[a[k]..a[k + 1]]);
+                    start = b[j + 1];
+                } else {
+                    out.push(&old[a[k]][..prefix(old[a[k]], 1)?.len() + left[k].len()]);
+                }
+            } else { out.push(new[i]); }
+        }
+        out.extend_from_slice(&new[start..]);
+        return Some(out.join("\n"));
+    }
+    let mut lines = text.lines().filter(|l| !blank(l));
+    let mut original = was.lines().peekable();
+    let mut out = String::new();
+    while let Some(old) = original.next() {
+        if !out.is_empty() { out.push('\n'); }
+        if blank(old) { out.push_str(old); continue }
+        let new = lines.next()?;
+        let level = depth(old);
+        if level == 0 || depth(new) != level { return None }
+        if let (Some(before), Some(after)) = (prefix(old, level), prefix(new, level)) {
+            out.push_str(before);
+            out.push_str(&new[after.len()..]);
+        } else {
+            out.push_str(new);
+        }
+        if marker(old) && !marker(new) && original.peek().is_some_and(|l| !blank(l) && depth(l) == level) {
+            let words = old.strip_suffix('\\').unwrap_or(old).trim_end_matches([' ', '\t']);
+            out.push_str(&old[words.len()..]);
+        }
+    }
+    lines.next().is_none().then_some(out)
 }
 
 /// `text` (one block as written) in the ways `was` (the lines of the block it
@@ -1967,10 +2214,21 @@ fn as_written(text: &str, was: &str, opts: &Options) -> String {
         }).collect::<Vec<_>>().join("\n");
         try_it(&mut out, next);
     }
+    // A literal Unicode space beside an item's marker can stay literal if it reads back identically.
+    if out.contains("&#") && was.contains(['\u{3000}', '\u{a0}', '\u{202f}']) {
+        let mut next = out.clone();
+        for (entity, space) in [("&#12288;", "\u{3000}"), ("&#160;", "\u{a0}"), ("&#8239;", "\u{202f}")] {
+            if was.contains(space) && !was.contains(entity) { next = next.replace(entity, space); }
+        }
+        if next != out { try_it(&mut out, next); }
+    }
     // A quote or callout whose lines went on without `>` blank lines between them.
     let blank_quote = |l: &str| !l.is_empty() && l.trim_end().chars().all(|c| c == '>' || c == ' ');
     if was_t.starts_with('>') && !was.lines().any(blank_quote) && out.lines().any(blank_quote) {
         let next = out.lines().filter(|l| !blank_quote(l)).collect::<Vec<_>>().join("\n");
+        try_it(&mut out, next);
+    }
+    if was_t.starts_with('>') && out.starts_with('>') && let Some(next) = quote_breaks(was, &out) && next != out {
         try_it(&mut out, next);
     }
     // A table's alignment row, as the file drew it.
@@ -2083,7 +2341,7 @@ fn reads_as(body: &str, canonical: &str, opts: &Options) -> bool {
 
 /// For each new piece, the old one it is (longest common subsequence of
 /// equal texts). The unchanged start and end are matched first, so a
-/// typical edit leaves a small middle; a huge middle is left unmatched.
+/// typical edit leaves a small middle; a huge middle uses a linear alignment.
 fn match_pieces(old: &[&str], new: &[&str]) -> Vec<Option<usize>> {
     let mut out = vec![None; new.len()];
     let mut a = 0;
@@ -2091,7 +2349,28 @@ fn match_pieces(old: &[&str], new: &[&str]) -> Vec<Option<usize>> {
     let (mut eo, mut en) = (old.len(), new.len());
     while eo > a && en > a && old[eo - 1] == new[en - 1] { eo -= 1; en -= 1; out[en] = Some(eo); }
     let (o, n) = (&old[a..eo], &new[a..en]);
-    if o.is_empty() || n.is_empty() || o.len() * n.len() > 4_000_000 { return out; }
+    if o.is_empty() || n.is_empty() { return out; }
+    if o.len().saturating_mul(n.len()) > 4_000_000 {
+        // Match either from the beginning or from the end, with one gap
+        // for inserted/deleted paragraphs. Pick the split with the most
+        // exact matches, so a repeated line cannot steal the whole suffix.
+        let len = o.len().min(n.len());
+        let (di, dj) = (o.len() - len, n.len() - len);
+        let mut split = len;
+        if di != dj {
+            let (mut best, mut gain) = (0isize, 0isize);
+            split = 0;
+            for (k, (before, after)) in o.iter().zip(n).enumerate() {
+                gain += (before == after) as isize - (o[k + di] == n[k + dj]) as isize;
+                if gain >= best { best = gain; split = k + 1; }
+            }
+        }
+        for k in 0..len {
+            let (i, j) = if k < split { (k, k) } else { (k + di, k + dj) };
+            if o[i] == n[j] { out[a + j] = Some(a + i); }
+        }
+        return out;
+    }
     // lcs[i][j]: the longest common subsequence of o[i..] and n[j..].
     let w = n.len() + 1;
     let mut lcs = vec![0u32; (o.len() + 1) * w];
@@ -2139,7 +2418,7 @@ fn table(t: &Table, writer: &mut Writer<'_>) -> String {
             for b in blocks() {
                 if matches!(b.kind, BlockKind::Image { .. } | BlockKind::File(_)) {
                     // A backtick in an HTML attribute must not pair with one past the next <br>.
-                    let line = writer.block(b, 1);
+                    let line = writer.block(b, 1, nested || c.blocks.len() > 1);
                     lines.push(if line.starts_with("<img ") { line.replace('`', "&#96;") } else { line });
                     continue
                 }
@@ -2179,6 +2458,7 @@ fn table(t: &Table, writer: &mut Writer<'_>) -> String {
         let head = t.rows.first().and_then(of).unwrap_or_default();
         let a = [Align::Left, Align::Center, Align::Right].into_iter().fold(head, |best, a| if n(a) > n(best) { a } else { best });
         match a {
+            Align::Left if t.rows.iter().any(|r| r.get(c).is_some_and(|x| x.explicit_left)) => " :--- |",
             Align::Left => " --- |",
             Align::Center => " :---: |",
             Align::Right => " ---: |",
@@ -2217,7 +2497,8 @@ fn table(t: &Table, writer: &mut Writer<'_>) -> String {
 
 fn indent(s: &str, prefix: &str) -> String {
     s.lines()
-        .map(|l| if l.is_empty() && prefix.trim().is_empty() { String::new() } else { format!("{prefix}{l}").trim_end().to_string() })
+        // Trim only the marker of an empty line, never a nested code line.
+        .map(|l| if l.is_empty() { prefix.trim_end().to_string() } else { format!("{prefix}{l}") })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -2276,6 +2557,15 @@ impl Drop for BareHtml { fn drop(&mut self) { BARE_HTML.with(|b| b.set(self.0)) 
 fn html_mark(tag: &str) -> bool {
     let name: String = tag.trim_start_matches(['<', '/']).chars().take_while(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
     name == "u" || name == "br"
+}
+
+// Keep a literal caption suffix like |2026 from becoming a size on reopen.
+fn image_alt(label: &str) -> String {
+    let mut alt = escape(label);
+    if let Some(pipe) = alt.rfind('|') && crate::paste::alt_width(&alt).0.len() < alt.len() {
+        alt.insert(pipe, '\\');
+    }
+    alt
 }
 
 fn escape(s: &str) -> String {
@@ -2600,7 +2890,40 @@ fn lost_in(bs: &[Block], cell: bool, out: &mut std::collections::BTreeSet<Loss>)
 
 #[cfg(test)]
 mod tests {
-    /// Typora's `[TOC]` (#709): a line of its own is the page's headings, and is written back as it was.
+    #[test]
+    fn recentering_vault_pictures_keeps_list_table_and_svg_images() {
+        let root = crate::vfs::TestDir::new("vault-image-align");
+        for name in ["map.png", "plan.svg"] { crate::vfs::write(root.join(name), b"image").unwrap(); }
+        let vault = Attach::of(&root);
+        let mut source = concat!(
+            "- <img src='map.png' width='120' align='right'>\n\n",
+            "| Plan |\n| --- |\n| before<br><img src='map.png' width='240' align='left'><br>after |\n\n",
+            "<img src='plan.svg' width='160' align='left'>\n\n",
+            "<img src='map.png' width='50%' align='right'>\n\n",
+            "<img src='map.png' width='320' align='left'>\n",
+        ).to_string();
+        let read = |text: &str| {
+            let mut doc = parse_file(text, "page", Some(&root));
+            wiki_images(&mut doc.blocks, &root, Some(&root));
+            doc
+        };
+        for side in [Align::Center, Align::Right, Align::Left, Align::Center] {
+            let mut doc = read(&source);
+            doc.for_each_block_mut(|b| if matches!(b.kind, BlockKind::Image { .. }) { b.align = side });
+            let opts = Options { original: Some(&source), dir: Some(&root), library_dir: Some(&root), wiki: Some((&root, Some(&root))), attach: Some(&vault), ..Default::default() };
+            let out = write_file_with(&doc, "", &opts).text;
+            if side == Align::Center { assert!(out.contains("![[map.png|320]]"), "{out}"); }
+            let mut sizes = vec![];
+            read(&out).for_each_block(|b| if let BlockKind::Image { width, share, .. } = b.kind {
+                assert_eq!(b.align, side, "{out}");
+                sizes.push((width, share));
+            });
+            assert_eq!(sizes, [(Some(120.), None), (Some(240.), None), (Some(160.), None),
+                (None, Some(0.5)), (Some(320.), None)], "{out}");
+            source = out;
+        }
+    }
+
     #[test]
     fn table_picture_alignment_survives_text_column_alignment() {
         let source = r#"| Text |
@@ -2620,6 +2943,7 @@ mod tests {
         }
     }
 
+    /// Typora's `[TOC]` (#709): a line of its own is the page's headings, and is written back as it was.
     #[test]
     fn a_toc_line_is_told_and_kept() {
         let md = "# A\n\n[TOC]\n\n## B\n\n[toc]\n\nsee \\[TOC\\] here\n\n`[TOC]`\n\n- \\[TOC\\]\n";
@@ -2653,6 +2977,257 @@ mod tests {
             assert!(d.blocks[0].is_toc(), "{md:?}");
             assert_eq!(write_file_with(&d, "", &Options { original: Some(md), ..Default::default() }).text, md);
         }
+    }
+
+    #[test]
+    fn unicode_only_lines_stay_editable_in_files_and_quotes() {
+        for gap in ["　　", "\u{a0}", "\u{202f}", "\u{2009}", "　\u{a0}"] {
+            for prefix in ["", "> "] {
+                let src = format!("{prefix}{gap}\n");
+                let out = preserved(&src, |d| {
+                    let b = &mut d.blocks[0];
+                    let line = if prefix.is_empty() { b } else { &mut b.children[0] };
+                    assert_eq!(line.text.text, gap, "{src:?}");
+                    line.text.push("甲", Marks::default());
+                });
+                assert_eq!(out, format!("{prefix}{gap}甲\n"), "{src:?}");
+                assert_eq!(preserved(&src, |_| {}), src);
+                let bare = src.trim_end_matches('\n');
+                assert_eq!(preserved(bare, |_| {}), bare);
+            }
+            let src = format!("first\r\n{gap}\r\nlast\r\n");
+            let out = preserved(&src, |d| {
+                assert_eq!(d.blocks.len(), 3);
+                d.blocks[2].text.push("!", Marks::default());
+            });
+            assert_eq!(out, src.replace("last", "last!"));
+        }
+        assert_eq!(parse_file("first\n \t \nlast\n", "", None).blocks.len(), 2);
+    }
+
+    #[test]
+    fn unicode_spacing_preserves_authored_entities_and_ascii_breaks() {
+        let original = "- &#12288;任务\u{3000}\n";
+        assert_eq!(preserved(original, |d| d.blocks[0].text.push("甲", Marks::default())), "- &#12288;任务\u{3000}甲\n");
+        let original = "甲\u{3000}  \n乙\n";
+        assert_eq!(preserved(original, |d| d.blocks[1].text.push("丙", Marks::default())), "甲\u{3000}  \n乙丙\n");
+    }
+
+    #[test]
+    fn unicode_spacing_in_markdown_items_survives_edits() {
+        for prefix in ["- ", "1. ", "- [ ] ", "# ", "> "] {
+            let original = format!("{prefix}\u{3000}内容\u{a0}\n");
+            let appended = preserved(&original, |d| {
+                let b = &mut d.blocks[0];
+                let line = if prefix == "> " { &mut b.children[0] } else { b };
+                assert_eq!(line.text.text, "\u{3000}内容\u{a0}", "{prefix}");
+                line.text.push("乙", Marks::default());
+            });
+            assert_eq!(appended, format!("{prefix}\u{3000}内容\u{a0}乙\n"));
+        }
+    }
+
+    #[test]
+    fn unicode_spaces_before_appended_text_survive_file_edits() {
+        for gap in ["\u{3000}", "\u{a0}", "\u{202f}", "\u{3000}\u{3000}"] {
+            let original = format!("粘贴结果{gap}\n");
+            assert_eq!(preserved(&original, |_| {}), original);
+            let edited = preserved(&original, |d| d.blocks[0].text.insert_plain(0, "新", Marks::default()));
+            assert_eq!(parse_file(&edited, "", None).blocks[0].text.text, format!("新粘贴结果{gap}"));
+            let appended = preserved(&original, |d| d.blocks[0].text.push("乙丙", Marks::default()));
+            assert_eq!(appended, format!("粘贴结果{gap}乙丙\n"));
+            let hard = format!("前{gap}\\\n后\n");
+            let doc = parse_file(&hard, "", None);
+            assert_eq!(doc.blocks[0].text.text, format!("前{gap}"));
+        }
+    }
+
+    #[test]
+    fn editing_a_line_keeps_padding_before_a_backslash_break() {
+        for newline in ["\n", "\r\n"] {
+            for gap in [" ", "   ", "\t", " \t "] {
+                let src = format!("京都{gap}\\{newline}大阪{newline}");
+                let edited = preserved(&src, |d| d.blocks[0].text.push("站", Marks::default()));
+                assert_eq!(edited, src.replace("京都", "京都站"));
+                assert_eq!(parse_file(&edited, "", None).blocks[0].text.text, "京都站");
+                let shortened = preserved(&src, |d| {
+                    d.blocks[0].text.push("站", Marks::default());
+                    d.blocks.pop();
+                });
+                assert_eq!(shortened, format!("京都站{newline}"));
+            }
+        }
+    }
+
+    #[test]
+    fn quote_edits_keep_hard_breaks_only_between_surviving_lines() {
+        for eol in ["\n", "\r\n"] {
+            for marker in ["  ", "    ", "\\", " \t\\"] {
+                let src = format!("> first{marker}{eol}> second{eol}{eol}last{eol}");
+                for (i, word) in ["first", "second"].into_iter().enumerate() {
+                    let out = preserved(&src, |d| d.blocks[0].children[i].text.push("!", Marks::default()));
+                    assert_eq!(out, src.replace(word, &format!("{word}!")));
+                }
+                let out = preserved(&src, |d| { d.blocks[0].children.pop(); });
+                assert_eq!(out, format!("> first{eol}{eol}last{eol}"));
+            }
+        }
+        for src in ["> first  \n> second\n>\n> third\n", "> > first\\\n> > second\n"] {
+            let out = preserved(src, |d| d.for_each_block_mut(|b| {
+                if b.text.text == "second" { b.text = RichText::plain("edited"); }
+            }));
+            assert_eq!(out, src.replace("second", "edited"));
+        }
+    }
+
+    #[test]
+    fn quote_edits_keep_compact_markers_without_adding_spaces() {
+        for eol in ["\n", "\r\n"] {
+            for body in [">first\n>second\n", ">>first\n>>second\n", ">first  \n> second\n>\n>third\n", ">first\n> second\n"] {
+                let src = body.replace('\n', eol);
+                let out = preserved(&src, |d| d.for_each_block_mut(|b| {
+                    if b.text.text == "second" { b.text = RichText::plain("edited"); }
+                }));
+                assert_eq!(out, src.replace("second", "edited"));
+            }
+        }
+    }
+
+    #[test]
+    fn adding_or_removing_quote_rows_keeps_untouched_spacing() {
+        for eol in ["\n", "\r\n"] {
+            let body = ">one  \n>two\n>\n>\n> three\\\n> four\n".replace('\n', eol);
+            let append = preserved(&body, |d| d.blocks[0].children.push(Block::text("five")));
+            assert!(append.starts_with(&body), "{append:?}");
+            let drop_last = preserved(&body, |d| { d.blocks[0].children.pop(); });
+            assert_eq!(drop_last, ">one  \n>two\n>\n>\n> three\n".replace('\n', eol));
+            let drop_first = preserved(&body, |d| { d.blocks[0].children.remove(0); });
+            assert_eq!(drop_first, body.strip_prefix(&format!(">one  {eol}")).unwrap());
+            let insert = preserved(&body, |d| d.blocks[0].children.insert(1, Block::text("new")));
+            assert!(insert.ends_with(body.split_once(eol).unwrap().1), "{insert:?}");
+            assert_eq!(parse_file(&insert, "", None).blocks[0].children[1].text.text, "new");
+        }
+    }
+
+    #[test]
+    fn empty_emoji_callout_is_stable_on_first_write() {
+        use super::*;
+        let mut doc = parse_file("> 💡 正文\n\n保留\n", "t", None);
+        assert!(matches!(doc.blocks[0].kind, BlockKind::Callout { md: None, .. }));
+        doc.blocks[0].children.clear();
+        let once = write_file(&doc, "", None);
+        assert!(once.starts_with("> 💡 &nbsp;\n"));
+        assert_eq!(write_file(&parse_file(&once, "t", None), "", None), once);
+    }
+
+    #[test]
+    fn repeated_obsidian_edits_preserve_unrelated_breaks_and_indentation() {
+        use super::*;
+        for lines in [true, false] {
+            let vault = Attach { lines, ..Attach::of(Path::new("/no-such-vault")) };
+            for eol in ["\n", "\r\n"] {
+                let mut source = "# 项目\n\n>摘录  \n>第二行\n>\n>\n> 结论\n\n\n　第一段\n\n下一段\n\n- 清单\n  - 子项\n".replace('\n', eol);
+                for (word, suffix) in [("下一段", "。"), ("第二行", "补充"), ("　第一段", "！")] {
+                    let mut doc = parse_file(&source, "笔记", None);
+                    let line = doc.blocks.iter_mut().flat_map(|b| std::iter::once(&mut b.text).chain(b.children.iter_mut().map(|c| &mut c.text)))
+                        .find(|text| text.text == word).unwrap();
+                    line.push(suffix, Marks::default());
+                    let out = write_file_with(&doc, "", &Options { original: Some(&source), attach: Some(&vault), ..Default::default() }).text;
+                    assert_eq!(out, source.replace(word, &format!("{word}{suffix}")), "lines={lines}, edit={word}");
+                    source = out;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn quote_edits_keep_soft_wraps_and_consecutive_blank_lines() {
+        for eol in ["\n", "\r\n"] {
+            for gap in [">", ">\n>", ">\n>\n>"] {
+                let src = format!("> first\n> second\n{gap}\n> third\n> fourth\n").replace('\n', eol);
+                for (i, word) in ["first", "second", "third", "fourth"].into_iter().enumerate() {
+                    let saved = preserved(&src, |d| d.blocks[0].children[i].text.push("!", Marks::default()));
+                    assert_eq!(saved, src.replace(word, &format!("{word}!")));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn hard_breaks_keep_mixed_padding_on_edits_and_quote_insertions() {
+        for eol in ["\n", "\r\n"] {
+            for gap in ["\t  ", " \t   "] {
+                for prefix in ["", "- "] {
+                    let indent = if prefix.is_empty() { "" } else { "    " };
+                    let src = format!("{prefix}京都{gap}{eol}{indent}大阪{eol}");
+                    let out = preserved(&src, |d| d.blocks[0].text.push("站", Marks::default()));
+                    assert_eq!(out, src.replace("京都", "京都站"));
+                }
+                let src = format!(">京都{gap}{eol}>大阪{eol}");
+                let out = preserved(&src, |d| d.blocks[0].children.push(Block::text("东京")));
+                assert!(out.starts_with(&src), "{out:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn editing_a_line_keeps_its_two_space_break() {
+        for newline in ["\n", "\r\n"] {
+            for spaces in ["  ", "   ", "     "] {
+                let src = format!("京都{spaces}{newline}大阪{spaces}{newline}东京{newline}");
+                for i in 0..2 {
+                    let out = preserved(&src, |d| d.blocks[i].text.push("站", Marks::default()));
+                    let city = ["京都", "大阪"][i];
+                    assert_eq!(out, src.replace(city, &format!("{city}站")));
+                }
+            }
+        }
+        for (src, expected) in [
+            ("旧文 \n下行\n", "新文\n下行\n"),
+            ("旧文  \n\n下段\n", "新文\n\n下段\n"),
+            ("旧文  \n# 标题\n", "新文\n\n# 标题\n"),
+            ("旧文  \n", "新文\n"),
+        ] {
+            assert_eq!(preserved(src, |d| d.blocks[0].text = RichText::plain("新文")), expected);
+        }
+        let src = "第一行　\\\n第二行\n";
+        let out = preserved(src, |d| { d.blocks.pop(); });
+        assert_eq!(parse_file(&out, "", None).blocks[0].text.text, "第一行　");
+        let src = "路径\\  \n下行\n";
+        assert_eq!(parse_file(src, "", None).blocks[0].text.text, "路径\\");
+        assert_eq!(preserved(src, |d| d.blocks[0].text.push("甲", Marks::default())), "路径\\甲  \n下行\n");
+        let src = "第一行  \n第二行\n";
+        assert_eq!(preserved(src, |d| {
+            d.blocks[0].text.push("甲", Marks::default());
+            d.blocks.pop();
+        }), "第一行甲\n");
+    }
+
+    #[test]
+    fn typora_toc_and_quoted_list_keep_fenced_whitespace_after_edit() {
+        let src = "[TOC]\n\n## Task 1\n\n> 1. Verify\n>\n>    ```bash\n>    value  \n>    [TOC]\t\n>    ```\n> 2. Finish\n\n> [!TIP]\n> - [ ] Check\n>- [x] Done\n";
+        let check = |doc: &Document| {
+            assert!(doc.blocks[0].is_toc());
+            let quote = &doc.blocks[2];
+            assert_eq!(quote.kind, BlockKind::Quote);
+            assert_eq!(quote.children.len(), 2);
+            assert!(quote.children.iter().all(|b| matches!(b.kind, BlockKind::Ordered { .. })));
+            let code = &quote.children[0].children[0];
+            assert!(matches!(code.kind, BlockKind::Code { .. }));
+            assert_eq!(code.text.text, "value  \n[TOC]\t");
+            let tip = &doc.blocks[3];
+            assert!(matches!(tip.kind, BlockKind::Callout { .. }));
+            assert!(matches!(tip.children[0].kind, BlockKind::Todo { done: false }));
+            assert!(matches!(tip.children[1].kind, BlockKind::Todo { done: true }));
+        };
+        let mut doc = parse_file(src, "t", None);
+        check(&doc);
+        doc.blocks[2].children[0].text = RichText::plain("Edited");
+        let written = write_file(&doc, "", None);
+        assert!(written.contains("> 1. Edited"), "{written:?}");
+        let reopened = parse_file(&written, "t", None);
+        check(&reopened);
+        assert_eq!(write_file(&reopened, "", None), written);
     }
 
     /// What a page holds, as typed: an empty paragraph, a row of them, one of
@@ -2844,6 +3419,32 @@ mod tests {
         let out = export(&doc, &Options { assets: Some("out.assets"), library_dir: Some(&root), ..Default::default() });
         assert_eq!((out.files.len(), out.missing), (2, 0));
         assert!(out.text.contains("](out.assets/map.png)<br>[Spec](out.assets/spec.pdf)"), "{}", out.text);
+    }
+
+    #[test]
+    fn shared_table_export_encodes_local_urls_once_and_keeps_original_names() {
+        let root = crate::vfs::TestDir::new("shared-table-export");
+        crate::vfs::create_dir_all(root.join("共享/files")).unwrap();
+        crate::vfs::create_dir_all(root.join("out")).unwrap();
+        let source = "共享/files/a#1%20 (2).pdf";
+        crate::vfs::write(root.join(source), b"original").unwrap();
+        let pic = "共享/files/map%2F1.png";
+        crate::vfs::write(root.join(pic), b"map").unwrap();
+        let image = Block::new(BlockKind::Image { src_kind: "path".into(), src: pic.into(), width: None, height: None, caption: None, crop: None, share: None }, RichText::default());
+        let file = || Block::new(BlockKind::File(FileBlock { src_kind: "path".into(), src: source.into(), name: "Spec".into(), view: FileView::Card }), RichText::default());
+        let mut cell = TableCell::empty();
+        cell.blocks = vec![file(), image, file()];
+        let table = Table { col_widths: vec![], header_rows: 0, header_col: false, caption: None, rows: vec![vec![cell]], nowrap: vec![], markdown_widths: Default::default() };
+        let doc = Document { blocks: vec![Block::new(BlockKind::Table(table), RichText::default())], ..Default::default() };
+        let path = root.join("out/test.md");
+        assert_eq!(export_to(&doc, &path, &[], true, &root, None).unwrap(), 0);
+        let md = crate::vfs::read_to_string(path).unwrap();
+        assert_eq!(md.matches("[Spec](assets/a%231%2520%20%282%29.pdf)").count(), 2, "{md}");
+        assert!(md.contains("![](assets/map%252F1.png)"), "{md}");
+        assert_eq!(crate::vfs::read(root.join("out/assets/map%2F1.png")).unwrap(), b"map");
+        for name in [source, "out/assets/a#1%20 (2).pdf"] {
+            assert_eq!(crate::vfs::read(root.join(name)).unwrap(), b"original");
+        }
     }
 
     #[test]
@@ -3049,6 +3650,43 @@ mod tests {
         let _ = crate::vfs::remove_dir_all(&root);
     }
 
+    #[test]
+    fn resized_images_keep_literal_percent_paths_and_signed_urls() {
+        let dir = Path::new(if cfg!(windows) { "C:/notes" } else { "/notes" });
+        for original in ["![](a%2520b.png)\n", "![a|300](a%2520b.png)\n",
+            "<img src=\"a%2520b.png\" width=\"75%\">\n",
+            "![](https://cdn/a%20b.png?key=foo%23bar)\n"] {
+            let opts = Options { original: Some(original), dir: Some(dir), library_dir: Some(dir), ..Default::default() };
+            let mut doc = parse_file(original, "t", Some(dir));
+            let BlockKind::Image { src, share, .. } = &mut doc.blocks[0].kind else { panic!("{original}") };
+            let expected = src.clone();
+            if !original.contains("https:") { assert_eq!(Path::new(&expected), dir.join("a%20b.png")); }
+            *share = Some(0.5);
+            let saved = write_file_with(&doc, "", &opts).text;
+            assert!(saved.contains("width=\"50%\""), "{saved}");
+            let back = parse_file(&saved, "t", Some(dir));
+            assert!(matches!(&back.blocks[0].kind, BlockKind::Image { src, share: Some(r), .. } if src == &expected && *r == 0.5), "{saved}");
+        }
+    }
+
+    #[test]
+    fn image_share_survives_vault_and_pipe_saves() {
+        let root = Path::new("/no-such-vault");
+        let vault = Attach::of(root);
+        for (original, attach) in [("![](lake.png)\n", Some(&vault)), ("![lake|300](lake.png)\n", None)] {
+            let opts = Options { original: Some(original), dir: Some(root), library_dir: Some(root), attach, ..Default::default() };
+            let mut d = parse_file(original, "t", None);
+            assert_eq!(write_file_with(&d, "", &opts).text, original);
+            let BlockKind::Image { width, share, .. } = &mut d.blocks[0].kind else { panic!() };
+            *width = Some(300.);
+            *share = Some(0.5);
+            let saved = write_file_with(&d, "", &opts).text;
+            assert!(saved.contains("width=\"50%\""), "{saved}");
+            let back = parse_file(&saved, "t", None);
+            assert!(matches!(&back.blocks[0].kind, BlockKind::Image { share: Some(s), src, .. } if *s == 0.5 && src == "lake.png"));
+        }
+    }
+
     /// Obsidian / GitHub callouts in a library file are 高亮块 with their colour and icon,
     /// and are written back as written: type (an unknown one too), title, `+` / `-`.
     #[test]
@@ -3238,6 +3876,23 @@ mod tests {
     }
 
     #[test]
+    fn nested_list_head_edits_keep_hard_breaks_before_links_and_images() {
+        for end in ["\n", "\r\n"] {
+            for (marker, spaces, child) in [("- ", "  ", "[说明](<./My Documents/说明.md>)"), ("1. ", "   ", "![湖边|300](assets/a%20b.jpg)")] {
+                let src = format!("- 外层{end}  {marker}旧文{spaces}{end}      {child}{end}");
+                let edited = preserved(&src, |d| d.blocks[0].children[0].text = RichText::plain("新文"));
+                assert_eq!(edited, src.replace("旧文", "新文"));
+                let again = preserved(&edited, |d| d.blocks[0].text = RichText::plain("外层改"));
+                assert_eq!(again, edited.replace("外层", "外层改"));
+            }
+        }
+        for (gap, expected) in [(" \n", "\n"), ("  \n\n", "\n\n")] {
+            let src = format!("- 旧文{gap}    下段\n");
+            assert_eq!(preserved(&src, |d| d.blocks[0].text = RichText::plain("新文")), format!("- 新文{expected}    下段\n"));
+        }
+    }
+
+    #[test]
     fn an_edit_under_a_list_item_changes_its_own_line_only() {
         // Items over paragraphs and fenced code (with blank lines in it), set in by 4, by 3 and by a tab (#562).
         let file = "# 学习\n\n1. 第一步\n\n    先装好。\n\n    ```python\n    # 注释\n    print(1)\n\n    print(2)\n    ```\n\n2. 第二步\n\n    1. 整数\n\n        说明\n\n        ```python\n        x = 1\n\n        y = 2\n        ```\n\n    2. 字符串\n\n3. 三\n\n   三的说明\n\n- 点\n\n\t点的说明\n\n## 后面\n\n结尾。\n";
@@ -3326,6 +3981,32 @@ mod tests {
     }
 
     #[test]
+    fn deleting_a_line_does_not_fuse_lone_cr_with_the_next_blank_line() {
+        let body = "one\rremove\n\n__three__\n";
+        let edited = "one\n\n__three__\n";
+        let saved = mixed_endings(body, edited);
+        assert_eq!(saved, "one\r\r\n__three__\n");
+        assert_eq!(saved.replace("\r\n", "\n").replace('\r', "\n"), edited);
+        assert_eq!(mixed_endings(&saved, edited), saved);
+    }
+
+    #[test]
+    fn editing_one_paragraph_preserves_lone_cr_padding_and_hard_breaks() {
+        for end in ["", "\r", "\r\n", "\n", "\r \t", "\n\t\r\n"] {
+            let src = format!("first  \rsecond \\\r\nthird\n \t\rchange\r\n\r__last__  {end}");
+            assert_eq!(preserved(&src, |_| {}), src);
+            let edited = preserved(&src, |doc| {
+                let b = doc.blocks.iter_mut().find(|b| b.text.text == "change").unwrap();
+                b.text = RichText::plain("修改");
+            });
+            assert_eq!(edited, src.replace("change", "修改"));
+            assert_eq!(preserved(&edited, |_| {}), edited);
+        }
+        let src = "one\rtwo\rthree\r";
+        assert_eq!(preserved(src, |d| d.blocks[1].text = RichText::plain("TWO")), "one\rTWO\rthree\r");
+    }
+
+    #[test]
     fn html_images() {
         let src = "a\n\n<img src=\"img/a%20b.png\" width=\"240\">\n\n<img src=\"https://file.oss/image.png\" alt=\"\" width=\"auto\" height=\"auto\" >\n";
         let base = Path::new(if cfg!(windows) { "C:/notes" } else { "/notes" });
@@ -3335,6 +4016,34 @@ mod tests {
         }).collect();
         assert_eq!(imgs, [(base.join("img").join("a b.png"), Some(240.)), (PathBuf::from("https://file.oss/image.png"), None)]);
         assert_eq!(preserved(src, |_| {}), src);
+    }
+
+    #[test]
+    fn large_piece_matches_follow_inserted_and_deleted_paragraphs() {
+        let mut old = vec!["body"; 2100];
+        old[1] = "second";
+        old[1000] = "link";
+        let mut new = old.clone();
+        new[0] = "first";
+        new[2099] = "last";
+        new.splice(1000..1000, std::iter::repeat_n("added", 12));
+        for (before, after, from, to) in [(&old, &new, 1000, 1012), (&new, &old, 1012, 1000)] {
+            let matched = match_pieces(before, after);
+            assert_eq!(matched[to], Some(from));
+            assert_eq!(matched.iter().flatten().count(), 2098);
+            assert!(matched.iter().flatten().copied().is_sorted());
+            assert!(matched.iter().enumerate().all(|(j, m)| m.is_none_or(|i| before[i] == after[j])));
+        }
+    }
+
+    #[test]
+    fn distant_edits_keep_unrelated_breaks_and_spaced_links_in_long_files() {
+        let src = format!("start\r\n\r\n{}甲  \r\n__乙__\n \t\r\n[local](<./My Documents/example.md>)\n丙\r\n\r\nend", "plain\n".repeat(2000));
+        let edited = preserved(&src, |d| {
+            d.blocks.first_mut().unwrap().text = RichText::plain("first");
+            d.blocks.last_mut().unwrap().text = RichText::plain("last");
+        });
+        assert_eq!(edited, src.replace("start", "first").replace("end", "last"));
     }
 
     /// Only what changed is rewritten: other blocks keep their own syntax
@@ -3712,6 +4421,53 @@ mod tests {
         assert!(!md.contains('$'), "{md}");
     }
 
+    #[test]
+    fn escaped_image_widths_are_caption_text() {
+        let check = |b: &Block, want: &str, size| {
+            let BlockKind::Image { caption, width, .. } = &b.kind else { panic!("not an image: {:?}", b.kind) };
+            assert_eq!(caption.as_deref(), Some(want));
+            assert_eq!(*width, size);
+        };
+        for (raw, want, width) in [
+            (r"路线\|300", "路线|300", None),
+            (r"尺寸\|300x200", "尺寸|300x200", None),
+            (r"版本\|0", "版本|0", None),
+            (r"分组\\\|42", r"分组\|42", None),
+            (r"路径\\|300", "路径\\", Some(300.)),
+            (r"图\|42|300", "图|42", Some(300.)),
+            ("图|300x200", "图", Some(300.)),
+        ] {
+            for md in [format!("![{raw}](lake.png)\n"), format!("![{raw}][p]\n\n[p]: lake.png\n")] {
+                let doc = parse_file(&md, "", None);
+                check(&doc.blocks[0], want, width);
+                let saved = write_file(&doc, "", None);
+                check(&parse_file(&saved, "", None).blocks[0], want, width);
+            }
+        }
+        assert!(!pipe_widths(r"![版本\|2026](pic.png)"));
+        assert!(pipe_widths(r"![路径\\|300](pic.png)"));
+    }
+
+    #[test]
+    fn a_literal_numeric_image_caption_is_still_a_caption_on_reopen() {
+        let mut doc = parse_file("![old](lake.png)\n", "", None);
+        let BlockKind::Image { caption, .. } = &mut doc.blocks[0].kind else { panic!() };
+        *caption = Some("年度 |2026".into());
+        let out = write_file(&doc, "", None);
+        assert_eq!(out, "![年度 \\|2026](lake.png)\n");
+        assert_eq!(parse_file(&out, "", None).blocks[0].kind, doc.blocks[0].kind);
+        let src = "| 图 | 备注 |\n| --- | --- |\n| ![旧](lake.png) | 正文 |\n";
+        let out = preserved(src, |doc| {
+            let BlockKind::Table(t) = &mut doc.blocks[0].kind else { panic!() };
+            let BlockKind::Image { caption, .. } = &mut t.rows[1][0].blocks[0].kind else { panic!() };
+            *caption = Some("年度 |2026".into());
+        });
+        let back = parse_file(&out, "", None);
+        let BlockKind::Table(t) = &back.blocks[0].kind else { panic!() };
+        assert!(matches!(&t.rows[1][0].blocks[0].kind, BlockKind::Image { caption: Some(s), width: None, .. } if s == "年度 |2026"), "{out}");
+        assert_eq!(t.rows[1][1].blocks[0].text.text, "正文");
+    }
+
     /// Found by the format fuzzer: a picture's caption with `](` in it, escaped, ended its alt there.
     #[test]
     fn a_pictures_caption_may_hold_brackets() {
@@ -3963,7 +4719,74 @@ mod tests {
         assert_eq!(parse_file("```rust\nx\n```\n", "", None).blocks[0].kind, BlockKind::Code { lang: "Rust".into(), caption: None, wrap: false, show_code: false, raw: false, lines: true });
     }
 
+    #[test]
+    fn table_rewrites_keep_backslashes_before_literal_fullwidth_pipes() {
+        let src = r"| Title | Code | Last |
+| --- | --- | --- |
+| 甲\｜乙 | `C:\｜资料` | 3 |
+| x\|y | `a\|b` | 4 |
+";
+        let out = preserved(src, |d| {
+            let BlockKind::Table(t) = &mut d.blocks[0].kind else { unreachable!() };
+            t.rows[0][0].blocks[0].text.push("!", Default::default());
+        });
+        assert!(out.contains("Title!"), "{out}");
+        for md in [src, &out] {
+            let doc = parse_file(md, "", None);
+            let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
+            for (i, want) in [[r"甲\｜乙", r"C:\｜资料", "3"], ["x|y", "a|b", "4"]].iter().enumerate() {
+                let row = &t.rows[i+1];
+                assert_eq!(row.len(), 3);
+                for (cell, value) in row.iter().zip(want) { assert_eq!(cell.blocks[0].text.text, *value, "{md}"); }
+                assert!(row[1].blocks[0].text.runs.iter().any(|r| r.marks.code));
+            }
+        }
+    }
+
+    #[test]
+    fn fullwidth_tables_only_unquote_their_own_separator_in_code() {
+        let src = r"｜甲｜乙｜
+｜－｜－｜
+｜`a\|b`｜`c\｜d`｜
+";
+        let doc = parse_file(src, "", None);
+        let out = write_file(&doc, "", None);
+        for md in [src, &out] {
+            let doc = parse_file(md, "", None);
+            let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
+            assert_eq!(t.rows[1][0].blocks[0].text.text, r"a\|b", "{md}");
+            assert_eq!(t.rows[1][1].blocks[0].text.text, "c｜d", "{md}");
+        }
+    }
+
     /// Found by the format fuzzer: spaces around a table cell's words were lost on reading.
+    #[test]
+    fn table_rewrites_keep_authored_unicode_spaces() {
+        let aligned = parse_file("｜一｜二｜\n｜　：－：　｜　－：　｜\n｜甲｜乙｜\n", "", None);
+        let BlockKind::Table(t) = &aligned.blocks[0].kind else { panic!() };
+        assert_eq!(t.rows[1][0].blocks[0].align, Align::Center);
+        assert_eq!(t.rows[1][1].blocks[0].align, Align::Right);
+        for pad in ["　", "\u{a0}", "\u{202f}", "\u{2009}"] {
+            for (pipe, edges) in [("|", true), ("｜", true), ("|", false)] {
+                let edge = if edges { pipe } else { "" };
+                let src = format!("{edge} A {pipe} B {pipe} C {edge}\n{edge} --- {pipe} --- {pipe} --- {edge}\n{edge} {pad}甲 {pipe}\t{pad}\t{pipe} 乙{pad} {edge}\n");
+                let doc = parse_file(&src, "", None);
+                let check = |d: &Document| {
+                    let BlockKind::Table(t) = &d.blocks[0].kind else { panic!("{src:?}") };
+                    let cells: Vec<_> = t.rows[1].iter().map(|c| c.blocks[0].text.text.as_str()).collect();
+                    assert_eq!(cells, [format!("{pad}甲"), pad.to_owned(), format!("乙{pad}")], "{src:?}");
+                };
+                check(&doc);
+                let out = preserved(&src, |d| {
+                    let BlockKind::Table(t) = &mut d.blocks[0].kind else { unreachable!() };
+                    t.rows[0][0].blocks[0].text.push("改", Default::default());
+                });
+                assert!(out.contains("A改"));
+                check(&parse_file(&out, "", None));
+            }
+        }
+    }
+
     #[test]
     fn spaces_around_a_cells_words_stay() {
         let doc = crate::docxml::parse("<title></title><table><tbody><tr><td><p> </p></td><td><h4>\u{a0}</h4></td><td><p> x  y </p></td></tr></tbody></table>").unwrap();
@@ -4117,6 +4940,35 @@ mod tests {
     }
 
     #[test]
+    fn editing_properties_keeps_mixed_front_matter_delimiters() {
+        for disk in ["---\r\na: 1\r\n---\n\n", "---\na: 1\n---\r\n\r\n", "---\na: 1\n---  \n\n", "---\r\na: 1\r\n---"] {
+            let yaml = front_yaml(disk).replace("a: 1", "a: 2");
+            assert_eq!(framed_front(&yaml, disk), disk.replace("a: 1", "a: 2"));
+        }
+        assert_eq!(framed_front("a: 2", "---\r\n---\n"), "---\r\na: 2\r\n---\n");
+    }
+
+    #[test]
+    fn lone_cr_after_front_matter_does_not_add_a_blank_line_on_save() {
+        for front in ["---\na: 1\n---\n\r", "---\r\na: 1\r\n---\r\n\r"] {
+            let original = format!("{front}word\n");
+            assert_eq!(preserved(&original, |_| {}), original);
+            let edited = preserved(&original, |doc| doc.blocks[0].text = RichText::plain("UPDATED"));
+            assert_eq!(edited, format!("{front}UPDATED\n"));
+            assert_eq!(preserved(&edited, |_| {}), edited);
+        }
+    }
+
+    #[test]
+    fn front_matter_without_a_final_newline_separates_new_text() {
+        for nl in ["\n", "\r\n"] {
+            let front = format!("---{nl}a: 1{nl}---");
+            let doc = parse_file("body\n", "Note", None);
+            assert_eq!(write_file(&doc, &front, None), format!("{front}{nl}body\n"));
+        }
+    }
+
+    #[test]
     fn front_matter_frames_its_properties() {
         for f in ["---\na: 1\n---\n\n", "---\na: 1\n---\n", "---\r\na: 1\r\n---\r\n", "---\n---\n", "---\na: 1\n# c\n---"] {
             assert_eq!(framed_front(front_yaml(f), f), f);
@@ -4154,11 +5006,27 @@ mod tests {
         // Column alignment reads back from the delimiter row.
         let src = "| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |";
         let doc = parse_file(src, "t", None);
-        assert_eq!(write_file(&doc, "", None).trim_end(), "| a | b | c |\n| --- | :---: | ---: |\n| 1 | 2 | 3 |");
+        assert_eq!(write_file(&doc, "", None).trim_end(), src);
+        let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
+        assert!(t.rows.iter().all(|row| row[0].explicit_left && !row[1].explicit_left && !row[2].explicit_left));
     }
 
     /// 两端对齐的表格列在 Markdown 里没有写法：列回退为 `---`，
     /// 转换为 Markdown 时记一条 Loss::Align。
+    #[test]
+    fn table_theme_keeps_explicit_left_distinct_from_inherited_alignment() {
+        let src = "| A | B | C | D |\n| :--- | --- | :---: | ---: |\n| a | b | c | d |\n";
+        let doc = parse_file(src, "t", None);
+        let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
+        for row in &t.rows {
+            assert!(row[0].explicit_left);
+            assert!(!row[1].explicit_left);
+            assert_eq!(row[2].blocks[0].align, Align::Center);
+            assert_eq!(row[3].blocks[0].align, Align::Right);
+        }
+        assert_eq!(write_file(&doc, "", None), src);
+    }
+
     #[test]
     fn justified_table_cells_lose_their_alignment() {
         let cell = |s: &str, align: Align| {
@@ -4174,6 +5042,75 @@ mod tests {
 
     /// `![[a.png]]`, as Obsidian and its exports write it: beside the page,
     /// in the vault's attachment folder, or by a name only one file has.
+    #[test]
+    fn wiki_image_lookup_respects_the_named_folder() {
+        let root = crate::vfs::TestDir::new("fdl-qualified");
+        let notes = root.join("notes");
+        crate::vfs::create_dir_all(root.join(".obsidian")).unwrap();
+        for d in ["notes", "other", "book/Maps", "book/Else", "more/Else", ".hidden/Photos"] {
+            crate::vfs::create_dir_all(root.join(d)).unwrap();
+            crate::vfs::write(root.join(d).join("lake.png"), b"png").unwrap();
+        }
+        let src = "![[maps/lake.png|200]]\n\n![[missing/lake.png]]\n\n![[./other/lake.png]]\n\n![[Else/lake.png]]\n\n![[Photos/lake.png]]\n\n![[lake.png]]\n\n![[../other/lake.png]]\n\n![[aps/lake.png]]\n";
+        let mut doc = parse_file(src, "page", Some(&notes));
+        wiki_images(&mut doc.blocks, &notes, None);
+        let picture = |i: usize, file: &str| assert!(matches!(&doc.blocks[i].kind, BlockKind::Image { src, .. } if Path::new(src) == root.join(file)), "{:?}", doc.blocks[i]);
+        picture(0, "book/Maps/lake.png");
+        assert!(matches!(doc.blocks[0].kind, BlockKind::Image { width: Some(200.), .. }));
+        assert_eq!(doc.blocks[1].text.text, "![[missing/lake.png]]");
+        assert_eq!(doc.blocks[2].text.text, "![[./other/lake.png]]");
+        assert_eq!(doc.blocks[3].text.text, "![[Else/lake.png]]");
+        picture(4, ".hidden/Photos/lake.png");
+        picture(5, "notes/lake.png");
+        assert!(matches!(&doc.blocks[6].kind, BlockKind::Image { src, .. } if Path::new(src) == notes.join("../other/lake.png")));
+        assert_eq!(doc.blocks[7].text.text, "![[aps/lake.png]]");
+        let opts = Options { wiki: Some((&notes, None)), original: Some(src), dir: Some(&notes), ..Default::default() };
+        assert_eq!(write_file_with(&doc, "", &opts).text, src);
+        doc.blocks.push(Block::new(BlockKind::Text, RichText::plain("正文更新")));
+        let after = write_file_with(&doc, "", &opts).text;
+        assert_eq!(after, format!("{src}\n正文更新\n"));
+        let mut again = parse_file(&after,"page",Some(&notes));
+        wiki_images(&mut again.blocks,&notes,None);
+        assert!(matches!(&again.blocks[0].kind,BlockKind::Image { src, .. } if Path::new(src) == root.join("book/Maps/lake.png")));
+        assert_eq!(again.blocks[1].text.text,"![[missing/lake.png]]");
+    }
+
+    #[test]
+    fn a_wiki_picture_can_be_named_from_the_vaults_root() {
+        let root = crate::vfs::TestDir::new("fdl-wiki-rooted");
+        let notes = root.join("notes");
+        for d in ["Maps", "notes/Maps"] {
+            crate::vfs::create_dir_all(root.join(d)).unwrap();
+            crate::vfs::write(root.join(d).join("lake.png"), b"png").unwrap();
+        }
+        let source = "![[/Maps/lake.png]]\n\n![[/None/lake.png]]\n";
+        let mut doc = parse_file(source, "page", Some(&notes));
+        wiki_images(&mut doc.blocks, &notes, Some(&root));
+        assert!(matches!(&doc.blocks[0].kind, BlockKind::Image { src, .. } if Path::new(src) == root.join("Maps/lake.png")), "{:?}", doc.blocks[0]);
+        assert_eq!(doc.blocks[1].text.text, "![[/None/lake.png]]");
+        let opts = Options { wiki: Some((&notes, Some(&root))), original: Some(source), dir: Some(&notes), ..Default::default() };
+        assert_eq!(write_file_with(&doc, "", &opts).text, source);
+    }
+
+    #[test]
+    fn wiki_image_lookup_keeps_the_reference_after_a_cached_file_disappears() {
+        let root = crate::vfs::TestDir::new("fdl-wiki-missing");
+        let image = root.join("book/maps/lake.png");
+        crate::vfs::create_dir_all(image.parent().unwrap()).unwrap();
+        crate::vfs::write(&image, b"png").unwrap();
+        let source = "![[maps/lake.png|200]]";
+        let read = || {
+            let mut doc = parse_file(source, "page", Some(&root));
+            wiki_images(&mut doc.blocks, &root, Some(&root));
+            doc
+        };
+        assert!(matches!(read().blocks[0].kind, BlockKind::Image { .. }));
+        crate::vfs::remove_file(&image).unwrap();
+        assert_eq!(read().blocks[0].text.text, source);
+        crate::vfs::write(&image, b"png").unwrap();
+        assert!(matches!(read().blocks[0].kind, BlockKind::Image { width: Some(200.), .. }));
+    }
+
     #[test]
     fn wiki_embeds_become_pictures_when_the_file_is_there() {
         let root = crate::vfs::TestDir::new("fdl-embed");
@@ -4669,6 +5606,24 @@ mod html_blocks {
         assert!(xml.contains("<pre lang=\"html\" md-raw=\"true\">"), "{xml}");
         let kinds = |bs: &[Block]| bs.iter().map(|b| (b.kind.clone(), b.text.text.clone())).collect::<Vec<_>>();
         assert_eq!(kinds(&crate::docxml::parse(&xml).unwrap().blocks), kinds(&doc.blocks));
+    }
+
+    #[test]
+    fn wiki_names_and_the_pages_they_mean() {
+        let alias = ["路线".to_string()];
+        let page = |id: &'static str, home: &'static str, rel: &'static str| WikiPage { id, home, rel, aliases: if id == "d" { &alias } else { &[] } };
+        let all = [page("me", "", "工作/日志.md"), page("a", "", "工作/Plan.md"), page("b", "", "生活/Plan.xml"), page("c", "", "生活/旅行.xml"), page("d", "", "v1.2.md"), page("e", "别处", "旅行.md"), page("f", "", "生活/a#b.md"), page("g", "", "工作/旧/图.excalidraw")];
+        let me = all[0];
+        let means = |raw: &str| wiki_page(raw, &me, all);
+        assert_eq!([means("plan"), means("生活/Plan"), means("Plan.xml#x|y"), means("旅行"), means("v1.2"), means("路线"), means("./旧/图"), means("#本页"), means("没有")],
+            [Some("a"), Some("b"), Some("b"), Some("c"), Some("d"), Some("d"), Some("g"), Some("me"), None]);
+        let named = |i: usize| wiki_name(&all[i], &me, all);
+        assert_eq!([named(1), named(2), named(3), named(4), named(5), named(6)], [Some("工作/Plan".into()), Some("生活/Plan".into()), Some("旅行".into()), Some("v1.2".into()), None, None]);
+        // 反向引用: the lines that link here, by whichever name.
+        let doc = parse_file("见 [[旅行]] 和 [[Plan]]\n\n[[生活/旅行#行李|行李]]\n\n[[路线]]\n", "t", None);
+        let lines = |i: usize| WikiTo::new(all[i], all.iter().copied()).lines(&doc.page_links(), &me).into_iter().map(|l| (l.block, l.line)).collect::<Vec<_>>();
+        assert_eq!(lines(3), [(0, vec![("见 ".into(), None), ("旅行".into(), Some("c".into())), (" 和 ".into(), None), ("Plan".into(), None)]), (1, vec![("行李".into(), Some("c".into()))])]);
+        assert_eq!((lines(1).len(), lines(2).len(), lines(4).len(), lines(5).len()), (1, 0, 1, 0));
     }
 
     #[test]

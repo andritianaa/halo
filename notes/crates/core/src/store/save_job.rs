@@ -14,9 +14,9 @@
 //! copy of a million characters took 16 ms, a walk of it 5.
 //!
 //! A DocxXML page of a library in folders goes this way, and a Markdown page of one once this
-//! library wrote its file itself, or a big one opened (`ReadsAs`): whether a save changes the text
+//! library wrote its file itself, or one opened with a prepared baseline (`ReadsAs`): whether a save changes the text
 //! at all is then a comparison, not a parse of the file (`Store::wrote_last`, `Store::reads_as`). A
-//! smaller Markdown page's first save after it was read, one
+//! first save before that comparison is ready, one
 //! with 评论 (their sidecar), one whose pictures are to be copied beside it, a 本机文件, a page
 //! with a 数据表 to bring up to date, the old layout, and anything [`SaveJob::run`] finds not as it
 //! was (changed outside, moved, gone) are saved on the window's thread as before
@@ -41,7 +41,8 @@ pub struct SaveJob {
     links: HashMap<String, String>,
     /// What the file held when the editor last read or wrote it (`Store::loaded`).
     base: Option<String>,
-    locks: Vec<PathBuf>,
+    root: PathBuf,
+    stamp: Option<Box<Stamp>>,
     /// `.halo/format.json`, and the layouts this library was opened as (`begin_write`'s checks).
     format: (PathBuf, bool, bool),
     noting: Option<PathBuf>,
@@ -54,8 +55,36 @@ pub struct SaveJob {
 /// (which mentions are relative to) and where each page it mentions is (`Store::save_job_ready`).
 struct MdJob { top: PathBuf, path: PathBuf, copied: Option<HashMap<PathBuf, String>>, mentions: HashMap<String, String>, reads_as: Option<std::sync::Arc<String>> }
 
+/// A steady-state body edit changes just the modification time. Check the same
+/// disk snapshots as begin_write under the worker's lock, leaving all other cases
+/// (including a concurrent library change) to the regular save_done path.
+struct Stamp {
+    before: Meta, title: String, writes: u64, clock: u64, me: Device, merged: meta::Merged,
+    key: String, seen: Option<meta::Seen>, modified: u64, inode: Option<crate::file_ids::FileId>,
+}
+
+impl Stamp {
+    fn finish(&mut self, job: &SaveJob, title: &str, md: Option<&MarkdownMeta>) -> bool {
+        let mut after = self.before.clone();
+        if !title.is_empty() && self.title != title { return false }
+        let Some(md) = md else { return false };
+        md.clone().put(&mut after);
+        // local_file_for can canonicalize a virtual drive. Resolve it here, not when taking the job.
+        if after != self.before || !meta::still(&local_file_for(&job.root, &self.key), &self.seen) { return false }
+        if meta::prepare_commit(&job.root, &self.me, &mut self.merged, &mut vec![]) { return false }
+        self.modified = now();
+        if self.modified != self.before.modified {
+            let changes = vec![(job.id.clone(), "modified".into(), self.modified.into())];
+            let clock = std::cell::Cell::new(self.clock);
+            if meta::commit_refreshed(&job.root, &self.me, &clock, &mut self.merged, changes).is_err() { return false }
+        }
+        self.inode = crate::vfs::metadata(&job.file).ok().and_then(|m| crate::file_ids::of(&job.file, &m));
+        true
+    }
+}
+
 /// Where the text a save replaces is kept, and whether it was this library's own last save.
-struct Keep { halo_dir: PathBuf, top: PathBuf, recording: bool, objects: Option<(crate::objects::Objects, String)>, limit: u32, ours: bool }
+struct Keep { halo_dir: PathBuf, top: PathBuf, recording: bool, previous_rel: Option<String>, limit: u32, ours: bool }
 
 /// What `SaveJob::run` did, for `Store::save_done`.
 pub struct Written { id: String, title: String, outcome: Outcome, row: Option<SavedRow>, doc: Option<Document>, md: Option<MarkdownMeta> }
@@ -88,13 +117,13 @@ pub struct SavedRow {
 
 impl SavedRow {
     pub fn of(doc: &Document) -> Self {
-        SavedRow { title: doc.title.text.clone(), icon: doc.icon.clone(), body: doc.plain_text(), reminders: doc.reminders(), links: doc.doc_links(), tags: doc.tags(), aliases: doc.aliases() }
+        SavedRow { title: doc.title.text.clone(), icon: doc.icon.clone(), body: doc.plain_text(), reminders: doc.reminders(), links: doc.page_links(), tags: doc.tags(), aliases: doc.aliases() }
     }
 }
 
 enum Outcome {
     /// `xml` is on disk.
-    Wrote { xml: String, warnings: Vec<String> },
+    Wrote { xml: String, warnings: Vec<String>, stamp: Option<Box<Stamp>> },
     /// A Markdown page read from elsewhere that the save doesn't change (`ReadsAs`): its file left alone.
     Same,
     /// Not as it was when handed over: saved on the window's thread instead.
@@ -110,6 +139,7 @@ impl SaveJob {
     pub fn prepare(&mut self) {
         let Some(make) = self.make.take() else { return };
         self.doc = make();
+        if self.doc.is_some() && self.md.is_none() { self.tops = Store::library_tops_at(&self.root, &self.file); }
         if let Some(d) = &self.doc { self.row = Some(SavedRow::of(d)); self.found = Found::of(d); }
     }
 
@@ -118,22 +148,27 @@ impl SaveJob {
     pub fn run(mut self) -> Written {
         self.prepare();
         let title = self.row.as_ref().map(|r| r.title.trim().to_string()).unwrap_or_default();
-        let outcome = match &self.doc { Some(doc) => self.write(doc), None => Outcome::Again };
-        // what its editor holds that its text can't, for its `Meta` (`save_done`)
-        let md = (self.md.is_some() && matches!(outcome, Outcome::Wrote { .. } | Outcome::Same)).then(|| self.doc.as_ref().map(|d| MarkdownMeta::of(&d.blocks))).flatten();
+        let md = self.md.as_ref().and(self.doc.as_ref()).map(|d| MarkdownMeta::of(&d.blocks));
+        let stamp = self.stamp.take();
+        let outcome = match &self.doc { Some(doc) => self.write(doc, &title, md.as_ref(), stamp), None => Outcome::Again };
         Written { id: self.id, title, outcome, row: self.row, doc: self.doc, md }
     }
 
-    fn write(&self, doc: &Document) -> Outcome {
-        let mut held = vec![];
-        for p in &self.locks { match lock_file(p) { Ok(f) => held.push(f), Err(e) => return Outcome::Failed(e) } }
+    fn write(&self, doc: &Document, title: &str, md: Option<&MarkdownMeta>, stamp: Option<Box<Stamp>>) -> Outcome {
+        let mut held = match lock_file(&lock_path_at(&self.root)) { Ok(f) => vec![f], Err(e) => return Outcome::Failed(e) };
+        if !self.format.1 {
+            match lock_file(&self.root.join(INTERNAL).join(".lock")) { Ok(f) => held.push(f), Err(e) => return Outcome::Failed(e) }
+        }
         let _lock = WriteLock(held, self.noting.clone());
         // As `begin_write`: a library a newer Halo notes changed meanwhile isn't written to here.
         let (format, v5, v6) = &self.format;
         let Some(marker) = crate::vfs::read(format).ok().and_then(|b| serde_json::from_slice::<FormatMarker>(&b).ok()) else { return Outcome::Again };
         if marker.format > FORMAT || (!v5 && marker.format >= 5) || (!v6 && marker.format >= 6) { return Outcome::Again }
         // Moved or gone meanwhile (a rename, the 回收站): saved where it is now, or not at all.
-        let Ok(disk) = crate::vfs::read_to_string(&self.file) else { return Outcome::Again };
+        // Looking for a link stats even ordinary files. Do it under the worker's lock (#956).
+        let Ok(file) = links::contents(&self.file) else { return Outcome::Again };
+        let stamp = stamp.filter(|_| file == self.file);
+        let Ok(disk) = crate::vfs::read_to_string(&file) else { return Outcome::Again };
         // Changed outside since it was read: the window's thread merges the two.
         if self.base.as_ref().is_some_and(|b| *b != disk) { return Outcome::Again }
         // (an empty DocxXML file is a writer between truncating and writing: not written over here)
@@ -157,21 +192,34 @@ impl SaveJob {
         };
         let mut warnings = vec![];
         if disk != xml {
-            if let Err(e) = write_atomic(&self.file, xml.as_bytes()) { return Outcome::Failed(e) }
+            match crate::disk::write_if_current(&file, xml.as_bytes(), true, Flush::Full, &disk) {
+                Ok(true) => {}
+                Ok(false) => return Outcome::Again,
+                Err(e) => return Outcome::Failed(e),
+            }
             // As `write_doc_against`: best-effort, never failing the save.
-            if let Some(k) = &self.history {
+            // The user may have disabled and cleared history while this job waited for the lock.
+            if let Some(k) = &self.history && (!k.recording || crate::objects::recording(&k.top)) {
                 let ours = k.ours;
-                if k.recording { if ours { crate::objects::keep(&k.top, disk.as_bytes()) } else if let Some((o, rel)) = &k.objects { record_previous_in(o, &k.top, rel, disk.as_bytes(), true) } }
-                else if let Err(e) = crate::versions::snapshot(&k.halo_dir, &self.id, if self.md.is_some() { "md" } else { "xml" }, &disk, crate::time::now_ms(), k.limit, !ours) {
+                if k.recording {
+                    if ours { crate::objects::keep(&k.top, disk.as_bytes()) }
+                    else if let Some(rel) = &k.previous_rel {
+                        let o = Store::objects_at(&k.top, &k.halo_dir);
+                        record_previous_in(&o, &k.top, rel, disk.as_bytes(), true);
+                    }
+                } else if let Err(e) = crate::versions::snapshot(&k.halo_dir, &self.id, if self.md.is_some() { "md" } else { "xml" }, &disk, crate::time::now_ms(), k.limit, !ours) {
                     warnings.push(format!("保存版本历史失败：{e}"));
                 }
             }
         }
-        Outcome::Wrote { xml, warnings }
+        let stamp = stamp.and_then(|mut st| st.finish(self, title, md).then_some(st));
+        Outcome::Wrote { xml, warnings, stamp }
     }
 }
 
 impl Written {
+    /// Whether the background write also checked and recorded the modification time.
+    pub fn indexed_on_worker(&self) -> bool { matches!(self.outcome, Outcome::Wrote { stamp: Some(_), .. }) }
     pub fn id(&self) -> &str { &self.id }
     /// The copy of the page the job wrote, as the editor had it: what the next copy can start from.
     pub fn take_doc(&mut self) -> Option<Document> { self.doc.take() }
@@ -194,21 +242,60 @@ impl Store {
         let m = self.index.get(id)?;
         if m.local() || m.read_only_file() || self.ensure_unlocked(id).is_err() { return None }
         // (what another copy changed in the library meanwhile is read once the job is back: `save_done`)
-        let file = self.doc_file(id).ok()?;
+        let file = self.path(id);
         let base = self.loaded.borrow().get(id).cloned();
+        // The first write enables object recording. Capture the mode only after that.
+        let noting = self.noting();
         let (keeps, limit) = self.history_setting();
-        let history = keeps.then(|| Keep {
-            halo_dir: self.history_base(), top: self.top_dir.clone(), recording: self.recording(), objects: self.objects().zip(self.rel_of(id)), limit,
-            ours: base.is_some() && self.written.borrow().get(id) == Some(&true),
+        let history = keeps.then(|| {
+            let recording = self.recording();
+            let ours = base.is_some() && ours;
+            let previous_rel = if recording && !ours && crate::objects::wanted() { self.rel_of(id) } else { None };
+            Keep { halo_dir: self.history_base(), top: self.top_dir.clone(), recording, previous_rel, limit, ours }
         });
-        let mut locks = vec![self.lock_path()];
-        if !self.v5 { locks.push(self.internal().join(".lock")); }
+        let stamp = if markdown && self.v6 { self.save_stamp(id, m) } else { None };
         *self.saving.borrow_mut().entry(id.to_string()).or_default() += 1;
         Some(SaveJob {
-            id: id.to_string(), file, make: Some(Box::new(make)), doc: None, row: None, found: Found::default(), tops: self.library_tops(id), dir: self.doc_dir(id), links: HashMap::new(),
-            base, locks, format: (self.internal().join("format.json"), self.v5, self.v6), noting: self.noting(), history,
+            id: id.to_string(), file, make: Some(Box::new(make)), doc: None, row: None, found: Found::default(), tops: vec![], dir: self.doc_dir(id), links: HashMap::new(),
+            base, root: self.top_dir.clone(), stamp, format: (self.internal().join("format.json"), self.v5, self.v6), noting, history,
             md: markdown.then(|| MdJob { top: self.top_dir.clone(), path: self.path(id), copied: self.copied.borrow().get(id).cloned(), mentions: HashMap::new(), reads_as }),
         })
+    }
+
+    fn save_stamp(&self, id: &str, m: &Meta) -> Option<Box<Stamp>> {
+        let merged = self.merged.borrow();
+        // Bound the cost of snapshotting on the window thread.
+        if merged.items.len() > 256 || merged.get(id, "path")?.as_str()? != m.rel { return None }
+        let synced = self.synced.borrow();
+        let s = synced.as_ref()?;
+        if s.read != merged.read || !s.absent.is_empty() || s.index != self.index || s.foreign != self.foreign || s.trash != self.trash { return None }
+        // A fresh listing can have read the device index without writing it.
+        // Prove the whole in-memory round trip is exact before letting a body
+        // edit commit just "modified". Leave any normalization to save_meta.
+        if s.whole && (self.index.len() + self.foreign.len() > 256 || self.meta_now() != *self.seen.borrow()) { return None }
+        if self.seen.borrow().get(id)?.get("modified")?.as_u64()? != m.modified { return None }
+        let title = self.markdown_title(id);
+        Some(Box::new(Stamp { before: m.clone(), title, writes: self.writes.get(), clock: self.clock.get(),
+            me: self.me.clone(), merged: merged.clone(), key: self.key.clone(), seen: s.local.clone(), modified: 0, inode: None }))
+    }
+
+    fn accept_stamp(&mut self, id: &str, st: Stamp) -> Option<Meta> {
+        if self.batch.lock.is_some() || self.writes.get() != st.writes || self.clock.get() != st.clock || self.index.get(id)? != &st.before
+            || self.merged.get_mut().read != st.merged.read { return None }
+        let s = self.synced.get_mut().as_mut()?;
+        if s.read != st.merged.read || s.local != st.seen || s.index.get(id)? != &st.before { return None }
+        self.seen.get_mut().get_mut(id)?.insert("modified".into(), st.modified.into());
+        self.writes.set(st.writes + 1);
+        self.clock.set(st.clock.max(st.merged.max));
+        *self.merged.get_mut() = st.merged;
+        s.index.get_mut(id)?.modified = st.modified;
+        let m = self.index.get_mut(id)?;
+        m.modified = st.modified;
+        if let Some(f) = st.inode {
+            self.inodes.insert(id.into(), crate::file_ids::Seen { path: m.rel.clone(), id: f });
+            self.inodes_due.set(true);
+        }
+        Some(m.clone())
     }
 
     /// Between the hops (`SaveJob::prepare`, `SaveJob::run`): where the pages it mentions are, and
@@ -231,30 +318,36 @@ impl Store {
     pub fn save_done(&mut self, w: Written) -> Result<Option<(Meta, bool)>> {
         let id = w.id.as_str();
         self.job_gone(id);
-        let (xml, warnings) = match w.outcome {
+        let (xml, warnings, stamp) = match w.outcome {
             Outcome::Again => return Ok(None),
             Outcome::Failed(e) => return Err(e),
-            Outcome::Wrote { xml, warnings } => (Some(xml), warnings),
-            Outcome::Same => (None, vec![]),
+            Outcome::Wrote { xml, warnings, stamp } => (Some(xml), warnings, stamp),
+            Outcome::Same => (None, vec![], None),
         };
-        let _lock = self.begin_write()?;
-        self.warnings.extend(warnings);
-        // As `write_doc_against` under `save_editor_naming_later`: a move the title asks for is left to `follow_name`.
-        // (a Markdown page is named by its file: renamed when its title isn't the file's name, never to nothing)
-        let named = self.named_by_file(id);
-        let renamed = named || self.parsed.get(id).is_some_and(|p| p.2.title != w.title);
-        let changed = !named || (w.title != self.markdown_title(id) && !w.title.is_empty());
-        let due = changed && self.title_moves(id, &w.title, renamed);
-        if changed && !due && let Err(e) = self.follow_title(id, &w.title, renamed) { self.warnings.push(format!("未能按标题重命名文件：{e}")); }
-        let m = self.index.get_mut(id).ok_or_else(|| anyhow::anyhow!("文档不存在"))?;
-        m.modified = now();
-        if let Some(md) = w.md { md.put(m) }
-        let m = m.clone();
-        self.save_index()?;
+        let (m, due) = if let Some(m) = stamp.and_then(|st| self.accept_stamp(id, *st)) {
+            self.warnings.extend(warnings);
+            (m, false)
+        } else {
+            let _lock = self.begin_write()?;
+            self.warnings.extend(warnings);
+            // As `write_doc_against` under `save_editor_naming_later`: a move the title asks for is left to `follow_name`.
+            // (a Markdown page is named by its file: renamed when its title isn't the file's name, never to nothing)
+            let named = self.named_by_file(id);
+            let renamed = named || self.parsed.get(id).is_some_and(|p| p.2.title != w.title);
+            let changed = !named || (w.title != self.markdown_title(id) && !w.title.is_empty());
+            let due = changed && self.title_moves(id, &w.title, renamed);
+            if changed && !due && let Err(e) = self.follow_title(id, &w.title, renamed) { self.warnings.push(format!("未能按标题重命名文件：{e}")); }
+            let m = self.index.get_mut(id).ok_or_else(|| anyhow::anyhow!("文档不存在"))?;
+            m.modified = now();
+            if let Some(md) = w.md { md.put(m) }
+            let m = m.clone();
+            self.save_index()?;
+            if xml.is_some() { self.note_file(id); }
+            (m, due)
+        };
         // left alone, as the window's save leaves a page it doesn't change: the text it read stays the baseline
         let Some(xml) = xml else { self.written.borrow_mut().remove(id); return Ok(Some((m, due))) };
         self.parsed.remove(id);
-        self.note_file(id);
         self.reads_as_gone(id);
         self.loaded.borrow_mut().insert(id.to_string(), xml);
         self.written.borrow_mut().insert(id.to_string(), true);
@@ -491,6 +584,244 @@ mod tests {
         assert_eq!(a.versions(&na).len(), b.versions(&nb).len(), "the text read kept alike");
         assert!(!b.versions(&nb).is_empty());
         // from now on its own: off the thread as before, with nothing left of what it read as
-        assert!(b.reads_as.lock().unwrap().is_empty() && b.save_job(&nb, || None).is_some());
+        assert!(b.reads_as.borrow().is_empty());
+        assert!(b.save_job(&nb, || None).is_some());
     }
+
+    #[test]
+    fn first_markdown_save_after_read_only_relist_indexes_on_worker() {
+        let (dir, mut s) = lib("cold-relist");
+        for i in 0..25 { crate::vfs::write(dir.join(format!("资料{i:02}.md")), "untouched\n").unwrap(); }
+        let path = dir.join("工作记录.md");
+        crate::vfs::write(&path, "本地输入\n").unwrap();
+        let id = s.list().into_iter().find(|e| e.title == "工作记录").unwrap().id;
+        // A background writer starts without a Synced snapshot. A second
+        // listing of the same 26 files has no reason to write the index.
+        let mut listed = s.tree_writer();
+        assert_eq!(listed.list().len(), 26);
+        s.adopt(listed);
+        s.touch(&id).unwrap();
+        s.flush_view_state().unwrap();
+        assert!(s.synced.borrow().as_ref().unwrap().whole);
+        let mut doc = s.load_for_autosave(&id, false, |job| job()).unwrap();
+        doc.blocks[0].text.push("继续", Default::default());
+        let written = through(&mut s, &id, doc);
+        assert!(written.indexed_on_worker());
+        let (saved, due) = s.save_done(written).unwrap().unwrap();
+        assert!(!due);
+        assert_eq!(s.merged.borrow().get(&id, "modified").unwrap().as_u64(), Some(saved.modified));
+        assert_eq!(crate::vfs::read_to_string(path).unwrap(), "本地输入继续\n");
+        assert_eq!(crate::vfs::read_to_string(dir.join("资料07.md")).unwrap(), "untouched\n");
+    }
+
+    #[test]
+    fn first_markdown_save_still_requires_an_exact_whole_index() {
+        let (dir, mut s) = lib("cold-mismatch");
+        for name in ["page.md", "other.md"] { crate::vfs::write(dir.join(name), "initial\n").unwrap(); }
+        s.list();
+        let mut listed = s.tree_writer();
+        let rows = listed.list();
+        s.adopt(listed);
+        let id = &rows.iter().find(|e| e.title == "page").unwrap().id;
+        let other = &rows.iter().find(|e| e.title == "other").unwrap().id;
+        assert!(s.save_stamp(id, &s.index[id]).is_some());
+        // A field the next full save has to reconcile, on a different page.
+        s.seen.get_mut().get_mut(other).unwrap().remove("created");
+        assert!(s.save_stamp(id, &s.index[id]).is_none());
+    }
+
+    #[test]
+    fn first_body_edit_can_index_on_worker_and_keep_the_original() {
+        let (dir, mut s) = lib("first-stamp");
+        let path = dir.join("Note.md");
+        crate::vfs::write(&path, "first\n").unwrap();
+        let id = s.list().into_iter().find(|e| s.is_markdown(&e.id)).unwrap().id;
+        s.index.get_mut(&id).unwrap().modified = 1;
+        s.save_index().unwrap();
+        let mut doc = s.load_for_autosave(&id, false, |job| job()).unwrap();
+        doc.blocks[0].text.push(" edit", Default::default());
+        let w = through(&mut s, &id, doc);
+        assert!(w.indexed_on_worker());
+        let (m, due) = s.save_done(w).unwrap().unwrap();
+        assert!(!due && m.modified > 1);
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), "first edit\n");
+        assert!(!s.versions(&id).is_empty());
+    }
+
+    #[test]
+    fn small_markdown_first_save_uses_the_open_snapshot_and_respects_external_changes() {
+        let (dir, mut s) = lib("first-save");
+        let path = dir.join("Note.md");
+        let text = "Title\r\n=====\r\n\r\nOne  *two*\r\n";
+        crate::vfs::write(&path, text).unwrap();
+        let id = s.list().into_iter().find(|e| e.title == "Note").unwrap().id;
+        let mut old = None;
+        s.load_for_autosave(&id, false, |job| old = Some(job)).unwrap();
+        s.forget_loaded(&id);
+        old.unwrap()();
+        assert!(s.reads_as.borrow().is_empty());
+        let mut doc = s.load_for_autosave(&id, false, |job| job()).unwrap();
+        s.load_for_autosave(&id, true, |_| panic!("shared page")).unwrap();
+        let w = through(&mut s, &id, doc.clone());
+        assert!(s.save_done(w).unwrap().is_some());
+        assert_eq!(crate::vfs::read(&path).unwrap(), text.as_bytes());
+        doc.blocks.last_mut().unwrap().text.push("!", Default::default());
+        let outside = text.replace("One", "New");
+        crate::vfs::write(&path, &outside).unwrap();
+        let w = through(&mut s, &id, doc);
+        assert!(s.save_done(w).unwrap().is_none());
+        assert_eq!(crate::vfs::read(&path).unwrap(), outside.as_bytes());
+    }
+
+    #[test]
+    fn markdown_worker_rechecks_the_file_after_rendering() {
+        let dir = crate::vfs::TestDir::new("markdown-job-late-edit");
+        let path = dir.join("note.md");
+        let save = || crate::disk::write_if_current(&path, b"ours\n", true, Flush::Full, "base\n").unwrap();
+        crate::vfs::write(&path, "next\n").unwrap();
+        assert!(!save());
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), "next\n");
+        crate::vfs::remove_file(&path).unwrap();
+        assert!(!save());
+        assert!(crate::vfs::metadata(&path).is_err());
+        crate::vfs::write(&path, "base\n").unwrap();
+        assert!(save());
+        assert_eq!(crate::vfs::read_to_string(&path).unwrap(), "ours\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn autosave_does_not_write_a_detached_link_target() {
+        let (dir, mut s) = lib("worker-link");
+        let id = s.create_from(&page("Link", "first")).unwrap();
+        let path = s.path(&id);
+        let target = dir.join(".target");
+        crate::vfs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        s.load_for_edit(&id, false).unwrap();
+        let written = through(&mut s, &id, page("Link", "second"));
+        s.save_done(written).unwrap().unwrap();
+        assert!(links::is_link(&path));
+        let saved = crate::vfs::read_to_string(&target).unwrap();
+        assert!(saved.contains("second"));
+        let mut job = s.save_job(&id, || Some(page("Link", "third"))).unwrap();
+        job.prepare();
+        assert!(s.save_job_ready(&mut job));
+        crate::vfs::remove_file(&path).unwrap();
+        let written = std::thread::spawn(move || job.run()).join().unwrap();
+        assert!(s.save_done(written).unwrap().is_none());
+        assert!(!s.saving(&id) && !path.fs_exists());
+        assert_eq!(crate::vfs::read_to_string(&target).unwrap(), saved);
+    }
+
+    #[test]
+    fn autosave_discovers_asset_roots_during_worker_preparation() {
+        let (dir, mut s) = lib("worker-roots");
+        let nested = dir.join("Work");
+        crate::vfs::create_dir_all(&nested).unwrap();
+        crate::vfs::write(nested.join("Page.xml"), "<title>Page</title><p>one</p>").unwrap();
+        let id = s.list().into_iter().find(|e| e.title == "Page" && e.meta.folder.is_none()).unwrap().id;
+        s.load_for_edit(&id, false).unwrap();
+        let mut job = s.save_job(&id, || Some(page("Page", "two"))).unwrap();
+        assert!(job.tops.is_empty());
+        let mut job = std::thread::spawn(move || { job.prepare(); job }).join().unwrap();
+        assert_eq!(job.tops, s.library_tops(&id));
+        assert!(job.tops.contains(&s.top_dir));
+        assert!(s.save_job_ready(&mut job));
+        let written = std::thread::spawn(move || job.run()).join().unwrap();
+        s.save_done(written).unwrap().unwrap();
+        assert!(crate::vfs::read_to_string(nested.join("Page.xml")).unwrap().contains("two"));
+    }
+
+    #[test]
+    fn markdown_autosaves_recheck_local_settings_on_the_worker() {
+        let (d, mut s) = lib("stamp-local");
+        for i in 0..26 { crate::vfs::write(d.join(format!("note{i}.md")), "first\n").unwrap(); }
+        let id = s.list().into_iter().find(|e| e.title == "note0").unwrap().id;
+        let mut doc = s.load_for_edit(&id, false).unwrap();
+        doc.blocks[0].text.push(" edit", Default::default());
+        s.save_editor_naming_later(&id, &doc).unwrap();
+        s.save_index().unwrap();
+        for word in [" one", " two"] {
+            doc.blocks[0].text.push(word, Default::default());
+            let w = through(&mut s, &id, doc.clone());
+            assert!(w.indexed_on_worker());
+            s.save_done(w).unwrap().unwrap();
+        }
+        doc.blocks[0].text.push(" three", Default::default());
+        let mut job = s.save_job(&id, move || Some(doc)).unwrap();
+        assert!(job.stamp.is_some());
+        job.prepare();
+        assert!(s.save_job_ready(&mut job));
+        let mut settings = s.settings();
+        settings.window_maximized = !settings.window_maximized;
+        s.save_settings(&settings).unwrap();
+        let w = std::thread::spawn(move || job.run()).join().unwrap();
+        assert!(matches!(w.outcome, Outcome::Wrote { stamp: None, .. }));
+        s.save_done(w).unwrap().unwrap();
+        assert_eq!(s.settings().window_maximized, settings.window_maximized);
+        assert!(crate::vfs::read_to_string(d.join("note0.md")).unwrap().contains("one two three"));
+        assert_eq!(crate::vfs::read_to_string(d.join("note25.md")).unwrap(), "first\n");
+    }
+
+    #[test]
+    fn finishing_a_markdown_worker_save_does_not_wait_for_the_next_writer() {
+        let (dir, mut s) = lib("worker-lock");
+        crate::vfs::write(dir.join("Page.md"), "first\n").unwrap();
+        let id = s.list().into_iter().find(|e| s.is_markdown(&e.id)).unwrap().id;
+        let mut doc = s.load_for_autosave(&id, false, |job| job()).unwrap();
+        doc.blocks[0].text.push(" edit", Default::default());
+        let w = through(&mut s, &id, doc);
+        assert!(w.indexed_on_worker());
+        // A second process may be doing a slow drive write by the time the
+        // window receives the first result. Time out only as a deadlock guard.
+        let lock = lock_file(&s.lock_path()).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let writer = std::thread::spawn(move || {
+            let result = rx.recv_timeout(std::time::Duration::from_secs(5));
+            drop(lock);
+            result
+        });
+        let saved = s.save_done(w);
+        let _ = tx.send(());
+        assert!(writer.join().unwrap().is_ok(), "window waited for the next writer");
+        assert!(!saved.unwrap().unwrap().1);
+        assert!(s.meta_held());
+    }
+
+    #[test]
+    fn markdown_stamp_checks_concurrent_changes() {
+        let (d, mut s) = lib("stamp");
+        crate::vfs::write(d.join("note.md"), "first\n").unwrap();
+        let id = s.list().into_iter().find(|e| s.is_markdown(&e.id)).unwrap().id;
+        let mut doc = s.load_for_edit(&id, false).unwrap();
+        doc.blocks[0].text.push(" edit", Default::default());
+        s.save_editor_naming_later(&id, &doc).unwrap();
+        // Force a timestamp change even when both saves take place in the same second.
+        s.index.get_mut(&id).unwrap().modified = 1;
+        s.save_index().unwrap();
+        for _ in 0..2 {
+            doc.blocks[0].text.push(" more", Default::default());
+            let w = through(&mut s, &id, doc.clone());
+            assert!(matches!(w.outcome, Outcome::Wrote { stamp: Some(_), .. }));
+            let (m, due) = s.save_done(w).unwrap().unwrap();
+            assert!(!due && m.modified > 1);
+            assert_eq!(s.merged.borrow().get(&id, "modified").unwrap().as_u64(), Some(m.modified));
+            assert!(s.meta_held());
+        }
+        let pending = through(&mut s, &id, doc.clone());
+        assert!(pending.indexed_on_worker());
+        s.set_pinned(&id, true).unwrap();
+        assert!(s.save_done(pending).unwrap().unwrap().0.pinned);
+        s.set_pinned(&id, false).unwrap();
+        let mut job = s.save_job(&id, move || Some(doc)).unwrap();
+        job.prepare();
+        assert!(s.save_job_ready(&mut job));
+        let mut other = Store::open_at(d.to_path_buf()).unwrap();
+        other.set_pinned(&id, true).unwrap();
+        let w = job.run();
+        assert!(matches!(w.outcome, Outcome::Wrote { stamp: None, .. }));
+        assert!(s.save_done(w).unwrap().unwrap().0.pinned);
+    }
+
 }

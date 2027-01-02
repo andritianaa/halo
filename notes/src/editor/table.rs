@@ -38,6 +38,17 @@ fn fill_widths(widths: &mut [f32], avail: f32) {
     }
 }
 
+// Only automatic columns follow the theme. Explicit widths stay fixed.
+fn displayed_widths(t: &Table, avail: f32, fill: bool) -> Vec<f32> {
+    let mut w = t.widths_in(avail);
+    if fill && avail > 0. && t.fits() { fill_widths(&mut w, avail); }
+    w
+}
+
+pub(super) fn cell_vertical<'a>(cell: &'a TableCell, header: bool, css: &crate::themes::TableStyle) -> Option<&'a str> {
+    cell.valign.as_deref().or(if header { css.header.vertical } else { css.body.vertical })
+}
+
 /// Width of the row bar / height of the column bar.
 const BAR: f32 = 10.;
 /// How far into a cell from its left border a press selects the cell: its
@@ -84,12 +95,14 @@ pub struct TableUi {
 }
 
 impl TableUi {
-    fn widths(&self, id: BlockId, generation: u64, t: &Table, avail: f32, full: bool) -> Vec<f32> {
-        if !full || avail <= 0. { return t.widths_in(avail) }
+    /// `full`: a Markdown page at full width, whose automatic tables reach its edge whatever the theme says.
+    fn widths(&self, id: BlockId, generation: u64, t: &Table, avail: f32, css: &crate::themes::TableStyle, markdown: bool, full: bool) -> Vec<f32> {
+        if !full && (!css.fill || !markdown || t.fits()) || avail <= 0. { return displayed_widths(t, avail, css.fill) }
         let mut cache = self.content_widths.borrow_mut();
         if cache.0 != generation { cache.0 = generation; cache.1.clear(); }
         let mut widths = t.col_widths.clone();
         if *cache.1.entry(id).or_insert_with(|| fdl_core::markdown::uses_content_widths(t)) {
+            if css.equal { widths.fill(1.); }
             fill_widths(&mut widths, avail);
         }
         widths
@@ -176,7 +189,7 @@ impl Editor {
     /// Column widths a table is drawn with in a text column `avail` wide (`Table::widths_in`;
     /// live while one is dragged).
     pub(super) fn table_widths(&self, id: BlockId, t: &Table, avail: f32) -> Vec<f32> {
-        let mut w = self.tables.widths(id, self.core.generation, t, avail, self.full_markdown_tables());
+        let mut w = self.tables.widths(id, self.core.generation, t, avail, &theme::style().table, self.markdown, self.full_markdown_tables());
         if let Some(Drag::Resize { table, col, live, .. }) = &self.tables.drag
             && *table == id
             && let Some(x) = w.get_mut(*col)
@@ -756,7 +769,7 @@ impl R<'_> {
     pub(super) fn table(&self, b: &Block, t: &Table, root: bool, avail: f32, cx: &mut Context<Editor>) -> AnyElement {
         let ed = self.ed;
         let id = b.id;
-        let env = Env { depth: 0, cell: true, color: None, in_callout: false, root: false, column: false, row: false, quote: false, width: 0., nowrap: false };
+        let env = Env { depth: 0, cell: true, header_cell: false, explicit_left: false, color: None, in_callout: false, root: false, column: false, row: false, quote: false, width: 0., nowrap: false };
         let widths = ed.table_widths(id, t, avail);
         let n = widths.len();
         let nrows = t.rows.len();
@@ -846,6 +859,7 @@ impl R<'_> {
             let carried = lift.filter(|l| if l.cols { c >= l.a && c + cs - 1 <= l.b } else { r >= l.a && r + rs - 1 <= l.b }).map(|l| (l.cols, l.off));
             let w: f32 = widths[c..(c + cs).min(n)].iter().sum();
             let header = r < t.header_rows || (t.header_col && c == 0);
+            let vertical = cell_vertical(cell, header, &theme::style().table);
             let selected = range.is_some_and(|g| g.contains(r, c));
             let bg = if selected && danger {
                 Some(Theme::danger_cell())
@@ -873,8 +887,8 @@ impl R<'_> {
                     .w(px(w))
                     .flex()
                     .flex_col()
-                    .map(|d| match cell.valign.as_deref() {
-                        Some("middle") => d.justify_center(),
+                    .map(|d| match vertical {
+                        Some("middle" | "center") => d.justify_center(),
                         Some("bottom") => d.justify_end(),
                         _ => d,
                     })
@@ -895,7 +909,7 @@ impl R<'_> {
                     .when(selected && moving.is_some() && carried.is_none(), |d| d.opacity(0.8))
                     .when_some(carried, |d, (cols, off)| d.map(|d| if cols { d.left(off) } else { d.top(off) }).bg(bg.unwrap_or_else(Theme::bg_body)))
                     // 自动换行 off: one row a line, cut with an ellipsis; the cell being typed in wraps, so all of it can be edited
-                    .child(self.blocks(&cell.blocks, Env { width: w - if crate::prefs::feishu() { 17. } else { 21. }, nowrap, ..env }, cx))
+                    .child(self.blocks(&cell.blocks, Env { header_cell: header, explicit_left: cell.explicit_left, width: w - if crate::prefs::feishu() { 17. } else { 21. }, nowrap, ..env }, cx))
                     .when(selected && !danger, |d| d.child(div().absolute().inset_0().bg(Theme::selection())))
                     .when_some(filling.filter(|g| g.contains(r, c)), |d, g| d.child(div().absolute().inset_0().border_dashed().border_color(Theme::primary())
                         .when(r == g.top, |d| d.border_t_2()).when(r + rs - 1 == g.bottom, |d| d.border_b_2())
@@ -1242,7 +1256,7 @@ impl R<'_> {
                         div()
                             .id(("table", id.0))
                             .w_full()
-                            .pl(px(reach - BAR))
+                            .pl(px(reach - BAR + theme::style().table.inset(avail - total)))
                             .pt(px(16.))
                             .pr(px(reach_r - br))
                             .pb(px(12.))
@@ -1261,6 +1275,58 @@ impl R<'_> {
 #[cfg(test)]
 mod tests {
     use super::{BAR, STICKY_TOP, col_insert_zone, sticky_clip_bounds};
+
+    #[test]
+    fn dragged_and_regular_cells_prefer_explicit_vertical_alignment() {
+        let mut css = crate::themes::TableStyle::default();
+        css.header.vertical = Some("middle");
+        css.body.vertical = Some("bottom");
+        let mut cell = crate::model::TableCell::empty();
+        assert_eq!(super::cell_vertical(&cell, true, &css), Some("middle"));
+        assert_eq!(super::cell_vertical(&cell, false, &css), Some("bottom"));
+        cell.valign = Some("top".into());
+        assert_eq!(super::cell_vertical(&cell, true, &css), Some("top"));
+        assert_eq!(super::cell_vertical(&cell, false, &css), Some("top"));
+    }
+
+    #[test]
+    fn theme_fill_keeps_manual_columns_and_shrinks_automatic_ones() {
+        let mut t = Table { markdown_widths: None, col_widths: vec![120., 160.], header_rows: 0, header_col: false, caption: None, rows: vec![], nowrap: vec![] };
+        assert_eq!(super::displayed_widths(&t, 720., true), [120., 160.]);
+        assert_eq!(super::displayed_widths(&t, 90., true), [120., 160.]);
+        t.col_widths.fill(Table::DEFAULT_WIDTH);
+        assert_eq!(super::displayed_widths(&t, 150., true), [75., 75.]);
+        assert_eq!(super::displayed_widths(&t, 150., false), [100., 100.]);
+        assert_eq!(super::displayed_widths(&t, 90., true), [50., 50.]);
+        assert!(t.fits());
+    }
+
+    #[test]
+    fn markdown_theme_fill_tracks_the_pane_without_changing_manual_widths_or_source() {
+        use crate::model::BlockKind;
+        let src = "| A | B |\n| --- | ---: |\n| x | 1234567 |\n";
+        let mut doc = crate::markdown::parse_file(src, "t", None);
+        let ui = super::TableUi::default();
+        let id = doc.blocks[0].id;
+        let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
+        let mut fill = crate::themes::TableStyle { fill: true, ..Default::default() };
+        assert_eq!(ui.widths(id, 1, t, 260., &fill, true, false), [100., 160.]);
+        assert_eq!(ui.widths(id, 1, t, 90., &fill, true, false), [50., 50.]);
+        assert_eq!(ui.widths(id, 1, t, 260., &Default::default(), true, false), [50., 80.]);
+        assert_eq!(ui.widths(id, 1, t, 260., &fill, false, false), [50., 80.]);
+        assert_eq!(ui.widths(id, 1, t, 260., &Default::default(), true, true), [100., 160.]);
+        fill.equal = true;
+        assert_eq!(ui.widths(id, 1, t, 260., &fill, true, false), [130., 130.]);
+        assert_eq!(ui.widths(id, 1, t, 80., &fill, true, false), [50., 50.]);
+        assert_eq!(crate::markdown::write_file(&doc, "", None), src);
+        let BlockKind::Table(t) = &mut doc.blocks[0].kind else { unreachable!() };
+        t.col_widths[1] = 90.;
+        assert_eq!(ui.widths(id, 2, t, 260., &fill, true, false), [50., 90.]);
+        t.col_widths[1] = 80.;
+        fill.equal = false;
+        assert_eq!(ui.widths(id, 3, t, 390., &fill, true, false), [150., 240.]);
+    }
+
     use crate::model::Table;
     use gpui::{Bounds, point, px};
 
@@ -1366,16 +1432,16 @@ mod tests {
         let id = doc.blocks[0].id;
         let BlockKind::Table(t) = &doc.blocks[0].kind else { unreachable!() };
         for avail in [1410., 920., 640.] {
-            let widths = ui.widths(id, 1, t, avail, true);
+            let widths = ui.widths(id, 1, t, avail, &Default::default(), true, true);
             assert!((widths.iter().sum::<f32>() - avail).abs() < 0.01);
             assert!(widths[4] > widths[1] && widths[1] > widths[0]);
         }
-        assert_eq!(ui.widths(id, 1, t, 180., true), [Table::MIN_WIDTH; 5]);
-        assert_eq!(ui.widths(id, 1, t, 920., false), t.col_widths);
+        assert_eq!(ui.widths(id, 1, t, 180., &Default::default(), true, true), [Table::MIN_WIDTH; 5]);
+        assert_eq!(ui.widths(id, 1, t, 920., &Default::default(), true, false), t.col_widths);
         assert_eq!(crate::markdown::write_file(&doc, "", None), src);
         let BlockKind::Table(t) = &mut doc.blocks[0].kind else { unreachable!() };
         t.col_widths[0] = 133.;
-        assert_eq!(ui.widths(id, 2, t, 1410., true), t.col_widths);
+        assert_eq!(ui.widths(id, 2, t, 1410., &Default::default(), true, true), t.col_widths);
     }
 
     #[test]

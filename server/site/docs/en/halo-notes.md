@@ -22,6 +22,8 @@ Type **/** at the start of a line to add something other than text:
 
 Select text to make it bold, give it a color or turn it into a link.
 
+Type **[[** to link to another note. Paste a Mermaid diagram: it is drawn, and a double-click opens its code beside the picture. To number the headings, go to the settings, Appearance page.
+
 ![The menu that opens when you type /](/static/img/note-slash.webp)
 
 ## Asking the AI

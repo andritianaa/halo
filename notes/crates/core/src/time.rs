@@ -1,5 +1,5 @@
 //! Wall-clock time and local civil dates, without a time-zone database:
-//! the offset comes from `date +%z` once per run.
+//! the system offset is read once per run.
 
 /// Wall-clock unix seconds.
 pub fn now() -> u64 {
@@ -112,13 +112,33 @@ pub fn local_offset() -> i64 {
 #[cfg(target_family = "wasm")]
 fn system_offset() -> i64 { -(js_sys::Date::new_0().get_timezone_offset() as i64) * 60 }
 
-#[cfg(not(target_family = "wasm"))]
+// Windows has no date.exe on a standard installation. The system bias
+// is in minutes added to local time to obtain UTC, the inverse of our offset.
+#[cfg(windows)]
+fn windows_offset(state: u32, zone: &windows_sys::Win32::System::Time::TIME_ZONE_INFORMATION) -> Option<i64> {
+    use windows_sys::Win32::System::SystemServices::{TIME_ZONE_ID_DAYLIGHT, TIME_ZONE_ID_STANDARD, TIME_ZONE_ID_UNKNOWN};
+    let extra = match state {
+        TIME_ZONE_ID_DAYLIGHT => zone.DaylightBias,
+        TIME_ZONE_ID_STANDARD => zone.StandardBias,
+        TIME_ZONE_ID_UNKNOWN => 0,
+        _ => return None,
+    };
+    Some(-60 * (i64::from(zone.Bias) + i64::from(extra)))
+}
+
+#[cfg(windows)]
+fn system_offset() -> i64 {
+    use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
+    let mut zone = TIME_ZONE_INFORMATION::default();
+    // SAFETY: the output buffer is valid and writable for the entire call.
+    let state = unsafe { GetTimeZoneInformation(&mut zone) };
+    windows_offset(state, &zone).unwrap_or(8 * 3600)
+}
+
+#[cfg(not(any(windows, target_family = "wasm")))]
 fn system_offset() -> i64 {
     // `date +%z` prints e.g. +0800.
     let mut date = std::process::Command::new("date");
-    // On Windows only a `date.exe` on PATH (Git's) answers: without a console window.
-    #[cfg(target_os = "windows")]
-    { use std::os::windows::process::CommandExt; date.creation_flags(0x0800_0000); }
     date.arg("+%z")
         .output()
         .ok()
@@ -157,6 +177,18 @@ pub fn expand_date(format: &str, secs: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::{expand_date, local_to_unix, parse_date};
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_offsets_include_only_the_active_bias() {
+        use windows_sys::Win32::System::{SystemServices::{TIME_ZONE_ID_DAYLIGHT, TIME_ZONE_ID_STANDARD, TIME_ZONE_ID_UNKNOWN}, Time::{TIME_ZONE_ID_INVALID, TIME_ZONE_INFORMATION}};
+        let mut zone = TIME_ZONE_INFORMATION { Bias: 300, StandardBias: 0, DaylightBias: -60, ..Default::default() };
+        assert_eq!(super::windows_offset(TIME_ZONE_ID_STANDARD, &zone), Some(-5 * 3600));
+        assert_eq!(super::windows_offset(TIME_ZONE_ID_DAYLIGHT, &zone), Some(-4 * 3600));
+        zone.Bias = -345;
+        assert_eq!(super::windows_offset(TIME_ZONE_ID_UNKNOWN, &zone), Some(345 * 60));
+        assert_eq!(super::windows_offset(TIME_ZONE_ID_INVALID, &zone), None);
+    }
 
     #[test]
     fn front_matter_dates() {

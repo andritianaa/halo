@@ -50,6 +50,49 @@ use style::*;
 struct Hub(HashMap<PathBuf, WeakEntity<BaseState>>);
 impl Global for Hub {}
 
+/// The hub covers background tabs and other windows as well as the front view.
+pub(crate) fn keep_open_assets(mut live: Vec<String>, cx: &App) -> Vec<String> {
+    if let Some(hub) = cx.try_global::<Hub>() {
+        for state in hub.0.values().filter_map(|w| w.upgrade()) {
+            let s = state.read(cx);
+            if s.folder.is_some() { continue }
+            live.push(s.path.to_string_lossy().into_owned());
+            live.extend(s.doc.attachment_paths());
+        }
+    }
+    live
+}
+
+#[cfg(all(test, not(target_family = "wasm")))]
+use std::prelude::v1::test;
+
+#[cfg(all(test, not(target_family = "wasm")))]
+#[gpui::test]
+fn asset_sweep_reads_the_shared_database_after_the_removal_is_saved(cx: &mut gpui::TestAppContext) {
+    let temp = fdl_core::vfs::TestDir::new("shared-table-undo");
+    let file = temp.join("Plan.sqlite");
+    let mut base = Base::blank(0);
+    let table = &mut base.tables[0];
+    let (tid, rid, fid) = (table.id, table.records[0].id, table.fields[1].id);
+    table.fields[1].ty = FieldType::Attachment;
+    let path = ".assets/files/abc123/proof.pdf".to_string();
+    table.records[0].set(fid, Value::Files(vec![Attachment { path: path.clone(), name: "proof.pdf".into() }]));
+    sqlite::create(&file, &base).unwrap();
+    cx.update(|cx| {
+        let background = BaseState::open(&file, cx);
+        let front = BaseState::open(&file, cx);
+        front.update(cx, |s, _| {
+            assert!(s.doc.set_cells(tid, vec![(rid, fid, Value::Empty)]));
+            s.write();
+        });
+        drop(front);
+        assert!(!sqlite::all_text(&file).unwrap().contains("proof.pdf"));
+        assert!(keep_open_assets(vec![], cx).contains(&path));
+        background.update(cx, |s, _| { assert!(s.doc.undo()); s.write(); });
+        assert!(sqlite::all_text(&file).unwrap().contains("proof.pdf"));
+    });
+}
+
 pub struct BaseState {
     pub doc: Doc,
     pub path: PathBuf,

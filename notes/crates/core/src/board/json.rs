@@ -25,6 +25,7 @@ enum J {
     Bool(bool),
     Num(f64),
     Int(i64),
+    Uint(u64),
     Str(String),
     Arr(Vec<J>),
     Obj(Vec<(&'static str, J)>),
@@ -74,7 +75,9 @@ fn value(v: &Value) -> J {
     match v {
         Value::Null => J::Null,
         Value::Bool(b) => J::Bool(*b),
-        Value::Number(n) => match n.as_i64() { Some(i) => J::Int(i), None => n.as_f64().map_or(J::Null, J::Num) },
+        // External IDs in customData can use all 64 bits. Going through f64 rounds them.
+        Value::Number(n) => n.as_i64().map(J::Int).or_else(|| n.as_u64().map(J::Uint))
+            .or_else(|| n.as_f64().map(J::Num)).unwrap_or(J::Null),
         Value::String(t) => J::Str(t.clone()),
         Value::Array(a) => J::Arr(a.iter().map(value).collect()),
         Value::Object(o) => J::Dyn(o.iter().map(|(k, v)| (k.clone(), value(v))).collect()),
@@ -200,6 +203,7 @@ fn write(out: &mut String, j: &J, indent: Option<usize>, depth: usize) {
         J::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
         J::Num(v) => out.push_str(&if v.is_finite() { js_number(*v) } else { "null".into() }),
         J::Int(i) => { let _ = write!(out, "{i}"); }
+        J::Uint(i) => { let _ = write!(out, "{i}"); }
         J::Str(v) => write_str(out, v),
         J::Arr(a) if a.is_empty() => out.push_str("[]"),
         J::Arr(a) => {

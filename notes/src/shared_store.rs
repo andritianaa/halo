@@ -615,14 +615,6 @@ impl SharedStore {
     pub fn assets_path_for(&self, id: &str) -> std::path::PathBuf {
         self.0.try_borrow_mut().ok().and_then(|mut sh| sh.tops.store_of(id).map(|s| s.assets_dir_for(id))).unwrap_or_else(Store::assets_dir)
     }
-    /// Where page `id`'s new pictures and attachments go (`Store::assets_dir_for`), made; the
-    /// top-level folder in front's `.assets/` when the page is not in a library (or the store is
-    /// busy: never waited on here).
-    pub fn assets_dir_for(&self, id: &str) -> std::path::PathBuf {
-        let d = self.assets_path_for(id);
-        let _ = fdl_core::vfs::create_dir_all(&d);
-        d
-    }
     /// `blocks`, going into page `id`, showing files in another page's own folder: those copied
     /// into `id`'s (`Store::adopt_into`). Left as they are when the store is busy.
     pub fn adopt_files(&self, id: &str, blocks: &mut Vec<fdl_core::model::Block>) {

@@ -255,6 +255,10 @@ a:hover {
   color: #245bdb;
 }
 
+.mention-doc {
+  font-weight: 500;
+}
+
 code {
   color: inherit;
   background-color: #f5f6f7;

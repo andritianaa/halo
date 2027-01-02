@@ -3,6 +3,18 @@ title: Every version of Halo
 lead: What changes in Halo, version after version.
 download: Download this version
 
+## 1.0.7
+
+### Halo notes
+
+- Typing no longer slows down when a page is on a slow disk or in a Google Drive, OneDrive or Dropbox folder.
+- A pasted Mermaid diagram is drawn at once. Double-click to edit its code beside the picture, or view it full screen.
+- Type [[ to link to a page, and # to link to one of its headings.
+- Headings can be numbered 1, 1.1, 1.1.1 (Settings, Appearance). The file does not change.
+- Editing one line or one cell of a Markdown file no longer changes the rest of the file.
+- Pictures keep showing when their folder is renamed, and a cleanup no longer removes a picture still in use.
+- The time is right on a PC without Git, and a crash with folders is fixed.
+
 ## 1.0.6
 
 ### Fixes

@@ -44,6 +44,13 @@ impl Workspace {
         Some((doc, crate::tree::Tree::new(&self.entries).children(Some(id)).iter().map(|e| e.title.clone()).collect()))
     }
 
+    /// The sidebar can export a document from a different library than the one in front.
+    pub(crate) fn print_page_now(&mut self, id: &str, cx: &mut Context<Self>) -> Option<crate::export::PrintPage> {
+        let (doc, subs) = self.page_now(id, cx)?;
+        let root = self.store.top_of(id).and_then(|key| self.store.top_path(&key)).unwrap_or_else(crate::store::Store::active_dir);
+        Some((doc, subs, root))
+    }
+
     /// `then` once the open page is written (and the library loaded, when `loaded`): now, or when
     /// the write is done.
     pub(crate) fn when_saved(&mut self, loaded: bool, track: &'static str, then: Then, window: &mut Window, cx: &mut Context<Self>) {

@@ -60,6 +60,8 @@ impl Editor {
         if self.read_only == on {
             return;
         }
+        // Locking can also enter reading mode without going through the shortcut.
+        if on { self.restore_multi_ime(); }
         self.read_only = on;
         // Vim's Insert ends here (its undo step closes); reading mode has no Vim.
         if self.vim.mode == fdl_core::editor::vim::VimMode::Insert { self.vim.enter_normal(&mut self.core); }

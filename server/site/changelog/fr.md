@@ -3,6 +3,18 @@ title: Toutes les versions de Halo
 lead: Ce qui change dans Halo, version après version.
 download: Télécharger cette version
 
+## 1.0.7
+
+### Halo notes
+
+- La frappe ne ralentit plus quand une page est sur un disque lent ou dans un dossier Google Drive, OneDrive ou Dropbox.
+- Un diagramme Mermaid collé se dessine tout de suite. Un double-clic ouvre le code à côté de l’image, et il s’affiche en plein écran.
+- Tapez [[ pour faire un lien vers une page, avec # pour aller à un titre.
+- Les titres peuvent être numérotés : 1, 1.1, 1.1.1 (Réglages, Apparence). Le fichier ne change pas.
+- Modifier une ligne ou une case d’un fichier Markdown ne touche plus au reste du fichier.
+- Les images restent affichées quand on renomme leur dossier, et un nettoyage ne supprime plus une image encore utilisée.
+- L’heure est juste sur un PC sans Git, et un plantage lié aux dossiers est corrigé.
+
 ## 1.0.6
 
 ### Corrections

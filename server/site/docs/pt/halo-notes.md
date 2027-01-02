@@ -22,6 +22,8 @@ Digite **/** no começo de uma linha para adicionar algo além de texto:
 
 Selecione um texto para deixá-lo em negrito, dar uma cor a ele ou transformá-lo em link.
 
+Digite **[[** para criar um link para outra nota. Cole um diagrama Mermaid: ele é desenhado, e um duplo clique abre o código ao lado da imagem. Para numerar os títulos, vá às configurações, página Aparência.
+
 ![O menu que se abre ao digitar /](/static/img/note-slash.webp)
 
 ## Pedir à IA

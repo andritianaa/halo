@@ -21,13 +21,19 @@ impl Workspace {
     /// 添加文件夹…: pick folders and add them to the sidebar where they are.
     pub fn open_folder_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
-        if self.still_loading(cx) { return }
+        if self.picking_folders || self.still_loading(cx) { return }
         // The web has no folders to pick: 新建文件夹, named in a dialog (`crate::cloud::web::new_folder`).
         if cfg!(target_family = "wasm") { return self.new_folder_dialog(window, cx) }
+        // A second click can arrive before the native picker disables its owner.
+        // Share the guard across Settings, the sidebar and the shortcut (#1020).
+        self.picking_folders = true;
         let paths = pick(cx);
         cx.spawn_in(window, async move |this, cx| {
-            let Some(paths) = paths.await else { return };
-            let _ = this.update_in(cx, |w, window, cx| w.add_folders(&paths, window, cx));
+            let paths = paths.await;
+            let _ = this.update_in(cx, |w, window, cx| {
+                w.picking_folders = false;
+                if let Some(paths) = paths { w.add_folders(&paths, window, cx); }
+            });
         })
         .detach();
     }

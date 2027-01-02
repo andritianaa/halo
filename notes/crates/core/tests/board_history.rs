@@ -420,6 +420,27 @@ mod board {
     const VIOLET: &str = "#eebefa";
     const TRANSPARENT: &str = "transparent";
 
+    #[test]
+    fn imported_board_with_matching_image_and_file_ids_undoes_to_the_original_picture() {
+        use fdl_core::board::{clipboard::merge_scene_files, restore::restore_files};
+        let mut ed = Ed::new();
+        let files = |path: &str| restore_files(Some(&json!({"pic":{"id":"pic", "mimeType":"image/png", "path":path}})));
+        let mut store = files(".assets/original.png");
+        let mut images = vec![new_image_element(opts("img", "a0"), Some(ImageStatus::Saved), Some("pic".into()), None, None)];
+        ed.remote(images.clone());
+        merge_scene_files(&mut store, &mut images, &files(".assets/import.png"));
+        ed.update(Some(images), |_| {}, Some(CaptureUpdateAction::Immediately));
+        let path = |e: &Ed| {
+            let id = e.get("img").image().unwrap().file_id.as_deref().unwrap();
+            store[id].path.clone().unwrap()
+        };
+        assert_eq!(path(&ed), ".assets/import.png");
+        ed.undo();
+        assert_eq!(path(&ed), ".assets/original.png");
+        ed.redo();
+        assert_eq!(path(&ed), ".assets/import.png");
+    }
+
     /// Scene, app state, store and history, committing the way `App` does.
     struct Ed { scene: Scene, app: AppState, store: Store, history: History }
 

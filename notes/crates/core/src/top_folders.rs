@@ -351,7 +351,13 @@ impl TopFolders {
     pub fn take_within(&mut self, dirs: &[PathBuf]) -> Vec<TopFolderEntry> {
         let within = |p: &Path| dirs.iter().any(|d| p.starts_with(d) || canonical(p).starts_with(canonical(d)));
         let out: Vec<TopFolderEntry> = self.folders.iter().filter(|r| within(&r.path)).map(|r| TopFolderEntry { key: r.key.clone(), path: r.path.clone(), bookmark: None, added: now() }).collect();
-        for e in &out { if let Some(s) = self.store(&e.key) { let _ = s.flush_view_state(); } let _ = self.remove(&e.key); }
+        for e in &out {
+            if let Some(s) = self.store(&e.key) { let _ = s.flush_view_state(); }
+            // Its directory goes to Trash. Never leave a writer at the old path
+            // even when the sidebar list cannot be saved.
+            self.detach(&e.key);
+        }
+        if !out.is_empty() { let _ = self.save(); }
         out
     }
 
@@ -363,10 +369,28 @@ impl TopFolders {
 
     /// Off the sidebar; the folder and its `.halo/` stay as they are.
     pub fn remove(&mut self, key: &str) -> Result<()> {
+        self.remove_saving(key, Self::save)
+    }
+
+    fn remove_saving(&mut self, key: &str, save: impl FnOnce(&Self) -> Result<()>) -> Result<()> {
+        let Some(i) = self.folders.iter().position(|r| r.key == key) else { return Ok(()) };
+        let folder = self.folders.remove(i);
+        if let Err(e) = save(self) {
+            self.folders.insert(i, folder);
+            return Err(e)
+        }
+        self.forget_owner(key);
+        Ok(())
+    }
+
+    fn detach(&mut self, key: &str) {
         self.folders.retain(|r| r.key != key);
+        self.forget_owner(key);
+    }
+
+    fn forget_owner(&mut self, key: &str) {
         self.seen.remove(key);
         self.owner.retain(|_, k| k.as_ref() != key);
-        self.save()
     }
 
     /// Top-level folder `key`'s folder is gone from the disk: its library closes, so nothing is
@@ -1299,6 +1323,28 @@ mod tests {
         edit_table(&o, &a, |f| f.dev = f.dev.wrapping_add(1));
         let list = reopened(&o);
         assert!(at(&list, "b.md").id != a && !at(&list, "b.md").meta.pinned);
+    }
+
+    #[test]
+    fn failed_sidebar_removal_keeps_order_owner_and_open_store() {
+        let (o, mut tops, ko, ki) = nested();
+        let page = id_at(&mut tops, &ko, "top.md").unwrap();
+        let file = o.join("top.md");
+        let bytes = crate::vfs::read(&file).unwrap();
+        let hidden = o.join(".private");
+        crate::vfs::write(&hidden, b"keep").unwrap();
+        let result = tops.remove_saving(&ko, |pending| {
+            assert!(pending.folder(&ko).is_none() && pending.folder(&ki).is_some());
+            anyhow::bail!("sidebar write failed")
+        });
+        assert!(result.is_err());
+        assert_eq!(tops.folders.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(), [ko.as_str(), ki.as_str()]);
+        assert_eq!(tops.owner(&page).as_deref(), Some(ko.as_str()));
+        assert!(tops.store_of(&page).is_some());
+        tops.remove(&ko).unwrap();
+        assert!(tops.folder(&ko).is_none() && tops.store(&ki).is_some());
+        assert_eq!(crate::vfs::read(file).unwrap(), bytes);
+        assert_eq!(crate::vfs::read(hidden).unwrap(), b"keep");
     }
 
     /// A folder deleted through the outer one that is the inner top-level folder: off the

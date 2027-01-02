@@ -247,7 +247,7 @@ pub(crate) fn tool_of(t: ToolType) -> Tool {
 /// board as it closed, its scene with the deleted elements its undo steps
 /// need, its files, and the history (upstream keeps it for the session; the
 /// document's own undo takes a board session as one step).
-pub struct Kept { pub board: Arc<Board>, elements: Vec<Element>, files: BTreeMap<String, FileData>, history: History }
+pub struct Kept { pub board: Arc<Board>, elements: Vec<Element>, pub(crate) files: BTreeMap<String, FileData>, history: History }
 
 impl BoardView {
     /// `kept`: what this board left when it last closed; its history comes

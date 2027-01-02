@@ -11,7 +11,7 @@ pub(super) struct MultiDrag {
 }
 
 impl Editor {
-    pub(super) fn restore_multi_ime(&mut self) -> bool {
+    pub(crate) fn restore_multi_ime(&mut self) -> bool {
         let Some((before, generation)) = self.multi_ime.take() else { return false };
         if generation != self.core.generation { return false }
         self.core = *before;
@@ -169,5 +169,53 @@ impl Editor {
         let moved = self.multi_drag.take().is_some_and(|d| d.moved);
         if moved { self.toolbar_hidden = self.core.sel.is_collapsed(); }
         moved
+    }
+}
+
+#[cfg(test)]
+mod reading_tests {
+    use super::{Editor, Pos, Selection};
+    use crate::model::{Block, BlockKind, Document, RichText};
+    use gpui::{AppContext, EntityInputHandler, TestAppContext};
+
+    #[gpui::test]
+    fn reading_mode_discards_only_the_pending_multi_caret_preedit(cx: &mut TestAppContext) {
+        let p = Block::new(BlockKind::Text, RichText::plain("ab"));
+        let id = p.id;
+        let doc = Document { blocks: vec![p], ..Default::default() };
+        let (ed, mut vcx) = crate::design::kit::test_window(cx, move |w, cx| cx.new(|cx| Editor::new(doc, 0, None, w, cx)));
+        vcx.update(|w, cx| ed.update(cx, |e, cx| {
+            e.core.sel = Selection::caret(Pos::new(id, 0));
+            e.core.extra.push(Selection::caret(Pos::new(id, 2)));
+            e.replace_and_mark_text_in_range(None, "ni", Some(2..2), w, cx);
+            assert_eq!(e.core.text_of(id).unwrap().text, "niab");
+            e.set_read_only(true, cx);
+            assert_eq!(e.core.text_of(id).unwrap().text, "ab");
+            assert!(e.multi_ime.is_none() && e.marked.is_none());
+            assert_eq!(e.core.extra.len(), 1);
+            assert!(e.ro_doc.as_ref() == Some(&e.core.doc));
+            e.set_read_only(false, cx);
+            e.replace_text_in_range(None, "你", w, cx);
+            assert_eq!(e.core.text_of(id).unwrap().text, "你ab你");
+        }));
+    }
+
+    #[gpui::test]
+    fn reading_mode_ignores_late_ime_callbacks_until_editing_resumes(cx: &mut TestAppContext) {
+        let p = Block::new(BlockKind::Text, RichText::plain("ab"));
+        let id = p.id;
+        let doc = Document { blocks: vec![p], ..Default::default() };
+        let (ed, mut vcx) = crate::design::kit::test_window(cx, move |w, cx| cx.new(|cx| Editor::new(doc, 0, None, w, cx)));
+        vcx.update(|w, cx| ed.update(cx, |e, cx| {
+            e.core.sel = Selection::caret(Pos::new(id, 2));
+            e.set_read_only(true, cx);
+            e.replace_and_mark_text_in_range(None, "ni", Some(2..2), w, cx);
+            assert!(e.marked.is_none());
+            e.replace_text_in_range(None, "你", w, cx);
+            assert_eq!(e.core.text_of(id).unwrap().text, "ab");
+            e.set_read_only(false, cx);
+            e.replace_text_in_range(None, "你", w, cx);
+            assert_eq!(e.core.text_of(id).unwrap().text, "ab你");
+        }));
     }
 }

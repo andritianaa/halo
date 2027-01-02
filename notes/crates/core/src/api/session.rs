@@ -56,7 +56,7 @@ fn cell_ids(t: &Table) -> Vec<Vec<Vec<BlockId>>> { t.rows.iter().map(|r| r.iter(
 
 fn hollow(k: &BlockKind) -> BlockKind {
     match k {
-        BlockKind::Table(t) => BlockKind::Table(Table { rows: t.rows.iter().map(|r| r.iter().map(|c| crate::model::TableCell { blocks: vec![], bg: c.bg.clone(), valign: c.valign.clone(), colspan: c.colspan, rowspan: c.rowspan }).collect()).collect(), ..t.clone() }),
+        BlockKind::Table(t) => BlockKind::Table(Table { rows: t.rows.iter().map(|r| r.iter().map(|c| crate::model::TableCell { explicit_left: c.explicit_left, blocks: vec![], bg: c.bg.clone(), valign: c.valign.clone(), colspan: c.colspan, rowspan: c.rowspan }).collect()).collect(), ..t.clone() }),
         k => k.clone(),
     }
 }

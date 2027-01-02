@@ -35,26 +35,53 @@ pub fn missing() -> String {
         "Printing and PDF export need the system's WebKitGTK. Install it first: on Debian or Ubuntu, sudo apt install libwebkit2gtk-4.1-0; on Fedora, sudo dnf install webkit2gtk4.1; on Arch, sudo pacman -S webkit2gtk-4.1").into()
 }
 
+// Drain diagnostics while WebKit is running. A full stderr pipe stalls page
+// layout, and a surviving web process can hold the writer after the helper exits.
+fn drain_errors(err: &mut impl std::io::Read, log: &mut Vec<u8>) -> bool {
+    let mut drained = false;
+    let mut buf = [0; 8192];
+    for _ in 0..32 {
+        let Ok(n) = err.read(&mut buf) else { break };
+        if n == 0 { break }
+        drained = true;
+        log.extend_from_slice(&buf[..n.min(8192usize.saturating_sub(log.len()))]);
+    }
+    drained
+}
+
 /// The helper, started with `args` (`<page.html> <out.pdf | -> <numbers 0|1>`, or `--check`): how it went, as its exit code.
 fn helper(args: &[&str], wait: Option<Duration>) -> Result<i32, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut cmd = Command::new(exe);
-    cmd.arg(FLAG).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    cmd.arg(FLAG).args(args);
     // The AppImage: the system's libraries first (see the top), and the system's X11 locale data.
     if std::env::var_os("APPDIR").is_some() {
         let system = "/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu:/usr/lib64:/lib64:/usr/lib:/lib";
         let mine = std::env::var("LD_LIBRARY_PATH").unwrap_or_default();
         cmd.env("LD_LIBRARY_PATH", if mine.is_empty() { system.to_string() } else { format!("{system}:{mine}") }).env_remove("XLOCALEDIR");
     }
+    run_command(cmd, wait)
+}
+
+fn run_command(mut cmd: Command, wait: Option<Duration>) -> Result<i32, String> {
+    let (mut err, writer) = std::os::unix::net::UnixStream::pair().map_err(|e| e.to_string())?;
+    err.set_nonblocking(true).map_err(|e| e.to_string())?;
+    let mut log = Vec::new();
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(std::os::fd::OwnedFd::from(writer));
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    drop(cmd);
     let started = Instant::now();
     loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+        let drained = drain_errors(&mut err, &mut log);
+        if let Some(status) = child.try_wait().map_err(|e| {
+            let _ = child.kill();
+            let _ = child.wait();
+            e.to_string()
+        })? {
             let code = status.code().unwrap_or(FAILED);
-            if code == FAILED && let Some(mut err) = child.stderr.take() {
-                let mut s = String::new();
-                let _ = std::io::Read::read_to_string(&mut err, &mut s);
-                crate::logging::write(&format!("webkit-print: {}", s.trim()));
+            if code == FAILED {
+                drain_errors(&mut err, &mut log);
+                crate::logging::write(&format!("webkit-print: {}", String::from_utf8_lossy(&log).trim()));
             }
             return Ok(code)
         }
@@ -63,7 +90,7 @@ fn helper(args: &[&str], wait: Option<Duration>) -> Result<i32, String> {
             let _ = child.wait();
             return Err(crate::l10n::text("打印超时，请稍后重试").to_string())
         }
-        std::thread::sleep(Duration::from_millis(30));
+        std::thread::sleep(Duration::from_millis(if drained { 1 } else { 30 }));
     }
 }
 
@@ -80,6 +107,20 @@ pub fn check() -> Result<(), String> {
     }
 }
 
+// Only remove a file we created, including after a short write or a failed helper.
+struct StagedPage(PathBuf);
+impl StagedPage {
+    fn create(path: PathBuf, write: impl FnOnce(std::fs::File) -> std::io::Result<()>) -> std::io::Result<Self> {
+        let file = std::fs::File::create_new(&path)?;
+        let page = Self(path);
+        write(file)?;
+        Ok(page)
+    }
+}
+impl Drop for StagedPage {
+    fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); }
+}
+
 /// Lays out `html` and runs the job (blocking: run it off the UI thread); `Ok(false)` when the
 /// print dialog was cancelled.
 pub fn run(html: &str, pdf: Option<&Path>, numbers: bool) -> Result<bool, String> {
@@ -89,11 +130,11 @@ pub fn run(html: &str, pdf: Option<&Path>, numbers: bool) -> Result<bool, String
     let dir = fdl_core::app_dirs::cache().unwrap_or_else(fdl_core::vfs::temp_dir).join("halo-note");
     let _ = std::fs::create_dir_all(&dir);
     let page = dir.join(format!("print-{}.html", uuid::Uuid::new_v4()));
-    std::fs::write(&page, html).map_err(|_| fail())?;
+    use std::io::Write as _;
+    let page = StagedPage::create(page, |mut file| file.write_all(html.as_bytes())).map_err(|_| fail())?;
     let out = pdf.map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| "-".into());
     // A PDF that takes this long is stuck; the print dialog waits for the user.
-    let r = helper(&[&page.to_string_lossy(), &out, if numbers { "1" } else { "0" }], (!print).then_some(Duration::from_secs(120)));
-    let _ = std::fs::remove_file(&page);
+    let r = helper(&[&page.0.to_string_lossy(), &out, if numbers { "1" } else { "0" }], (!print).then_some(Duration::from_secs(120)));
     match r? {
         DONE => Ok(true),
         CANCELLED => Ok(false),
@@ -357,6 +398,58 @@ pub(crate) fn number_pages(path: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn print_diagnostics_drain_even_after_the_log_is_full() {
+        use std::io::Write as _;
+        let (mut err, mut writer) = std::os::unix::net::UnixStream::pair().unwrap();
+        err.set_nonblocking(true).unwrap();
+        writer.set_nonblocking(true).unwrap();
+        let mut log = vec![];
+        for _ in 0..256 {
+            writer.write_all(&[b'x'; 4096]).unwrap();
+            assert!(super::drain_errors(&mut err, &mut log));
+        }
+        assert!(!super::drain_errors(&mut err, &mut log));
+        assert_eq!(log, vec![b'x'; 8192]);
+    }
+
+    #[test]
+    fn print_helper_large_failure_does_not_block_retry() {
+        // Exercise the real child wait loop without GTK, a display or a printer.
+        let run = |script: &str| {
+            let mut cmd = std::process::Command::new("/bin/sh");
+            cmd.args(["-c", script]);
+            super::run_command(cmd, Some(std::time::Duration::from_secs(5))).unwrap()
+        };
+        assert_eq!(run("printf '%1048576s' x >&2 || exit 4; exit 2"), super::FAILED);
+        assert_eq!(run("exit 0"), super::DONE);
+    }
+
+    #[test]
+    fn print_chatty_helper_still_times_out() {
+        let mut cmd = std::process::Command::new("/bin/sh");
+        cmd.args(["-c", "while :; do printf '%8192s' x >&2 || exit 4; done"]);
+        assert!(super::run_command(cmd, Some(std::time::Duration::from_millis(150))).is_err());
+    }
+
+    #[test]
+    fn print_page_cleanup_after_short_write_or_cancel_preserves_existing_file() {
+        use std::io::Write as _;
+        let dir = fdl_core::vfs::TestDir::new("webkit-staged-page");
+        let path = dir.join("page.html");
+        let partial = super::StagedPage::create(path.clone(), |mut file| {
+            file.write_all(b"partial")?;
+            Err(std::io::Error::other("write failed"))
+        });
+        assert!(partial.is_err());
+        assert!(!path.exists());
+        let page = super::StagedPage::create(path.clone(), |mut file| file.write_all(b"complete")).unwrap();
+        assert!(super::StagedPage::create(path.clone(), |_| Ok(())).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"complete");
+        drop(page);
+        assert!(!path.exists());
+    }
+
     /// A one-page PDF gets "1" drawn at its bottom centre, its own drawing kept, and still reads.
     #[test]
     fn page_numbers_go_into_the_pdf() {

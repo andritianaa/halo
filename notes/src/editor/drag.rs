@@ -1088,6 +1088,12 @@ impl R<'_> {
                     .col_start(c as i16 + 1)
                     .col_end((c + cs) as i16 + 1)
                     .w(px(widths[c..(c + cs).min(n)].iter().sum()))
+                    .flex().flex_col()
+                    .map(|d| match super::table::cell_vertical(cell, header, &crate::editor_theme::style().table) {
+                        Some("middle" | "center") => d.justify_center(),
+                        Some("bottom") => d.justify_end(),
+                        _ => d,
+                    })
                     .p(px(8.))
                     .pb(px(9.))
                     .when(r == 0, |d| d.border_t_1())
@@ -1096,7 +1102,7 @@ impl R<'_> {
                     .border_b_1()
                     .border_color(Theme::line_border())
                     .when_some(bg, |d, c| d.bg(c))
-                    .child(self.blocks(&cell.blocks, env, cx)),
+                    .child(self.blocks(&cell.blocks, Env { header_cell: header, explicit_left: cell.explicit_left, ..env }, cx)),
             );
         }
         div().child(grid).into_any_element()

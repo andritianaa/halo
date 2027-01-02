@@ -22,6 +22,8 @@ Tapez **/** au début d’une ligne pour ajouter autre chose que du texte :
 
 Choisissez du texte pour le mettre en gras, en couleur ou en faire un lien.
 
+Tapez **[[** pour faire un lien vers une autre note. Collez un diagramme Mermaid : il se dessine, et un double-clic ouvre son code à côté de l’image. Pour numéroter les titres, allez dans les réglages, page Apparence.
+
 ![Le menu qui s’ouvre quand on tape /](/static/img/note-slash.webp)
 
 ## Demander à l’IA

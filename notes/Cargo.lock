@@ -2031,7 +2031,7 @@ dependencies = [
 
 [[package]]
 name = "fdl_core"
-version = "0.2.16"
+version = "0.2.21"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -3826,7 +3826,7 @@ dependencies = [
 
 [[package]]
 name = "halo_cli"
-version = "0.2.16"
+version = "0.2.21"
 dependencies = [
  "anyhow",
  "brotli-decompressor",
@@ -3859,7 +3859,7 @@ dependencies = [
 
 [[package]]
 name = "halo_notes"
-version = "0.2.16"
+version = "0.2.21"
 dependencies = [
  "accesskit",
  "android-native-keyring-store",

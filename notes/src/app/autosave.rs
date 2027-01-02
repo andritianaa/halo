@@ -20,6 +20,7 @@ use fdl_core::editor::core::{Copying, DocCopy, SlowCopy};
 use gpui::*;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
+use web_time::Instant;
 
 /// How long a save waits for a key to start its copy from, before copying the page a slice at a time…
 const SLOW_COPY_AFTER: Duration = Duration::from_millis(1500);
@@ -47,6 +48,7 @@ struct Running {
     ed: Entity<Editor>,
     /// The editor's `generation` when the save was taken: typed in since, the page is still unsaved.
     generation: u64,
+    started: Instant,
     slot: Slot,
 }
 
@@ -89,6 +91,10 @@ fn off_thread(doc: Option<Document>, cx: &App) {
 }
 
 impl Autosave {
+    pub(crate) fn started_for(&self, ed: &Entity<Editor>) -> Option<Instant> {
+        self.job.as_ref().filter(|j| &j.ed == ed).map(|j| j.started)
+    }
+
     pub(crate) fn busy(&self) -> bool { self.job.is_some() }
     pub(crate) fn is(&self, t: &Ticket) -> bool { self.job.as_ref().is_some_and(|j| Arc::ptr_eq(&j.slot, &t.0)) }
 
@@ -118,7 +124,7 @@ impl Autosave {
         let slot: Slot = Arc::new((Mutex::new(Hop::Preparing), Condvar::new()));
         let filled = slot.clone();
         let task = cx.background_spawn(async move { job.prepare(); set(&filled, Hop::Prepared(job)); });
-        self.job = Some(Running { id, ed, generation, slot: slot.clone() });
+        self.job = Some(Running { id, ed, generation, started: Instant::now(), slot: slot.clone() });
         (Ticket(slot), task)
     }
 
@@ -130,7 +136,16 @@ impl Autosave {
         let Hop::Prepared(mut job) = std::mem::replace(&mut *j.slot.0.lock().unwrap_or_else(|e| e.into_inner()), Hop::Writing) else { return None };
         if !store.with(Some(&j.id), |s| Ok(s.save_job_ready(&mut job))).unwrap_or(false) { self.job = None; return None }
         let filled = j.slot.clone();
-        Some(cx.background_spawn(async move { let w = job.run(); set(&filled, Hop::Written(w)); }))
+        Some(cx.background_spawn(async move {
+            // Exercise input while a slow volume has a write in flight.
+            #[cfg(all(feature = "devtools", not(target_family = "wasm")))]
+            if crate::devtools::scripted() && let Ok(ms) = std::env::var("FDL_AUTOSAVE_DELAY").unwrap_or_default().parse::<u64>() {
+                eprintln!("devtools: delaying autosave {ms} ms");
+                std::thread::sleep(Duration::from_millis(ms.min(5000)));
+            }
+            let w = job.run();
+            set(&filled, Hop::Written(w));
+        }))
     }
 
     /// The job on its way, waited for (or written here, when it is between its threads) and taken
@@ -155,6 +170,7 @@ impl Autosave {
         let done = written.and_then(|mut w| {
             let (row, copy) = (w.take_row(), w.take_doc());
             if here { self.copy = copy.map(|d| (ed.clone(), generation, d)); } else { off_thread(copy, cx); }
+            if crate::devtools::scripted() && w.indexed_on_worker() { eprintln!("devtools: autosave indexed on worker"); }
             let r = store.with(Some(&id), |s| s.save_done(w));
             row.zip(r.transpose())
         });

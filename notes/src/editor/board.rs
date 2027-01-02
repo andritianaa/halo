@@ -269,6 +269,11 @@ impl Editor {
         self.core.units().iter().filter(|u| matches!(self.core.block(u.id).map(|b| &b.kind), Some(BlockKind::Board(_)))).position(|u| u.id == *id)
     }
 
+    /// Reopening a recently closed board restores its own undo stack, including removed images.
+    pub(crate) fn kept_board_assets() -> Vec<String> {
+        KEPT.with(|v| v.borrow().iter().flat_map(|(_, b)| b.files.values().filter_map(|f| f.path.clone())).collect())
+    }
+
     /// A board is open (in place of the document).
     pub fn board_open(&self) -> bool { self.boards.open.is_some() }
 

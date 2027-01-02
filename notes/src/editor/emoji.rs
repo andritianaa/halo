@@ -184,6 +184,9 @@ pub fn search(q: &str) -> Vec<&'static Emoji> {
         let needle = format!(",{t}");
         pool.retain_mut(|(i, score)| {
             let e = &DATA.all[*i];
+            // A symbol copied from another picker may omit the emoji presentation selector.
+            let visible = |c: &char| !matches!(*c, '\u{fe0e}' | '\u{fe0f}');
+            if e.char.chars().filter(visible).eq(t.chars().filter(visible)) { return true }
             match e.search.find(&needle) {
                 Some(at) => {
                     // JS `indexOf` counts UTF-16 units.
@@ -356,6 +359,24 @@ mod tests {
         assert_eq!(search("cat")[0].char, "🐱");
         assert!(search("zzzz").is_empty());
         assert!(search("  ").is_empty());
+    }
+
+    #[test]
+    fn pasted_emoji_matches_the_symbol_and_keeps_keyword_filters() {
+        assert_eq!(chars(search(" 🚀 ")), "🚀");
+        assert_eq!(chars(search("🚀 rocket")), "🚀");
+        assert!(search("🚀 cat").is_empty());
+        for q in ["❤", "❤️", "❤\u{fe0e}"] {
+            assert_eq!(search(q)[0].id, "heart");
+        }
+    }
+
+    #[test]
+    fn pasted_joined_emoji_ignores_internal_presentation_selectors() {
+        for q in ["🕵️‍♂️", "🕵‍♂", "🕵‍♂ 侦探"] {
+            assert_eq!(search(q)[0].id, "male-detective");
+        }
+        assert!(search("🕵‍♂ cat").is_empty());
     }
 
     #[test]

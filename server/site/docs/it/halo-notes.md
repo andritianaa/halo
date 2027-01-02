@@ -22,6 +22,8 @@ Scrivi **/** all’inizio di una riga per aggiungere qualcosa di diverso dal tes
 
 Seleziona del testo per metterlo in grassetto, colorarlo o farne un link.
 
+Scrivi **[[** per collegare un’altra nota. Incolla un diagramma Mermaid: viene disegnato, e un doppio clic apre il codice accanto all’immagine. Per numerare i titoli, vai nelle impostazioni, pagina Aspetto.
+
 ![Il menu che si apre quando si digita /](/static/img/note-slash.webp)
 
 ## Chiedere all’IA

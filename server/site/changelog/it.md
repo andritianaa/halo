@@ -3,6 +3,18 @@ title: Tutte le versioni di Halo
 lead: Cosa cambia in Halo, versione dopo versione.
 download: Scarica questa versione
 
+## 1.0.7
+
+### Halo notes
+
+- La scrittura non rallenta più quando una pagina è su un disco lento o in una cartella di Google Drive, OneDrive o Dropbox.
+- Un diagramma Mermaid incollato viene disegnato subito. Con un doppio clic modifichi il codice accanto all’immagine, anche a schermo intero.
+- Scrivi [[ per collegare una pagina, e # per uno dei suoi titoli.
+- I titoli possono essere numerati: 1, 1.1, 1.1.1 (Impostazioni, Aspetto). Il file non cambia.
+- Modificare una riga o una cella di un file Markdown non cambia più il resto del file.
+- Le immagini restano visibili quando si rinomina la loro cartella, e una pulizia non elimina più un’immagine ancora usata.
+- L’ora è giusta su un PC senza Git, ed è corretto un arresto anomalo con le cartelle.
+
 ## 1.0.6
 
 ### Correzioni

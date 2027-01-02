@@ -371,6 +371,34 @@ impl Doc {
         undo
     }
 
+    /// Attachments still reachable by a live view, even after a removal
+    /// has reached SQLite. Undo and redo keep inverse ops, not snapshots.
+    pub fn attachment_paths(&self) -> HashSet<String> {
+        fn value(v: &Value, out: &mut HashSet<String>) {
+            match v {
+                Value::Files(files) => out.extend(files.iter().map(|f| f.path.clone())),
+                Value::List(values) => for v in values { value(v, out); },
+                _ => {}
+            }
+        }
+        fn record(r: &Record, out: &mut HashSet<String>) {
+            for v in r.cells.values() { value(v, out); }
+        }
+        let mut out = HashSet::new();
+        for t in &self.base.tables { for r in &t.records { record(r, &mut out); } }
+        for op in self.undo.iter().chain(&self.redo).flatten() {
+            match op {
+                BaseOp::InsertTable { table, .. } => for r in &table.records { record(r, &mut out); },
+                BaseOp::Table(_, Op::InsertRecords(rows)) => for (_, r) in rows { record(r, &mut out); },
+                BaseOp::Table(_, Op::SetCells(cells)) => for (_, _, v) in cells { value(v, &mut out); },
+                BaseOp::Table(_, Op::InsertField { cells, .. } | Op::SetField { cells: Some(cells), .. }) =>
+                    for (_, v) in cells { value(v, &mut out); },
+                _ => {}
+            }
+        }
+        out
+    }
+
     pub fn can_undo(&self) -> bool { !self.undo.is_empty() }
     pub fn can_redo(&self) -> bool { !self.redo.is_empty() }
 
@@ -392,4 +420,30 @@ impl Doc {
     pub fn replace(&mut self, base: Base) {
         *self = Doc { rev: self.rev + 1, ..Doc::new(base) };
     }
+}
+
+#[test]
+fn table_attachments_survive_undo_redo_and_structural_removals() {
+    let mut base = Base::blank(0);
+    let table = &mut base.tables[0];
+    table.fields[1].ty = FieldType::Attachment;
+    let (tid, rid, fid) = (table.id, table.records[0].id, table.fields[1].id);
+    let path = ".assets/files/abc123/report.pdf";
+    let files = Value::Files(vec![Attachment { path: path.into(), name: "report.pdf".into() }]);
+    let mut doc = Doc::new(base);
+    assert!(doc.run_in(tid, vec![Op::SetCells(vec![(rid, fid, files)])]));
+    assert!(doc.attachment_paths().contains(path));
+    assert!(doc.undo());
+    assert!(doc.attachment_paths().contains(path), "the attachment is only in redo");
+    assert!(doc.redo());
+    for op in [BaseOp::Table(tid, Op::SetCells(vec![(rid, fid, Value::Empty)])),
+               BaseOp::Table(tid, Op::RemoveRecords(vec![rid])),
+               BaseOp::Table(tid, Op::RemoveField(fid)), BaseOp::RemoveTable(tid)] {
+        assert!(doc.run(vec![op]));
+        doc.dirty = Dirty::default();
+        assert!(doc.attachment_paths().contains(path), "a saved removal is still undoable");
+        assert!(doc.undo());
+    }
+    doc.replace(Base::blank(0));
+    assert!(doc.attachment_paths().is_empty());
 }

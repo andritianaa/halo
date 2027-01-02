@@ -28,7 +28,7 @@ pub struct FileChanges(std::sync::Arc<std::sync::Mutex<Journal>>, bool);
 impl FileChanges {
     /// A journal nothing writes to (no library to watch).
     pub fn none() -> Self { FileChanges(Default::default(), true) }
-    /// Attachment folders moved by this write. Open editors still hold the old absolute paths.
+    /// Files and folders moved by this write, in order. Open editors still hold the old absolute paths.
     pub fn take_assets(&self) -> Vec<(PathBuf, PathBuf)> { std::mem::take(&mut self.0.lock().unwrap().assets) }
     pub fn take(self) -> Vec<FileDelta> {
         if self.1 { return vec![]; }

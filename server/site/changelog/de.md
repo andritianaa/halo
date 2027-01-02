@@ -3,6 +3,18 @@ title: Alle Versionen von Halo
 lead: Was sich in Halo ändert, Version für Version.
 download: Diese Version herunterladen
 
+## 1.0.7
+
+### Halo notes
+
+- Das Tippen wird nicht mehr langsam, wenn eine Seite auf einer langsamen Platte oder in einem Ordner von Google Drive, OneDrive oder Dropbox liegt.
+- Ein eingefügtes Mermaid-Diagramm wird sofort gezeichnet. Ein Doppelklick öffnet den Code neben dem Bild, auch im Vollbild.
+- Mit [[ verlinken Sie eine Seite, mit # eine ihrer Überschriften.
+- Überschriften können nummeriert werden: 1, 1.1, 1.1.1 (Einstellungen, Darstellung). Die Datei ändert sich nicht.
+- Wer eine Zeile oder Zelle einer Markdown-Datei ändert, verändert den Rest der Datei nicht mehr.
+- Bilder bleiben sichtbar, wenn ihr Ordner umbenannt wird, und beim Aufräumen wird kein benutztes Bild mehr gelöscht.
+- Die Uhrzeit stimmt auch auf einem PC ohne Git, und ein Absturz bei Ordnern ist behoben.
+
 ## 1.0.6
 
 ### Korrekturen

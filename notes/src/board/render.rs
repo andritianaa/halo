@@ -184,6 +184,7 @@ struct Cached {
 pub struct Painter {
     scene: Scene,
     version: Option<u64>,
+    thumbnail: std::sync::Weak<Board>,
     cache: FxHashMap<String, Cached>,
     /// The scene's bounds, once asked for (`Some(None)`: empty).
     content: Option<Option<[f64; 4]>>,
@@ -277,6 +278,20 @@ impl Painter {
             let els: Vec<&Element> = s.non_deleted_elements().collect();
             (!els.is_empty()).then(|| super::bounds::get_common_bounds(els, s))
         })
+    }
+
+    // Two files can have identical element versions but different pictures.
+    // The immutable snapshot changes on reload, even for a files-only edit.
+    fn sync_thumbnail(&mut self, board: &Arc<Board>) {
+        let snapshot = Arc::downgrade(board);
+        if self.thumbnail.ptr_eq(&snapshot) { return }
+        self.thumbnail = snapshot;
+        self.clear();
+        self.trash.extend(self.data_images.drain().filter_map(|(_, im)| im));
+        self.sources.map.clear();
+        self.vello = None;
+        self.version = None;
+        self.sync(board);
     }
 
     /// Brings the scene up to `board` (a no-op while its version holds).
@@ -736,13 +751,15 @@ fn paint_rotated_text(path: &SharedString, r: [f64; 4], d: &ElementDisplay, view
 /// An image file's pixels: the document picture cache for library files,
 /// decoded here once for data URLs.
 fn image_of(fd: &FileData, long: f32, data_images: &mut HashMap<String, Option<Arc<RenderImage>>>, window: &mut Window, cx: &mut App) -> Option<Arc<RenderImage>> {
-    if let Some(p) = fd.path.as_deref().and_then(crate::store::image_path) {
-        if p.fs_exists() { return crate::pictures::board_picture(&p, long, window, cx) }
-        // the web demo fetches it now; its arrival redraws the board
-        if fdl_core::vfs::pending(&p) { return None }
+    if let Some(url) = &fd.data_url
+        && let Some(im) = data_images.entry(fd.id.clone()).or_insert_with(|| decode_data_url(url)) {
+        return Some(im.clone())
     }
-    let url = fd.data_url.as_deref()?;
-    data_images.entry(fd.id.clone()).or_insert_with(|| decode_data_url(url)).clone()
+    let p = fd.path.as_deref().and_then(crate::store::image_path)?;
+    if p.fs_exists() { return crate::pictures::board_picture(&p, long, window, cx) }
+    // The web demo requests a missing picture and redraws when it arrives.
+    let _ = fdl_core::vfs::pending(&p);
+    None
 }
 
 /// A data URL's picture: a raster image, or an SVG (`image/svg+xml`, which
@@ -753,9 +770,7 @@ fn load_picture(bytes: &[u8], cap: u32) -> Option<image::DynamicImage> {
 }
 
 fn decode_data_url(url: &str) -> Option<Arc<RenderImage>> {
-    use base64::Engine;
-    let (_, b64) = url.split_once(";base64,")?;
-    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
+    let bytes = fdl_core::whiteboard::inline_picture_bytes(url)?;
     let mut rgba = load_picture(&bytes, 4096)?.into_rgba8();
     for px in rgba.as_chunks_mut::<4>().0 { px.swap(0, 2); }
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(rgba)])))
@@ -803,7 +818,7 @@ impl Sources {
         if cfg!(target_family = "wasm") {
             self.map.entry(fd.id.clone()).or_default();  // where `get` keeps the result
             self.jobs.fetch_add(2, std::sync::atomic::Ordering::Relaxed);
-            if fd.path.as_deref().and_then(crate::store::image_path).is_some_and(|p| fdl_core::vfs::pending(&p)) { return None }
+            if fd.data_url.is_none() && fd.path.as_deref().and_then(crate::store::image_path).is_some_and(|p| fdl_core::vfs::pending(&p)) { return None }
             return Some(source_of(fd, cap));
         }
         let slot = self.map.entry(fd.id.clone()).or_default();
@@ -866,16 +881,13 @@ fn source_of(fd: &FileData, cap: u32) -> Option<geom::Src> {
 }
 
 fn decode_source(fd: &FileData, cap: u32) -> Option<geom::Src> {
-    let im = match fd.path.as_deref().and_then(crate::store::image_path).filter(|p| p.fs_exists()) {
-        Some(p) => crate::pictures::decode_rgba(&p, cap)?,
-        None => {
-            use base64::Engine;
-            let (_, b64) = fd.data_url.as_deref()?.split_once(";base64,")?;
-            let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
-            let mut im = load_picture(&bytes, cap)?;
-            if im.width().max(im.height()) > cap { im = im.thumbnail(cap, cap); }
-            im.into_rgba8()
-        }
+    let inline = fd.data_url.as_deref().and_then(fdl_core::whiteboard::inline_picture_bytes).and_then(|bytes| load_picture(&bytes, cap));
+    let im = if let Some(mut im) = inline {
+        if im.width().max(im.height()) > cap { im = im.thumbnail(cap, cap); }
+        im.into_rgba8()
+    } else {
+        let p = fd.path.as_deref().and_then(crate::store::image_path)?;
+        crate::pictures::decode_rgba(&p, cap)?
     };
     Some(geom::Src { w: im.width(), h: im.height(), px: im.into_raw() })
 }
@@ -948,10 +960,10 @@ fn paint_image(img: &ImageItem, d: &ElementDisplay, clip: Option<&[geom::Pt]>, c
 
 /// A static picture of `board` (thumbnails): the scene fit into `bounds`
 /// less `pad`, never enlarged past 100%, centered.
-pub fn paint_fit(painter: &mut Painter, board: &Board, bounds: Bounds<Pixels>, pad: f32, window: &mut Window, cx: &mut App) {
+pub fn paint_fit(painter: &mut Painter, board: &Arc<Board>, bounds: Bounds<Pixels>, pad: f32, window: &mut Window, cx: &mut App) {
     painter.thumb = true;
     painter.sources.thumb = true;
-    painter.sync(board);
+    painter.sync_thumbnail(board);
     let Some(c) = painter.content_bounds() else { return };
     let (w, h) = (f32::from(bounds.size.width) - pad * 2., f32::from(bounds.size.height) - pad * 2.);
     let (cw, ch) = ((c[2] - c[0]).max(1.) as f32, (c[3] - c[1]).max(1.) as f32);
@@ -963,25 +975,66 @@ pub fn paint_fit(painter: &mut Painter, board: &Board, bounds: Bounds<Pixels>, p
 }
 
 thread_local! {
-    /// Folder-page cards: painters by board version, the last few.
-    static CARDS: std::cell::RefCell<Vec<(u64, Painter)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Folder-page cards: the last few painters, without retaining old boards.
+    static CARDS: std::cell::RefCell<Vec<Painter>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// `paint_fit` for a folder page's card, with a painter kept per board version.
-pub fn paint_card(board: &Board, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
-    let v = board.version();
+pub fn paint_card(board: &Arc<Board>, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    let snapshot = Arc::downgrade(board);
     CARDS.with(|c| {
         let mut c = c.borrow_mut();
-        let i = match c.iter().position(|(k, _)| *k == v) {
+        let i = match c.iter().position(|p| p.thumbnail.ptr_eq(&snapshot)) {
             Some(i) => i,
-            None => { if c.len() >= 16 { c.remove(0); } c.push((v, Painter::default())); c.len() - 1 }
+            None => {
+                if c.len() >= 16 { c.remove(0); }
+                c.push(Painter::default());
+                c.len() - 1
+            }
         };
-        paint_fit(&mut c[i].1, board, bounds, 4., window, cx);
+        paint_fit(&mut c[i], board, bounds, 4., window, cx);
     });
 }
 
 #[cfg(test)]
 mod reload_tests {
+    #[test]
+    fn board_decode_uses_embedded_pixels_over_a_namesake_in_another_library() {
+        let root = fdl_core::vfs::TestDir::new("board-namesake");
+        let path = root.join("photo.png");
+        image::DynamicImage::new_rgba8(7, 4).save(&path).unwrap();
+        let mut png = vec![];
+        image::DynamicImage::new_rgba8(3, 2).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        let mut f = super::FileData {
+            id: "photo".into(), mime_type: "image/png".into(), path: Some(path.to_string_lossy().into_owned()),
+            data_url: Some(fdl_core::board::image::get_data_url(&png, "image/png")),
+            created: 0, last_retrieved: None, version: None, extra: Default::default(),
+        };
+        let src = super::decode_source(&f, 64).unwrap();
+        assert_eq!((src.w, src.h), (3, 2));
+        f.data_url = Some("data:image/png;base64,".into());
+        let src = super::decode_source(&f, 64).unwrap();
+        assert_eq!((src.w, src.h), (7, 4));
+    }
+
+    #[test]
+    fn reloaded_thumbnail_forgets_pixels_even_without_an_element_version_change() {
+        use super::{Arc, Board, Painter};
+        let first = Arc::new(Board::from_file(include_str!("../../crates/core/tests/fixtures/board/all-elements.excalidraw")).unwrap());
+        let mut changed = (*first).clone();
+        changed.files.get_mut("file1").unwrap().data_url = Some("data:image/png;base64,Yg==".into());
+        assert_eq!(first.version(), changed.version());
+        let mut painter = Painter::default();
+        painter.sync_thumbnail(&first);
+        painter.data_images.insert("file1".into(), None);
+        painter.sources.map.insert("file1".into(), Default::default());
+        painter.sync_thumbnail(&first);
+        assert!(painter.data_images.contains_key("file1"));
+        let second = Arc::new(changed);
+        painter.sync_thumbnail(&second);
+        assert!(!painter.data_images.contains_key("file1") && !painter.sources.map.contains_key("file1"));
+        assert_eq!(Arc::strong_count(&second), 1);
+    }
+
     #[test]
     fn replacing_a_board_file_drops_only_its_decodes() {
         let mut painter = super::Painter::default();

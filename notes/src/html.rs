@@ -6,6 +6,7 @@ use crate::theme;
 use crate::themes::{self, Kind, LineStyle, Style};
 use gpui::Hsla;
 use fdl_core::vfs::PathExt as _;
+use std::borrow::Cow;
 use std::fmt::Write;
 use std::path::PathBuf;
 
@@ -87,7 +88,11 @@ a { color: $a.color|inherit:#0f5492$; text-decoration: $a.underline:underline$; 
 "#;
 
 /// The document as a standalone page, always in the light colours (it is printed or opened elsewhere).
-pub fn to_html(doc: &Document, opts: &Options) -> String { crate::theme::light(|| page(doc, opts, &Default::default(), &Default::default())) }
+#[cfg(any(test, feature = "devtools"))]
+pub fn to_html(doc: &Document, opts: &Options) -> String {
+    let pictures = Pictures::new(doc, crate::store::Store::active_dir(), true);
+    crate::theme::light(|| page(doc, opts, &Default::default(), &pictures))
+}
 
 fn html_lang(lang: crate::l10n::Lang) -> &'static str {
     match lang { crate::l10n::Lang::Zh => "zh-CN", l => l.code() }
@@ -103,49 +108,62 @@ fn container_rtl(children: &[Block]) -> bool {
 
 type Diagrams = rustc_hash::FxHashMap<BlockId, crate::mermaid::Diagram>;
 
-type Pictures = rustc_hash::FxHashMap<String, Option<String>>;
+struct Pictures {
+    root: PathBuf,
+    remote: bool,
+    repeated: rustc_hash::FxHashMap<String, Option<String>>,
+}
 
-fn picture<'a>(pictures: &'a Pictures, src: &str) -> Option<std::borrow::Cow<'a, str>> {
-    match pictures.get(src) {
-        Some(uri) => uri.as_deref().map(std::borrow::Cow::Borrowed),
-        None => data_uri(src).map(std::borrow::Cow::Owned),
+impl Pictures {
+    fn new(doc: &Document, root: PathBuf, remote: bool) -> Self {
+        // Keep a second base64 copy only for files used more than once. Inline
+        // data already belongs to the document and is borrowed as it is written.
+        let mut seen = rustc_hash::FxHashSet::default();
+        let mut repeated = rustc_hash::FxHashMap::default();
+        let mut visit = |src: &str| {
+            if !src.starts_with("data:") && !seen.insert(src.to_owned()) && !repeated.contains_key(src) {
+                repeated.insert(src.to_owned(), data_uri_in(src, &root, remote).map(Cow::into_owned));
+            }
+        };
+        if let Some(c) = &doc.cover { visit(&c.src); }
+        doc.for_each_block(|b| if let BlockKind::Image { src, .. } = &b.kind { visit(src); });
+        Self { root, remote, repeated }
+    }
+
+    fn get<'a>(&'a self, src: &'a str) -> Option<Cow<'a, str>> {
+        match self.repeated.get(src) {
+            Some(uri) => uri.as_deref().map(Cow::Borrowed),
+            None => data_uri_in(src, &self.root, self.remote),
+        }
     }
 }
 
-/// Draw on a worker, from the export snapshot (never a stale editor preview).
-pub async fn print_html(doc: &Document, opts: &Options<'_>, cx: &mut gpui::AsyncApp) -> String {
+/// Own the snapshot so even the final HTML assembly runs on the worker.
+pub async fn print_html(doc: Document, root: PathBuf, subs: Vec<String>, style: &'static Style, cx: &mut gpui::AsyncApp) -> String {
+    let remote = crate::prefs::prefs().remote_images;
     #[cfg(not(target_family = "wasm"))]
     {
-        let mut sources = Vec::new();
-        let mut images = rustc_hash::FxHashSet::default();
-        if let Some(c) = &doc.cover { images.insert(c.src.clone()); }
-        doc.for_each_block(|b| {
-            if let BlockKind::Image { src, .. } = &b.kind { images.insert(src.clone()); }
-            if matches!(&b.kind, BlockKind::Code { lang, show_code: false, .. } if lang == crate::mermaid::LANG) {
-                sources.push((b.id, b.text.text.clone()));
-            }
-        });
-        if !sources.is_empty() || !images.is_empty() {
-            // Snapshot the library before yielding: switching windows while a
-            // large export runs must not resolve relative images in another one.
-            let root = crate::store::Store::active_dir();
-            let renderer = cx.update(|cx| cx.svg_renderer());
-            let style = crate::theme::light(crate::mermaid::style);
-            let frame = crate::mermaid::Frame::new(640.);
-            let (diagrams, pictures) = cx.background_executor().spawn(async move {
-                let pictures: Pictures = images.into_iter().map(|src| {
-                    let uri = data_uri_in(&src, &root);
-                    (src, uri)
-                }).collect();
-                let diagrams: Diagrams = sources.into_iter().filter_map(|(id, src)| crate::mermaid::draw(&src, &style, frame, &renderer).ok().map(|d| (id, d))).collect();
-                (diagrams, pictures)
-            }).await;
-            return crate::theme::light(|| page(doc, opts, &diagrams, &pictures));
-        }
+        let renderer = cx.update(|cx| cx.svg_renderer());
+        let diagram_style = crate::theme::light(crate::mermaid::style);
+        let frame = crate::mermaid::Frame::new(640.);
+        cx.background_executor().spawn(async move {
+            let pictures = Pictures::new(&doc, root, remote);
+            let mut diagrams = Diagrams::default();
+            doc.for_each_block(|b| {
+                if matches!(&b.kind, BlockKind::Code { lang, show_code: false, .. } if lang == crate::mermaid::LANG)
+                    && let Ok(d) = crate::mermaid::draw(&b.text.text, &diagram_style, frame, &renderer) {
+                    diagrams.insert(b.id, d);
+                }
+            });
+            crate::theme::light(|| page(&doc, &Options { sub_pages: &subs, style }, &diagrams, &pictures))
+        }).await
     }
     #[cfg(target_family = "wasm")]
-    let _ = cx;
-    to_html(doc, opts)
+    {
+        let _ = cx;
+        let pictures = Pictures::new(&doc, root, remote);
+        crate::theme::light(|| page(&doc, &Options { sub_pages: &subs, style }, &Default::default(), &pictures))
+    }
 }
 
 fn page(doc: &Document, opts: &Options, diagrams: &Diagrams, pictures: &Pictures) -> String {
@@ -155,7 +173,7 @@ fn page(doc: &Document, opts: &Options, diagrams: &Diagrams, pictures: &Pictures
     let mut out = String::new();
     let _ = write!(out, "<!DOCTYPE html>\n<html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"script-src 'none'; object-src 'none'; base-uri 'none'\"><title>{}</title><style>{sheet}</style></head><body>", esc(&title));
     if let Some(c) = &doc.cover
-        && let Some(uri) = picture(pictures, &c.src)
+        && let Some(uri) = pictures.get(&c.src)
     {
         let _ = write!(out, "<div class=\"cover\" style=\"background-image:url('{uri}')\"></div>");
     }
@@ -163,7 +181,7 @@ fn page(doc: &Document, opts: &Options, diagrams: &Diagrams, pictures: &Pictures
         let _ = write!(out, "<div class=\"icon\">{}</div>", esc(i));
     }
     let _ = write!(out, "<h1 class=\"title\" dir=\"auto\">{}</h1>", esc(&title));
-    let w = Writer { opts, diagrams, pictures, headings: fdl_core::editor::core::heading_orders(&doc.blocks), toc: crate::editor::catalogue::entries(doc) };
+    let w = Writer { opts, diagrams, pictures, headings: crate::editor::catalogue::heading_orders(&doc.blocks), toc: crate::editor::catalogue::entries(doc) };
     w.blocks(&doc.blocks, 0, &mut out);
     out.push_str("</body></html>\n");
     out
@@ -259,6 +277,11 @@ impl Values<'_> {
         }
         rule("strong", vec![("font-weight", (st.num("strong.weight") != 700.).then(|| css_num(st.num("strong.weight")))), ("color", color("strong.color"))]);
         rule("em", vec![("color", color("em.color"))]);
+        for (sel, c) in [("th", st.table.header), ("td", st.table.body)] {
+            let align = c.align.map(|a| match a { crate::model::Align::Center => "center", crate::model::Align::Right => "right", _ => "left" }.to_string());
+            rule(sel, vec![("font-weight", c.weight.map(css_num)), ("text-align", align), ("vertical-align", c.vertical.map(str::to_string))]);
+        }
+        rule("table", vec![("margin-left", st.table.left_auto.then(|| "auto".into())), ("margin-right", (st.table.left_auto && st.table.right_auto).then(|| "auto".into()))]);
         // inline code's stack is the template's own; with 第二字体 it takes it as `pre` does
         let code_font = themes::fallback_font().map(|_| font_stack(st.font("pre.font"), true));
         rule("code", vec![("color", color("code.color")), ("font-family", code_font)]);
@@ -418,7 +441,7 @@ impl Writer<'_> {
             BlockKind::Divider => out.push_str("<hr>"),
             BlockKind::Image { src, width, height, caption, crop, .. } => {
                 let _ = write!(out, "<div class=\"img\"{align}>");
-                match picture(self.pictures, src) {
+                match self.pictures.get(src) {
                     Some(uri) => image(out, &uri, *width, *height, *crop),
                     None => {
                         let _ = write!(out, "<div class=\"raw\">{}</div>", esc(crate::l10n::tr("图片不可用", "Image unavailable")));
@@ -450,7 +473,7 @@ impl Writer<'_> {
             }
             // A 数据库 as a plain table of the view it shows.
             BlockKind::DataTable(t) => {
-                let grid = fdl_core::table::block_grid(&crate::store::Store::active_dir(), t);
+                let grid = fdl_core::table::block_grid(&self.pictures.root, t);
                 if !grid.is_empty() {
                     out.push_str("<table>");
                     for (i, row) in grid.iter().enumerate() {
@@ -464,7 +487,7 @@ impl Writer<'_> {
             // A 画板 as an inline SVG of its scene (images inlined).
             BlockKind::Board(bd) => {
                 if !bd.elements.is_empty() {
-                    let _ = write!(out, "<div class=\"board\">{}</div>", bd.svg_in(&crate::store::Store::active_dir()));
+                    let _ = write!(out, "<div class=\"board\">{}</div>", bd.svg_in(&self.pictures.root));
                 }
             }
             BlockKind::Html(HtmlBlock { source, .. }) => { let _ = write!(out, "<pre><code>{}</code></pre>", esc(source)); }
@@ -520,9 +543,12 @@ impl Writer<'_> {
                 let _ = write!(out, "<col style=\"width:{:.4}%\">", 100. / t.ncols() as f32);
             }
         } else {
-            let _ = write!(out, "<table style=\"width:{total:.0}px\"><colgroup>");
+            // a Markdown table at the widths its text gives it follows a theme that fills the page
+            let css = &self.opts.style.table;
+            let fill = css.fill && t.markdown_widths.is_some() && fdl_core::markdown::uses_content_widths(t) && total > 0.;
+            let _ = if fill { write!(out, "<table style=\"width:100%\"><colgroup>") } else { write!(out, "<table style=\"width:{total:.0}px\"><colgroup>") };
             for w in &t.col_widths {
-                let _ = write!(out, "<col style=\"width:{w:.0}px\">");
+                let _ = if fill { write!(out, "<col style=\"width:{:.4}%\">", if css.equal { 100. / t.ncols() as f32 } else { w * 100. / total }) } else { write!(out, "<col style=\"width:{w:.0}px\">") };
             }
         }
         out.push_str("</colgroup>");
@@ -541,6 +567,7 @@ impl Writer<'_> {
                 if let Some(v) = cell.valign.as_ref().filter(|v| matches!(v.as_str(), "top" | "center" | "middle" | "bottom")) {
                     let _ = write!(style, "vertical-align:{};", if v == "center" { "middle" } else { v.as_str() });
                 }
+                if cell.explicit_left && (if head { self.opts.style.table.header } else { self.opts.style.table.body }).align.is_some() { style.push_str("text-align:left;"); }
                 let _ = write!(out, "<{tag} dir=\"auto\"");
                 if cell.rowspan > 1 {
                     let _ = write!(out, " rowspan=\"{}\"", cell.rowspan);
@@ -580,15 +607,18 @@ fn image(out: &mut String, uri: &str, width: Option<f32>, height: Option<f32>, c
 
 /// An image source as a data URI: local files, and remote images already
 /// downloaded for display. Other remote images stay links.
-fn data_uri(src: &str) -> Option<String> { data_uri_in(src, &crate::store::Store::active_dir()) }
+#[cfg(test)]
+fn data_uri(src: &str) -> Option<Cow<'_, str>> { data_uri_in(src, &crate::store::Store::active_dir(), true) }
 
-fn data_uri_in(src: &str, root: &std::path::Path) -> Option<String> {
+fn data_uri_in<'a>(src: &'a str, root: &std::path::Path, allow_remote: bool) -> Option<Cow<'a, str>> {
     use base64::Engine;
     if src.starts_with("data:") {
         let encoded = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/gif;base64,", "data:image/webp;base64,", "data:image/bmp;base64,"]
             .iter().find_map(|prefix| src.strip_prefix(prefix))?;
-        return (encoded.len() <= 28 * 1024 * 1024 && base64::engine::general_purpose::STANDARD.decode(encoded).is_ok())
-            .then(|| src.to_string());
+        if encoded.len() > 28 * 1024 * 1024 { return None }
+        let mut decoder = base64::read::DecoderReader::new(encoded.as_bytes(), &base64::engine::general_purpose::STANDARD);
+        std::io::copy(&mut decoder, &mut std::io::sink()).ok()?;
+        return Some(Cow::Borrowed(src));
     }
     let remote = src.starts_with("http://") || src.starts_with("https://");
     let read = |p: PathBuf| fdl_core::vfs::read_bounded(&p, 20 * 1024 * 1024).ok();
@@ -602,7 +632,7 @@ fn data_uri_in(src: &str, root: &std::path::Path) -> Option<String> {
             None => (fdl_core::library_paths::image_path_in(root, src).filter(|p| p.fs_is_file()).and_then(read), false),
         }
     };
-    let Some(bytes) = bytes else { return remote.then(|| src.replace('"', "%22")) };
+    let Some(bytes) = bytes else { return (remote && allow_remote).then(|| Cow::Owned(src.replace('"', "%22"))) };
     let svg = |b: &[u8]| { let h = String::from_utf8_lossy(&b[..b.len().min(512)]); let h = h.trim_start_matches('\u{feff}').trim_start(); h.starts_with("<svg") || h.starts_with("<?xml") && h.contains("<svg") };
     let mime = match image::guess_format(&bytes) {
         Ok(f) => f.to_mime_type(),
@@ -612,7 +642,7 @@ fn data_uri_in(src: &str, root: &std::path::Path) -> Option<String> {
     };
     let mut uri = format!("data:{mime};base64,");
     base64::engine::general_purpose::STANDARD.encode_string(bytes, &mut uri);
-    Some(uri)
+    Some(Cow::Owned(uri))
 }
 
 fn code(lang: &str, text: &str) -> String {
@@ -755,6 +785,18 @@ mod tests {
         assert!(html("[TOC]\n\ntext\n").contains("[TOC]"));
     }
 
+    /// A theme's table rules reach the export: cells, the grid's width and place; a column set to `:---` keeps it (#977).
+    #[test]
+    fn table_theme_reaches_the_export() {
+        let st = crate::themes::parse("table{width:100%;margin-left:auto;margin-right:auto}th,td{text-align:center;vertical-align:middle}th{font-weight:bold}", &[]).unwrap().0;
+        let doc = crate::markdown::parse_file("| A | B |\n| :--- | --- |\n| x | 1234567 |\n", "t", None);
+        let h = to_html(&doc, &Options { sub_pages: &[], style: &st });
+        for want in ["th{font-weight:700;text-align:center;vertical-align:middle}", "td{text-align:center;vertical-align:middle}", "table{margin-left:auto;margin-right:auto}", "<table style=\"width:100%\">"] { assert!(h.contains(want), "{want}: {h}"); }
+        assert_eq!(h.matches("style=\"text-align:left;\"").count(), 2, "{h}");
+        let plain = to_html(&doc, &Options { sub_pages: &[], style: crate::themes::active() });
+        assert!(!plain.contains("text-align:left") && plain.contains("<table style=\"width:130px\">"), "{plain}");
+    }
+
     /// Two `[TOC]` lines list the same headings; one in a code block is the code it is; a heading's markup is never spliced in.
     #[test]
     fn toc_lines_print_safely_wherever_they_stand() {
@@ -779,6 +821,42 @@ mod tests {
     }
 
     #[test]
+    fn print_offline_uses_cached_pictures_without_waiting_for_the_network() {
+        let dir = fdl_core::vfs::TestDir::new("html-print-offline");
+        let url = "https://example.invalid/missing.png";
+        let cached = "https://example.invalid/cached.png";
+        let mut doc = crate::docxml::parse(&format!(r#"<img href="{url}"/><img href="{cached}"/><img href="{cached}"/>"#)).unwrap();
+        doc.cover = Some(Cover { src: url.into(), x: 0., y: 0. });
+        let cache = fdl_core::library_paths::assets_in(&dir).join("remote");
+        std::fs::create_dir_all(&cache).unwrap();
+        let mut png = vec![];
+        image::DynamicImage::new_rgba8(1, 1).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        std::fs::write(cache.join(crate::editor::image::remote_name(cached)), png).unwrap();
+        let offline = Pictures::new(&doc, dir.to_path_buf(), false);
+        assert!(offline.get(url).is_none());
+        assert_eq!(offline.repeated.len(), 2);
+        let html = page(&doc, &Options { sub_pages: &[], style: crate::themes::active() }, &Default::default(), &offline);
+        assert!(!html.contains("example.invalid"));
+        assert_eq!(html.matches("data:image/png;base64,").count(), 2);
+        assert_eq!(data_uri_in(url, &dir, true).as_deref(), Some(url));
+    }
+
+    #[test]
+    fn print_borrows_inline_data_and_does_not_retain_single_use_images() {
+        let dir = fdl_core::vfs::TestDir::new("html-print-once");
+        let uri = "data:image/png;base64,".to_owned() + &"AAAA".repeat(8192);
+        let doc = crate::docxml::parse(r#"<img href="one.png"/><img href="two.png"/>"#).unwrap();
+        let pictures = Pictures::new(&doc, dir.to_path_buf(), false);
+        assert!(pictures.repeated.is_empty());
+        assert!(matches!(pictures.get(&uri), Some(Cow::Borrowed(s)) if s == uri));
+        assert!(pictures.get(&(uri + "!")).is_none());
+        assert!(pictures.get("https://example.invalid/uncached.png").is_none());
+        std::fs::write(dir.join("one.png"), b"\x89PNG\r\n\x1a\n").unwrap();
+        assert!(matches!(pictures.get("one.png"), Some(Cow::Owned(s)) if s.starts_with("data:image/png;base64,")));
+        assert!(pictures.get("two.png").is_none());
+    }
+
+    #[test]
     fn export_appends_both_large_and_cropped_pictures() {
         let uri = "data:image/png;base64,".to_string() + &"AAAA".repeat(262144);
         let mut out = String::from("before");
@@ -799,7 +877,8 @@ mod tests {
         image::DynamicImage::new_rgba8(2, 2).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
         std::fs::write(dir.join("p.png"), &png).unwrap();
         std::fs::write(dir.join("secret.txt"), b"not a picture").unwrap();
-        let uri = data_uri(&dir.join("p.png").to_string_lossy()).unwrap();
+        let path = dir.join("p.png");
+        let uri = data_uri(path.to_str().unwrap()).unwrap();
         assert!(uri.starts_with("data:image/png;base64,"), "{uri}");
         assert!(data_uri(&dir.join("secret.txt").to_string_lossy()).is_none());
         assert!(data_uri(&dir.join("gone.png").to_string_lossy()).is_none());
@@ -809,7 +888,7 @@ mod tests {
     /// the four it can be, never text spliced into the style.
     #[test]
     fn exports_forbid_scripts_and_odd_vertical_align() {
-        let cell = |v: &str| TableCell { blocks: vec![Block::new(BlockKind::Text, RichText::plain("x"))], bg: None, valign: Some(v.into()), colspan: 1, rowspan: 1 };
+        let cell = |v: &str| TableCell { explicit_left: false, blocks: vec![Block::new(BlockKind::Text, RichText::plain("x"))], bg: None, valign: Some(v.into()), colspan: 1, rowspan: 1 };
         let table = Table { markdown_widths: None, col_widths: vec![100., 100.], header_rows: 0, header_col: false, caption: None, rows: vec![vec![cell("center"), cell("top\"><img src=x onerror=alert(1)><x \"")]], nowrap: vec![] };
         let doc = Document { title: RichText::plain("T"), blocks: vec![Block::new(BlockKind::Table(table), RichText::default())], ..Default::default() };
         let h = to_html(&doc, &Options { sub_pages: &[], style: crate::themes::active() });

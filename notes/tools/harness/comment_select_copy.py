@@ -19,7 +19,7 @@ REPLY = "法务那边我来跟进周四之前给答复"
 <p>进度落后两周，需要<span comment-ids="cselect00001">协调法务</span>尽快回复。</p>
 <comments>
   <comment id="cselect00001" quote="协调法务">
-    <reply id="rselect00001" author="Claude" at="2026-12-05T19:14:45.760Z">{REPLY}</reply>
+    <reply id="rselect00001" author="Agent" at="2026-12-05T19:14:45.760Z">{REPLY}</reply>
   </comment>
 </comments>
 """)

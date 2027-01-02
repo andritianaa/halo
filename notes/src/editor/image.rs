@@ -96,6 +96,16 @@ enum Remote {
     Failed,
 }
 
+// Once a download has failed, its retry button is live again. A queued
+// or running download already owns the next attempt.
+fn retry_allowed(state: Option<Remote>, since: Option<Duration>) -> bool {
+    match state {
+        Some(Remote::Failed) => true,
+        Some(Remote::Queued | Remote::Pending) => false,
+        None => since.is_none_or(|age| age >= Duration::from_secs(5)),
+    }
+}
+
 // A retry may be replacing a damaged file. Don't hand the same bytes
 // back to the decoder while its replacement is queued or in flight.
 fn remote_source(state: Option<Remote>, path: PathBuf, cached: impl FnOnce(&Path) -> bool, allowed: impl FnOnce() -> bool) -> Src {
@@ -190,6 +200,7 @@ struct Lightbox {
     /// A Mermaid block's diagram shown instead of the images (`ids` is that block
     /// alone): no turning, no other pictures, 下载 saves the SVG.
     diagram: Option<crate::mermaid::Diagram>,
+    fullscreen: crate::mermaid::ViewerFullscreen,
     diagram_full: Option<(Arc<RenderImage>, Subscription)>,
 }
 
@@ -845,12 +856,10 @@ impl Editor {
     }
 
     fn retry_image(&mut self, src: &str, cx: &mut Context<Self>) {
-        if self.img.retried.get(src).is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
-            return;
-        }
+        let state = self.img.remote.borrow().get(src).copied();
+        if !retry_allowed(state, self.img.retried.get(src).map(|t| t.elapsed())) { return }
         self.img.retried.insert(src.to_string(), Instant::now());
         let p = if src.starts_with("http://") || src.starts_with("https://") {
-            if self.img.remote.borrow().get(src) == Some(&Remote::Pending) { return }
             self.img.remote.borrow_mut().insert(src.to_string(), Remote::Queued);
             Some(self.img.remote_path(src))
         } else { image_path(src) };
@@ -1488,6 +1497,7 @@ impl Editor {
             // away, left it popping up on the way back).
             refocus: !crate::design::touch() || self.focus.is_focused(window) && window.insets().ime.bottom > px(0.),
             diagram,
+            fullscreen: Default::default(),
             diagram_full: None,
         });
         // (a picture has nothing to type into: the keyboard goes while it shows, back after if it was up)
@@ -1505,6 +1515,7 @@ impl Editor {
         let Some(lb) = &mut self.img.lightbox else { return };
         if lb.closing.is_none() {
             lb.closing = Some(Instant::now());
+            lb.fullscreen.close(window);
             if lb.refocus { window.focus(&self.focus, cx); } else { self.img.quiet.set(true); window.blur(cx); }
             cx.notify();
         }
@@ -1814,6 +1825,7 @@ impl Editor {
                 && lb.closing.is_none()
             {
                 lb.closing = Some(Instant::now());
+                lb.fullscreen.close(window);
                 window.focus(&self.focus, cx);
             }
             window.request_animation_frame();
@@ -1965,6 +1977,8 @@ impl Editor {
         let tool = |key: &'static str, ic: &'static str, tip: &'static str, enabled: bool, f: fn(&mut Editor, &mut Window, &mut Context<Editor>)| {
             div()
                 .id(key)
+                .relative()
+                .children(crate::devtools::anchor_probe(key))
                 .size(px(28.))
                 .mx(px(4.))
                 .rounded(px(ROW_RADIUS))
@@ -2022,6 +2036,16 @@ impl Editor {
                 tool("lb-size", "one-to-one", crate::l10n::text("原始尺寸"), true, |e, _, cx| e.lb_toggle(cx))
             })
             .child(sep())
+            .when(lb.diagram.is_some() && !touch && cfg!(any(target_os = "macos", target_os = "windows", target_os = "linux")), |d| {
+                let full = window.is_fullscreen();
+                let tip = if full { crate::l10n::tr("退出全屏", "Exit full screen") } else { crate::l10n::tr("全屏", "Full screen") };
+                d.child(tool("lb-fullscreen", if full { "restore" } else { "expand" }, tip, true, |e, window, cx| {
+                    if let Some(lb) = &mut e.img.lightbox {
+                        lb.fullscreen.toggle(window);
+                        cx.notify();
+                    }
+                }))
+            })
             .when(lb.diagram.is_none(), |d| d.child(tool("lb-rotate", "rotate-ccw-square", crate::l10n::text("旋转"), true, |e, _, cx| e.lb_rotate(cx))))
             .child(tool("lb-download", "download", crate::l10n::text("下载"), true, |e, _, cx| e.lb_download(cx)));
         // Touch: fingers zoom; the pill keeps to pointers.
@@ -2392,8 +2416,9 @@ impl Editor {
 
     /// Where this page's new pictures and attachments go: beside it or in the top-level folder's
     /// `.assets/` (设置 › 文档库 › 图片存放位置; `Store::assets_dir_for`), asked as they come in.
+    /// The writer creates it only after validating a picture or attachment (#991).
     pub(crate) fn files_dir(&self, cx: &App) -> PathBuf {
-        cx.try_global::<crate::shared_store::SharedStore>().map_or_else(Store::assets_dir, |s| s.assets_dir_for(&self.doc_id))
+        cx.try_global::<crate::shared_store::SharedStore>().map_or_else(Store::assets_dir, |s| s.assets_path_for(&self.doc_id))
     }
 
     /// Pictures and attachments pasted from another page (`blocks`) that are in that page's own
@@ -2679,6 +2704,18 @@ pub fn cached_remote(url: &str) -> Option<PathBuf> {
     Some(Store::assets_dir().join("remote").join(remote_name(url))).filter(|p| p.fs_is_file())
 }
 
+// A report selection may offer one bitmap alongside several captioned
+// figures. Prefer those only once their files are here. Keep native copies
+// for a single picture, multiple bitmaps, original files and spreadsheets.
+pub(super) fn pasted_html(html: Option<Vec<Block>>, text: Option<&str>, assets: &Path, bitmaps: usize, originals: bool) -> Option<Vec<Block>> {
+    if bitmaps == 1 && !originals && html.as_ref().is_some_and(|blocks| blocks.len() > 1 && blocks.iter().all(|b| {
+        matches!(&b.kind, BlockKind::Image { src, .. } if Path::new(src).parent() == Some(assets))
+    })) {
+        return text.and_then(crate::paste::tsv_table).map(|table| vec![table]).or(html)
+    }
+    crate::paste::rich_paste(html, text, bitmaps != 0)
+}
+
 /// Pasted HTML images: `data:` URIs and local files become owned assets in `assets`
 /// (`Editor::files_dir`, an import's library's); unreadable ones are dropped. Remote images stay remote.
 pub(crate) fn localize_images_in(assets: &Path, blocks: &mut Vec<Block>) {
@@ -2697,12 +2734,14 @@ pub(crate) fn localize_images_in(assets: &Path, blocks: &mut Vec<Block>) {
         let local = if let Some(data) = src.strip_prefix("data:image/") {
             let Some((head, payload)) = data.split_once(',') else { return false };
             let ext = head.split(';').next().unwrap_or_default().replace("jpeg", "jpg");
-            let bytes = if head.contains(";base64") || !is_svg_ext(&ext) {
+            // Some report generators escape the binary bytes directly. Keep accepting
+            // unmarked base64 for older clipboard producers that omit the flag.
+            let bytes = if !head.contains(";base64") && (payload.contains('%') || is_svg_ext(&ext)) {
+                if payload.len() as u64 > 3 * fdl_core::image_bytes::MAX_BYTES { return false }
+                fdl_core::paste::percent_decode_bytes(payload)
+            } else {
                 let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(payload.trim()) else { return false };
                 bytes
-            } else {
-                // `data:image/svg+xml,%3Csvg…` / `;utf8,<svg…`: the SVG written out.
-                fdl_core::paste::percent_decode_str(payload).into_bytes()
             };
             image_block_named(assets, &bytes, &ext, None)
         } else if let Some(file) = local_file(src) {
@@ -2839,6 +2878,20 @@ mod tests {
     }
 
     #[test]
+    fn remote_retry_after_fast_failure_does_not_wait_for_the_local_cooldown() {
+        use super::{Duration, Remote, retry_allowed};
+        let recent = Some(Duration::from_millis(300));
+        assert!(retry_allowed(Some(Remote::Failed), recent));
+        for state in [Remote::Queued, Remote::Pending] {
+            assert!(!retry_allowed(Some(state), recent));
+            assert!(!retry_allowed(Some(state), None));
+        }
+        assert!(!retry_allowed(None, recent));
+        assert!(retry_allowed(None, Some(Duration::from_secs(5))));
+        assert!(retry_allowed(None, None));
+    }
+
+    #[test]
     fn remote_retry_ignores_a_broken_cache_until_replaced() {
         use super::{remote_source, Remote, Src};
         let get = |state, cached| remote_source(state, "cache".into(), |_| cached, || false);
@@ -2861,11 +2914,21 @@ mod tests {
                 encoder.encode_frame(image::Frame::from_parts(image::RgbaImage::from_pixel(40, 20, image::Rgba([c, 0, 0, 255])), 0, 0, image::Delay::from_numer_denom_ms(ms, 1))).unwrap();
             }
         }
-        std::fs::write(&file, bytes).unwrap();
+        assert!(super::downloaded_picture(&bytes));
+        std::fs::write(&file, &bytes).unwrap();
         let im = decode_kept(&file, 10).unwrap();
         assert_eq!((im.frame_count(), im.size(0).width.0), (2, 10));
         assert_eq!([0, 1].map(|i| { let (n, d) = im.delay(i).numer_denom_ms(); n / d }), [80, 200]);
         assert_ne!(im.as_bytes(0), im.as_bytes(1));
+
+        // A pasted picture outlives the remote cache as an animated, full-size asset.
+        let copy = super::adopt_file(&file, &dir.join("Report.assets")).unwrap();
+        assert_eq!(copy.extension().and_then(|e| e.to_str()), Some("gif"));
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), bytes);
+        let full = decode_kept(&copy, 0).unwrap();
+        assert_eq!((full.frame_count(), full.size(0).width.0), (2, 40));
+        for i in 0..2 { assert_eq!(full.delay(i).numer_denom_ms(), im.delay(i).numer_denom_ms()); }
     }
 
     /// #674: an animated WebP keeps its frames and their times, shrunk like a still; a still one is one frame.
@@ -2894,6 +2957,107 @@ mod tests {
             for (i, want) in [[0u8, 0, 255, 255], [255, 0, 0, 255]].iter().enumerate() { assert!(im.as_bytes(i).unwrap()[..4].iter().zip(want).all(|(a, b)| a.abs_diff(*b) <= 1), "frame {i}"); }
         }
         assert_eq!(decode_kept(&one, 0).unwrap().frame_count(), 1);
+    }
+
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    #[test]
+    fn report_paste_keeps_local_file_url_between_embedded_figures() {
+        use base64::Engine;
+        let root = fdl_core::vfs::TestDir::new("report-files").canonical();
+        let mut store = super::Store::open_at(root.join("notes")).unwrap();
+        let mut doc = crate::docxml::parse("<title>Report</title><p>Start</p>").unwrap();
+        let id = store.create_from(&doc).unwrap();
+        let assets = store.assets_dir_for(&id);
+        let originals = root.join("originals");
+        std::fs::create_dir(&originals).unwrap();
+        let mut html = String::from("<p>流程验证报告</p>");
+        for n in 1..=12u8 {
+            let mut buf = std::io::Cursor::new(Vec::new());
+            image::RgbImage::from_pixel(8, 8, image::Rgb([n, 0, 0])).write_to(&mut buf, image::ImageFormat::Png).unwrap();
+            let src = if n % 2 == 0 {
+                let path = originals.join(format!("图 #{n} 50%20.png"));
+                fdl_core::vfs::write(&path, buf.get_ref()).unwrap();
+                let url = url::Url::from_file_path(&path).unwrap();
+                format!("{url}?lastModify=123")
+            } else {
+                format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(buf.get_ref()))
+            };
+            html.push_str(&format!(r#"<figure><img src="{src}"><figcaption>步骤 {n}</figcaption></figure>"#));
+        }
+        // Exercise the Windows HTML Format envelope without touching the system clipboard.
+        let envelope = fdl_core::clip_html::cf_html(&html) + "\0";
+        #[cfg(not(target_os = "macos"))]
+        let html = {
+            let text = gpui::ClipboardString::new("流程验证报告".to_owned()).with_html(envelope);
+            let item = gpui::ClipboardItem { entries: vec![gpui::ClipboardEntry::String(text)] };
+            assert!(crate::clipboard::clipboard_source_url(Some(&item)).is_none());
+            crate::clipboard::clipboard_html(Some(&item)).unwrap()
+        };
+        // The macOS clipboard helpers read the real pasteboard even with a supplied item.
+        #[cfg(target_os = "macos")]
+        let html = fdl_core::clip_html::cf_html_page(&envelope);
+        assert!(html.starts_with("<html>") && html.ends_with("</html>"));
+        let mut blocks = fdl_core::paste::html_to_blocks(&html);
+        localize_images_in(&assets, &mut blocks);
+        let report = super::pasted_html(Some(blocks), Some("流程验证报告"), &assets, 1, false).unwrap();
+        assert_eq!(report.len(), 13);
+        doc.blocks = report;
+        store.save_editor(&id, &doc).unwrap();
+        drop(store);
+        std::fs::rename(&originals, root.join("moved")).unwrap();
+        let reopened = super::Store::open_at(root.join("notes")).unwrap().load(&id).unwrap();
+        assert_eq!(reopened.blocks.len(), 13);
+        assert_eq!(reopened.blocks[0].text.text, "流程验证报告");
+        for (i, block) in reopened.blocks[1..].iter().enumerate() {
+            let BlockKind::Image { src, caption, .. } = &block.kind else { panic!("missing image") };
+            assert_eq!(std::path::Path::new(src).parent(), Some(assets.as_path()));
+            assert_eq!(caption.as_ref().unwrap(), &format!("步骤 {}", i + 1));
+            assert_eq!(image::open(src).unwrap().to_rgb8().get_pixel(0, 0).0[0], (i + 1) as u8);
+        }
+    }
+
+    #[test]
+    fn report_paste_keeps_multiple_figures_over_one_preview() {
+        use base64::Engine;
+        let dir = fdl_core::vfs::TestDir::new("report-preview");
+        let figure = |n: u8| {
+            let mut buf = std::io::Cursor::new(Vec::new());
+            image::RgbImage::from_pixel(8, 8, image::Rgb([n, 0, 0])).write_to(&mut buf, image::ImageFormat::Png).unwrap();
+            let data = base64::engine::general_purpose::STANDARD.encode(buf.get_ref());
+            format!(r#"<figure><img src="data:image/png;base64,{data}"><figcaption>Step {n}</figcaption></figure>"#)
+        };
+        let mut blocks = fdl_core::paste::html_to_blocks(&(figure(1) + &figure(2)));
+        localize_images_in(&dir, &mut blocks);
+        let paste = |n, originals, text| super::pasted_html(Some(blocks.clone()), text, &dir, n, originals);
+        let report = paste(1, false, Some("Step 1\nStep 2")).unwrap();
+        assert_eq!(report.len(), 2);
+        for (i, block) in report.iter().enumerate() {
+            let BlockKind::Image { src, caption, .. } = &block.kind else { panic!("missing image") };
+            assert_eq!(caption.as_ref().unwrap(), &format!("Step {}", i + 1));
+            assert_eq!(image::open(src).unwrap().to_rgb8().get_pixel(0, 0).0[0], (i + 1) as u8);
+        }
+        assert!(paste(2, false, None).is_none());
+        assert!(paste(1, true, None).is_none());
+        assert!(matches!(paste(1, false, Some("a\tb\n")).unwrap()[0].kind, BlockKind::Table(_)));
+        assert!(super::pasted_html(Some(blocks[..1].to_vec()), None, &dir, 1, false).is_none());
+        let remote = fdl_core::paste::html_to_blocks(r#"<img src="https://example.org/a"><img src="https://example.org/b">"#);
+        assert!(super::pasted_html(Some(remote), None, &dir, 1, false).is_none());
+    }
+
+    #[test]
+    fn report_paste_keeps_binary_data_url_bytes_and_caption() {
+        use std::fmt::Write;
+        let dir = fdl_core::vfs::TestDir::new("report-binary");
+        let mut buf = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(18, 11, image::Rgb([11, 0, 143])).write_to(&mut buf, image::ImageFormat::Png).unwrap();
+        let mut payload = String::new();
+        for b in buf.get_ref() { write!(&mut payload, "%{b:02X}").unwrap(); }
+        let mut blocks = fdl_core::paste::html_to_blocks(&format!(r#"<figure><img src="data:image/png,{payload}"><figcaption>Lake</figcaption></figure>"#));
+        localize_images_in(&dir, &mut blocks);
+        assert_eq!(blocks.len(), 1);
+        let BlockKind::Image { src, caption, .. } = &blocks[0].kind else { panic!("missing image") };
+        assert_eq!(caption.as_deref(), Some("Lake"));
+        assert_eq!(std::fs::read(src).unwrap(), buf.into_inner());
     }
 
     /// #648: an SVG file, a `data:` SVG written out or in base64, and SVG code become a PNG drawn

@@ -154,7 +154,7 @@ pub fn parse_clipboard(text: Option<&str>, html: Option<&str>, is_plain_paste: b
         Some(m) => return ClipboardData { mixed_content: Some(m), ..Default::default() },
         None => text.unwrap_or("").trim().to_string(),
     };
-    if let Ok(v) = serde_json::from_str::<Value>(&value) {
+    if let Ok(v) = serde_json::from_str::<Value>(value.trim_start().trim_start_matches('\u{feff}')) {
         let ty = v.get("type").and_then(Value::as_str);
         let contains = matches!(ty, Some(EXPORT_DATA_TYPE_EXCALIDRAW) | Some(EXPORT_DATA_TYPE_CLIPBOARD) | Some(EXPORT_DATA_TYPE_CLIPBOARD_WITH_API))
             && v.get("elements").is_some_and(Value::is_array);
@@ -202,7 +202,12 @@ pub fn route_paste(data: &ClipboardData, image_files: &[&str], is_plain_paste: b
         let t = t.trim();
         if t.starts_with("<svg") && t.ends_with("</svg>") { return PasteContent::SvgText(t.into()); }
     }
-    if let Some(e) = &data.elements { return PasteContent::Elements { elements: e.clone(), files: data.files.clone(), skeletons: data.programmatic_api }; }
+    if let Some(e) = &data.elements {
+        // A scene without a files field has the same isolated file ids as
+        // one with files: {}. Library inserts and API skeletons can reuse ids.
+        let files = data.files.clone().or_else(|| (!data.programmatic_api).then(|| Value::Object(Default::default())));
+        return PasteContent::Elements { elements: e.clone(), files, skeletons: data.programmatic_api };
+    }
     match &data.text {
         Some(t) if !t.is_empty() && !is_plain_paste && super::mermaid::is_maybe_mermaid_definition(t) => PasteContent::Mermaid(t.clone()),
         Some(t) if !t.is_empty() => PasteContent::Text(t.clone()),
@@ -256,7 +261,8 @@ pub fn add_elements_from_paste_or_library(scene: &mut Scene, files_store: &mut B
     let [gx, gy] = get_grid_point(dx, dy, o.grid_size);
     let moved: Vec<Element> = elements.iter().map(|e| new_element_with(e, |e| { e.x += gx - min_x; e.y += gy - min_y; }, false)).collect();
     let dup = duplicate_elements(&moved, DuplicateMode::Everything { preserve_frame_children_order: o.preserve_frame_children_order }, !o.retain_seed, None, o.hooks);
-    let duplicated = dup.duplicated_elements;
+    let mut duplicated = dup.duplicated_elements;
+    if let Some(files) = files { merge_scene_files(files_store, &mut duplicated, files); }
     let ids: Vec<String> = duplicated.iter().map(|e| e.id.clone()).collect();
     let set: FxHashSet<String> = ids.iter().cloned().collect();
     let mut next: Vec<Element> = scene.elements_including_deleted().to_vec();
@@ -279,12 +285,39 @@ pub fn add_elements_from_paste_or_library(scene: &mut Scene, files_store: &mut B
         let c = t.container_id().map(str::to_owned);
         redraw_text_bounding_box(scene, &t, c.as_deref(), o.measure);
     }
-    if let Some(files) = files { add_missing_files(files_store, files); }
     let all = scene.elements_including_deleted();
     let dups: Vec<&Element> = ids.iter().filter_map(|id| all.iter().find(|e| &e.id == id)).collect();
     let targets = exclude_elements_in_frames_from_selection(&dups);
     let selection = get_selection_state_for_elements(&targets, all, app, false);
     Some(PasteResult { duplicated: ids, selection })
+}
+
+/// File ids are local to a scene. Preserve the old file for existing elements
+/// and undo, and give every incoming use of a conflicting id the same new one.
+pub fn merge_scene_files(store: &mut BTreeMap<String, FileData>, elements: &mut [Element], files: &BTreeMap<String, FileData>) {
+    let mut renamed = BTreeMap::new();
+    for e in elements {
+        let Some(id) = e.image().and_then(|i| i.file_id.as_deref()) else { continue };
+        let Some(old) = store.get(id) else { continue };
+        if old.path.is_none() && old.data_url.is_none() { continue }
+        let incoming = files.get(id);
+        // Empty or undecodable data URLs fall back to the path. A missing
+        // file in a loaded scene must not silently borrow this board's image.
+        // Equal bytes can carry different plugin fields. Preserve each
+        // scene's metadata on export without splitting identical records.
+        if incoming.is_some_and(|f| old.data_url == f.data_url && old.path == f.path && old.extra == f.extra) { continue }
+        let key = renamed.entry(id.to_owned()).or_insert_with(|| {
+            let mut key = super::random::random_id();
+            while store.contains_key(&key) || files.contains_key(&key) { key = super::random::random_id(); }
+            if let Some(mut file) = incoming.cloned() {
+                file.id.clone_from(&key);
+                store.insert(key.clone(), file);
+            }
+            key
+        });
+        mutate_element(e, |e| e.image_mut().unwrap().file_id = Some(key.clone()));
+    }
+    add_missing_files(store, files);
 }
 
 /// `addMissingFiles`: files not known yet (or known without data) are added.

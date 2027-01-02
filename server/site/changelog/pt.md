@@ -3,6 +3,18 @@ title: Todas as versões do Halo
 lead: O que muda no Halo, versão após versão.
 download: Baixar esta versão
 
+## 1.0.7
+
+### Halo notes
+
+- A digitação não fica mais lenta quando uma página está em um disco lento ou em uma pasta do Google Drive, OneDrive ou Dropbox.
+- Um diagrama Mermaid colado é desenhado na hora. Um duplo clique abre o código ao lado da imagem, e ele pode ser visto em tela cheia.
+- Digite [[ para criar um link para uma página, e # para um de seus títulos.
+- Os títulos podem ser numerados: 1, 1.1, 1.1.1 (Configurações, Aparência). O arquivo não muda.
+- Editar uma linha ou uma célula de um arquivo Markdown não altera mais o resto do arquivo.
+- As imagens continuam visíveis quando a pasta delas muda de nome, e uma limpeza não apaga mais uma imagem em uso.
+- A hora fica certa em um PC sem Git, e uma falha com pastas foi corrigida.
+
 ## 1.0.6
 
 ### Correções

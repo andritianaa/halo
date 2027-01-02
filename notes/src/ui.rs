@@ -389,6 +389,25 @@ mod truncate_tests {
         assert_eq!(truncate_prefix_len(s, |_| true), s.len());
     }
 
+    /// macOS's system font trims CJK punctuation shaped alone: summed that way, 「打开链接」's line on the
+    /// update card kept a character too many and its ellipsis ran out of the box.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_cut_line_with_chinese_punctuation_fits_its_box() {
+        use gpui::{SharedString, TextRun, TextSystem, TruncateFrom, font, px};
+        let text = std::sync::Arc::new(TextSystem::new(std::sync::Arc::new(gpui_platform_apple::AppleTextSystem::new())));
+        let window = gpui::WindowTextSystem::new(text.clone());
+        let line = "支持本地文件、文件夹和应用，「标签页」（窗口）：都可以";
+        let run = |len| [TextRun { len, font: font(".SystemUIFont"), color: gpui::black(), background_color: None, underline: None, strikethrough: None }];
+        for w in 40..260 {
+            let w = px(w as f32);
+            let (cut, _) = text.line_wrapper(font(".SystemUIFont"), px(12.)).truncate_line(SharedString::from(line), w, "…", &run(line.len()), TruncateFrom::End);
+            assert!(cut.ends_with('…'));
+            let shaped = window.shape_line(cut.clone(), px(12.), &run(cut.len()), None).width;
+            assert!(shaped <= w + px(1.), "{cut}: {shaped:?} in {w:?}");
+        }
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn rtl_title_truncation_keeps_leading_words() {

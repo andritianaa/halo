@@ -111,6 +111,13 @@ pub fn insert_images(me: &mut BoardView, images: Vec<(Vec<u8>, String, Option<St
     me.commit(Some(CaptureUpdateAction::Immediately), cx);
 }
 
+// A path on the clipboard may belong to another library. A namesake here
+// is only reusable if its pixels came from the very same file.
+fn same_inline_file(root: &std::path::Path, path: &str, bytes: &[u8]) -> bool {
+    let Some(p) = fdl_core::library_paths::export_path_in(root, path) else { return false };
+    !fdl_core::vfs::is_dataless(&p) && fdl_core::vfs::read_bounded(&p, bytes.len() as u64).is_ok_and(|b| b == bytes)
+}
+
 /// Pictures a scene brings inline (`dataURL`: a paste or drop from
 /// excalidraw.com or another library, the Mermaid dialog's picture) go into
 /// the library's `.assets` as the image tool's do, and the scene's `files`
@@ -118,12 +125,11 @@ pub fn insert_images(me: &mut BoardView, images: Vec<(Vec<u8>, String, Option<St
 /// this library already (a copy from one of our boards keeps it) only drops
 /// the inline copy. `name`: what the stored file is named after.
 pub fn store_inline_files(files: &mut std::collections::BTreeMap<String, FileData>, name: Option<&str>) {
-    use fdl_core::vfs::PathExt as _;
     let root = crate::store::Store::active_dir();
     for f in files.values_mut() {
         let Some(url) = f.data_url.as_deref() else { continue };
-        if f.path.as_deref().and_then(|p| fdl_core::library_paths::image_path_in(&root, p)).is_some_and(|p| p.fs_exists()) { f.data_url = None; continue; }
         let Some((bytes, ext)) = fdl_core::whiteboard::data_url_bytes(url) else { continue };
+        if f.path.as_deref().is_some_and(|p| same_inline_file(&root, p, &bytes)) { f.data_url = None; continue }
         let Ok(path) = store_bytes(&bytes, ext, name) else { continue };
         f.path = Some(fdl_core::paths::portable_in(&path, &root).unwrap_or_else(|| path.to_string_lossy().into_owned()));
         f.data_url = None;
@@ -178,6 +184,18 @@ pub fn resize_image_file(bytes: Vec<u8>, ext: String) -> (Vec<u8>, String) {
 #[cfg(test)]
 mod tests {
     use super::resize_image_file;
+
+    #[test]
+    fn pasted_board_file_reuses_only_the_matching_contents() {
+        let root = fdl_core::vfs::TestDir::new("board-inline");
+        fdl_core::vfs::create_dir_all(root.join(".assets")).unwrap();
+        let path = ".assets/plot.png";
+        fdl_core::vfs::write(root.join(path), b"blue").unwrap();
+        assert!(super::same_inline_file(&root, path, b"blue"));
+        assert!(!super::same_inline_file(&root, path, b"pink"));
+        assert!(!super::same_inline_file(&root, path, b"blu"));
+        assert!(!super::same_inline_file(&root, ".assets/missing.png", b"blue"));
+    }
 
     fn encode(w: u32, h: u32, f: image::ImageFormat) -> Vec<u8> {
         let im = image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(w, h, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 128])));

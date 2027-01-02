@@ -440,6 +440,8 @@ impl Core {
                 for (c, cell) in row.iter_mut().enumerate() {
                     if c <= right && c + cell.colspan.max(1) as usize > left {
                         set(&mut cell.blocks, a);
+                        // `:---`, so a theme that centres cells leaves the column where it was put
+                        cell.explicit_left = a == Align::Left;
                     }
                 }
             }
@@ -467,7 +469,7 @@ impl Core {
         self.table_set_width_from(table, col, w, widths)
     }
 
-    /// A full page may display narrower columns than the default automatic layout.
+    /// A full page or a theme may display narrower columns than the default automatic layout.
     pub fn table_set_width_from(&mut self, table: BlockId, col: usize, w: f32, mut widths: Vec<f32>) -> bool {
         let Some(t) = self.table(table) else { return false };
         if !w.is_finite() || t.ncols() != widths.len() || (!t.fits() && t.col_widths != widths && !crate::markdown::uses_content_widths(t))
@@ -599,7 +601,7 @@ impl Core {
             });
             for (k, slot) in dst.iter().enumerate() {
                 let from = like(k);
-                let mut cell = TableCell { blocks: from.blocks.iter().map(Block::fresh_ids).collect(), bg: from.bg.clone(), valign: from.valign.clone(), colspan: 1, rowspan: 1 };
+                let mut cell = TableCell { explicit_left: from.explicit_left, blocks: from.blocks.iter().map(Block::fresh_ids).collect(), bg: from.bg.clone(), valign: from.valign.clone(), colspan: 1, rowspan: 1 };
                 if let Some(words) = &series && let Some((_, marks)) = styled(from) && let Some(b) = cell.blocks.first_mut() {
                     b.text = RichText::plain(words[k].clone());
                     for r in &mut b.text.runs { r.marks = marks.clone(); }
@@ -964,6 +966,37 @@ mod tests {
     }
 
     #[test]
+    fn resizing_a_narrow_table_keeps_the_displayed_neighbours() {
+        let (mut c, id) = core_with(2, 3);
+        assert!(!c.table_set_width_from(id, 1, 75., vec![75.; 3]));
+        assert!(c.table(id).unwrap().fits());
+        assert!(c.table_set_width_from(id, 1, 100., vec![75.; 3]));
+        assert_eq!(c.table(id).unwrap().col_widths, [75., 100., 75.]);
+        assert!(c.undo());
+        assert!(c.table(id).unwrap().fits());
+    }
+
+    #[test]
+    fn resizing_a_theme_filled_markdown_table_keeps_its_neighbours_and_undo_restores_auto() {
+        let src = "| A | B |\n| --- | ---: |\n| x | 1234567 |\n";
+        let mut c = Core::new(crate::markdown::parse_file(src, "t", None));
+        let id = c.doc.blocks[0].id;
+        assert!(crate::markdown::table_widths(&c.doc.blocks).is_empty());
+        assert!(c.table_set_width_from(id, 1, 180., vec![100., 160.]));
+        assert_eq!(c.table(id).unwrap().col_widths, [100., 180.]);
+        let meta = crate::markdown::table_widths(&c.doc.blocks);
+        let mut reopened = crate::markdown::parse_file(src, "t", None);
+        crate::markdown::apply_table_widths(&mut reopened.blocks, &meta);
+        assert_eq!(crate::markdown::table_widths(&reopened.blocks), meta);
+        assert!(!c.table_set_width_from(id, 0, 150., vec![100., 160.]));
+        assert!(c.undo());
+        assert!(crate::markdown::table_widths(&c.doc.blocks).is_empty());
+        assert!(c.redo());
+        assert_eq!(crate::markdown::table_widths(&c.doc.blocks), meta);
+        assert_eq!(crate::markdown::write_file(&c.doc, "", None), src);
+    }
+
+    #[test]
     fn sizing_a_column_of_a_fitting_table_fixes_the_rest() {
         let (mut c, id) = core_with(2, 3);
         assert!(c.table(id).unwrap().fits());
@@ -1050,17 +1083,6 @@ mod tests {
         assert!(t.rows[0][0].bg.is_none() && t.rows[1][1].bg.is_none());
         c.undo();
         assert!(c.table(id).unwrap().rows[1][0].bg.is_none());
-    }
-
-    #[test]
-    fn resizing_a_narrow_table_keeps_the_displayed_neighbours() {
-        let (mut c, id) = core_with(2, 3);
-        assert!(!c.table_set_width_from(id, 1, 75., vec![75.; 3]));
-        assert!(c.table(id).unwrap().fits());
-        assert!(c.table_set_width_from(id, 1, 100., vec![75.; 3]));
-        assert_eq!(c.table(id).unwrap().col_widths, [75., 100., 75.]);
-        assert!(c.undo());
-        assert!(c.table(id).unwrap().fits());
     }
 
     #[test]

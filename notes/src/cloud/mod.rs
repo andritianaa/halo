@@ -553,6 +553,7 @@ impl Cloud {
     pub fn rotate_key(cx: &mut App) { real!(cx, backend::rotate_key(cx)); }
     /// Brings the server to this version of Halo notes.
     pub fn upgrade_server(cx: &mut App) {
+        if cx.global::<Cloud>().fake { Self::set(cx, |s| if let Some(srv) = &mut s.server { srv.upgrading = true }); return }
         #[cfg(not(target_family = "wasm"))]
         real!(cx, backend::upgrade_server(cx));
         #[cfg(target_family = "wasm")]

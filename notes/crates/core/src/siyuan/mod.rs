@@ -874,7 +874,7 @@ impl Conv<'_> {
                         slot[c + dc] = Some(TableCell::covered());
                     }
                 }
-                grid[r][c] = Some(TableCell { blocks, bg, valign: None, colspan: cs, rowspan: rs });
+                grid[r][c] = Some(TableCell { explicit_left: false, blocks, bg, valign: None, colspan: cs, rowspan: rs });
                 c += cs as usize;
             }
         }

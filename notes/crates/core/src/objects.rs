@@ -451,6 +451,60 @@ impl Objects {
     #[cfg(not(target_family = "wasm"))]
     pub(crate) fn fetch(&self) -> impl Fn(&str) -> Result<Vec<Item>> + '_ { |s: &str| self.tree(s) }
 
+    /// Visit recoverable contents once across all devices. Unlike the history UI,
+    /// a cleanup must not silently truncate a line while its metadata is syncing.
+    pub(crate) fn visit_versions(&self, include: impl Fn(&str) -> bool, mut visit: impl FnMut(&[u8]) -> Result<()>) -> Result<()> {
+        let heads = match crate::vfs::read_dir(self.dir.join("heads")) {
+            Ok(rd) => rd,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+        };
+        let mut stack = vec![];
+        let mut hidden = HashSet::new();
+        for e in heads {
+            let path = e?.path();
+            anyhow::ensure!(!path.to_string_lossy().ends_with(".json.icloud"), "{} is not downloaded from iCloud", path.display());
+            if !path.extension().is_some_and(|e| e == "json") { continue }
+            anyhow::ensure!(!crate::vfs::is_dataless(&path), "{} is not downloaded from iCloud", path.display());
+            let h: HeadFile = serde_json::from_slice(&crate::vfs::read(path)?)?;
+            stack.extend(h.head);
+            stack.extend(h.import);
+            hidden.extend(h.hidden);
+        }
+        let local = |sha: &str| -> Result<bool> {
+            use crate::vfs::PathExt as _;
+            anyhow::ensure!(crate::object_model::is_sha(sha), "Invalid history id");
+            let path = self.path(sha);
+            // Match get's sync copies, without downloading a placeholder.
+            for n in 1..5 {
+                let p = if n == 1 { path.clone() } else { path.with_file_name(format!("{} {n}", &sha[2..])) };
+                anyhow::ensure!(!crate::disk::in_cloud(&p), "{} is not downloaded from iCloud", p.display());
+                if p.fs_try_exists()? { return Ok(true) }
+            }
+            Ok(false)
+        };
+        let fetch = |sha: &str| { local(sha)?; self.tree(sha) };
+        let commit = |sha: &str| { local(sha)?; self.commit(sha).context("Missing history commit") };
+        let (mut commits, mut blobs) = (HashSet::new(), HashSet::new());
+        while let Some(id) = stack.pop() {
+            if !commits.insert(id.clone()) { continue }
+            let c = commit(&id)?;
+            let parent = c.parent.as_deref().map(&commit).transpose()?;
+            stack.extend(c.parent);
+            let mut changes = vec![];
+            crate::object_model::diff(parent.as_ref().map(|p| p.tree.as_str()), Some(&c.tree), "", &fetch, &mut changes)?;
+            for (path, _, new) in changes {
+                let Some(item) = new else { continue };
+                if !include(&path) || hidden.contains(&version_key(&id, &path)) || !blobs.insert(item.sha.clone()) { continue }
+                // Baselines and pruned versions can retain just an id, with no stored copy.
+                if !local(&item.sha)? { continue }
+                let bytes = self.blob(&item.sha, None).with_context(|| format!("Unreadable history for {path}"))?;
+                visit(&bytes)?;
+            }
+        }
+        Ok(())
+    }
+
     /// `path`'s item in tree `tree`.
     pub fn item_at(&self, tree: &str, path: &str) -> Option<Item> {
         let mut t = tree.to_string();

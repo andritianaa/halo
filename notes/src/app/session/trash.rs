@@ -4,7 +4,6 @@ use crate::app::{Confirm, Workspace};
 use crate::l10n::{display_title, tr};
 use std::path::PathBuf;
 use crate::store::TrashEntry;
-use crate::ui;
 use crate::ui::ToastKind;
 use gpui::*;
 use crate::trash::{ListedTrash, PurgedTrash, TrashAsk, TrashPage};
@@ -110,14 +109,28 @@ impl Workspace {
     /// snapshots Undo can still bring back), and the files opened on their own,
     /// whose pasted pictures are copied into the library's assets too.
     pub(crate) fn sweep_inputs(&self, cx: &mut Context<Self>) -> (Vec<String>, Vec<std::path::PathBuf>) {
-        let mut live: Vec<String> = self.editor.as_ref().map(|e| e.read(cx).core.asset_refs()).unwrap_or_default();
+        let paths = |w: &Workspace| w.entries.iter().filter_map(|e| e.meta.path.as_ref().map(PathBuf::from)).collect::<Vec<_>>();
+        let mut outside = paths(self);
+        let mut editors = self.all_editors();
         // The other windows' documents. Not through their handles: this window may be on the stack
         // (a menu's click, 设置 › 同步's ⋯ › 检查未使用资源), and reading it aborts the app.
         for ws in Self::other_workspaces(cx) {
-            if let Some(e) = &ws.read(cx).editor { live.extend(e.read(cx).core.asset_refs()); }
+            let peer = ws.read(cx);
+            editors.extend(peer.all_editors());
+            outside.extend(paths(peer));
         }
-        let outside = self.entries.iter().filter_map(|e| e.meta.path.as_ref().map(std::path::PathBuf::from)).collect();
-        (live, outside)
+        // Undo and redo in a background tab can still bring its attachments back.
+        let mut live = crate::editor::view::Editor::kept_board_assets();
+        for editor in editors {
+            let e = editor.read(cx);
+            live.extend(e.core.asset_refs());
+            if let Some(board) = e.board_view() {
+                live.extend(board.read(cx).files.values().filter_map(|f| f.path.clone()));
+            }
+        }
+        outside.sort_unstable();
+        outside.dedup();
+        (crate::table::keep_open_assets(live, cx), outside)
     }
 
     /// #237: the files in `root`'s asset folder no document (the Trash included) mentions; any, and
@@ -128,7 +141,7 @@ impl Workspace {
             let at = root.clone();
             let sweep = cx.background_executor().spawn(async move { crate::store::Store::unused_assets_at(at, live, outside) }).await;
             let _ = this.update(cx, |w, cx| match sweep {
-                Ok(files) if files.is_empty() => w.show_toast_kind(ui::ToastKind::Info, crate::l10n::text("资源都在使用中"), cx),
+                Ok(files) if files.is_empty() => w.no_unused_assets(cx),
                 Ok(files) => { w.confirm = Some(crate::app::Confirm::RemoveUnused(root, files)); cx.notify(); }
                 Err(e) => w.sweep_failed(&e, cx),
             });
@@ -151,6 +164,11 @@ impl Workspace {
         cx.notify();
     }
 
+    fn no_unused_assets(&mut self, cx: &mut Context<Self>) {
+        self.show_toast_with(crate::design::Toast::new(ToastKind::Info, crate::l10n::text("资源都在使用中"))
+            .description(tr("历史版本、备份、回收站和撤销记录仍引用的资源会保留。", "Assets referenced by history, backups, Trash or undo steps are kept.")), cx);
+    }
+
     pub(crate) fn sweep_failed(&mut self, e: &anyhow::Error, cx: &mut Context<Self>) {
         log::warn!("unused assets: {e:#}");
         self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::l10n::tr("读取文档库失败", "Reading the library failed"))
@@ -166,11 +184,11 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             let gone = cx.background_executor().spawn(async move {
                 let still = crate::store::Store::unused_assets_at(root.clone(), live, outside)?;
-                let names: Vec<String> = names.into_iter().map(|(n, _)| n).filter(|n| still.iter().any(|(s, _)| s == n)).collect();
+                let names = confirmed_unused(names, still);
                 anyhow::Ok(crate::store::Store::remove_unused_assets(&root, &names))
             }).await;
             let _ = this.update(cx, |w, cx| match gone {
-                Ok(0) => w.show_toast_kind(ToastKind::Info, crate::l10n::text("资源都在使用中"), cx),
+                Ok(0) => w.no_unused_assets(cx),
                 Ok(n) => w.show_toast_kind(ToastKind::Success, &crate::localized_format!("已移出 {} 个未使用资源", "Moved {} unused assets out of the asset folder", n), cx),
                 Err(e) => w.sweep_failed(&e, cx),
             });
@@ -227,5 +245,23 @@ impl Workspace {
         self.entries.iter().find(|e| e.id == row).map(|e| display_title(&e.title))
             .or_else(|| self.store.top_path(&key).and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())))
             .unwrap_or_else(|| crate::l10n::label("我的文档"))
+    }
+}
+
+// The dialog can stay open while files are replaced or restored. Only move
+// entries still listed with the size the user saw, once per path (#871).
+fn confirmed_unused(asked: Vec<(String, u64)>, still: Vec<(String, u64)>) -> Vec<String> {
+    let mut unused: std::collections::HashSet<_> = still.into_iter().collect();
+    asked.into_iter().filter(|item| unused.remove(item)).map(|(name, _)| name).collect()
+}
+
+#[cfg(test)]
+mod sweep_tests {
+    #[test]
+    fn skips_changed_referenced_and_new_files_during_confirmation() {
+        let entry = |s: &str, n| (s.to_owned(), n);
+        let asked = vec![entry("changed", 2), entry("restored", 3), entry("keep.assets/old", 5), entry("keep.assets/old", 5)];
+        let still = vec![entry("changed", 4), entry("new", 5), entry("keep.assets/old", 5)];
+        assert_eq!(super::confirmed_unused(asked, still), ["keep.assets/old"]);
     }
 }

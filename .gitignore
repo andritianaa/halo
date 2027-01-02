@@ -73,7 +73,6 @@ Thumbs.db
 *.vsidx
 /.sentry-native/
 /scripts/.sentry-native/
-/.claude/
 /.agent/
 /.agents/
 /.codegraph/

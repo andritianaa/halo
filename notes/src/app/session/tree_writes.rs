@@ -319,8 +319,12 @@ impl Workspace {
     }
 
     /// A 重命名 that failed: the open document shows its old title again (the rows are the library's already).
+    /// Tabs behind on it took the new title when the rename was made ahead (`finish_rename`): they go back too.
     fn rename_undone(&mut self, r: &PendingRename, g: &RenameGesture, cx: &mut Context<Self>) {
         if self.current.as_deref() == Some(r.id.as_str()) && let Some(ed) = &self.editor { ed.update(cx, |e, cx| e.receive_file_title(&g.was, cx)); }
+        let mut parked = self.parked_editors(&r.id);
+        for peer in Self::other_workspaces(cx) { parked.extend(peer.read(cx).parked_editors(&r.id)); }
+        for ed in parked { ed.update(cx, |e, cx| e.receive_file_title(&g.was, cx)); }
     }
 
     /// Make every pending write now, on the window's thread, for what cannot

@@ -1,4 +1,4 @@
-use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, px};
+use crate::{FontId, FontRun, Pixels, SharedString, TextRun, TextSystem, px};
 use gpui_util::collections::FxHashMap;
 use std::{borrow::Cow, iter, ops::Range, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
@@ -587,10 +587,38 @@ fn width_for_char(
     } else if let Some(cached_width) = char_widths.other.get(&c) {
         *cached_width
     } else {
-        let width = text_system.layout_width(font_id, font_size, c);
+        let width = if is_cjk_punctuation(c) {
+            width_between_ideographs(c, text_system, font_id, font_size)
+        } else {
+            text_system.layout_width(font_id, font_size, c)
+        };
         char_widths.other.insert(c, width);
         width
     }
+}
+
+// Halo notes: 、。「」 and the fullwidth ，：（）！？ and so on.
+fn is_cjk_punctuation(c: char) -> bool {
+    matches!(c, '\u{3001}'..='\u{3003}' | '\u{3008}'..='\u{3011}' | '\u{3014}'..='\u{301F}'
+        | '\u{FF01}'..='\u{FF0F}' | '\u{FF1A}'..='\u{FF20}' | '\u{FF3B}'..='\u{FF3D}' | '\u{FF5B}'..='\u{FF65}')
+}
+
+// Halo notes: shaped alone, macOS's system font trims CJK punctuation to half an em; in a sentence it
+// takes the whole em. Summing the trimmed widths cut text too late and pushed the ellipsis out of
+// the box, so it is measured where it stands: between two ideographs.
+fn width_between_ideographs(
+    c: char,
+    text_system: &TextSystem,
+    font_id: FontId,
+    font_size: Pixels,
+) -> Pixels {
+    let width = |text: &str| {
+        text_system
+            .platform_text_system
+            .layout_line(text, font_size, &[FontRun { len: text.len(), font_id }])
+            .width
+    };
+    (width(&format!("文{c}文")) - width("文文")).max(text_system.layout_width(font_id, font_size, c))
 }
 
 fn truncate_runs(

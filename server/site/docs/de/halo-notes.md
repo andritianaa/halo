@@ -22,6 +22,8 @@ Tippen Sie **/** am Anfang einer Zeile, um etwas anderes als Text einzufügen:
 
 Markieren Sie Text, um ihn fett oder farbig zu machen oder in einen Link zu verwandeln.
 
+Mit **[[** verlinken Sie eine andere Notiz. Fügen Sie ein Mermaid-Diagramm ein: Es wird gezeichnet, und ein Doppelklick öffnet den Code neben dem Bild. Überschriften nummerieren Sie in den Einstellungen, Seite „Darstellung“.
+
 ![Das Menü, das sich beim Tippen von / öffnet](/static/img/note-slash.webp)
 
 ## Die KI fragen

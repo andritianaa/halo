@@ -52,9 +52,16 @@ fn printing_keeps_embedded_images_intact_with_page_numbers() {
     }
 }
 
+// The originating window may close while images load or the numbered PDF is written.
+// Resolve the native view only at the point where the platform uses it.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn native_owner(window: AnyWindowHandle, cx: &mut AsyncApp) -> usize {
+    window.update(cx, |_, w, _| crate::platform::handle_of(w)).unwrap_or_default()
+}
+
 /// Lays out `html` and runs the job; `Ok(false)` when the user cancelled
 /// the print panel. With 编辑 › 页码 on, each page has its number at the bottom centre (#689).
-pub async fn run(html: String, title: String, job: Job, parent: usize, cx: &mut AsyncApp) -> Result<bool, String> {
+pub async fn run(html: String, title: String, job: Job, parent: AnyWindowHandle, cx: &mut AsyncApp) -> Result<bool, String> {
     let numbers = crate::prefs::prefs().page_numbers;
     #[cfg(target_os = "macos")]
     {
@@ -260,9 +267,9 @@ pub(crate) mod native {
 
     /// With `numbers` the pages are laid out into a PDF beside the rest of the temporary files first,
     /// numbered, then saved where asked or printed from there.
-    pub async fn run(html: String, title: String, job: Job, numbers: bool, ns_view: usize, cx: &mut AsyncApp) -> Result<bool, String> {
+    pub async fn run(html: String, title: String, job: Job, numbers: bool, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<bool, String> {
         let links = matches!(job, Job::Pdf(_)) && html.contains("<a href=");
-        if !numbers && !links { return lay_out(html, title, job, ns_view, cx).await }
+        if !numbers && !links { return lay_out(html, title, job, window, cx).await }
         let (html, anchors) = if links {
             cx.background_executor().spawn(async move {
                 let anchors = pdf_links::Anchors::read(&html);
@@ -275,11 +282,11 @@ pub(crate) mod native {
         let temp = |s: &str| fdl_core::vfs::temp_dir().join(format!("halo-notes-print-{id}-{s}.pdf"));
         let (bare, numbered) = (temp("bare"), temp("numbered"));
         let to = match &job { Job::Pdf(path) => path.clone(), Job::Print => numbered.clone() };
-        let res = match lay_out(html, title.clone(), Job::Pdf(bare.clone()), ns_view, cx).await {
+        let res = match lay_out(html, title.clone(), Job::Pdf(bare.clone()), window, cx).await {
             Ok(true) => {
                 let (src, dst) = (bare.clone(), to.clone());
                 let pages = cx.background_executor().spawn(async move { finish_pdf(&src, &dst, numbers, &anchors) }).await;
-                if pages.is_none() { Err(fail()) } else if print { print_pdf(&to, &title, ns_view, cx).await } else { Ok(true) }
+                if pages.is_none() { Err(fail()) } else if print { print_pdf(&to, &title, window, cx).await } else { Ok(true) }
             }
             other => other,
         };
@@ -287,7 +294,7 @@ pub(crate) mod native {
         res
     }
 
-    async fn lay_out(html: String, title: String, job: Job, ns_view: usize, cx: &mut AsyncApp) -> Result<bool, String> {
+    async fn lay_out(html: String, title: String, job: Job, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<bool, String> {
         let width_px = (PAPER.0 - 2. * MARGIN_X) * PX_PER_PT;
         let (holder, web) = offscreen(width_px, &html, |_| {});
         drop(html); // WebKit has its own copy while it paginates.
@@ -335,7 +342,10 @@ pub(crate) mod native {
             // WebKit paginates its print view at this frame's width.
             let view: *mut Object = msg_send![op, view];
             let _: () = msg_send![view, setFrame: rect(0., 0., width_px, 1000.)];
-            let parent = if print && ns_view != 0 { msg_send![ns_view as *mut Object, window] } else { holder };
+            let parent = if print {
+                let view = native_owner(window, cx);
+                if view == 0 { std::ptr::null_mut() } else { msg_send![view as *mut Object, window] }
+            } else { holder };
             ok = operate(op, parent, !print, cx).await;
         }
         cleanup();
@@ -343,14 +353,15 @@ pub(crate) mod native {
     }
 
     /// The system print panel over a finished PDF of A4 pages.
-    async fn print_pdf(path: &std::path::Path, title: &str, ns_view: usize, cx: &mut AsyncApp) -> Result<bool, String> {
+    async fn print_pdf(path: &std::path::Path, title: &str, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<bool, String> {
+        let ns_view = native_owner(window, cx);
+        if ns_view == 0 { return Ok(false) }
         let ok;
         unsafe {
             let url: *mut Object = msg_send![class!(NSURL), fileURLWithPath: ns_string(&path.to_string_lossy())];
             let doc: *mut Object = msg_send![class!(PDFDocument), alloc];
             let doc: *mut Object = msg_send![doc, initWithURL: url];
-            if doc.is_null() || ns_view == 0 {
-                if !doc.is_null() { let _: () = msg_send![doc, release]; }
+            if doc.is_null() {
                 return Err(crate::l10n::text("打印失败，请重试").into());
             }
             let shared: *mut Object = msg_send![class!(NSPrintInfo), sharedPrintInfo];
@@ -646,17 +657,18 @@ pub(crate) mod webview2 {
         url
     }
 
-    pub async fn run(html: String, title: String, job: Job, numbers: bool, parent: usize, cx: &mut AsyncApp) -> Result<bool, String> {
+    pub async fn run(html: String, title: String, job: Job, numbers: bool, parent: AnyWindowHandle, cx: &mut AsyncApp) -> Result<bool, String> {
         let _ = title; // WebView2 names the print job after the page's <title>.
-        let owner = HWND(parent as *mut std::ffi::c_void);
         let print = matches!(job, Job::Print);
         let fail = || crate::l10n::text(if print { "打印失败，请重试" } else { "导出失败，请重试" }).to_string();
         // Ask first, so cancelling never starts a browser process.
         let choice = match job {
-            Job::Print => match ask_printer(owner)? {
-                Some(c) => Some(c),
-                None => return Ok(false),
-            },
+            Job::Print => {
+                let owner = native_owner(parent, cx);
+                if owner == 0 { return Ok(false) }
+                let Some(c) = ask_printer(HWND(owner as *mut std::ffi::c_void))? else { return Ok(false) };
+                Some(c)
+            }
             Job::Pdf(_) => None,
         };
         let page = fdl_core::vfs::temp_dir().join(format!("halo-notes-print-{}.html", uuid::Uuid::new_v4()));
@@ -667,6 +679,8 @@ pub(crate) mod webview2 {
             if result.is_err() { let _ = std::fs::remove_file(&path); }
             result
         }).await.map_err(|_| fail())?;
+        let parent = native_owner(parent, cx);
+        let owner = HWND(parent as *mut std::ffi::c_void);
         let host = unsafe {
             CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), PCWSTR::null(), WS_POPUP, -20000, -20000, 800, 1000, (parent != 0).then_some(owner), None, None, None)
         };

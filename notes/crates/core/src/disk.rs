@@ -12,14 +12,31 @@ use std::path::{Path, PathBuf};
 /// `ERROR_ACCESS_DENIED` (5) or `ERROR_SHARING_VIOLATION` (32). Try again
 /// for up to about a second before giving up.
 fn replace(tmp: &Path, path: &Path) -> std::io::Result<()> {
+    replace_if_current(tmp, path, None).map(|_| ())
+}
+
+fn replace_if_current(tmp: &Path, path: &Path, expected: Option<&str>) -> std::io::Result<bool> {
+    // Check after flushing the temporary file, including every Windows retry.
+    let rename = || {
+        if let Some(base) = expected {
+            if crate::vfs::is_dataless(path) { return Ok(false) }
+            match crate::vfs::read(path) {
+                Ok(now) if now == base.as_bytes() => {}
+                Ok(_) => return Ok(false),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+                Err(e) => return Err(e),
+            }
+        }
+        crate::vfs::rename(tmp, path).map(|_| true)
+    };
     #[cfg(windows)]
     for wait in [5, 10, 20, 40, 80, 160, 320, 400] {
-        match crate::vfs::rename(tmp, path) {
+        match rename() {
             Err(e) if matches!(e.raw_os_error(), Some(5 | 32)) => std::thread::sleep(std::time::Duration::from_millis(wait)),
             r => return r,
         }
     }
-    crate::vfs::rename(tmp, path)
+    rename()
 }
 
 /// Write `bytes` to `path` through a temporary file, so a crash leaves
@@ -61,38 +78,43 @@ pub(crate) fn write_atomic_then(path: &std::path::Path, bytes: &[u8], sync_dir: 
 
 /// `write_atomic_then` with the file synced as far as `flush` says before its rename.
 pub(crate) fn write_atomic_with(path: &std::path::Path, bytes: &[u8], sync_dir: bool, flush: Flush) -> Result<()> {
-    write_atomic_fill(path, sync_dir, flush, &mut |f| f.write_all(bytes))
+    write_atomic_fill(path, sync_dir, flush, None, &mut |f| f.write_all(bytes)).map(|_| ())
+}
+
+/// False if another writer changed or removed the document while this save was being prepared.
+pub(crate) fn write_if_current(path: &Path, bytes: &[u8], sync_dir: bool, flush: Flush, expected: &str) -> Result<bool> {
+    write_atomic_fill(path, sync_dir, flush, Some(expected), &mut |f| f.write_all(bytes))
 }
 
 /// [`write_atomic`] of contents that come in pieces (a large download, chunk by
 /// chunk): `fill` writes them into the temporary file, so they are never all in memory.
 pub(crate) fn write_atomic_stream(path: &std::path::Path, fill: &mut dyn FnMut(&mut dyn Write) -> std::io::Result<()>) -> Result<()> {
-    write_atomic_fill(path, true, Flush::Full, fill)
+    write_atomic_fill(path, true, Flush::Full, None, fill).map(|_| ())
 }
 
-fn write_atomic_fill(path: &std::path::Path, sync_dir: bool, flush: Flush, fill: &mut dyn FnMut(&mut dyn Write) -> std::io::Result<()>) -> Result<()> {
+fn write_atomic_fill(path: &std::path::Path, sync_dir: bool, flush: Flush, expected: Option<&str>, fill: &mut dyn FnMut(&mut dyn Write) -> std::io::Result<()>) -> Result<bool> {
     if held(path) { return Err(not_written(path)) }
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(format!(".{}.tmp", uuid::Uuid::new_v4()));
     let tmp = PathBuf::from(tmp);
     #[cfg(test)]
     SYNCED_WRITES.with(|n| n.set(n.get() + 1));
-    let result = (|| -> Result<()> {
+    let result = (|| -> Result<bool> {
         let mut file = crate::vfs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
         fill(&mut file)?;
         sync_file(&file, flush)?;
         drop(file);
         #[cfg(test)]
         if crash_point() { anyhow::bail!("simulated crash before replacing {}", path.display()) }
-        replace(&tmp, path).with_context(|| format!("replacing {}", path.display()))?;
+        if !replace_if_current(&tmp, path, expected).with_context(|| format!("replacing {}", path.display()))? { return Ok(false) }
         #[cfg(unix)]
         if sync_dir && let Some(parent) = path.parent() { sync_file(&crate::vfs::File::open(parent)?, flush)?; }
         // Windows has no directory fsync; the rename is as far as it goes.
         #[cfg(not(unix))]
         let _ = sync_dir;
-        Ok(())
+        Ok(true)
     })();
-    if result.is_err() { let _ = crate::vfs::remove_file(&tmp); }
+    if !matches!(result, Ok(true)) { let _ = crate::vfs::remove_file(&tmp); }
     result
 }
 
@@ -216,6 +238,49 @@ pub(crate) fn crash_point() -> bool {
 
 #[cfg(test)]
 mod tail_tests {
+    #[test]
+    fn checked_replace_rechecks_after_the_temporary_write() {
+        let dir = crate::vfs::TestDir::new("late-save");
+        let p = dir.join("Draft.md");
+        for replacement in [Some("other"), None, Some("first")] {
+            crate::vfs::write(&p, b"first").unwrap();
+            let result = super::write_atomic_fill(&p, true, super::Flush::Full, Some("first"), &mut |f| {
+                f.write_all(b"local")?;
+                if let Some(text) = replacement { super::write_atomic(&p, text.as_bytes()).unwrap(); }
+                else { crate::vfs::remove_file(&p)?; }
+                Ok(())
+            }).unwrap();
+            assert_eq!(result, replacement == Some("first"));
+            let expected = if result { Some("local") } else { replacement };
+            assert_eq!(crate::vfs::read_to_string(&p).ok().as_deref(), expected);
+            assert_eq!(crate::vfs::read_dir(&dir).unwrap().count(), usize::from(expected.is_some()));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn retry_does_not_replace_a_concurrent_windows_edit() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = crate::vfs::TestDir::new("retry-save");
+        let path = dir.join("Draft.xml");
+        std::fs::write(&path, b"first").unwrap();
+        // Share reads and writes, but deny the rename until the new version is on disk.
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(3).open(&path).unwrap();
+        std::thread::scope(|scope| {
+            let other = &path;
+            scope.spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(45));
+                std::fs::write(other, b"other").unwrap();
+                // Held past the write: a try that read "first" just before it is still refused on a slow machine.
+                std::thread::sleep(std::time::Duration::from_millis(250));
+                drop(lock);
+            });
+            assert!(!super::write_if_current(&path, b"local", true, super::Flush::Full, "first").unwrap());
+        });
+        assert_eq!(std::fs::read(&path).unwrap(), b"other");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+    }
+
     #[test]
     fn the_tail_is_replaced_and_the_front_stays() {
         let d = std::env::temp_dir().join(format!("halo-tail-{}", uuid::Uuid::new_v4()));

@@ -494,8 +494,13 @@ thread_local! {
     pub static DOC_TITLES: std::cell::RefCell<std::collections::HashMap<String, (String, Option<String>)>> = Default::default();
 }
 
+/// `.mention-doc { font-weight }` (default 500), keeping heavier heading weights.
+fn mention_weight(block: FontWeight, theme: f32) -> FontWeight {
+    if block.0 > FontWeight::NORMAL.0 && block.0 > theme { block } else { FontWeight(theme) }
+}
+
 /// `.embed-inline-link.mention-doc`: the 1em page icon and the live title
-/// (weight 500) in the link colour, padding 3px 2px, radius 4.
+/// (`.mention-doc { font-weight }`, default 500) in the link colour, padding 3px 2px, radius 4.
 fn doc_geom(ix: usize, l: &crate::model::InlineDocLink, spec: &TextSpec, row_w: f32, window: &mut Window) -> EqGeom {
     let (fs, lh) = (spec.size, spec.line_height);
     let live = DOC_TITLES.with(|t| t.borrow().get(&l.id).cloned());
@@ -508,7 +513,7 @@ fn doc_geom(ix: usize, l: &crate::model::InlineDocLink, spec: &TextSpec, row_w: 
         family: theme::DOC_UI_FONT.into(),
         features: FontFeatures::default(),
         fallbacks: Some(FontFallbacks::from_fonts(vec!["PingFang SC".into(), "Apple Color Emoji".into()])),
-        weight: if spec.weight.0 > 500. { spec.weight } else { FontWeight(500.) },
+        weight: mention_weight(spec.weight, theme::style().num("mention-doc.weight")),
         style: FontStyle::Normal,
     };
     let name: String = title.chars().take(200).collect();
@@ -2597,5 +2602,27 @@ mod caret_tests {
                 assert_eq!(device(r.bottom()) - device(r.top()), (18.88 * scale).round());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod mention_tests {
+    use super::{FontWeight, mention_weight};
+
+    #[test]
+    fn mention_doc_weight_follows_theme_and_keeps_heavier_headings() {
+        // Default 500: body stays 500, heavier headings keep their own weight.
+        assert_eq!(mention_weight(FontWeight::NORMAL, 500.), FontWeight::MEDIUM);
+        assert_eq!(mention_weight(FontWeight::MEDIUM, 500.), FontWeight::MEDIUM);
+        assert_eq!(mention_weight(FontWeight::BOLD, 500.), FontWeight::BOLD);
+        // Custom 400 / 300: body uses the theme weight; headings stay heavier.
+        assert_eq!(mention_weight(FontWeight::NORMAL, 400.), FontWeight::NORMAL);
+        assert_eq!(mention_weight(FontWeight::MEDIUM, 400.), FontWeight::MEDIUM);
+        assert_eq!(mention_weight(FontWeight::NORMAL, 300.), FontWeight::LIGHT);
+        assert_eq!(mention_weight(FontWeight::MEDIUM, 300.), FontWeight::MEDIUM);
+        // Custom 600: overrides both body and lighter headings.
+        assert_eq!(mention_weight(FontWeight::NORMAL, 600.), FontWeight::SEMIBOLD);
+        assert_eq!(mention_weight(FontWeight::MEDIUM, 600.), FontWeight::SEMIBOLD);
+        assert_eq!(mention_weight(FontWeight::BOLD, 600.), FontWeight::BOLD);
     }
 }

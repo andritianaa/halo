@@ -110,6 +110,15 @@ const WINDOWS_TEXT: &[(&str, &str)] = &[
     ("Back up the whole folder with Time Machine or copy it to another Mac.", "Back up the whole folder with your backup tool or copy it to another computer."),
     ("On macOS, <code>⌘ ⌃ ⇧ 4</code> captures a selection to the clipboard.", "<code>Win+Shift+S</code> captures a selection to the clipboard."),
     ("Drag an image from Finder into the document.", "Drag an image from File Explorer into the document."),
+    // There is no menu bar off the Mac: what it holds is reached by its key or a folder's plus menu.
+    ("Choose Open File in the File menu, or press <code>⌘ O</code>, and the file", "Press <code>⌘ O</code> and choose a file. It"),
+    ("Choose Import as Document in the File menu, or press <code>⌘ ⇧ I</code>.", "Press <code>⌘ ⇧ I</code>."),
+    ("Choose Import Folder in the File menu.", "Choose Import › Import Folder… in a folder's plus menu."),
+    ("Choose Import from Another App… in the File menu or under Import › in a plus menu.", "Choose Import › Import from Another App… in a folder's plus menu."),
+    (", or use the View menu; the note’s corner", "; the note’s corner"),
+    ("press <code>⌘ ⇧ N</code> or use File › New note window.", "press <code>⌘ ⇧ N</code> for a new note window."),
+    ("<code>⌘ ⇧ B</code> (View › Reveal in Sidebar)", "<code>⌘ ⇧ B</code>"),
+    (", as in a browser, or use Go › Back and Go › Forward in the menu bar.", ", as in a browser."),
     ("In the Finder, use Open With › Halo notes:", "In File Explorer, use Open with › Halo notes:"),
     ("show the file in the Finder,", "show the file in File Explorer,"),
     ("what you see in the Finder is what the sidebar shows.", "what you see in File Explorer is what the sidebar shows."),
@@ -127,7 +136,7 @@ const WINDOWS_TEXT: &[(&str, &str)] = &[
     ("<code>⌘ .</code>", "<code>Ctrl+Shift+Enter</code>"),
     // 上层文件夹 is Alt+↑ off the Mac, in a document too (Ctrl+↑ stays the editor's)
     ("Press <code>⌘ ↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in the Finder; while you type in a document, <code>⌘ ↑</code> moves to its start instead.",
-     "Press <code>Alt+↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in File Explorer."),
+     "Press <code>Alt+↑</code> to go up to the folder a document is in, or from a folder page to the folder above it, as in File Explorer."),
     ("<code>⌘ ↑</code></p></td><td><p>Enclosing folder", "<code>Alt+↑</code></p></td><td><p>Enclosing folder"),
     // The system-wide quick-note shortcut exists on macOS only.
     ("<p>A global shortcut can open a small note window while you are using another app. Write the thought down, then close the window; it is saved with your documents.</p><ul><li>The global shortcut is on from the start: <code>⌥ Space</code>. If another app already uses it, choose another combination in Settings › Shortcuts, such as <code>⌥ ⇧ Space</code>, or clear it there to turn it off. Registration failures are shown in settings.</li>",
@@ -140,6 +149,14 @@ const WINDOWS_TEXT_ZH: &[(&str, &str)] = &[
     ("用时间机器备份整个文件夹，或者把它拷到另一台 Mac 上即可。", "用你的备份工具备份整个文件夹，或者把它拷到另一台电脑上即可。"),
     ("在 macOS 上，按 <code>⌘ ⌃ ⇧ 4</code> 可以把框选的区域截图到剪贴板。", "按 <code>Win+Shift+S</code> 可以把框选的区域截图到剪贴板。"),
     ("从访达把图片拖进文档。", "从文件资源管理器把图片拖进文档。"),
+    ("在“文件”菜单中选择“打开文件…”，或按 <code>⌘ O</code>。", "按 <code>⌘ O</code> 选择文件。"),
+    ("在“文件”菜单中选择“导入为文档…”，或按 <code>⌘ ⇧ I</code>，然后选择", "按 <code>⌘ ⇧ I</code>，然后选择"),
+    ("在“文件”菜单中选择“导入文件夹…”。", "在文件夹的加号菜单里选择 导入 ›“导入文件夹…”。"),
+    ("在“文件”菜单或加号菜单的 导入 › 中选择“从其他应用导入…”。", "在文件夹的加号菜单里选择 导入 ›“从其他应用导入…”。"),
+    ("恢复主题默认大小，也可以在 显示 菜单中选择；", "恢复主题默认大小；"),
+    ("按 <code>⌘ ⇧ N</code> 或选择 文件 › 新建笔记窗口。", "按 <code>⌘ ⇧ N</code> 新建笔记窗口。"),
+    ("<code>⌘ ⇧ B</code>（显示 › 在侧栏中显示）", "<code>⌘ ⇧ B</code> "),
+    ("和浏览器一样。菜单栏的 前往 › 后退 / 前进 也可以。", "和浏览器一样。"),
     ("在访达中，也可以用“打开方式 › Halo notes”打开：", "在文件资源管理器中，也可以用“打开方式 › Halo notes”打开："),
     ("在访达中显示该文件，", "在文件资源管理器中显示该文件，"),
     ("你在访达里看到的，就是侧栏里显示的。", "你在文件资源管理器里看到的，就是侧栏里显示的。"),
@@ -152,7 +169,7 @@ const WINDOWS_TEXT_ZH: &[(&str, &str)] = &[
     ("按下新的组合键，需包含 Command、Control 或 Option。", "按下新的组合键，需包含 Ctrl 或 Alt。"),
     ("按住 <code>⌥</code> 点击箭头，可以一并展开或收起里面的所有文件夹。", "按住 <code>Alt</code> 点击箭头，可以一并展开或收起里面的所有文件夹。"),
     ("按 <code>⌘ ↑</code>（前往 › 上层文件夹）回到文档所在的文件夹，在文件夹页里按就回到上一层，和访达一样；在文档里打字时，<code>⌘ ↑</code> 仍是移到文首。",
-     "按 <code>Alt+↑</code>（前往 › 上层文件夹）回到文档所在的文件夹，在文件夹页里按就回到上一层，和文件资源管理器一样。"),
+     "按 <code>Alt+↑</code> 回到文档所在的文件夹，在文件夹页里按就回到上一层，和文件资源管理器一样。"),
     ("<code>⌘ ↑</code></p></td><td><p>上层文件夹", "<code>Alt+↑</code></p></td><td><p>上层文件夹"),
     // The system-wide quick-note shortcut exists on macOS only.
     ("<p>使用全局快捷键，即使正在用别的应用，也能随时打开一个小笔记窗口。记下想法后关闭窗口即可，笔记会和你的文档保存在一起。</p><ul><li>全局快捷键默认就开着：<code>⌥ Space</code>。如果已被其他应用占用，可以在 设置 › 快捷键 中换一个组合，比如 <code>⌥ ⇧ Space</code>；不需要时也可以在那里清除。注册失败时，设置中会显示提示。</li>", "<p>笔记窗口是一个独立的小窗口，用来随手记下想法。写完关闭即可，笔记会和你的文档保存在一起。</p><ul>"),
@@ -439,6 +456,8 @@ mod tests {
             let mac = |l: &&str| l.contains(['⌘', '⌥', '⇧', '⌃']);
             assert!(!all.lines().any(|l| mac(&l)), "{}", all.lines().find(mac).unwrap_or_default());
             for finder in ["Finder", "访达"] { assert!(!all.contains(finder), "{}", all.lines().find(|l| l.contains(finder)).unwrap_or_default()); }
+            // Neither has a menu bar to send anyone to.
+            for menu in ["File menu", "View menu", "menu bar", "File ›", "Go ›", "(View ›", "“文件”菜单", "菜单栏", "文件 ›", "前往 ›", "（显示 ›", "显示 菜单"] { assert!(!all.contains(menu), "{menu}: {}", all.lines().find(|l| l.contains(menu)).unwrap_or_default()); }
             // Linux: the same keys, no Windows names.
             for (win, _) in super::LINUX_TEXT.iter().filter(|(w, _)| w.is_ascii() != chinese) { assert!(all.contains(win), "stale LINUX_TEXT entry: {win}"); }
             let linux: String = docs.iter().map(|d| super::for_linux(d)).collect();

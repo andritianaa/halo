@@ -758,6 +758,7 @@ fn parse_table(e: &Element) -> Table {
                     }
                 }
                 rows[r][c] = TableCell {
+                    explicit_left: false,
                     blocks: non_empty(parse_blocks(&td.children)),
                     bg: td.attr("background-color").map(|s| ColorName(s.into())),
                     valign: td.attr("vertical-align").filter(|v| matches!(*v, "top" | "center" | "middle" | "bottom")).map(str::to_string),
@@ -1525,6 +1526,8 @@ mod tests {
         let mut yaml = String::new();
         for (k, v) in [("多行", "a\nb"), ("空格", "  pad  "), ("符号", "<&>\"'"), ("制表", "a\tb"), ("空", ""), ("链接", "[[某篇]]")] { yaml = props::set(&yaml, k, &Value::Text(v.into())); }
         yaml = props::set(&yaml, "tags", &Value::List(vec!["a, b".into(), " c ".into()]));
+        yaml = props::set(&yaml, "日期", &Value::Date(String::new()));
+        yaml = props::set(&yaml, "时间", &Value::DateTime(String::new()));
         yaml.push_str("nested:\n  x: 1\n\n  y: 2\n");
         let doc = Document { props: Some(yaml.clone()), ..Default::default() };
         let back = parse(&serialize(&doc)).unwrap();
@@ -1809,6 +1812,24 @@ mod tests {
         let BlockKind::Table(t3) = &blank.blocks[0].kind else { panic!() };
         assert_eq!(t3.caption, None);
         assert!(!serialize(&blank).contains("caption="));
+    }
+
+    #[test]
+    fn image_alignment_survives_reopening_the_file() {
+        let dir = crate::vfs::TestDir::new("halo-image-alignment");
+        let page = dir.join("page.xml");
+        let mut doc = parse(r#"<title>T</title><img path="a.png" caption="说明" width-ratio="0.5"/><img path="b.png" align="right"/>"#).unwrap();
+        assert_eq!(doc.blocks[0].align, Align::Center);
+        for side in [Align::Left, Align::Right, Align::Center] {
+            doc.blocks[0].align = side;
+            let saved = serialize(&doc);
+            crate::vfs::write(&page, &saved).unwrap();
+            doc = parse(&crate::vfs::read_to_string(&page).unwrap()).unwrap();
+            assert_eq!(doc.blocks[0].align, side);
+            assert_eq!(doc.blocks[1].align, Align::Right);
+            assert!(matches!(&doc.blocks[0].kind, BlockKind::Image { caption: Some(c), share: Some(r), .. } if c == "说明" && *r == 0.5));
+            assert_eq!(serialize(&doc), saved);
+        }
     }
 
     #[test]

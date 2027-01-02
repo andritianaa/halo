@@ -316,12 +316,12 @@ pub(crate) fn load_file(me: &mut BoardView, p: &std::path::Path, cx: &mut Contex
 /// its pictures put into `.assets`, the view fit to it.
 fn apply_scene(me: &mut BoardView, mut data: SceneData, cx: &mut Context<BoardView>) {
     crate::board::tools::image::store_inline_files(&mut data.files, None);
+    crate::board::clipboard::merge_scene_files(&mut me.files, &mut data.elements, &data.files);
     let came: rustc_hash::FxHashSet<&str> = data.elements.iter().map(|e| e.id.as_str()).collect();
     let gone: Vec<Element> = me.scene.elements_including_deleted().iter().filter(|e| !came.contains(e.id.as_str()))
         .map(|e| if e.is_deleted { e.clone() } else { crate::board::mutate::new_element_with(e, |n| n.is_deleted = true, false) }).collect();
     let elements: Vec<Element> = data.elements.into_iter().chain(gone).collect();
     me.scene.replace_all_elements(elements);
-    me.files.extend(data.files);
     me.app.apply_exported(&data.app_state);
     me.clear_selection();
     me.set_linear(None);

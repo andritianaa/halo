@@ -27,13 +27,99 @@ fn supported(window: AnyWindowHandle, cx: &mut App) -> bool {
     printing::SUPPORTED
 }
 
+pub(crate) type PrintPage = (Document, Vec<String>, PathBuf);
+
+// A renderer can leave a file with a valid header but no final trailer. Check only
+// the ends, even for large files on network drives, before replacing an earlier PDF.
+fn complete_pdf(path: &std::path::Path) -> std::io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = fdl_core::vfs::File::open(path)?;
+    let mut head = [0; 5];
+    file.read_exact(&mut head)?;
+    if &head != b"%PDF-" { return Ok(false) }
+    let mut tail = [0; 1024];
+    let len = file.seek(SeekFrom::End(0))?.min(tail.len() as u64) as usize;
+    file.seek(SeekFrom::End(-(len as i64)))?;
+    file.read_exact(&mut tail[..len])?;
+    Ok(tail[..len].trim_ascii_end().ends_with(b"%%EOF"))
+}
+
+// Publish without replacing a file that appeared while rendering. On volumes
+// without hard links, reserve the name exclusively before streaming the result.
+fn publish_new_pdf(tmp: &std::path::Path, path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(not(target_family = "wasm"))]
+    match fdl_core::vfs::hard_link(tmp, path) {
+        Ok(()) => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(e),
+        Err(_) => {}
+    }
+    copy_new_pdf(tmp, path)
+}
+
+fn copy_new_pdf(tmp: &std::path::Path, path: &std::path::Path) -> std::io::Result<()> {
+    let mut src = fdl_core::vfs::File::open(tmp)?;
+    let mut dst = fdl_core::vfs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    let result = std::io::copy(&mut src, &mut dst).and_then(|_| dst.sync_all());
+    drop(dst);
+    if result.is_err() { let _ = fdl_core::vfs::remove_file(path); }
+    result
+}
+
+fn finish_export(tmp: &std::path::Path, path: &std::path::Path, completed: bool, replace: bool) -> bool {
+    let ok = completed && complete_pdf(tmp).unwrap_or(false) && if replace {
+        fdl_core::vfs::rename(tmp, path).is_ok()
+    } else {
+        publish_new_pdf(tmp, path).is_ok()
+    };
+    if !replace || !ok { let _ = fdl_core::vfs::remove_file(tmp); }
+    ok
+}
+
+#[cfg(all(test, not(target_family = "wasm")))]
+#[::core::prelude::v1::test]
+fn failed_pdf_export_cleans_staging_and_preserves_previous_file() {
+    let dir = fdl_core::vfs::TestDir::new("halo-export");
+    let tmp = dir.join("staged.pdf");
+    let path = dir.join("saved.pdf");
+    std::fs::write(&path, b"previous").unwrap();
+    for (completed, data) in [(false, "%PDF-1.7\n%%EOF"), (true, "invalid\n%%EOF"), (true, "%PDF-1.7\npartial"),
+        (true, "%PDF-1.7\n%%EOF\ntruncated update"), (true, "")] {
+        std::fs::write(&tmp, data).unwrap();
+        assert!(!finish_export(&tmp, &path, completed, true));
+        assert!(!tmp.exists());
+        assert_eq!(std::fs::read(&path).unwrap(), b"previous");
+    }
+    let pdf = format!("%PDF-1.7\n{}\n%%EOF\r\n", "x".repeat(4096));
+    std::fs::write(&tmp, &pdf).unwrap();
+    assert!(!finish_export(&tmp, &dir.join("missing").join("out.pdf"), true, true));
+    assert!(!tmp.exists());
+    std::fs::write(&tmp, &pdf).unwrap();
+    // The target did not exist when the user chose the name, but appeared during rendering.
+    assert!(!finish_export(&tmp, &path, true, false));
+    assert_eq!(std::fs::read(&path).unwrap(), b"previous");
+    assert!(!tmp.exists());
+    std::fs::write(&tmp, &pdf).unwrap();
+    assert!(finish_export(&tmp, &path, true, true));
+    let copied = dir.join("copied.pdf");
+    copy_new_pdf(&path, &copied).unwrap();
+    assert_eq!(std::fs::read(&copied).unwrap(), pdf.as_bytes());
+    std::fs::write(&copied, b"late arrival").unwrap();
+    assert!(copy_new_pdf(&path, &copied).is_err());
+    assert_eq!(std::fs::read(&copied).unwrap(), b"late arrival");
+    let fresh = dir.join("fresh.pdf");
+    std::fs::write(&tmp, &pdf).unwrap();
+    assert!(finish_export(&tmp, &fresh, true, false));
+    assert_eq!(std::fs::read(&fresh).unwrap(), pdf.as_bytes());
+    assert!(!tmp.exists());
+    assert_eq!(std::fs::read(&path).unwrap(), pdf.as_bytes());
+}
+
 /// 下载为 › PDF: `doc` laid out on A4 by WebKit, saved where the user picks.
-pub(crate) fn pdf(doc: Option<(Document, Vec<String>)>, window: &mut Window, cx: &mut App) {
+pub(crate) fn pdf(doc: Option<PrintPage>, window: &mut Window, cx: &mut App) {
     let h = window.window_handle();
     if !supported(h, cx) { return }
-    let Some((doc, subs)) = doc else { return };
+    let Some((doc, subs, root)) = doc else { return };
     let name = file_name(&doc);
-    let view = crate::platform::handle_of(window);
     cx.spawn(async move |cx| {
         // What's missing (Linux: WebKitGTK) is said before the save panel, not after it.
         if let Err(e) = printing::ready(cx).await { cx.update(|cx| toast(h, ToastKind::Error, &e, cx)); return }
@@ -41,29 +127,32 @@ pub(crate) fn pdf(doc: Option<(Document, Vec<String>)>, window: &mut Window, cx:
         let Some(mut path) = path.await else { return };
         // The save panel lets the name lose its `.pdf`; add it back, but never
         // replace a file the panel didn't ask about.
-        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
+        let explicit = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+        if !explicit {
             let mut p = path.into_os_string();
             p.push(".pdf");
             path = PathBuf::from(p);
-            if path.fs_exists() {
-                let msg = crate::localized_format!("已有同名文件：{}", "A file with this name already exists: {}", path.display());
-                cx.update(|cx| toast(h, ToastKind::Error, &msg, cx));
-                return;
-            }
         }
-        cx.update(|cx| toast(h, ToastKind::Info, crate::l10n::text("正在导出文档"), cx));
+        let target = path.clone();
+        let replace = cx.background_executor().spawn(async move { target.fs_exists() }).await;
+        if replace && !explicit {
+            let msg = crate::localized_format!("已有同名文件：{}", "A file with this name already exists: {}", path.display());
+            cx.update(|cx| toast(h, ToastKind::Error, &msg, cx));
+            return;
+        }
+        let busy = crate::l10n::text("正在导出文档");
+        cx.update(|cx| toast(h, ToastKind::Info, busy, cx));
         let style = crate::themes::active();
-        let html = crate::html::print_html(&doc, &crate::html::Options { sub_pages: &subs, style }, cx).await;
+        let html = crate::html::print_html(doc, root, subs, style, cx).await;
         // Never remove the previous export while WebKit or WebView2 can still fail (#730).
         let tmp = path.with_file_name(format!(".halo-{}.pdf", uuid::Uuid::new_v4()));
-        let res = printing::run(html, name, Job::Pdf(tmp.clone()), view, cx).await;
-        let ok = matches!(res, Ok(true)) && fdl_core::vfs::read_head(&tmp, 5).is_ok_and(|head| head == b"%PDF-")
-            && fdl_core::vfs::rename(&tmp, &path).is_ok();
-        if !ok { let _ = fdl_core::vfs::remove_file(&tmp); }
+        let res = printing::run(html, name, Job::Pdf(tmp.clone()), h, cx).await;
+        let completed = matches!(res, Ok(true));
+        let ok = cx.background_executor().spawn(async move { finish_export(&tmp, &path, completed, replace) }).await;
         // A failure with its own message (no WebView2, no WebKitGTK) says it.
         let why = match res { Err(e) => e, _ => crate::l10n::text("导出失败，请重试").to_string() };
         cx.update(|cx| {
-            done(h, crate::l10n::text("正在导出文档"), cx);
+            done(h, busy, cx);
             if !ok { toast(h, ToastKind::Error, &why, cx); }
         });
     })
@@ -71,19 +160,19 @@ pub(crate) fn pdf(doc: Option<(Document, Vec<String>)>, window: &mut Window, cx:
 }
 
 /// 打印: the system print panel over the same A4 layout as PDF.
-pub(crate) fn print(doc: Option<(Document, Vec<String>)>, window: &mut Window, cx: &mut App) {
+pub(crate) fn print(doc: Option<PrintPage>, window: &mut Window, cx: &mut App) {
     let h = window.window_handle();
     if !supported(h, cx) { return }
-    let Some((doc, subs)) = doc else { return };
+    let Some((doc, subs, root)) = doc else { return };
     let name = file_name(&doc);
-    let view = crate::platform::handle_of(window);
     cx.spawn(async move |cx| {
         if let Err(e) = printing::ready(cx).await { cx.update(|cx| toast(h, ToastKind::Error, &e, cx)); return }
-        cx.update(|cx| toast(h, ToastKind::Info, crate::l10n::text("文档打印中"), cx));
-        let html = crate::html::print_html(&doc, &crate::html::Options { sub_pages: &subs, style: crate::themes::active() }, cx).await;
-        let res = printing::run(html, name, Job::Print, view, cx).await;
+        let busy = crate::l10n::text("文档打印中");
+        cx.update(|cx| toast(h, ToastKind::Info, busy, cx));
+        let html = crate::html::print_html(doc, root, subs, crate::themes::active(), cx).await;
+        let res = printing::run(html, name, Job::Print, h, cx).await;
         cx.update(|cx| {
-            done(h, crate::l10n::text("文档打印中"), cx);
+            done(h, busy, cx);
             if let Err(e) = res { toast(h, ToastKind::Error, &e, cx); }
         });
     })

@@ -71,7 +71,7 @@ impl Workspace {
             DocAct::Convert(to_markdown) => self.ask_convert(&doc, to_markdown, window, cx),
             DocAct::Rename => self.start_rename(&row, window, cx),
             DocAct::Delete => self.ask_delete(&row, window, cx),
-            DocAct::Pdf => { self.close_menus(); cx.notify(); let d = self.page_now(&doc, cx); crate::export::pdf(d, window, cx) }
+            DocAct::Pdf => { self.close_menus(); cx.notify(); let d = self.print_page_now(&doc, cx); crate::export::pdf(d, window, cx) }
             DocAct::Markdown => self.open_export_md(&doc, window, cx),
         }
     }
